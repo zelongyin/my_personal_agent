@@ -24,8 +24,7 @@ h1{font-size:22px;margin:8px 0 2px}
 details.more{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 details.more summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--fg)}
 details.more summary::-webkit-details-marker{display:none}
-details.more .reason{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-details.more[open] .reason{display:block;-webkit-line-clamp:unset}
+details.more .reason{flex:1}
 details.more .chev{color:var(--muted);transition:transform .15s}
 details.more[open] .chev{transform:rotate(90deg)}
 details.more .abstract{font-size:14px;line-height:1.5;margin:8px 0 0;color:var(--fg)}
