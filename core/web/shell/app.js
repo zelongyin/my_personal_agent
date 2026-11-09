@@ -6,12 +6,15 @@
     const note = card.querySelector("input.note");
     card.querySelectorAll(".actions button[data-verdict]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const body = { item_id: Number(id), verdict: Number(btn.dataset.verdict), note: note ? note.value : "" };
+        // Tapping the active button again cancels the vote (verdict 0 = no opinion).
+        const active = btn.classList.contains("on-up") || btn.classList.contains("on-down");
+        const verdict = active ? 0 : Number(btn.dataset.verdict);
+        const body = { item_id: Number(id), verdict, note: note ? note.value : "" };
         try {
           const r = await fetch(api + "feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
           if (!r.ok) throw new Error(r.status);
           card.querySelectorAll(".actions button").forEach((b) => b.classList.remove("on-up", "on-down"));
-          btn.classList.add(body.verdict > 0 ? "on-up" : "on-down");
+          if (verdict !== 0) btn.classList.add(verdict > 0 ? "on-up" : "on-down");
         } catch (e) {
           btn.textContent = "offline"; setTimeout(() => (btn.textContent = btn.dataset.label), 1500);
         }
