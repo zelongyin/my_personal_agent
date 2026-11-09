@@ -87,9 +87,12 @@ def me(login: str = Depends(owner_login)):
 def feedback(fb: Feedback, login: str = Depends(owner_login), c=Depends(conn)):
     if not c.execute("SELECT 1 FROM items WHERE id=?", (fb.item_id,)).fetchone():
         raise HTTPException(404, "no such item")
-    c.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (?,?,?)", (fb.item_id, fb.verdict, fb.note.strip()[:500]))
+    # One row per item = the owner's current opinion. Clearing (verdict 0) deletes it: cleared taps were mistakes.
+    c.execute("DELETE FROM feedback WHERE item_id = ?", (fb.item_id,))
+    if fb.verdict != 0:
+        c.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (?,?,?)", (fb.item_id, fb.verdict, fb.note.strip()[:500]))
     c.commit()
-    return {"ok": True}
+    return {"ok": True, "verdict": fb.verdict}
 
 
 @app.post("/api/jobs")

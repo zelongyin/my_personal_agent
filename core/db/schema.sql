@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS feedback (
   note        TEXT,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
-CREATE INDEX IF NOT EXISTS feedback_item ON feedback (item_id);
+CREATE UNIQUE INDEX IF NOT EXISTS feedback_item ON feedback (item_id);  -- one current opinion per item
 
 -- The resident's work.
 CREATE TABLE IF NOT EXISTS jobs (
