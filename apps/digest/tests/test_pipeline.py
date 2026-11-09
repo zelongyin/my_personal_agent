@@ -81,3 +81,19 @@ def test_unscored_backlog_is_picked_up(tmp_path, monkeypatch):
     assert digest_run.main(args) == 0
     assert conn.execute("SELECT count(*) FROM scores WHERE run_id = 2").fetchone()[0] == 3
     assert conn.execute("SELECT n_new FROM runs WHERE id = 2").fetchone()[0] == 0
+
+
+def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FixtureArxiv()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    site = tmp_path / "site"
+    assert digest_run.main(["--dry", "--db", str(tmp_path / "t.sqlite"), "--site", str(site)]) == 0
+    priv, pub = site / "private", site / "public"
+    settings_html = (priv / "settings.html").read_text()
+    assert 'name="style" value="triage"' in settings_html and 'id="appearance"' in settings_html
+    assert not (pub / "settings.html").exists() and 'settings.html' not in (pub / "index.html").read_text()
+    for root in (priv, pub):
+        assert all((root / f"style-{s}.css").exists() for s in ("contents", "triage", "classic"))
+        assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
+    home = (priv / "index.html").read_text()
+    assert 'data-style="contents"' in home and 'class="hist"' in home and 'aria-current="page"' in home

@@ -13,14 +13,14 @@
 <div style="background:#f5f3ff;border-radius:10px;padding:14px 16px 8px;margin:0 0 26px;">
 <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:{{ accent }};margin:0 0 8px;">In this issue</div>
 <ol style="margin:0;padding:0 0 0 20px;font-size:14px;line-height:1.4;">
-{% for it in picks %}<li style="margin:0 0 8px;"><a href="#p{{ loop.index }}" style="color:{{ ink }};text-decoration:none;">{{ it.title }}</a>
+{% for it in picks %}<li style="margin:0 0 8px;"><a href="#p{{ loop.index }}" style="color:{{ ink }};text-decoration:none;">{{ it.title|tex(it.source) }}</a>
 <span style="display:block;font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}{% if it.tags %} · {{ it.tags|join(', ') }}{% endif %}{% if it.forced %} · ★{% endif %}</span></li>
 {% endfor %}</ol></div>
 {% for it in picks %}
 <div style="margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid #e7e5e4;">
 <a name="p{{ loop.index }}" id="p{{ loop.index }}"></a>
 <div style="font-size:12px;color:{{ muted }};margin:0 0 3px;">{{ loop.index }} · relevance {{ it.score }}/10 · {{ it.source }}{% if it.tags %} · {{ it.tags|join(', ') }}{% endif %}</div>
-<a href="{{ it.url }}" style="font-size:16px;line-height:1.3;font-weight:600;color:{{ link }};text-decoration:none;">{{ it.title }}</a>
+<a href="{{ it.url }}" style="font-size:16px;line-height:1.3;font-weight:600;color:{{ link }};text-decoration:none;">{{ it.title|tex(it.source) }}</a>
 {% if it.authors %}<div style="font-size:12px;color:{{ muted }};margin:3px 0 8px;">{{ it.authors|authors }}</div>{% endif %}
 {% if it.reason %}<p style="font-size:14px;line-height:1.45;margin:0 0 6px;color:#44403c;"><b>Why:</b> {{ it.reason }}</p>{% endif %}
 {% if it.abstract %}<p style="font-size:14px;line-height:1.45;margin:0 0 6px;">{{ it.abstract|short(300) }}</p>{% endif %}
@@ -31,7 +31,7 @@
 {% set glance = items|selectattr('score', '>=', 4)|selectattr('score', '<', 6)|list %}
 {% if glance %}<div style="font-size:15px;font-weight:700;margin:6px 0 8px;">Also worth a glance</div>
 <ul style="padding:0 0 0 18px;margin:0 0 20px;font-size:14px;line-height:1.45;">
-{% for it in glance[:15] %}<li style="margin:0 0 5px;"><a href="{{ it.url }}" style="color:{{ link }};">{{ it.title }}</a> <span style="font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}</span></li>{% endfor %}</ul>{% endif %}
+{% for it in glance[:15] %}<li style="margin:0 0 5px;"><a href="{{ it.url }}" style="color:{{ link }};">{{ it.title|tex(it.source) }}</a> <span style="font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}</span></li>{% endfor %}</ul>{% endif %}
 <p style="font-size:12px;line-height:1.5;color:{{ muted }};margin:18px 0 0;">{{ n_items }} new items from {% for s, n in counts.items() %}{{ s }} ({{ n }}){{ ", " if not loop.last }}{% endfor %}.
 Ranked by Claude Haiku; {{ tokens_in }} in / {{ tokens_out }} out tokens (${{ '%.3f'|format(cost_usd) }}).
 Everything, including the rest, is in <a href="{{ private_url }}" style="color:{{ link }};">the app</a>.</p>

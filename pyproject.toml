@@ -29,6 +29,7 @@ addopts = "-q"
 [tool.ruff]
 line-length = 110
 target-version = "py312"
+extend-exclude = [".claude"]  # vendored skills, pinned in skills-lock.md: never edited locally
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

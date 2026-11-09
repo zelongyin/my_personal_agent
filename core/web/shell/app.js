@@ -13,8 +13,10 @@
   function paint(card, verdict, note) {
     card.dataset.verdict = String(verdict);
     card.querySelectorAll(".actions button[data-verdict]").forEach((b) => {
+      const on = verdict !== 0 && Number(b.dataset.verdict) === verdict;
       b.classList.remove("on-up", "on-down");
-      if (verdict !== 0 && Number(b.dataset.verdict) === verdict) b.classList.add(verdict > 0 ? "on-up" : "on-down");
+      if (on) b.classList.add(verdict > 0 ? "on-up" : "on-down");
+      b.setAttribute("aria-pressed", String(on));
     });
     const input = card.querySelector("input.note");
     if (input && note !== undefined && document.activeElement !== input) input.value = note || "";
@@ -67,7 +69,19 @@
   }
   applyVotes();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") applyVotes(); });
-  document.querySelectorAll(".toggle").forEach((t) => t.addEventListener("click", () => t.parentElement.classList.toggle("open")));
+  // "The rest" starts collapsed; the button opens its section (it used to toggle its own row, which did nothing).
+  document.querySelectorAll(".band-head .toggle").forEach((t) => t.addEventListener("click", () => {
+    const open = t.closest("section").classList.toggle("open");
+    t.setAttribute("aria-expanded", String(open)); t.textContent = open ? "Hide" : "Show";
+  }));
+  // Tabs that don't fit scroll sideways: keep the current one in view and fade the edge while more is hidden.
+  const nav = document.querySelector("nav.tabs");
+  const fitNav = () => { if (!nav) return; nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1); nav.classList.toggle("more-l", nav.scrollLeft > 1); };
+  if (nav) {
+    const cur = nav.querySelector("[aria-current=page]");
+    if (cur && nav.scrollWidth > nav.clientWidth + 1) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
+    fitNav(); nav.addEventListener("scroll", fitNav, { passive: true }); window.addEventListener("resize", fitNav);
+  }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // iOS home-screen apps keep the old page alive when reopened. When the app becomes visible,
@@ -271,5 +285,40 @@
       if (!r.ok) throw new Error(d.detail || r.status);
       st.textContent = `${d.bars} new bars` + (d.errors.length ? `, ${d.errors.length} errors` : ""); setTimeout(() => location.reload(), 900);
     } catch (e) { st.textContent = "failed: " + e.message; b.disabled = false; }
+  });
+})();
+
+// Settings tab: appearance per device (style, accent, text size, spacing, light/dark), kept in localStorage.
+// The inline script in base.html applies it before first paint on every page; this applies changes live.
+(function () {
+  const form = document.getElementById("appearance"); if (!form) return;
+  const KEY = "pa.appearance", d = document.documentElement, st = document.getElementById("ap-status");
+  const OFF = { accent: "", size: "m", density: "regular", theme: "auto" };
+  const OWN = { contents: "#1f4e9e", triage: "#94500c", classic: "#7c3aed" };
+  const def = JSON.parse(form.dataset.default || "{}");
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const current = () => Object.assign({}, OFF, def, saved());
+  function apply(a) {
+    for (const k of Object.keys(OFF)) { if (!a[k] || a[k] === OFF[k]) delete d.dataset[k]; else d.dataset[k] = a[k]; }
+    if (a.style && a.style !== d.dataset.style) {
+      d.dataset.style = a.style;
+      const link = document.getElementById("style-css");
+      if (link) link.href = link.getAttribute("href").replace(/style-\w+\.css/, "style-" + a.style + ".css");
+    }
+    document.getElementById("sw-own").style.setProperty("--c", OWN[a.style] || OWN.classic);
+  }
+  function paint(a) {
+    for (const [k, v] of Object.entries(a)) { const el = form.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }
+  }
+  const a0 = current(); paint(a0); apply(a0);
+  form.addEventListener("change", () => {
+    const a = Object.fromEntries(new FormData(form).entries());
+    apply(a);
+    try { localStorage.setItem(KEY, JSON.stringify(a)); st.textContent = "Saved on this device"; }
+    catch (e) { st.textContent = "This browser won’t keep settings; they last until the page closes."; }
+  });
+  document.getElementById("ap-reset").addEventListener("click", () => {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    const a = Object.assign({}, OFF, def); paint(a); apply(a); st.textContent = "Back to the default";
   });
 })();

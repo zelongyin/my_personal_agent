@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Settings · Zelong’s agent{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<p class="sub">How the agent looks on this device. Changes apply right away and stay on this device.</p>
+<form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
+  <fieldset><legend>Style</legend>
+    <div class="choices styles">
+      <label><input type="radio" name="style" value="contents"><span><b>Contents</b><small>Set like a journal’s contents page: serif type, scores in the margin.</small></span></label>
+      <label><input type="radio" name="style" value="triage"><span><b>Triage</b><small>Score first, for a quick scan. Home opens with today’s score chart.</small></span></label>
+      <label><input type="radio" name="style" value="classic"><span><b>Classic</b><small>The original look: cards, violet, your phone’s own font.</small></span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Accent color</legend>
+    <div class="choices">
+      <label><input type="radio" name="accent" value=""><span><i class="sw" id="sw-own"></i>Style’s own</span></label>
+      <label><input type="radio" name="accent" value="sapphire"><span><i class="sw" style="--c:#1f4e9e"></i>Sapphire</span></label>
+      <label><input type="radio" name="accent" value="teal"><span><i class="sw" style="--c:#0b6767"></i>Teal</span></label>
+      <label><input type="radio" name="accent" value="plum"><span><i class="sw" style="--c:#6b3984"></i>Plum</span></label>
+      <label><input type="radio" name="accent" value="amber"><span><i class="sw" style="--c:#94500c"></i>Amber</span></label>
+      <label><input type="radio" name="accent" value="graphite"><span><i class="sw" style="--c:#38404d"></i>Graphite</span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Text size</legend>
+    <div class="choices">
+      <label><input type="radio" name="size" value="s"><span>Small</span></label>
+      <label><input type="radio" name="size" value="m"><span>Medium</span></label>
+      <label><input type="radio" name="size" value="l"><span>Large</span></label>
+      <label><input type="radio" name="size" value="xl"><span>Extra large</span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Spacing</legend>
+    <div class="choices">
+      <label><input type="radio" name="density" value="compact"><span>Compact</span></label>
+      <label><input type="radio" name="density" value="regular"><span>Regular</span></label>
+      <label><input type="radio" name="density" value="airy"><span>Airy</span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Light or dark</legend>
+    <div class="choices">
+      <label><input type="radio" name="theme" value="auto"><span>Follow phone</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+    </div>
+  </fieldset>
+  <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
+</form>
+{% set sample = top[0] if top else (items[0] if items else none) %}
+{% if sample %}
+<p class="preview-note">Preview: today’s top item</p>
+{% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
+{% endif %}
+{% endblock %}
+{% block footer %}New devices start with {{ ap.style|capitalize }}. The default lives in config/settings.yaml (web.appearance).{% endblock %}

@@ -1,31 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-style="{{ ap.style }}"{% if ap.accent %} data-accent="{{ ap.accent }}"{% endif %}{% if ap.size != 'm' %} data-size="{{ ap.size }}"{% endif %}{% if ap.density != 'regular' %} data-density="{{ ap.density }}"{% endif %}{% if ap.theme != 'auto' %} data-theme="{{ ap.theme }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}Zelong’s agent{% endblock %}</title>
 <link rel="stylesheet" href="{{ root }}app.css">
+<script>/* Appearance: the site default is on <html>; this device's choice (Settings tab) overrides it before first paint. */
+(function(){var d=document.documentElement,a={},ok={style:/^(contents|triage|classic)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/},
+off={accent:"",size:"m",density:"regular",theme:"auto"},bg={contents:["#f7f8fa","#0f141d"],triage:["#fbfbfc","#13161a"],classic:["#fafaf9","#0c0a09"]};
+try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
+for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
+var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.classic,m='<meta name="theme-color" content="';
+document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">'))})();</script>
+<noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"></noscript>
 {% if not public %}<link rel="manifest" href="{{ root }}manifest.json">{% endif %}
-<meta name="theme-color" content="#1c1917">
 </head>
 <body data-build="{{ build_id }}" data-root="{{ root }}">
 <header class="top">
-  <a class="brand" href="{{ root }}index.html" title="tap to refresh">Zelong’s agent</a>
-  <nav class="tabs">
-    <a href="{{ root }}{{ 'days/' + day.day + '/' if archived else '' }}index.html" class="{{ 'on' if tab == 'home' }}">Home</a>
+  <a class="brand" href="{{ root }}index.html" title="Tap to refresh">Zelong’s agent</a>
+  <nav class="tabs" aria-label="Sections" data-noswipe>
     {% set dayp = ('days/' + day.day + '/') if (archived and day) else '' %}
-    <a href="{{ root }}{{ dayp }}research.html" class="{{ 'on' if tab == 'research' }}">Research{% if sections %} <span class="n">{{ sections.research.entries|length }}</span>{% endif %}</a>
-    <a href="{{ root }}{{ dayp }}news.html" class="{{ 'on' if tab == 'news' }}">News{% if sections %} <span class="n">{{ sections.news.entries|length }}</span>{% endif %}</a>
-    {% if not public %}<a href="{{ root }}markets.html" class="{{ 'on' if tab == 'markets' }}">Markets</a>
-    <a href="{{ root }}games.html" class="{{ 'on' if tab == 'games' }}">Games</a>
-    <a href="{{ root }}feedback.html" class="{{ 'on' if tab == 'feedback' }}">Feedback</a>{% endif %}
+    <a href="{{ root }}{{ dayp }}index.html" {% if tab == 'home' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'home' }}">Home</a>
+    <a href="{{ root }}{{ dayp }}research.html" {% if tab == 'research' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'research' }}">Research{% if sections %} <span class="n">{{ sections.research.entries|length }}</span>{% endif %}</a>
+    <a href="{{ root }}{{ dayp }}news.html" {% if tab == 'news' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'news' }}">News{% if sections %} <span class="n">{{ sections.news.entries|length }}</span>{% endif %}</a>
+    {% if not public %}<a href="{{ root }}markets.html" {% if tab == 'markets' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'markets' }}">Markets</a>
+    <a href="{{ root }}games.html" {% if tab == 'games' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'games' }}">Games</a>
+    <a href="{{ root }}feedback.html" {% if tab == 'feedback' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'feedback' }}">Feedback</a>
+    <a href="{{ root }}settings.html" {% if tab == 'settings' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'settings' }}">Settings</a>{% endif %}
   </nav>
 </header>
 <main>
 {% block body %}{% endblock %}
 </main>
-<footer class="muted small">
+<footer>
   {% block footer %}{% endblock %}
 </footer>
 {% if not public %}<script src="{{ root }}app.js" defer></script>{% endif %}

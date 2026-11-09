@@ -1,0 +1,83 @@
+/* Style: Contents. The day's digest set like the contents page of a journal issue: one serif family,
+   scores in the right margin where page numbers go, authors in small caps, reasons as italic deks, nothing boxed. */
+@font-face{font-family:"Literata";src:url(fonts/literata.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Literata";src:url(fonts/literata-italic.woff2) format("woff2");font-weight:400 600;font-style:italic;font-display:swap}
+:root{
+  --acc-l:#1f4e9e;--acc-d:#8db0f0; /* sapphire */
+  --bg:#f7f8fa;--fg:#172031;--muted:#566175;--line:#d8dde6;--card:#ffffff;--soft:#e8edf5;
+  --ok:#2b6a37;--bad:#a2352a;--on-acc:#ffffff;
+  --font:"Literata",Georgia,"Times New Roman",serif;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --measure:38rem;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f141d;--fg:#e3e7ee;--muted:#9ba5b6;--line:#283142;--card:#161d29;--soft:#1a2232;--ok:#7cc489;--bad:#ee9080;--on-acc:#0f141d;--accent:var(--acc-d);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f141d;--fg:#e3e7ee;--muted:#9ba5b6;--line:#283142;--card:#161d29;--soft:#1a2232;--ok:#7cc489;--bad:#ee9080;--on-acc:#0f141d;--accent:var(--acc-d);color-scheme:dark}
+
+body{font:400 1.0625rem/1.55 var(--font);font-variant-numeric:oldstyle-nums proportional-nums;text-rendering:optimizeLegibility}
+
+/* masthead */
+.top{padding-top:calc(1.1rem * var(--d))}
+.brand{font:600 1.125rem/1.2 var(--font);color:var(--fg);text-decoration:none}
+.tabs{gap:1.35rem;margin-top:.35rem;border-bottom:1px solid var(--line);font:500 .9375rem/1 var(--ui)}
+.tabs a{padding:.85rem 0 .7rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--fg);border-bottom-color:var(--fg)}
+.tabs .n{margin-left:.2em;font-weight:400}
+
+/* page heading */
+h1{margin:calc(1.75rem * var(--d)) 0 .35rem;font:600 2rem/1.12 var(--font);letter-spacing:-.012em}
+h1 .muted{font-weight:400}
+.sub,.empty{margin:0;color:var(--muted);font-style:italic}
+
+/* sections: a full rule opens each one, like a contents page */
+.band-sec{margin-top:calc(2.25rem * var(--d));border-top:1px solid var(--fg);padding-top:.3rem}
+.band{margin:0;font:600 1.125rem/1.35 var(--font)}
+.band-n{margin-left:.3rem;font-weight:400;color:var(--muted)}
+.toggle{font-weight:500}
+
+/* entries */
+.card{display:grid;grid-template-columns:minmax(0,1fr) 2rem;grid-template-areas:"head score" "meta meta" "more more" "actions actions";column-gap:1rem;padding:calc(1.15rem * var(--d)) 0 calc(.6rem * var(--d))}
+.card .head{grid-area:head;display:flex;gap:1rem}
+.card .lead{flex:1}
+.card .outlet{font:italic 400 .875rem/1.3 var(--font);color:var(--muted)}
+.card .title{margin-top:.15rem;font:600 1.1875rem/1.3 var(--font);letter-spacing:-.004em}
+.card .title a:active{color:var(--accent)}
+.card .authors{margin-top:.3rem;font-size:.9375rem;line-height:1.35;font-variant-caps:small-caps;letter-spacing:.012em;color:var(--muted)}
+.card .thumb{flex:0 0 5.25rem}
+.card .thumb img{border-radius:2px}
+.card>.score{grid-area:score;justify-self:end;align-self:start;margin-top:1.35rem;font:400 1.3125rem/1 var(--font);font-variant-numeric:oldstyle-nums tabular-nums;color:var(--muted)}
+.card[data-score="6"]>.score,.card[data-score="7"]>.score{color:var(--fg)}
+.card[data-score="8"]>.score,.card[data-score="9"]>.score,.card[data-score="10"]>.score{color:var(--accent);font-weight:650}
+.meta{grid-area:meta;display:block;margin-top:.35rem;font:italic 400 .875rem/1.45 var(--font);color:var(--muted)}
+.meta>*{display:inline-block;margin-right:.3em}
+.meta>*:not(:last-child)::after{content:";"}
+.meta .watch{font-style:normal;color:var(--accent)}
+.meta:not(:has(*)){display:none}
+details.more{grid-area:more;margin-top:.5rem}
+details.more summary{font-style:italic;line-height:1.45;color:var(--fg)}
+details.more .chev{font:400 .75rem/1.9 var(--ui)}
+.abstract{margin:.65rem 0 0;padding-left:.9rem;border-left:2px solid var(--line);font-size:1rem;line-height:1.62}
+.actions{grid-area:actions;gap:0 1.35rem;margin-top:.2rem}
+.actions button{border:0;background:none;padding:0;color:var(--muted);font:500 .875rem/1 var(--ui)}
+.actions button:active{color:var(--fg)}
+.actions button.on-up,.actions button[aria-pressed=true][data-verdict="1"]{color:var(--ok);font-weight:650}
+.actions button.on-down,.actions button[aria-pressed=true][data-verdict="-1"]{color:var(--bad);font-weight:650}
+.actions button.on-up::before,.actions button[aria-pressed=true][data-verdict="1"]::before{content:"✓ "}
+.actions button.on-down::before,.actions button[aria-pressed=true][data-verdict="-1"]::before{content:"✕ "}
+.actions .note{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:.5rem 0;color:var(--fg)}
+.actions .note::placeholder{color:var(--muted);font-style:italic;font-family:var(--font)}
+.actions .note:focus-visible{outline:0;border-bottom-color:var(--accent);box-shadow:0 1px 0 var(--accent)}
+.actions .note.saved{border-bottom-color:var(--ok)}.actions .note.failed{border-bottom-color:var(--bad)}
+
+/* home */
+.hero h1{font-size:2.25rem}
+details.note{margin-top:.5rem;font-style:italic;color:var(--muted)}
+main>h2.band{margin-top:calc(2.25rem * var(--d));border-top:1px solid var(--fg);padding-top:.3rem}
+.row{grid-template-columns:minmax(0,1fr) 2rem;grid-template-areas:"title score" "src src";column-gap:1rem;padding:calc(.75rem * var(--d)) 0}
+.row .row-title{grid-area:title;font-weight:600;line-height:1.3}
+.row .row-src{grid-area:src;font-style:italic;font-size:.875rem;color:var(--muted)}
+.row .score{grid-area:score;justify-self:end;font-size:1.25rem;font-variant-numeric:oldstyle-nums tabular-nums;color:var(--muted)}
+.row[data-score="6"] .score,.row[data-score="7"] .score{color:var(--fg)}
+.row[data-score="8"] .score,.row[data-score="9"] .score,.row[data-score="10"] .score{color:var(--accent);font-weight:650}
+.rooms{grid-template-columns:1fr;gap:0}
+.room{flex-direction:row;justify-content:space-between;align-items:baseline;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.room b{font-weight:600}.room span{font-style:italic;font-size:.9375rem;color:var(--muted);text-align:right}
+.runs{margin-top:.4rem;font:400 .9375rem/1 var(--ui)}
+footer{font-style:italic;font-family:var(--font)}

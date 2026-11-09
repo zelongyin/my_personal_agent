@@ -4,13 +4,13 @@
 <h1>Feedback</h1>
 <p class="sub">Drop anything you like: a thought, a link, a picture. Everything here and every vote is kept with its time, and feeds future ranking.</p>
 <form class="drop" id="drop">
-  <textarea name="text" placeholder="A thought, a quote, a URL…"></textarea>
-  <input type="url" name="url" placeholder="Link (optional)">
+  <textarea name="text" aria-label="Note" placeholder="A thought, a quote, a URL…"></textarea>
+  <input type="url" name="url" aria-label="Link (optional)" placeholder="https://…" autocomplete="off">
   <div class="row2">
-    <label class="file"><input type="file" name="file" accept="image/*"> </label>
+    <label class="file"><input type="file" name="file" accept="image/*" aria-label="Picture (optional)"> </label>
     <button type="submit">Save</button>
   </div>
-  <div class="small muted" id="drop-status"></div>
+  <div class="small muted" id="drop-status" aria-live="polite"></div>
 </form>
 <div id="timeline"><p class="muted small">Loading…</p></div>
 {% endblock %}

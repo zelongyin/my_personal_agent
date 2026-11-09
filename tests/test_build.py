@@ -7,3 +7,27 @@ def test_group_partitions_every_item_once():
     assert sum(len(b["entries"]) for b in bands) == len(items)
     by = {b["key"]: [i["score"] for i in b["entries"]] for b in bands}
     assert by["must"] == [8, 9, 10, 1] and by["relevant"] == [6, 7] and by["glance"] == [4, 5] and by["rest"] == [0, 1, 2, 3]
+
+
+def test_tex_turns_arxiv_math_into_text():
+    from core.web.filters import tex
+    assert str(tex("$\\mathbb{Z}_2$ gauge and the $\\pm J$ model", "arxiv")) == "ℤ<sub>2</sub> gauge and the ±J model"
+    assert str(tex("Parametric $\\mathrm{CZ}$ Gates", "arxiv")) == "Parametric CZ Gates"
+    assert str(tex("Cl$_{4-x}$ and T$_1$ > 1 ms", "arxiv")) == "Cl<sub>4−x</sub> and T<sub>1</sub> &gt; 1 ms"
+    assert str(tex('Schr\\"odinger cats', "arxiv")) == "Schrödinger cats"
+    assert str(tex("<script>$x$", "arxiv")).startswith("&lt;script&gt;")            # escaped before any tags are added
+    assert tex("Valued at $1.1T and $2B", "rss") == "Valued at $1.1T and $2B"       # dollars outside arXiv stay money
+
+
+def test_hist_counts_items_per_score():
+    from core.web.filters import hist
+    h = hist([{"score": 1}, {"score": 1}, {"score": 9}, {"score": 12}])
+    assert [b["n"] for b in h] == [0, 2] + [0] * 7 + [1, 1] and h[1]["h"] == 100 and h[9]["h"] == 50
+
+
+def test_appearance_defaults_and_validation():
+    from core.web.filters import appearance
+    assert appearance(None) == {"style": "contents", "accent": "", "size": "m", "density": "regular", "theme": "auto"}
+    assert appearance({"style": "triage", "accent": "teal", "size": "xl", "theme": "dark"})["style"] == "triage"
+    assert appearance({"style": "neon", "accent": "pink", "size": 3})["style"] == "contents"
+    assert appearance({"accent": "pink"})["accent"] == ""

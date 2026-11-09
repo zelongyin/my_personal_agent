@@ -18,6 +18,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from core import sources_cfg
 from core.config import ROOT, settings
+from core.web import filters
 
 SHELL_DIR = Path(__file__).with_name("shell")
 DIGEST_PAGES = ROOT / "apps" / "digest" / "pages"
@@ -35,7 +36,18 @@ def env() -> Environment:
                     autoescape=select_autoescape(["html"]), trim_blocks=True, lstrip_blocks=True)
     e.filters["authors"] = lambda a, n=3: ", ".join(a[:n]) + (" et al." if len(a) > n else "")
     e.filters["short"] = lambda t, n=300: (t[: n - 1].rsplit(" ", 1)[0] + "…") if t and len(t) > n else (t or "")
+    e.filters["tex"] = filters.tex
+    e.filters["srcname"] = filters.srcname
+    e.filters["dayshort"] = filters.dayshort
+    e.globals["hist"] = filters.hist
+    e.globals["ap"] = appearance()  # every page (furniture too) gets the site's default look
     return e
+
+
+def appearance() -> dict:
+    """Site default look (config/settings.yaml → web.appearance); the Settings tab overrides it per device."""
+    web = getattr(settings(), "web", None)
+    return filters.appearance(getattr(web, "appearance", None) if web is not None else None)
 
 
 def local_day(ts: str, tz: ZoneInfo) -> str:
@@ -152,7 +164,8 @@ def write(path: Path, text: str) -> Path:
 
 PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "research"), ("news.html", "list.html", "news")]
 REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
-ASSETS = ("app.css", "app.js", "manifest.json", "sw.js")
+ASSETS = ("app.css", "style-contents.css", "style-triage.css", "style-classic.css", "app.js", "manifest.json", "sw.js")
+FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
 FURNITURE_BUILDERS = ("apps.games.build",)
 
@@ -182,6 +195,7 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
     ctx0 = context(conn, all_days[0], all_days)
     ctx0["build_id"] = build_id
     out.append(write(priv / "feedback.html", e.get_template("feedback.html").render(**ctx0, public=False, tab="feedback", root="", archived=False)))
+    out.append(write(priv / "settings.html", e.get_template("settings.html").render(**ctx0, public=False, tab="settings", root="", archived=False)))
     for root_dir in (priv, pub):
         for old, new in REDIRECTS.items():
             out.append(write(root_dir / old, f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={new}"><a href="{new}">{new}</a>'))
@@ -189,6 +203,10 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
             src = SHELL_DIR / name
             if src.exists():
                 out.append(write(root_dir / name, src.read_text(encoding="utf-8")))
+        for font in sorted(FONTS.glob("*.woff2")):
+            (root_dir / "fonts").mkdir(parents=True, exist_ok=True)
+            (root_dir / "fonts" / font.name).write_bytes(font.read_bytes())
+            out.append(root_dir / "fonts" / font.name)
         out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
     for mod in FURNITURE_BUILDERS:
         out += importlib.import_module(mod).build(conn, site_root=site_root, log=log)

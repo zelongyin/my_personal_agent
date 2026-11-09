@@ -1,33 +1,33 @@
 {% set outlet = it.extra.feed or it.extra.repo or {'hn': 'Hacker News', 'github_search': 'GitHub', 'arxiv': 'arXiv'}.get(it.source, it.source) %}
-<article class="card {{ 'has-thumb' if it.extra.image }}" data-id="{{ it.id }}" id="i{{ it.id }}">
+<article class="card{{ ' has-thumb' if it.extra.image }}" data-id="{{ it.id }}" id="i{{ it.id }}" data-score="{{ it.score }}">
+  <span class="score"><span class="vh">Score </span>{{ it.score }}</span>
   <div class="head">
     <div class="lead">
       <div class="outlet">{{ outlet }}</div>
-      <a class="title" href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a>
+      <h3 class="title"><a href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title|tex(it.source) }}</a></h3>
       {% if it.authors %}<div class="authors">{{ it.authors|authors }}</div>{% endif %}
     </div>
-    {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener"><img src="{{ it.extra.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
+    {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="{{ it.extra.image }}" alt="" width="150" height="188" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
   </div>
   <div class="meta">
-    <span class="score">{{ it.score }}</span>
-    {% if it.forced %}<span>★ watch list</span>{% endif %}
+    {% if it.forced %}<span class="watch">★ Watch list</span>{% endif %}
     {% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}
-    {% if it.extra.points %}<span>{{ it.extra.points }} pts</span>{% endif %}
-    {% if it.extra.stars %}<span>{{ it.extra.stars }}★</span>{% endif %}
-    {% if it.extra.categories %}<span>{{ it.extra.categories[:2]|join(', ') }}</span>{% endif %}
+    {% if it.extra.points %}<span>{{ it.extra.points }} points</span>{% endif %}
+    {% if it.extra.stars %}<span>{{ it.extra.stars }} stars</span>{% endif %}
+    {% if it.extra.categories %}<span class="cats">{{ it.extra.categories[:2]|join(', ') }}</span>{% endif %}
   </div>
   {% if it.reason or it.abstract %}
   <details class="more">
-    <summary><span class="reason">{{ it.reason or 'Abstract' }}</span><span class="chev">▸</span></summary>
-    {% if it.abstract %}<p class="abstract">{{ it.abstract }}</p>{% endif %}
-    {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a> · <a href="{{ it.url }}" target="_blank" rel="noopener">arXiv</a></p>{% endif %}
+    <summary><span class="reason">{{ it.reason or 'Abstract' }}</span><span class="chev" aria-hidden="true">▸</span></summary>
+    {% if it.abstract %}<p class="abstract">{{ it.abstract|tex(it.source) }}</p>{% endif %}
+    {% if it.extra.pdf_url %}<p class="links"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a> <a href="{{ it.url }}" target="_blank" rel="noopener">arXiv page</a></p>{% endif %}
   </details>
   {% endif %}
   {% if not public %}
-  <div class="actions">
-    <button data-verdict="1" data-label="useful">useful</button>
-    <button data-verdict="-1" data-label="not useful">not useful</button>
-    <input class="note" placeholder="why? (optional)">
+  <div class="actions" role="group" aria-label="Feedback">
+    <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
+    <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
+    <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
   </div>
   {% endif %}
 </article>

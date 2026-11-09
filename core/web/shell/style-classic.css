@@ -1,0 +1,60 @@
+/* Style: Classic. Today's look kept as it is (stone and violet, cards, the phone's own font), with the fixes:
+   tabs fit the screen, labels in sentence case, 16px fields, clear pressed states, focus rings, dark-mode greens. */
+:root{
+  --acc-l:#7c3aed;--acc-d:#a78bfa; /* violet */
+  --bg:#fafaf9;--fg:#1c1917;--muted:#6b645f;--line:#e7e5e4;--card:#ffffff;--soft:#f5f3ff;
+  --ok:#15803d;--bad:#b91c1c;--on-acc:#ffffff;
+  --font:-apple-system,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;--ui:var(--font);--measure:45rem;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0a09;--fg:#e7e5e4;--muted:#a8a29e;--line:#292524;--card:#1c1917;--soft:#2a2440;--ok:#4ade80;--bad:#f87171;--on-acc:#0c0a09;--accent:var(--acc-d);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c0a09;--fg:#e7e5e4;--muted:#a8a29e;--line:#292524;--card:#1c1917;--soft:#2a2440;--ok:#4ade80;--bad:#f87171;--on-acc:#0c0a09;--accent:var(--acc-d);color-scheme:dark}
+
+body{font:400 1rem/1.45 var(--font)}
+.top{padding:.9rem 0 .25rem}
+.brand{font-weight:800;font-size:1.25rem;color:var(--accent);text-decoration:none}
+.tabs{gap:.25rem;margin-top:.4rem}
+.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.5rem;padding:0 .7rem;border-radius:999px;color:var(--muted);font-size:.875rem;font-weight:600}
+.tabs a[aria-current=page]{background:var(--soft);color:var(--accent)}
+.tabs .n{font-weight:400;font-size:.75rem;opacity:.85}
+h1{font-size:1.375rem;margin:.5rem 0 .15rem}
+h1 .muted{font-weight:500}
+.sub,.empty{color:var(--muted);font-size:.8125rem;margin:0 0 .9rem}
+.band-head{margin:1.1rem 0 .4rem}
+.band{margin:0;font-size:.9375rem;font-weight:700;color:var(--accent)}
+.band-n{font-weight:500;color:var(--muted);margin-left:.15rem}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"head head" "score meta" "more more" "actions actions";column-gap:.5rem;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:calc(14px * var(--d)) 14px calc(12px * var(--d));margin:0 0 calc(12px * var(--d))}
+.card .head{grid-area:head;display:flex;gap:14px;align-items:stretch}
+.card .lead{flex:1;display:flex;flex-direction:column}
+.card .outlet{font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:4px}
+.card .title{font-size:1.1875rem;font-weight:700;line-height:1.22;letter-spacing:-.01em}
+.card .authors{font-size:.75rem;color:var(--muted);margin-top:auto;padding-top:6px}
+.card .thumb{flex:0 0 38%;max-width:150px}
+.card .thumb img{height:100%;min-height:120px;max-height:170px;border-radius:10px}
+.card>.score,.row .score{display:inline-block;min-width:2.1rem;text-align:center;border-radius:6px;padding:.1rem .4rem;font-weight:700;font-size:.8125rem;background:var(--soft);color:var(--accent)}
+.card>.score{grid-area:score;align-self:start;margin-top:10px}
+.meta{grid-area:meta;gap:6px 8px;margin-top:10px;font-size:.75rem;color:var(--muted)}
+.meta:not(:has(*)){display:none}
+.tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}
+details.more{grid-area:more;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+details.more summary{font-size:.875rem;line-height:1.4;color:var(--fg)}
+.abstract{font-size:.875rem;line-height:1.5;margin:8px 0 0}
+.links{font-size:.875rem}
+.actions{grid-area:actions;gap:8px;margin-top:10px}
+.actions button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:0 .8rem;font-size:.875rem}
+.actions button:active{background:var(--soft)}
+.actions button.on-up,.actions button[aria-pressed=true][data-verdict="1"]{border-color:var(--ok);color:var(--ok);font-weight:600}
+.actions button.on-down,.actions button[aria-pressed=true][data-verdict="-1"]{border-color:var(--bad);color:var(--bad);font-weight:600}
+.actions button.on-up::before,.actions button[aria-pressed=true][data-verdict="1"]::before{content:"✓ "}
+.actions button.on-down::before,.actions button[aria-pressed=true][data-verdict="-1"]::before{content:"✕ "}
+.actions .note{min-height:var(--tap);border:1px solid var(--line);border-radius:8px;padding:0 .6rem;background:transparent;color:var(--fg)}
+.actions .note.saved{border-color:var(--ok)}.actions .note.failed{border-color:var(--bad)}
+.hero h1{font-size:1.5rem;margin:.6rem 0 .15rem}
+details.note{font-size:.8125rem;color:var(--muted)}
+main>h2.band{margin:1.1rem 0 .4rem}
+.row{grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row-title{font-size:.9375rem;line-height:1.3}
+.row-src{font-size:.75rem;color:var(--muted)}
+.room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.room b{font-size:1.0625rem}.room span{font-size:.75rem;color:var(--muted)}
+.runs{font-size:.8125rem;margin:.6rem 0}
+.runs a[aria-current=page]{color:var(--accent)}

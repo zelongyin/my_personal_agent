@@ -3,27 +3,32 @@
 {% block body %}
 <section class="hero">
   <h1>{{ date }}</h1>
-  <p class="sub">{{ n_picks }} picks from {{ n_items }} new items ·
-    {% for s, n in counts.items() %}{{ s }} {{ n }}{{ ", " if not loop.last }}{% endfor %}
-    {% if errors %} · <span title="{{ errors|join(' | ') }}">partial run</span>{% endif %}</p>
+  <p class="sub">{{ n_picks }} worth reading out of {{ n_items }} new. From {% for s, n in counts.items() %}{{ s|srcname }} {{ n }}{{ ", " if not loop.last }}{% endfor %}.</p>
+  {% if errors %}<details class="note"><summary>{{ errors|length }} source{{ 's' if errors|length > 1 }} failed today</summary><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></details>{% endif %}
+  {% set h = hist(items) %}
+  <figure class="hist-fig">
+    <div class="hist" role="img" aria-label="Items by score today: {% for b in h if b.n %}{{ b.n }} at {{ b.s }}{{ ', ' if not loop.last }}{% endfor %}">
+      {% for b in h %}<span class="bar" data-score="{{ b.s }}" style="--h:{{ b.h }}">{% if b.n %}<span class="tip">{{ b.n }}</span>{% endif %}</span>{% endfor %}
+    </div>
+    <div class="hist-axis" aria-hidden="true">{% for b in h %}<span>{{ b.s }}</span>{% endfor %}</div>
+    <figcaption>Today’s items by score. 6 and up are picks.</figcaption>
+  </figure>
 </section>
 {% if top %}
-<div class="band">Today's top</div>
+<h2 class="band">Today’s top</h2>
+<ol class="rows">
 {% for it in top %}
-<a class="row" href="{{ 'research.html' if it in sections.research.entries else 'news.html' }}#i{{ it.id }}">
-  <span class="score">{{ it.score }}</span>
-  <span class="row-title">{{ it.title }}</span>
-  <span class="muted small">{{ it.source }}</span>
-</a>
+  <li><a class="row" data-score="{{ it.score }}" href="{{ 'research.html' if it in sections.research.entries else 'news.html' }}#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
 {% endfor %}
+</ol>
 {% endif %}
-<div class="band">Rooms</div>
+<h2 class="band">Rooms</h2>
 <div class="rooms">
-  <a class="room" href="research.html"><b>Research</b><span>{{ sections.research.n_picks }} picks · {{ sections.research.entries|length }} papers</span></a>
-  <a class="room" href="news.html"><b>News</b><span>{{ sections.news.n_picks }} picks · {{ sections.news.entries|length }} posts, repos, stories</span></a>
-  {% if not public %}<a class="room room-game" href="games.html"><b>Minesweeper</b><span id="ms-home-best">Tap to play · hold to flag</span><i class="mini" aria-hidden="true"><b>1</b><b></b><b class="f">🚩</b><b>2</b><b></b><b></b><b>1</b><b class="f">🚩</b><b>1</b></i></a>{% endif %}
+  <a class="room" href="research.html"><b>Research</b><span>{{ sections.research.n_picks }} picks from {{ sections.research.entries|length }} papers</span></a>
+  <a class="room" href="news.html"><b>News</b><span>{{ sections.news.n_picks }} picks from {{ sections.news.entries|length }} posts, repos and stories</span></a>
+  {% if not public %}<a class="room room-game" href="games.html"><b>Minesweeper</b><span id="ms-home-best">Tap to play, hold to flag</span><i class="mini" aria-hidden="true"><b>1</b><b></b><b class="f">🚩</b><b>2</b><b></b><b></b><b>1</b><b class="f">🚩</b><b>1</b></i></a>{% endif %}
 </div>
-<div class="band">Days</div>
-<div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/index.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }} <span class="muted">({{ d.n_items }})</span></a>{% endfor %}</div>
+<h2 class="band">Earlier days</h2>
+<nav class="runs" aria-label="Earlier days">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/index.html"{% if d.day == day.day %} aria-current="page"{% endif %}>{{ d.day|dayshort }} <span class="n">{{ d.n_items }}</span></a>{% endfor %}</nav>
 {% endblock %}
-{% block footer %}{{ tokens_in }}/{{ tokens_out }} tokens · ${{ '%.3f'|format(cost_usd) }} · built {{ built_at }}{% endblock %}
+{% block footer %}{{ tokens_in }} tokens in, {{ tokens_out }} out. ${{ '%.3f'|format(cost_usd) }}. Built at {{ built_at }}.{% endblock %}

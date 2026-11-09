@@ -2,30 +2,30 @@
 {% set sec = sections[tab] %}
 {% block title %}{{ sec.label }} · {{ date_short }}{% endblock %}
 {% block body %}
-<h1>{{ sec.label }} <span class="muted">· {{ date_short }}</span></h1>
-<p class="sub">{{ sec.n_picks }} picks from {{ sec.entries|length }} new</p>
-{% if not sec.entries %}<p class="muted">Nothing new here today.</p>{% endif %}
+<h1>{{ sec.label }} <span class="muted">{{ date_short }}</span></h1>
+<p class="sub">{{ sec.n_picks }} worth reading out of {{ sec.entries|length }} new</p>
+{% if not sec.entries %}<p class="empty">Nothing new here today. The next run is tomorrow at 6:00.</p>{% endif %}
 {% for band in sec.bands %}
   {% if band.entries and (not public or band.key != 'rest') %}
-  <section class="{{ 'collapsed' if band.collapsed }}">
-    <div class="band">{{ band.label }} · {{ band.entries|length }}
-      {% if band.collapsed %}<button class="toggle">show</button>{% endif %}</div>
-    {% for it in band.entries %}{% include "_item.html" %}{% endfor %}
+  <section class="band-sec{{ ' collapsed' if band.collapsed }}" data-band="{{ band.key }}" aria-labelledby="b-{{ tab }}-{{ band.key }}">
+    <div class="band-head"><h2 class="band" id="b-{{ tab }}-{{ band.key }}"><span class="band-name">{{ band.label }}</span> <span class="band-n">{{ band.entries|length }}</span></h2>
+      {% if band.collapsed %}<button type="button" class="toggle" aria-expanded="false">Show</button>{% endif %}</div>
+    <div class="band-items">{% for it in band.entries %}{% include "_item.html" %}{% endfor %}</div>
   </section>
   {% endif %}
 {% endfor %}
-<div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/{{ tab }}.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }}</a>{% endfor %}</div>
+<nav class="runs" aria-label="Earlier days">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/{{ tab }}.html"{% if d.day == day.day %} aria-current="page"{% endif %}>{{ d.day|dayshort }}</a>{% endfor %}</nav>
 {% if tab == 'news' and not public %}
 <section id="sources">
   <div class="band">Sources</div>
   <p class="small muted">Journals and preprint feeds go to <b>Research</b>; media and blogs to <b>News</b>. Tap a feed's kind to switch it.</p>
   <div id="src-list"><p class="muted small">Loading…</p></div>
   <form class="drop" id="src-add">
-    <input type="url" name="url" placeholder="Paste a feed URL (…/feed, …/rss.xml, …/atom.xml)" required>
-    <div class="row2"><input type="text" name="name" placeholder="Name (optional)" style="flex:1">
-      <select name="kind"><option value="news">News</option><option value="research">Research</option></select>
+    <input type="url" name="url" aria-label="Feed URL" placeholder="https://example.com/feed…" autocomplete="off" required>
+    <div class="row2"><input type="text" name="name" aria-label="Feed name (optional)" placeholder="Name (optional)" autocomplete="off">
+      <select name="kind" aria-label="Goes to"><option value="news">News</option><option value="research">Research</option></select>
       <button type="submit">Add</button></div>
-    <div class="small muted" id="src-status"></div>
+    <div class="small muted" id="src-status" aria-live="polite"></div>
   </form>
   <details class="help"><summary class="small muted">Where to find feeds</summary>
     <ul class="small muted">
@@ -43,4 +43,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block footer %}{% if public %}Ranked by Claude Haiku · {% endif %}built {{ built_at }}{% endblock %}
+{% block footer %}{% if public %}Ranked by Claude Haiku. {% endif %}Built at {{ built_at }}.{% endblock %}
