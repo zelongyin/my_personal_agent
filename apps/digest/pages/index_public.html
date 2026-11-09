@@ -12,6 +12,6 @@
   </section>
   {% endif %}
 {% endfor %}
-<div class="runs">{% for r in runs %}<a href="runs/{{ r.id }}.html">{{ r.started_at[5:10] }}</a>{% endfor %}</div>
+<div class="runs">{% for d in days %}<a href="days/{{ d.day }}.html">{{ d.day[5:] }}</a>{% endfor %}</div>
 {% endblock %}
 {% block footer %}Ranked by Claude Haiku · built {{ built_at }}{% endblock %}

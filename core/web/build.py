@@ -35,30 +35,57 @@ def env() -> Environment:
     return e
 
 
-def latest_run_id(conn: sqlite3.Connection, app: str = "digest") -> int | None:
-    row = conn.execute(
-        "SELECT id FROM runs WHERE app=? AND status IN ('ok','partial') ORDER BY started_at DESC LIMIT 1", (app,)
-    ).fetchone()
-    return row["id"] if row else None
+def local_day(ts: str, tz: ZoneInfo) -> str:
+    return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz).date().isoformat()
 
 
-def run_items(conn: sqlite3.Connection, run_id: int) -> list[dict]:
+def days(conn: sqlite3.Connection, app: str = "digest", limit: int = 30) -> list[dict]:
+    """Local days that have scored items, newest first: [{day, n_items, runs:[ids], cost_usd}]."""
+    tz = ZoneInfo(settings().tz)
     rows = conn.execute(
-        "SELECT i.id, i.source, i.url, i.title, i.abstract, i.authors, i.published_at, i.raw,"
-        "       s.score, s.reason, s.tags, s.forced,"
-        "       (SELECT verdict FROM feedback f WHERE f.item_id = i.id ORDER BY created_at DESC LIMIT 1) AS verdict"
-        " FROM scores s JOIN items i ON i.id = s.item_id WHERE s.run_id = ?"
-        " ORDER BY s.forced DESC, s.score DESC, i.published_at DESC",
-        (run_id,),
+        "SELECT r.id, r.started_at, r.cost_usd, r.status, r.error, COUNT(s.id) AS n"
+        " FROM runs r LEFT JOIN scores s ON s.run_id = r.id WHERE r.app = ? GROUP BY r.id ORDER BY r.started_at DESC",
+        (app,),
     ).fetchall()
-    out = []
+    out: dict[str, dict] = {}
     for r in rows:
+        if r["n"] == 0:
+            continue
+        d = out.setdefault(local_day(r["started_at"], tz), {"day": None, "n_items": 0, "runs": [], "cost_usd": 0.0, "errors": []})
+        d["day"] = local_day(r["started_at"], tz)
+        d["n_items"] += r["n"]
+        d["runs"].append(r["id"])
+        d["cost_usd"] += r["cost_usd"] or 0
+        if r["status"] == "partial" and r["error"]:
+            d["errors"].append(r["error"])
+    return list(out.values())[:limit]
+
+
+def day_items(conn: sqlite3.Connection, run_ids: list[int]) -> list[dict]:
+    """Items scored by any of these runs; an item scored twice keeps its latest score."""
+    if not run_ids:
+        return []
+    q = ",".join("?" * len(run_ids))
+    rows = conn.execute(
+        f"SELECT i.id, i.source, i.url, i.title, i.abstract, i.authors, i.published_at, i.raw,"
+        f"       s.score, s.reason, s.tags, s.forced, s.run_id,"
+        f"       (SELECT verdict FROM feedback f WHERE f.item_id = i.id ORDER BY created_at DESC LIMIT 1) AS verdict"
+        f" FROM scores s JOIN items i ON i.id = s.item_id WHERE s.run_id IN ({q})"
+        f" ORDER BY s.run_id DESC",
+        run_ids,
+    ).fetchall()
+    seen, out = set(), []
+    for r in rows:
+        if r["id"] in seen:
+            continue
+        seen.add(r["id"])
         d = dict(r)
         d["authors"] = json.loads(d["authors"] or "[]")
         d["tags"] = json.loads(d["tags"] or "[]")
         raw = json.loads(d.pop("raw") or "{}") or {}
         d["extra"] = raw.get("extra") or {}
         out.append(d)
+    out.sort(key=lambda i: (-i["forced"], -i["score"], i["published_at"] or ""), reverse=False)
     return out
 
 
@@ -71,23 +98,24 @@ def group(items: list[dict]) -> list[dict]:
     return bands
 
 
-def context(conn: sqlite3.Connection, run_id: int) -> dict:
+def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
     s = settings()
-    run = dict(conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone())
-    items = run_items(conn, run_id)
     tz = ZoneInfo(s.tz)
-    started = dt.datetime.fromisoformat(run["started_at"].replace("Z", "+00:00")).astimezone(tz)
-    counts = {}
+    items = day_items(conn, day["runs"])
+    date = dt.date.fromisoformat(day["day"])
+    counts: dict[str, int] = {}
     for i in items:
         counts[i["source"]] = counts.get(i["source"], 0) + 1
+    runs = [dict(r) for r in conn.execute(
+        f"SELECT * FROM runs WHERE id IN ({','.join('?' * len(day['runs']))})", day["runs"]).fetchall()]
     return {
-        "run": run, "items": items, "bands": group(items), "date": started.strftime("%a %b %-d, %Y"),
-        "date_short": started.strftime("%b %-d"), "counts": counts, "n_items": len(items),
+        "day": day, "items": items, "bands": group(items), "date": date.strftime("%a %b %-d, %Y"),
+        "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
         "n_picks": sum(1 for i in items if i["score"] >= 6), "base": s.web.base_path,
-        "private_url": s.web.private_url, "public_url": s.web.public_url, "built_at": dt.datetime.now(tz).strftime("%H:%M"),
-        "runs": [dict(r) for r in conn.execute(
-            "SELECT id, started_at, n_new, status FROM runs WHERE app='digest' AND status IN ('ok','partial')"
-            " ORDER BY started_at DESC LIMIT 14").fetchall()],
+        "private_url": s.web.private_url, "public_url": s.web.public_url,
+        "built_at": dt.datetime.now(tz).strftime("%H:%M"), "days": all_days[:14], "runs": runs,
+        "tokens_in": sum(r["tokens_in"] for r in runs), "tokens_out": sum(r["tokens_out"] for r in runs),
+        "cost_usd": sum(r["cost_usd"] for r in runs), "errors": day["errors"],
     }
 
 
@@ -98,29 +126,39 @@ def write(path: Path, text: str) -> Path:
 
 
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:
-    """Render both sites for a run. `site_root` overrides data/site (dry runs use data/site-dry)."""
+    """Render both sites: index = newest day with items; days/<date>.html for the archive.
+    `site_root` overrides data/site (dry runs use data/site-dry)."""
     s = settings()
-    run_id = run_id or latest_run_id(conn)
-    if run_id is None:
-        log("  build: no runs yet")
+    all_days = days(conn)
+    if not all_days:
+        log("  build: nothing scored yet")
         return []
     e = env()
-    ctx = context(conn, run_id)
     out = []
     priv, pub = Path(s.paths.site_private), Path(s.paths.site_public)
     if site_root is not None:
         priv, pub = site_root / "private", site_root / "public"
-    out.append(write(priv / "index.html", e.get_template("index.html").render(**ctx, public=False)))
-    out.append(write(priv / "runs" / f"{run_id}.html", e.get_template("index.html").render(**ctx, public=False)))
-    out.append(write(pub / "index.html", e.get_template("index_public.html").render(**ctx, public=True)))
-    out.append(write(pub / "runs" / f"{run_id}.html", e.get_template("index_public.html").render(**ctx, public=True)))
+    for n, day in enumerate(all_days[:14]):
+        ctx = context(conn, day, all_days)
+        page_priv = e.get_template("index.html").render(**ctx, public=False)
+        page_pub = e.get_template("index_public.html").render(**ctx, public=True)
+        out.append(write(priv / "days" / f"{day['day']}.html", page_priv))
+        out.append(write(pub / "days" / f"{day['day']}.html", page_pub))
+        if n == 0:
+            out.append(write(priv / "index.html", page_priv))
+            out.append(write(pub / "index.html", page_pub))
     for name in ("app.css", "app.js", "manifest.json", "sw.js"):
         src = SHELL_DIR / name
         if src.exists():
             for root in (priv, pub):
                 out.append(write(root / name, src.read_text(encoding="utf-8")))
-    write(priv / "data" / f"{run_id}.json", json.dumps({k: ctx[k] for k in ("date", "n_items", "n_picks", "counts")}))
+                out.append(write(root / "days" / name, src.read_text(encoding="utf-8")))
     return out
+
+
+def email_context(conn: sqlite3.Connection) -> dict | None:
+    all_days = days(conn)
+    return context(conn, all_days[0], all_days) if all_days else None
 
 
 if __name__ == "__main__":

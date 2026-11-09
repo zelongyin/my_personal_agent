@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS runs (
   tokens_out   INTEGER NOT NULL DEFAULT 0,
   cost_usd     REAL    NOT NULL DEFAULT 0,
   error        TEXT,
-  watermarks   TEXT                               -- JSON: per-source "complete until"
+  watermarks   TEXT,                              -- JSON: per-source "complete until"
+  notified_at  TEXT                               -- when the daily email for this run went out
 );
 CREATE INDEX IF NOT EXISTS runs_app_started ON runs (app, started_at);
 

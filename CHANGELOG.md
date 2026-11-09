@@ -29,3 +29,8 @@ One entry per completed numbered task (BRIEF §11).
 - First real runs: 167 items archived, all scored by Haiku (prompt v1). Score histogram 0–3: 138, 4–5: 17, 6–7: 8, 8–9: 4. ~1K input tokens per 2 items → a full day ≈ $0.01.
 - Fixes found by the real run: price lookup on settings sections; **unscored backlog** (items left unscored by a failed run are scored by the next run; test added); email failure is non-fatal and keeps a copy in `data/outbox/`; `python -m core.notify.email <run_id>` resends.
 - **Blocker:** DigitalOcean blocks outbound SMTP (25/465/587 time out; 443 open). Email delivery needs a decision (DO ticket, Gmail API over HTTPS, or an HTTPS mail API).
+
+## 2026-11-09 — private window live, email live
+- Owner applied `tailscale serve` (/ → 8080, /api → 8081) and `make install-units`; timer next fires 06:01 PT. Gmail API OAuth completed; test mail delivered.
+- Site is now built **per local day** (`index.html` = newest day with items, `days/<date>.html` archive), not per run: a backlog-only run had produced a near-empty page. Email likewise covers the whole day and is sent at most once per day (`runs.notified_at`, migration added). `python -m core.notify.email <run_id>` forces a resend.
+- First real digest email sent (12 picks from 167 items).

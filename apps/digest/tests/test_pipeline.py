@@ -41,6 +41,7 @@ def test_dry_run_twice_is_idempotent(tmp_path, monkeypatch):
     assert run1["status"] == "partial" and "hn: RuntimeError: boom" in run1["error"]  # one failing fetcher ≠ failed run
     assert run1["n_new"] == 3 and run1["cost_usd"] == 0
     assert (site / "private" / "index.html").exists() and (site / "public" / "index.html").exists()
+    assert len(list((site / "private" / "days").glob("*.html"))) == 1
     assert (site / "private" / "sw.js").exists() and not (site / "public" / "index.html").read_text().count('data-verdict')
     assert len(list((tmp_path / "outbox").glob("*digest-1.html"))) == 1
     wm = conn.execute("SELECT watermark, last_error FROM source_state WHERE source='arxiv'").fetchone()

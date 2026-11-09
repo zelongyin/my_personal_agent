@@ -25,9 +25,19 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+# Columns added after a table first shipped: (table, column, DDL). schema.sql also lists them for fresh DBs.
+MIGRATIONS = [
+    ("runs", "notified_at", "TEXT"),
+]
+
+
 def init(conn: sqlite3.Connection) -> None:
-    """Apply schema.sql (idempotent) and record the schema version."""
+    """Apply schema.sql (idempotent), add any missing columns, record the schema version."""
     conn.executescript(SCHEMA.read_text())
+    for table, col, ddl in MIGRATIONS:
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
     row = conn.execute("SELECT MAX(version) AS v FROM schema_version").fetchone()
     if row["v"] is None or row["v"] < SCHEMA_VERSION:
         conn.execute("INSERT INTO schema_version(version) VALUES (?)", (SCHEMA_VERSION,))

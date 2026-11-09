@@ -95,17 +95,32 @@ def _smtp_send(subject: str, html_body: str | None, text_body: str, sender: str,
     return f"sent to {to}"
 
 
-def send_digest(conn: sqlite3.Connection, run_id: int, dry: bool = False, log=print) -> str:
+def already_sent_today(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT 1 FROM runs WHERE app='digest' AND notified_at IS NOT NULL"
+                       " AND date(notified_at, 'localtime') = date('now', 'localtime') LIMIT 1").fetchone()
+    return bool(row)
+
+
+def send_digest(conn: sqlite3.Connection, run_id: int, dry: bool = False, force: bool = False, log=print) -> str:
+    """Email today's digest (all of today's scored items). One email per day unless force."""
     if not settings().notify.email:
         return "email disabled in settings"
-    ctx = web_build.context(conn, run_id)
+    if not force and not dry and already_sent_today(conn):
+        return "already emailed today; skipped"
+    ctx = web_build.email_context(conn)
+    if ctx is None:
+        return "nothing to send"
     html_body = web_build.env().get_template("email.html").render(**ctx)
     picks = [i for i in ctx["items"] if i["score"] >= 6]
     text = "\n".join([f"Daily digest · {ctx['date']}", f"{len(picks)} picks from {ctx['n_items']} new items", ""]
                      + [f"{n}. {i['title']} ({i['score']}/10)\n   {i['url']}" for n, i in enumerate(picks, 1)]
                      + ["", f"Everything: {ctx['private_url']}"])
     subject = f"☀️ digest · {len(picks)} picks · {ctx['date_short']}"
-    return _send(subject, html_body, text, dry, name=f"digest-{run_id}", log=log)
+    out = _send(subject, html_body, text, dry, name=f"digest-{run_id}", log=log)
+    if out.startswith("sent"):
+        conn.execute("UPDATE runs SET notified_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?", (run_id,))
+        conn.commit()
+    return out
 
 
 def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
@@ -123,4 +138,4 @@ if __name__ == "__main__":  # python -m core.notify.email test | <run_id>
     from core import db
 
     arg = sys.argv[1] if len(sys.argv) > 1 else "test"
-    print(send_test() if arg == "test" else send_digest(db.connect(), int(arg)))
+    print(send_test() if arg == "test" else send_digest(db.connect(), int(arg), force=True))

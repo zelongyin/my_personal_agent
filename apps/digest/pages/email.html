@@ -7,7 +7,7 @@
 <div style="font-size:24px;font-weight:800;color:{{ accent }};">☀️ Daily digest</div>
 <div style="font-size:13px;color:#57534e;margin:0 0 18px;">{{ date }} · {{ n_picks }} picks from {{ n_items }} new items
  · <a href="{{ private_url }}" style="color:{{ link }};">open the app</a></div>
-{% if run.status == 'partial' %}<div style="background:#fef3c7;color:#78350f;border-radius:8px;padding:10px 12px;margin:0 0 18px;font-size:13px;">Partial run: {{ run.error }}</div>{% endif %}
+{% if errors %}<div style="background:#fef3c7;color:#78350f;border-radius:8px;padding:10px 12px;margin:0 0 18px;font-size:13px;">Partial run: {{ errors|join('; ') }}</div>{% endif %}
 {% set picks = items|selectattr('score', '>=', 6)|list %}
 {% if not picks %}<p style="font-size:14px;">Nothing cleared the relevance bar today. {{ n_items }} items are in the app.</p>{% else %}
 <div style="background:#f5f3ff;border-radius:10px;padding:14px 16px 8px;margin:0 0 26px;">
@@ -33,6 +33,6 @@
 <ul style="padding:0 0 0 18px;margin:0 0 20px;font-size:14px;line-height:1.45;">
 {% for it in glance[:15] %}<li style="margin:0 0 5px;"><a href="{{ it.url }}" style="color:{{ link }};">{{ it.title }}</a> <span style="font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}</span></li>{% endfor %}</ul>{% endif %}
 <p style="font-size:12px;line-height:1.5;color:{{ muted }};margin:18px 0 0;">{{ n_items }} new items from {% for s, n in counts.items() %}{{ s }} ({{ n }}){{ ", " if not loop.last }}{% endfor %}.
-Ranked by {{ run.kind }} run {{ run.id }}; {{ run.tokens_in }} in / {{ run.tokens_out }} out tokens (${{ '%.3f'|format(run.cost_usd) }}).
+Ranked by Claude Haiku; {{ tokens_in }} in / {{ tokens_out }} out tokens (${{ '%.3f'|format(cost_usd) }}).
 Everything, including the rest, is in <a href="{{ private_url }}" style="color:{{ link }};">the app</a>.</p>
 </div></body></html>
