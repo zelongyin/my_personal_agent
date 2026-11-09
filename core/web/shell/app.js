@@ -2,26 +2,53 @@
 (function () {
   const root = document.body.dataset.root || "";
   const api = root + "api/";
-  document.querySelectorAll(".card").forEach((card) => {
-    const id = card.dataset.id;
+  const flash = (el, cls) => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 900); };
+  async function save(card, verdict, note) {
+    const body = { item_id: Number(card.dataset.id), verdict };
+    if (note !== undefined) body.note = note;
+    const r = await fetch(api + "feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  function paint(card, verdict, note) {
+    card.dataset.verdict = String(verdict);
+    card.querySelectorAll(".actions button[data-verdict]").forEach((b) => {
+      b.classList.remove("on-up", "on-down");
+      if (verdict !== 0 && Number(b.dataset.verdict) === verdict) b.classList.add(verdict > 0 ? "on-up" : "on-down");
+    });
+    const input = card.querySelector("input.note");
+    if (input && note !== undefined && document.activeElement !== input) input.value = note || "";
+  }
+  document.querySelectorAll(".card[data-id]").forEach((card) => {
     const note = card.querySelector("input.note");
     card.querySelectorAll(".actions button[data-verdict]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        // Tapping the active button again cancels the vote (verdict 0 = no opinion).
-        const active = btn.classList.contains("on-up") || btn.classList.contains("on-down");
-        const verdict = active ? 0 : Number(btn.dataset.verdict);
-        const body = { item_id: Number(id), verdict, note: note ? note.value : "" };
+        const current = Number(card.dataset.verdict || 0);
+        const verdict = current === Number(btn.dataset.verdict) ? 0 : Number(btn.dataset.verdict);
         try {
-          const r = await fetch(api + "feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-          if (!r.ok) throw new Error(r.status);
-          card.querySelectorAll(".actions button").forEach((b) => b.classList.remove("on-up", "on-down"));
-          if (verdict !== 0) btn.classList.add(verdict > 0 ? "on-up" : "on-down");
+          const res = await save(card, verdict);           // note omitted: server keeps the stored comment
+          paint(card, res.verdict, res.note);
         } catch (e) {
           btn.textContent = "offline"; setTimeout(() => (btn.textContent = btn.dataset.label), 1500);
         }
       });
     });
+    if (note) {
+      const commit = async () => {
+        const text = note.value.trim();
+        const current = Number(card.dataset.verdict || 0);
+        if (text === (note.dataset.saved || "")) return;
+        try {
+          const res = await save(card, current, text);      // note alone is allowed (verdict stays, or 0 = note only)
+          note.dataset.saved = res.note; paint(card, res.verdict, res.note); flash(note, "saved");
+        } catch (e) { flash(note, "failed"); }
+      };
+      note.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); note.blur(); } });
+      note.addEventListener("blur", commit);
+      note.addEventListener("change", commit);
+    }
   });
+
   // Vote highlights come from the API, never from the built page (which goes stale after a vote).
   async function applyVotes() {
     const cards = document.querySelectorAll(".card[data-id]");
@@ -31,11 +58,10 @@
       if (!r.ok) return;
       const votes = await r.json();
       cards.forEach((card) => {
-        const v = votes[card.dataset.id] || 0;
-        card.querySelectorAll(".actions button").forEach((b) => {
-          b.classList.remove("on-up", "on-down");
-          if (v !== 0 && Number(b.dataset.verdict) === v) b.classList.add(v > 0 ? "on-up" : "on-down");
-        });
+        const fb = votes[card.dataset.id] || { verdict: 0, note: "" };
+        paint(card, fb.verdict, fb.note);
+        const input = card.querySelector("input.note");
+        if (input) input.dataset.saved = fb.note || "";
       });
     } catch (e) {}
   }
@@ -81,7 +107,7 @@
       if (dayKey !== day) { day = dayKey; html += `<div class="tl-day">${esc(day)}</div>`; }
       const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
       if (e.type === "vote") {
-        const k = e.verdict > 0 ? "useful" : e.verdict < 0 ? "not useful" : "cleared";
+        const k = e.verdict > 0 ? "useful" : e.verdict < 0 ? "not useful" : "note";
         html += `<div class="tl"><span class="t">${time} · vote · ${esc(e.source)}</span><span class="k">${k}</span>` +
           `<p><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>${e.text ? " — " + esc(e.text) : ""}</p></div>`;
       } else {

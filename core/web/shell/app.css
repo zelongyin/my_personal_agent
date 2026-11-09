@@ -31,7 +31,8 @@ details.more .abstract{font-size:14px;line-height:1.5;margin:8px 0 0;color:var(-
 .actions{display:flex;gap:8px;margin-top:10px}
 .actions button{flex:1;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:8px;font-size:14px}
 .actions button.on-up{border-color:var(--ok);color:var(--ok)}.actions button.on-down{border-color:var(--bad);color:var(--bad)}
-.actions input{flex:3;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:transparent;color:var(--fg)}
+.actions input{flex:3;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:transparent;color:var(--fg);transition:border-color .2s}
+.actions input.saved{border-color:var(--ok)}.actions input.failed{border-color:var(--bad)}
 .collapsed .card{display:none}.collapsed.open .card{display:block}
 .toggle{font-size:13px;color:var(--muted);background:none;border:none;padding:0;cursor:pointer}
 .runs{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin:14px 0}

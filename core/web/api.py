@@ -39,7 +39,7 @@ async def accept_stripped_prefix(request: Request, call_next):
 class Feedback(BaseModel):
     item_id: int
     verdict: int = Field(ge=-1, le=1)
-    note: str = ""
+    note: str | None = None  # None = leave the stored note alone; "" with verdict 0 = clear everything
 
 
 class JobIn(BaseModel):
@@ -85,20 +85,31 @@ def me(login: str = Depends(owner_login)):
 
 @app.get("/api/feedback")
 def feedback_state(login: str = Depends(owner_login), c=Depends(conn)):
-    """Current votes as {item_id: verdict}; the static page applies these on load."""
-    return {str(r["item_id"]): r["verdict"] for r in c.execute("SELECT item_id, verdict FROM feedback")}
+    """Current feedback as {item_id: {verdict, note}}; the static page applies these on load."""
+    return {str(r["item_id"]): {"verdict": r["verdict"], "note": r["note"] or ""}
+            for r in c.execute("SELECT item_id, verdict, note FROM feedback")}
 
 
 @app.post("/api/feedback")
 def feedback(fb: Feedback, login: str = Depends(owner_login), c=Depends(conn)):
     if not c.execute("SELECT 1 FROM items WHERE id=?", (fb.item_id,)).fetchone():
         raise HTTPException(404, "no such item")
-    # One row per item = the owner's current opinion. Clearing (verdict 0) deletes it: cleared taps were mistakes.
-    c.execute("DELETE FROM feedback WHERE item_id = ?", (fb.item_id,))
-    if fb.verdict != 0:
-        c.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (?,?,?)", (fb.item_id, fb.verdict, fb.note.strip()[:500]))
+    # One row per item holds the owner's current vote AND note. An empty note in the request keeps the
+    # stored note (a vote tap must not wipe a comment); a row with no vote and no note is deleted.
+    row = c.execute("SELECT verdict, note FROM feedback WHERE item_id = ?", (fb.item_id,)).fetchone()
+    note = fb.note.strip()[:500] if fb.note is not None else ""
+    if fb.note is not None and fb.note == "" and fb.verdict == 0:
+        note = ""  # explicit clear of the note
+    elif not note and row:
+        note = row["note"] or ""
+    if fb.verdict == 0 and not note:
+        c.execute("DELETE FROM feedback WHERE item_id = ?", (fb.item_id,))
+    else:
+        c.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (?,?,?)"
+                  " ON CONFLICT(item_id) DO UPDATE SET verdict = excluded.verdict, note = excluded.note,"
+                  " created_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')", (fb.item_id, fb.verdict, note))
     c.commit()
-    return {"ok": True, "verdict": fb.verdict}
+    return {"ok": True, "verdict": fb.verdict, "note": note}
 
 
 @app.post("/api/jobs")
