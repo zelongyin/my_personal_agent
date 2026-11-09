@@ -148,3 +148,13 @@ CREATE TABLE IF NOT EXISTS profile_versions (
   approved    INTEGER NOT NULL DEFAULT 0,
   note        TEXT
 );
+
+-- Per-source incremental-fetch state ("complete until" watermark).
+CREATE TABLE IF NOT EXISTS source_state (
+  app         TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  watermark   TEXT,                 -- ISO-8601 UTC; everything published before it has been fetched
+  last_ok_at  TEXT,
+  last_error  TEXT,
+  PRIMARY KEY (app, source)
+);

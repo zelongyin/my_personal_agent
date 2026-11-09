@@ -35,23 +35,29 @@ hn:
   min_points: 100
   keywords: [quantum, superconduct, qubit, arxiv, anthropic, claude, llm, agent]
 
-rss:                       # starter list; edit freely
-  - name: Quantum Frontiers (Caltech IQIM)
-    url: https://quantumfrontiers.com/feed/
-  - name: Shtetl-Optimized (Scott Aaronson)
-    url: https://scottaaronson.blog/?feed=rss2
+rss:                       # starter list; edit freely. Feeds must be fetchable by a plain client.
   - name: Quanta Magazine · Physics
     url: https://www.quantamagazine.org/physics/feed/
-  - name: Google Quantum AI blog
-    url: https://blog.google/technology/research/rss/
-  - name: IBM Quantum blog
-    url: https://www.ibm.com/quantum/blog/rss
-  - name: Anthropic news
-    url: https://www.anthropic.com/rss.xml
+  - name: Google Research blog
+    url: https://research.google/blog/rss/
+  - name: Quantum Computing Report
+    url: https://quantumcomputingreport.com/feed/
+  - name: The Quantum Insider
+    url: https://thequantuminsider.com/feed/
   - name: Simon Willison
     url: https://simonwillison.net/atom/everything/
   - name: Hugging Face blog
     url: https://huggingface.co/blog/feed.xml
+  - name: Anthropic news (third-party mirror; Anthropic publishes no feed)
+    url: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml
+    enabled: false
+  # Blocked for non-browser clients (HTTP 403) as of 2026-11-09; left here in case that changes:
+  - name: Quantum Frontiers (Caltech IQIM)
+    url: https://quantumfrontiers.com/feed/
+    enabled: false
+  - name: Shtetl-Optimized (Scott Aaronson)
+    url: https://scottaaronson.blog/?feed=rss2
+    enabled: false
 
 hf_daily_papers:
   enabled: false           # on when the owner wants ML papers in the mix

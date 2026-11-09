@@ -1,0 +1,157 @@
+"""Digest pipeline: fetch → normalize/dedupe → rank → build site → notify.
+
+Plain Python, no agent. Scheduled by systemd (apps/digest/app.yaml → digest.timer).
+    python -m apps.digest.run            # the real thing
+    python -m apps.digest.run --dry      # no LLM calls, mock scores, email written to data/outbox/
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sqlite3
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import yaml
+
+from core import db
+from core.config import ROOT, secret, settings
+from core.items import get_watermark, load_items, set_watermark, upsert_items, utcnow
+from core.notify import email as notify_email
+from core.web import build as web_build
+
+from .rank.score import score_items
+from .sources import build_fetchers
+from .sources.rules import Rules
+
+APP = "digest"
+APP_YAML = Path(__file__).with_name("app.yaml")
+
+
+def log(msg: str) -> None:
+    print(f"{dt.datetime.now():%H:%M:%S} {msg}", flush=True)
+
+
+def load_app() -> dict:
+    return yaml.safe_load(APP_YAML.read_text()) or {}
+
+
+def load_sources() -> dict:
+    return yaml.safe_load((ROOT / "config" / "sources.yaml").read_text()) or {}
+
+
+def start_run(conn: sqlite3.Connection, kind: str) -> int:
+    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, kind))
+    conn.commit()
+    return cur.lastrowid
+
+
+def finish_run(conn: sqlite3.Connection, run_id: int, **fields) -> None:
+    fields["finished_at"] = utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    sets = ", ".join(f"{k} = ?" for k in fields)
+    conn.execute(f"UPDATE runs SET {sets} WHERE id = ?", (*fields.values(), run_id))
+    conn.commit()
+
+
+def fetch_all(conn: sqlite3.Connection, fetchers, now: dt.datetime, limit: int = 0) -> tuple[list[int], int, list[str]]:
+    """Run every fetcher; one failing fetcher never fails the run. Returns (new ids, n fetched, errors)."""
+    new_ids: list[int] = []
+    n_fetched = 0
+    errors: list[str] = []
+    for f in fetchers:
+        since = get_watermark(conn, APP, f.name)
+        t0 = time.monotonic()
+        try:
+            res = f.fetch(since, now)
+        except Exception as e:  # noqa: BLE001 — recorded, not raised
+            msg = f"{f.name}: {type(e).__name__}: {e}"
+            errors.append(msg)
+            set_watermark(conn, APP, f.name, None, error=msg)
+            log(f"  {f.name}: FAILED {msg}")
+            continue
+        items = res.items[:limit] if limit else res.items
+        ids, dups = upsert_items(conn, items)
+        new_ids += ids
+        n_fetched += len(res.items)
+        if res.error:
+            errors.append(f"{f.name}: {res.error}")
+        set_watermark(conn, APP, f.name, res.complete_until, error=res.error)
+        log(f"  {f.name}: {len(res.items)} fetched, {len(ids)} new, {dups} dup ({time.monotonic() - t0:.0f}s)")
+    return new_ids, n_fetched, errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Run the digest pipeline.")
+    ap.add_argument("--dry", action="store_true", help="no LLM calls, no email; mock scores")
+    ap.add_argument("--limit", type=int, default=0, help="per source, only keep the first N items (testing)")
+    ap.add_argument("--no-notify", action="store_true", help="skip the email even on a real run")
+    ap.add_argument("--db", default=None, help="override DB path (tests)")
+    ap.add_argument("--site", default=None, help="override site output root (tests)")
+    args = ap.parse_args(argv)
+
+    s = settings()
+    app = load_app()
+    # Dry runs never touch the real archive or its watermarks: separate DB and site dir.
+    db_path = args.db or (str(Path(s.paths.db).with_name("pa-dry.sqlite")) if args.dry else None)
+    site_root = Path(args.site) if args.site else (Path(s.paths.site_private).parent.with_name("site-dry") if args.dry else None)
+    conn = db.connect(db_path)
+    db.init(conn)
+    run_id = start_run(conn, "dry" if args.dry else "daily")
+    now = utcnow()
+    log(f"run {run_id} ({'dry' if args.dry else 'daily'}) started · db {db_path or s.paths.db}")
+    status, error = "ok", None
+    try:
+        fetchers = build_fetchers(load_sources(), github_token=secret("GITHUB_TOKEN"), log=log)
+        new_ids, n_fetched, errors = fetch_all(conn, fetchers, now, limit=args.limit)
+        rows = load_items(conn, new_ids)
+        rules = Rules(load_sources().get("rules"))
+        from core.items import Item  # local: rebuild Items from rows only for the rule check
+
+        forced, kept = set(), []
+        for r in rows:
+            it = Item(source=r["source"], external_id=r["external_id"], url=r["url"], title=r["title"],
+                      abstract=r["abstract"] or "", authors=json.loads(r["authors"] or "[]"))
+            if rules.excluded(it):
+                continue
+            if rules.forced(it):
+                forced.add(r["id"])
+            kept.append(r)
+        log(f"  {n_fetched} fetched, {len(new_ids)} new, {len(rows) - len(kept)} excluded by rules")
+
+        res = score_items(conn, run_id, kept, forced, app.get("tags", []), dry=args.dry, log=log)
+        cap = float(app.get("budgets", {}).get("run_cost_cap_usd", s.budgets.daily_cost_cap_usd))
+        if res.cost_usd > cap:
+            errors.append(f"run cost ${res.cost_usd:.3f} exceeded cap ${cap}")
+
+        pages = web_build.build_all(conn, run_id=run_id, site_root=site_root, log=log)
+        log(f"  site built: {', '.join(str(p) for p in pages)}")
+
+        if kept and not args.no_notify:
+            out = notify_email.send_digest(conn, run_id, dry=args.dry, log=log)
+            log(f"  email: {out}")
+        elif not kept:
+            log("  nothing new; no email")
+
+        if errors:
+            status, error = "partial", "; ".join(errors)
+        finish_run(conn, run_id, status=status, n_items=n_fetched, n_new=len(new_ids),
+                   tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd, error=error)
+        log(f"run {run_id} {status}: {len(new_ids)} new items, {len(res.scores)} scored, ${res.cost_usd:.3f}"
+            + (f" — {error}" if error else ""))
+        return 0
+    except Exception as e:  # noqa: BLE001
+        tb = traceback.format_exc(limit=3)
+        finish_run(conn, run_id, status="failed", error=f"{type(e).__name__}: {e}")
+        log(f"run {run_id} FAILED: {e}\n{tb}")
+        try:
+            notify_email.send_failure(run_id, f"{type(e).__name__}: {e}\n{tb}", dry=args.dry, log=log)
+        except Exception as e2:  # noqa: BLE001
+            log(f"  (failure notice not sent: {e2})")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

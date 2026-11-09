@@ -1,0 +1,25 @@
+<article class="card" data-id="{{ it.id }}" id="i{{ it.id }}">
+  <div class="meta">
+    <span class="score">{{ it.score }}</span>
+    <span>{{ it.source }}</span>
+    {% if it.forced %}<span>★ watch list</span>{% endif %}
+    {% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+    {% if it.extra.points %}<span>{{ it.extra.points }} pts</span>{% endif %}
+    {% if it.extra.stars %}<span>{{ it.extra.stars }}★</span>{% endif %}
+  </div>
+  <a class="title" href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a>
+  {% if it.authors %}<div class="authors">{{ it.authors|authors }}</div>{% endif %}
+  {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
+  {% if it.abstract %}
+  <details><summary>Abstract</summary><p>{{ it.abstract }}</p>
+    {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a></p>{% endif %}
+  </details>
+  {% endif %}
+  {% if not public %}
+  <div class="actions">
+    <button data-verdict="1" data-label="useful" class="{{ 'on-up' if it.verdict == 1 }}">useful</button>
+    <button data-verdict="-1" data-label="not useful" class="{{ 'on-down' if it.verdict == -1 }}">not useful</button>
+    <input class="note" placeholder="why? (optional)">
+  </div>
+  {% endif %}
+</article>

@@ -1,0 +1,65 @@
+"""End-to-end dry run against a temp DB with fixture-backed fetchers. Twice: no duplicates, no second email."""
+import datetime as dt
+import sqlite3
+import xml.etree.ElementTree as ET
+
+from apps.digest import run as digest_run
+from apps.digest.sources.arxiv import _parse_feed
+from apps.digest.sources.base import Fetcher, FetchResult
+from core.notify import email as notify_email
+
+from .conftest import FIX
+
+
+class FixtureArxiv(Fetcher):
+    name = "arxiv"
+
+    def fetch(self, since, until):
+        items, _ = _parse_feed(ET.parse(FIX / "arxiv.atom").getroot())
+        return FetchResult(source="arxiv", items=items, complete_until=until)
+
+
+class Failing(Fetcher):
+    name = "hn"
+
+    def fetch(self, since, until):
+        raise RuntimeError("boom")
+
+
+def test_dry_run_twice_is_idempotent(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FixtureArxiv(), Failing()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    db_path, site = tmp_path / "t.sqlite", tmp_path / "site"
+    args = ["--dry", "--db", str(db_path), "--site", str(site)]
+
+    assert digest_run.main(args) == 0
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    assert conn.execute("SELECT count(*) FROM items").fetchone()[0] == 3
+    assert conn.execute("SELECT count(*) FROM scores WHERE run_id = 1").fetchone()[0] == 3
+    run1 = conn.execute("SELECT * FROM runs WHERE id = 1").fetchone()
+    assert run1["status"] == "partial" and "hn: RuntimeError: boom" in run1["error"]  # one failing fetcher ≠ failed run
+    assert run1["n_new"] == 3 and run1["cost_usd"] == 0
+    assert (site / "private" / "index.html").exists() and (site / "public" / "index.html").exists()
+    assert (site / "private" / "sw.js").exists() and not (site / "public" / "index.html").read_text().count('data-verdict')
+    assert len(list((tmp_path / "outbox").glob("*digest-1.html"))) == 1
+    wm = conn.execute("SELECT watermark, last_error FROM source_state WHERE source='arxiv'").fetchone()
+    assert wm["watermark"] and wm["last_error"] is None
+    assert conn.execute("SELECT last_error FROM source_state WHERE source='hn'").fetchone()[0]
+
+    assert digest_run.main(args) == 0
+    assert conn.execute("SELECT count(*) FROM items").fetchone()[0] == 3          # no duplicates
+    assert conn.execute("SELECT count(*) FROM scores").fetchone()[0] == 3         # nothing re-scored
+    assert conn.execute("SELECT n_new FROM runs WHERE id = 2").fetchone()[0] == 0
+    assert len(list((tmp_path / "outbox").glob("*digest-*.html"))) == 1           # no second email
+
+
+def test_private_page_has_feedback_controls_and_relative_urls(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FixtureArxiv()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    site = tmp_path / "site"
+    assert digest_run.main(["--dry", "--db", str(tmp_path / "t.sqlite"), "--site", str(site)]) == 0
+    html = (site / "private" / "index.html").read_text()
+    assert 'data-verdict="1"' in html and 'href="app.css"' in html and 'href="/' not in html
+    assert "profile" not in (site / "public" / "index.html").read_text().lower()
+    assert isinstance(dt.datetime.now(), dt.datetime)

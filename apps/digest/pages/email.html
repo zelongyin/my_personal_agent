@@ -1,0 +1,38 @@
+{# Daily email. Ported layout from arxiv-digest build_html (titles first, then write-ups). Inline styles for mail clients. #}
+{% set ink = "#1c1917" %}{% set muted = "#78716c" %}{% set link = "#1d4ed8" %}{% set accent = "#7c3aed" %}
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>digest · {{ date }}</title></head>
+<body style="margin:0;padding:0;background:#f5f5f4;">
+<div style="max-width:640px;margin:0 auto;padding:22px 16px 28px;background:#fff;color:{{ ink }};font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+<div style="font-size:24px;font-weight:800;color:{{ accent }};">☀️ Daily digest</div>
+<div style="font-size:13px;color:#57534e;margin:0 0 18px;">{{ date }} · {{ n_picks }} picks from {{ n_items }} new items
+ · <a href="{{ private_url }}" style="color:{{ link }};">open the app</a></div>
+{% if run.status == 'partial' %}<div style="background:#fef3c7;color:#78350f;border-radius:8px;padding:10px 12px;margin:0 0 18px;font-size:13px;">Partial run: {{ run.error }}</div>{% endif %}
+{% set picks = items|selectattr('score', '>=', 6)|list %}
+{% if not picks %}<p style="font-size:14px;">Nothing cleared the relevance bar today. {{ n_items }} items are in the app.</p>{% else %}
+<div style="background:#f5f3ff;border-radius:10px;padding:14px 16px 8px;margin:0 0 26px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:{{ accent }};margin:0 0 8px;">In this issue</div>
+<ol style="margin:0;padding:0 0 0 20px;font-size:14px;line-height:1.4;">
+{% for it in picks %}<li style="margin:0 0 8px;"><a href="#p{{ loop.index }}" style="color:{{ ink }};text-decoration:none;">{{ it.title }}</a>
+<span style="display:block;font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}{% if it.tags %} · {{ it.tags|join(', ') }}{% endif %}{% if it.forced %} · ★{% endif %}</span></li>
+{% endfor %}</ol></div>
+{% for it in picks %}
+<div style="margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid #e7e5e4;">
+<a name="p{{ loop.index }}" id="p{{ loop.index }}"></a>
+<div style="font-size:12px;color:{{ muted }};margin:0 0 3px;">{{ loop.index }} · relevance {{ it.score }}/10 · {{ it.source }}{% if it.tags %} · {{ it.tags|join(', ') }}{% endif %}</div>
+<a href="{{ it.url }}" style="font-size:16px;line-height:1.3;font-weight:600;color:{{ link }};text-decoration:none;">{{ it.title }}</a>
+{% if it.authors %}<div style="font-size:12px;color:{{ muted }};margin:3px 0 8px;">{{ it.authors|authors }}</div>{% endif %}
+{% if it.reason %}<p style="font-size:14px;line-height:1.45;margin:0 0 6px;color:#44403c;"><b>Why:</b> {{ it.reason }}</p>{% endif %}
+{% if it.abstract %}<p style="font-size:14px;line-height:1.45;margin:0 0 6px;">{{ it.abstract|short(300) }}</p>{% endif %}
+<div style="font-size:13px;"><a href="{{ it.url }}" style="color:{{ link }};">Open</a> &nbsp;·&nbsp; <a href="{{ private_url }}#i{{ it.id }}" style="color:{{ link }};">Rate in app</a></div>
+</div>
+{% endfor %}
+{% endif %}
+{% set glance = items|selectattr('score', '>=', 4)|selectattr('score', '<', 6)|list %}
+{% if glance %}<div style="font-size:15px;font-weight:700;margin:6px 0 8px;">Also worth a glance</div>
+<ul style="padding:0 0 0 18px;margin:0 0 20px;font-size:14px;line-height:1.45;">
+{% for it in glance[:15] %}<li style="margin:0 0 5px;"><a href="{{ it.url }}" style="color:{{ link }};">{{ it.title }}</a> <span style="font-size:12px;color:{{ muted }};">{{ it.score }}/10 · {{ it.source }}</span></li>{% endfor %}</ul>{% endif %}
+<p style="font-size:12px;line-height:1.5;color:{{ muted }};margin:18px 0 0;">{{ n_items }} new items from {% for s, n in counts.items() %}{{ s }} ({{ n }}){{ ", " if not loop.last }}{% endfor %}.
+Ranked by {{ run.kind }} run {{ run.id }}; {{ run.tokens_in }} in / {{ run.tokens_out }} out tokens (${{ '%.3f'|format(run.cost_usd) }}).
+Everything, including the rest, is in <a href="{{ private_url }}" style="color:{{ link }};">the app</a>.</p>
+</div></body></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}pa{% endblock %}</title>
+<link rel="stylesheet" href="app.css">
+{% if not public %}<link rel="manifest" href="manifest.json">{% endif %}
+<meta name="theme-color" content="#1c1917">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">pa · digest</a>
+  <span class="muted">{% block subtitle %}{% endblock %}</span>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+<footer class="muted small">
+  {% block footer %}{% endblock %}
+</footer>
+{% if not public %}<script src="app.js" defer></script>{% endif %}
+</body>
+</html>

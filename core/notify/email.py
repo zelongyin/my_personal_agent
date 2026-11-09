@@ -1,0 +1,76 @@
+"""Daily digest email (ADDENDUM 01 §A). Sender ported from arxiv-digest: Gmail app password, SSL 465.
+
+Dry runs, or missing credentials, write the message to data/outbox/ instead of sending.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import smtplib
+import sqlite3
+import ssl
+from email.headerregistry import Address
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
+
+from core.config import ROOT, secret, settings
+from core.web import build as web_build
+
+OUTBOX = ROOT / "data" / "outbox"
+
+
+def _creds() -> tuple[str, str, str] | None:
+    s = settings()
+    sender, pw, to = secret("GMAIL_ADDRESS"), secret("GMAIL_APP_PASSWORD").replace(" ", ""), s.notify.email_to
+    if not (sender and pw and to):
+        return None
+    return sender, pw, to
+
+
+def _send(subject: str, html_body: str | None, text_body: str, dry: bool, name: str, log=print) -> str:
+    creds = None if dry else _creds()
+    if creds is None:
+        OUTBOX.mkdir(parents=True, exist_ok=True)
+        path = OUTBOX / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{name}.{'html' if html_body else 'txt'}"
+        path.write_text(html_body or text_body, encoding="utf-8")
+        reason = "dry run" if dry else "no email credentials in .env / settings.notify.email_to"
+        return f"written to {path} ({reason})"
+    sender, pw, to = creds
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = Address(display_name="pa · digest", addr_spec=sender)
+    msg["To"] = to
+    msg["Date"] = formatdate(localtime=False)
+    msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])
+    msg.set_content(text_body)
+    if html_body:
+        msg.add_alternative(html_body, subtype="html")
+    ctx = ssl.create_default_context()
+    sent = False
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=60) as server:
+            server.login(sender, pw)
+            server.send_message(msg)
+            sent = True
+    except (smtplib.SMTPException, OSError) as e:
+        if not sent:
+            raise
+        log(f"  (email sent; ignoring disconnect error: {e})")
+    return f"sent to {to}"
+
+
+def send_digest(conn: sqlite3.Connection, run_id: int, dry: bool = False, log=print) -> str:
+    if not settings().notify.email:
+        return "email disabled in settings"
+    ctx = web_build.context(conn, run_id)
+    html_body = web_build.env().get_template("email.html").render(**ctx)
+    picks = [i for i in ctx["items"] if i["score"] >= 6]
+    text = "\n".join([f"Daily digest · {ctx['date']}", f"{len(picks)} picks from {ctx['n_items']} new items", ""]
+                     + [f"{n}. {i['title']} ({i['score']}/10)\n   {i['url']}" for n, i in enumerate(picks, 1)]
+                     + ["", f"Everything: {ctx['private_url']}"])
+    subject = f"☀️ digest · {len(picks)} picks · {ctx['date_short']}"
+    return _send(subject, html_body, text, dry, name=f"digest-{run_id}", log=log)
+
+
+def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
+    text = f"The digest run {run_id} failed.\n\n{error}\n\nLogs: journalctl -u digest.service -n 100"
+    return _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)

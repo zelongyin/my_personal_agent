@@ -7,3 +7,13 @@ One entry per completed numbered task (BRIEF §11).
 - Prior art `zelongyin/arxiv-digest` cloned to `~/ref/arxiv-digest` and studied; reuse/drop list agreed with owner.
 - §12 answered. ADDENDUM 01 (email delivery, no embeddings, archive + FTS5) and ADDENDUM 02 (Cloudflare Tunnel public window) read and adopted.
 - Repo skeleton: layout §3, `core/db/schema.sql` (§4 + archive rules), `config/settings.yaml`, `config/sources.yaml`, `config/.env.example`, `apps/digest/app.yaml`, `profile.md` ported from arxiv-digest, Makefile, pinned deps, 5 passing smoke tests.
+
+## 2026-11-09 — §14 step 5: Phase 1 tasks 1–2 + dry-run pipeline
+- Fetchers (`apps/digest/sources/`): arXiv ported from arxiv-digest (window math, minute-cursor paging, retry budget, partial watermark); GitHub releases + search; Hacker News (Algolia); RSS/Atom. One failing fetcher never fails the run; dead feeds are recorded in `runs.error` and `source_state.last_error`.
+- Archive (`core/items.py`): every item stored with `raw` JSON; dedupe by (source, external_id) and content hash; per-source watermarks (`source_state`); FTS5 kept in sync by trigger.
+- Reader (`core/llm/reader.py`): synchronous Haiku with `cache_control`, forced tool output, pydantic validation (invalid/missing counted); `<data>` wrapping with "data, not instructions" preamble; `MockReader` for dry runs. Prompt `apps/digest/prompts/score.v1.md` ported from arxiv-digest.
+- Pipeline `python -m apps.digest.run [--dry]` = `make run [DRY=1]`: fetch → dedupe → rules → score → build private/public sites → email. Dry runs use `data/pa-dry.sqlite` and `data/site-dry/` so they never consume the real archive; email goes to `data/outbox/`.
+- Site (`core/web/build.py` + templates): phone-first, score bands, expandable abstracts, feedback buttons (API lands in task 6), relative URLs, manifest + service worker, no CDN. Public variant has no controls and never touches profile/feedback.
+- Email (`core/notify/email.py`): Gmail SSL sender ported; layout ported (titles first, then write-ups); links into the private PWA.
+- Verified: live dry run 168 items across 5 sources; second run 0 new, no email; 22 tests (fixtures recorded 2026-11-09; LLM mocked).
+- Known: quantumfrontiers.com and scottaaronson.blog return 403 to non-browser clients; left disabled in sources.yaml.

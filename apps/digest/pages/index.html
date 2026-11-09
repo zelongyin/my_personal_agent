@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}digest · {{ date_short }}{% endblock %}
+{% block subtitle %}{{ date }}{% endblock %}
+{% block body %}
+<h1>{{ n_picks }} picks from {{ n_items }} new items</h1>
+<p class="sub">{% for s, n in counts.items() %}{{ s }} {{ n }}{{ ", " if not loop.last }}{% endfor %}
+{% if run.status == 'partial' %} · <span title="{{ run.error }}">partial run</span>{% endif %}</p>
+{% for band in bands %}
+  {% if band.entries %}
+  <section class="{{ 'collapsed' if band.collapsed }}">
+    <div class="band">{{ band.label }} · {{ band.entries|length }}
+      {% if band.collapsed %}<button class="toggle">show</button>{% endif %}</div>
+    {% for it in band.entries %}{% include "_item.html" %}{% endfor %}
+  </section>
+  {% endif %}
+{% endfor %}
+<div class="runs">{% for r in runs %}<a href="runs/{{ r.id }}.html">{{ r.started_at[5:10] }} ({{ r.n_new }})</a>{% endfor %}</div>
+{% endblock %}
+{% block footer %}Run {{ run.id }} · {{ run.tokens_in }}/{{ run.tokens_out }} tokens · ${{ '%.3f'|format(run.cost_usd) }} · built {{ built_at }}{% endblock %}
