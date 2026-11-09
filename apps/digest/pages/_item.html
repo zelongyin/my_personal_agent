@@ -1,6 +1,4 @@
-<article class="card {{ 'has-thumb' if it.extra.image }}" data-id="{{ it.id }}" id="i{{ it.id }}">
-  {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener"><img src="{{ it.extra.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>{% endif %}
-  <div class="body">
+<article class="card" data-id="{{ it.id }}" id="i{{ it.id }}">
   <div class="meta">
     <span class="score">{{ it.score }}</span>
     <span>{{ it.source }}</span>
@@ -11,12 +9,17 @@
   </div>
   <a class="title" href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a>
   {% if it.authors %}<div class="authors">{{ it.authors|authors }}</div>{% endif %}
-  {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
-  {% if it.abstract %}
-  <details><summary>Abstract</summary><p>{{ it.abstract }}</p>
-    {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a></p>{% endif %}
-  </details>
-  {% endif %}
+  <div class="main {{ 'has-thumb' if it.extra.image }}">
+    <div class="text">
+      {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
+      {% if it.abstract %}
+      <details><summary>Abstract</summary><p>{{ it.abstract }}</p>
+        {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a></p>{% endif %}
+      </details>
+      {% endif %}
+    </div>
+    {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener"><img src="{{ it.extra.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
+  </div>
   {% if not public %}
   <div class="actions">
     <button data-verdict="1" data-label="useful" class="{{ 'on-up' if it.verdict == 1 }}">useful</button>
@@ -24,5 +27,4 @@
     <input class="note" placeholder="why? (optional)">
   </div>
   {% endif %}
-  </div>
 </article>

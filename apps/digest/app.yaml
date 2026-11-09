@@ -10,6 +10,9 @@ pages:                          # each rendered privately and publicly (public: 
   - route: /feeds.html
     template: pages/list.html
   - route: /days/<date>/        # same three, per day
+  - route: /feedback.html       # private only: drop box + timeline of notes and votes
+    template: pages/feedback.html
+    private_only: true
 prompts_dir: prompts/
 budgets:
   run_cost_cap_usd: 0.5

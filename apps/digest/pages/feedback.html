@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Feedback · Zelong’s agent{% endblock %}
+{% block body %}
+<h1>Feedback</h1>
+<p class="sub">Drop anything you like: a thought, a link, a picture. Everything here and every vote is kept with its time, and feeds future ranking.</p>
+<form class="drop" id="drop">
+  <textarea name="text" placeholder="A thought, a quote, a URL…"></textarea>
+  <input type="url" name="url" placeholder="Link (optional)">
+  <div class="row2">
+    <label class="file"><input type="file" name="file" accept="image/*"> </label>
+    <button type="submit">Save</button>
+  </div>
+  <div class="small muted" id="drop-status"></div>
+</form>
+<div id="timeline"><p class="muted small">Loading…</p></div>
+{% endblock %}
+{% block footer %}Private. Nothing on this tab is ever published.{% endblock %}

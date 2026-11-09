@@ -41,3 +41,9 @@ One entry per completed numbered task (BRIEF §11).
 - Shell restructured: **Home** (date, today's top, rooms, day archive; reserved for more later), **arXiv** tab, **Feeds** tab (RSS + GitHub + HN). Archive at `days/<date>/{index,arxiv,feeds}.html`; assets via `{{ root }}`.
 - Thumbnails at no LLM cost: RSS lead image (media:content / thumbnail / enclosure / first img), GitHub owner avatars. Loaded lazily with `referrerpolicy=no-referrer`; hidden when the image fails. Today's items backfilled.
 - iOS home-screen app reloads itself when a newer build exists; delivery errors no longer shown on pages/email.
+
+## 2026-11-09 — Feedback tab, card layout, name
+- Card: header (score, tags, title, authors) spans the width; the thumbnail sits beside the reason/abstract text.
+- App is now titled "Zelong’s agent" (page titles, header, manifest).
+- **Feedback tab** (private only, never in the public build): drop box for text, links and images (stored under `data/site/private/uploads/`, 15 MB cap, images only) + a timeline of notes and votes grouped by day. API: `POST /api/notes`, `POST /api/notes/upload`, `DELETE /api/notes/{id}`, `GET /api/timeline`. New table `notes` (soft delete). Intended as taste signal for the Phase 2 profile rewrite.
+- DB connections allow cross-thread use (async upload handler vs. sync dependency).

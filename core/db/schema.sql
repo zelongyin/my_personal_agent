@@ -159,3 +159,17 @@ CREATE TABLE IF NOT EXISTS source_state (
   last_error  TEXT,
   PRIMARY KEY (app, source)
 );
+
+-- Owner's dropped content: things they liked (text, links, images). Taste signal; private only.
+CREATE TABLE IF NOT EXISTS notes (
+  id          INTEGER PRIMARY KEY,
+  kind        TEXT NOT NULL CHECK (kind IN ('text','link','image')),
+  text        TEXT,
+  url         TEXT,
+  file_path   TEXT,                 -- relative to data/site/private/ (images)
+  mime        TEXT,
+  door        TEXT NOT NULL DEFAULT 'web',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS notes_created ON notes (created_at);

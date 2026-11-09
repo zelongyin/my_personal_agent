@@ -65,3 +65,21 @@ def test_jobs_and_inbox(client):
 def test_prefix_stripped_by_tailscale_serve_is_accepted(client):
     assert client.get("/health").status_code == 200
     assert client.post("/feedback", json={"item_id": 1, "verdict": -1}, headers=OWNER).status_code == 200
+
+
+def test_notes_and_timeline(client, tmp_path, monkeypatch):
+    _S.paths = type("P", (), {"site_private": str(tmp_path / "priv")})
+    assert client.post("/api/notes", json={"text": "https://example.com/x"}, headers=OWNER).json()["kind"] == "link"
+    assert client.post("/api/notes", json={"text": "a thought"}, headers=OWNER).json()["kind"] == "text"
+    assert client.post("/api/notes", json={"text": ""}, headers=OWNER).status_code == 422
+    assert client.post("/api/notes", json={"text": "x", "url": "ftp://nope"}, headers=OWNER).status_code == 422
+    r = client.post("/api/notes/upload", files={"file": ("p.png", b"\x89PNG....", "image/png")}, data={"text": "pic"}, headers=OWNER)
+    assert r.status_code == 200 and (tmp_path / "priv" / r.json()["file_path"]).exists()
+    assert client.post("/api/notes/upload", files={"file": ("p.exe", b"MZ", "application/octet-stream")}, headers=OWNER).status_code == 415
+    client.post("/api/feedback", json={"item_id": 1, "verdict": 1, "note": "nice"}, headers=OWNER)
+    tl = client.get("/api/timeline", headers=OWNER).json()
+    assert [e["type"] for e in tl][:1] == ["vote"] and len(tl) == 4
+    nid = [e for e in tl if e["type"] == "note" and e["kind"] == "text"][0]["id"]
+    assert client.delete(f"/api/notes/{nid}", headers=OWNER).status_code == 200
+    assert len(client.get("/api/timeline", headers=OWNER).json()) == 3
+    assert client.get("/api/timeline").status_code == 403

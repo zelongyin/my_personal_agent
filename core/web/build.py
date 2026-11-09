@@ -163,6 +163,9 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
                 for prefix, root in ((f"days/{day['day']}/", "../../"),) + ((("", ""),) if n == 0 else ()):
                     page = e.get_template(template).render(**ctx, public=public, tab=tab, root=root, archived=bool(prefix))
                     out.append(write(root_dir / prefix / fname, page))
+    ctx0 = context(conn, all_days[0], all_days)
+    ctx0["build_id"] = build_id
+    out.append(write(priv / "feedback.html", e.get_template("feedback.html").render(**ctx0, public=False, tab="feedback", root="", archived=False)))
     for root_dir in (priv, pub):
         for name in ASSETS:
             src = SHELL_DIR / name

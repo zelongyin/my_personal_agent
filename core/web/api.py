@@ -8,9 +8,13 @@
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
+import re
+import secrets
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from core import db
@@ -47,6 +51,16 @@ class JobIn(BaseModel):
 
 class InboxIn(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
+
+
+class NoteIn(BaseModel):
+    text: str = Field(default="", max_length=20000)
+    url: str = Field(default="", max_length=2000)
+
+
+URL_RE = re.compile(r"^https?://\S+$")
+IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "image/heic": ".heic"}
+MAX_UPLOAD = 15 * 1024 * 1024
 
 
 def conn():
@@ -107,6 +121,66 @@ def inbox(m: InboxIn, request: Request, login: str = Depends(owner_login), c=Dep
 @app.get("/api/conversation")
 def conversation(login: str = Depends(owner_login), c=Depends(conn)):
     return [dict(r) for r in inbox_mod.recent(c)]
+
+
+def _note_row(r) -> dict:
+    d = dict(r)
+    d["kind_label"] = {"text": "note", "link": "link", "image": "image"}[d["kind"]]
+    return d
+
+
+@app.post("/api/notes")
+def add_note(n: NoteIn, login: str = Depends(owner_login), c=Depends(conn)):
+    text, url = n.text.strip(), n.url.strip()
+    if not text and not url:
+        raise HTTPException(422, "empty note")
+    if not url and URL_RE.match(text) and len(text.split()) == 1:
+        text, url = "", text  # a bare URL pasted into the text box is a link
+    if url and not URL_RE.match(url):
+        raise HTTPException(422, "url must start with http(s)://")
+    kind = "link" if url else "text"
+    cur = c.execute("INSERT INTO notes(kind, text, url) VALUES (?,?,?)", (kind, text or None, url or None))
+    c.commit()
+    return {"ok": True, "id": cur.lastrowid, "kind": kind}
+
+
+@app.post("/api/notes/upload")
+async def upload_note(file: UploadFile = File(...), text: str = Form(""), login: str = Depends(owner_login), c=Depends(conn)):
+    ext = IMAGE_TYPES.get(file.content_type or "")
+    if not ext:
+        raise HTTPException(415, f"unsupported type {file.content_type}; images only")
+    data = await file.read()
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "image over 15 MB")
+    s = settings()
+    rel = Path("uploads") / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}{ext}"
+    dest = Path(s.paths.site_private) / rel  # private site only; never copied to the public build
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    cur = c.execute("INSERT INTO notes(kind, text, file_path, mime) VALUES ('image', ?, ?, ?)",
+                    (text.strip() or None, str(rel), file.content_type))
+    c.commit()
+    return {"ok": True, "id": cur.lastrowid, "kind": "image", "file_path": str(rel)}
+
+
+@app.delete("/api/notes/{note_id}")
+def delete_note(note_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    c.execute("UPDATE notes SET deleted_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND deleted_at IS NULL", (note_id,))
+    c.commit()
+    return {"ok": True}
+
+
+@app.get("/api/timeline")
+def timeline(login: str = Depends(owner_login), c=Depends(conn), limit: int = 300):
+    """Notes and votes, newest first, for the Feedback tab."""
+    notes = [dict(r, type="note") for r in c.execute(
+        "SELECT id, kind, text, url, file_path, created_at FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?",
+        (limit,))]
+    votes = [dict(r, type="vote") for r in c.execute(
+        "SELECT f.id, f.item_id, f.verdict, f.note AS text, f.created_at, i.title, i.url, i.source"
+        " FROM feedback f JOIN items i ON i.id = f.item_id ORDER BY f.created_at DESC LIMIT ?", (limit,))]
+    events = sorted(notes + votes, key=lambda e: e["created_at"], reverse=True)[:limit]
+    return events
 
 
 def main() -> None:

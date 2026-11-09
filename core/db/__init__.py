@@ -19,7 +19,7 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
     db_path = Path(path or settings().paths.db)
     if str(db_path) != ":memory:":
         db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, detect_types=0)
+    conn = sqlite3.connect(db_path, detect_types=0, check_same_thread=False)  # one connection per request/run
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
