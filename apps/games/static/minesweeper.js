@@ -3,6 +3,7 @@
 (function (global) {
   "use strict";
 
+  const THEMES = ["plain", "classic", "blue"];
   const PRESETS = {
     beginner: { w: 9, h: 9, mines: 10 },
     intermediate: { w: 16, h: 16, mines: 40 },
@@ -90,8 +91,9 @@
   // ---- view --------------------------------------------------------------------------------
   function mount(rootEl) {
     const $ = (id) => rootEl.querySelector("#" + id);
-    const grid = $("ms-grid"), level = $("ms-level"), flagBtn = $("ms-flagmode"), minesEl = $("ms-mines"),
-      timeEl = $("ms-time"), msg = $("ms-msg"), newBtn = $("ms-new");
+    const grid = $("ms-grid"), wrap = $("ms-wrap"), level = $("ms-level"), flagBtn = $("ms-flagmode"), minesEl = $("ms-mines"),
+      timeEl = $("ms-time"), msg = $("ms-msg"), newBtn = $("ms-new"), face = newBtn.querySelector(".face"),
+      themeSel = $("ms-theme"), zoomSel = $("ms-zoom");
     const store = {
       get: (k, d) => { try { const v = localStorage.getItem("pa.minesweeper." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
       set: (k, v) => { try { localStorage.setItem("pa.minesweeper." + k, JSON.stringify(v)); } catch (e) {} },
@@ -100,21 +102,42 @@
 
     function best(name) { return store.get("best." + name, null); }
     function fmt(s) { return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s); }
+    // Classic and Blue have three-digit LED counters; Plain shows plain numbers.
+    const led = () => rootEl.dataset.theme !== "plain";
+    const showMines = () => { const n = board.flagsLeft; minesEl.textContent = led() ? (n < 0 ? "-" + String(-n).padStart(2, "0") : String(n).padStart(3, "0")) : String(n); };
+    const showTime = (s) => { timeEl.textContent = led() ? String(Math.min(999, s)).padStart(3, "0") : fmt(s); };
+    const showFace = () => { face.textContent = board.state === "won" ? "😎" : board.state === "lost" ? "😵" : "🙂"; };
+
+    function applyTheme() {
+      const t = THEMES.includes(themeSel.value) ? themeSel.value : "plain";
+      rootEl.dataset.theme = t; store.set("theme", t);
+      if (board) { showMines(); showTime(seconds); }
+    }
+    // Cell size from the "cells across" choice (or fit to width); the board scrolls inside its own
+    // area when it is bigger than the screen.
+    function layout() {
+      if (!board) return;
+      const gap = rootEl.dataset.theme === "plain" ? 2 : 0;
+      const avail = (wrap.clientWidth || 360) - (board.w - 1) * gap;
+      const z = zoomSel.value; store.set("zoom", z);
+      const cell = z === "fit" ? Math.max(22, Math.min(36, Math.floor(avail / board.w)))
+        : Math.max(14, Math.min(64, Math.floor(((wrap.clientWidth || 360) - (Number(z) - 1) * gap) / Number(z))));
+      grid.style.setProperty("--w", board.w); grid.style.setProperty("--cell", cell + "px");
+      wrap.style.maxHeight = Math.max(240, window.innerHeight - wrap.getBoundingClientRect().top - 72) + "px";
+    }
 
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
     function startTimer(from) {
-      stopTimer(); seconds = from || 0; t0 = Date.now() - seconds * 1000; timeEl.textContent = fmt(seconds);
-      timer = setInterval(() => { seconds = Math.floor((Date.now() - t0) / 1000); timeEl.textContent = fmt(seconds); }, 250);
+      stopTimer(); seconds = from || 0; t0 = Date.now() - seconds * 1000; showTime(seconds);
+      timer = setInterval(() => { seconds = Math.floor((Date.now() - t0) / 1000); showTime(seconds); }, 250);
     }
 
     function newGame() {
       const name = level.value, p = PRESETS[name];
       board = new Board(p.w, p.h, p.mines);
-      stopTimer(); seconds = 0; timeEl.textContent = "0";
+      stopTimer(); seconds = 0; showTime(0);
       store.set("level", name);
-      const wrap = grid.parentElement.clientWidth || 360;
-      const cell = Math.max(22, Math.min(36, Math.floor((wrap - (p.w - 1) * 2) / p.w)));
-      grid.style.setProperty("--w", p.w); grid.style.setProperty("--cell", cell + "px");
+      layout();
       grid.innerHTML = "";
       cells = [];
       for (let i = 0; i < p.w * p.h; i++) {
@@ -128,7 +151,7 @@
     }
 
     function paint(changed) {
-      minesEl.textContent = board.flagsLeft;
+      showMines(); showFace();
       const idxs = changed || cells.map((_, i) => i);
       for (const i of idxs) {
         const b = cells[i], lost = board.state === "lost";
@@ -149,7 +172,7 @@
       stopTimer();
       const name = level.value;
       if (board.state === "won") {
-        const t = Math.max(1, Math.round((Date.now() - t0) / 1000)); timeEl.textContent = fmt(t);
+        const t = Math.max(1, Math.round((Date.now() - t0) / 1000)); seconds = t; showTime(t);
         const bt = best(name);
         if (bt === null || t < bt) { store.set("best." + name, t); msg.textContent = `Cleared in ${fmt(t)} — new best!`; }
         else msg.textContent = `Cleared in ${fmt(t)}. Best ${fmt(bt)}.`;
@@ -206,12 +229,17 @@
     level.value = store.get("level", "beginner"); if (!PRESETS[level.value]) level.value = "beginner";
     level.addEventListener("change", newGame);
     newBtn.addEventListener("click", newGame);
+    themeSel.value = store.get("theme", "plain"); applyTheme();
+    themeSel.addEventListener("change", () => { applyTheme(); layout(); });
+    zoomSel.value = String(store.get("zoom", "fit")); if (!zoomSel.value) zoomSel.value = "fit";
+    zoomSel.addEventListener("change", layout);
+    window.addEventListener("resize", layout);
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopTimer(); else if (board && board.state === "playing") startTimer(seconds); });
     newGame();
     return { get board() { return board; }, newGame };
   }
 
-  const api = { Board, PRESETS, mount };
+  const api = { Board, PRESETS, THEMES, mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     global.Minesweeper = api;

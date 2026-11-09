@@ -54,3 +54,9 @@ One entry per completed numbered task (BRIEF §11).
 - **Markets** (`apps/markets/`, second piece of furniture): Alpha Vantage daily closes (free tier: 100 days/fetch, 25 req/day), `prices` table, local indicators, sparklines, private Markets tab with watchlist add/remove (add fetches immediately) and a refresh-now button. Template watchlist SPY QQQ NVDA GOOGL IBM IONQ RGTI; first fetch done (700 bars). `markets.timer` (06:10) written; **not installed yet** (needs `make install-units`).
 - Feedback: note is a saved field; one row per item; vote state read live from the API. Test guard so tests never write real config.
 - Scheduled digest run 4 (06:01) fired: 5 new items, under cost; email correctly skipped (one already sent today).
+
+## 2026-11-09 — Games furniture: Minesweeper
+- **Games** (`apps/games/`, third piece of furniture, private only): a Games tab hosting **Minesweeper**, and a Minesweeper room on Home that opens it. No data, no schedule, no LLM; the page and `minesweeper.js` are rendered on every site build (`core/web/build.py` → `FURNITURE_BUILDERS`).
+- Game: beginner / intermediate / expert, first tap always safe, flood fill, hold (or right-click) to flag, flag-mode toggle for touch, tap a number to chord, timer and mine counter, best time per level kept in `localStorage` (also shown on the Home room). Board model (`Board`) is pure and separate from the view so rules, persistence or new games can be added later; `apps/games/tests` run it under Node when available.
+- Shell: `base.html` gains a `scripts` block for per-page scripts; tabs wrap onto a second row instead of overflowing; swiping between tabs is disabled over elements marked `data-noswipe` (the board).
+- Options row: **Style** (Plain; Classic — Windows bevels, LED counters, smiley; Blue — tiles on black) and **Cells across** (fit width, or 5–30 cells per screen width). A board larger than the screen scrolls inside its own area, both ways. Choices persist per device.

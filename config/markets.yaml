@@ -1,18 +1,19 @@
 # Markets furniture (apps/markets). Watchlist is managed from the Markets tab or by hand.
-provider: alphavantage          # free key in .env: ALPHAVANTAGE_API_KEY (25 requests/day → ≤ ~20 symbols)
-history_days: 400               # cold-start depth (enough for the 200-day average)
+provider: alphavantage
+history_days: 400
 watchlist:
-  - symbol: SPY
-    name: S&P 500 ETF
-  - symbol: QQQ
-    name: Nasdaq-100 ETF
-  - symbol: NVDA
-    name: NVIDIA
-  - symbol: GOOGL
-    name: Alphabet
-  - symbol: IBM
-    name: IBM
-  - symbol: IONQ
-    name: IonQ
-  - symbol: RGTI
-    name: Rigetti Computing
+- symbol: SPY
+  name: S&P 500 ETF
+- symbol: QQQ
+  name: Nasdaq-100 ETF
+- symbol: NVDA
+  name: NVIDIA
+- symbol: GOOGL
+  name: Alphabet
+- symbol: IBM
+  name: IBM
+- symbol: IONQ
+  name: IonQ
+- symbol: RGTI
+  name: Rigetti Computing
+- symbol: CEG

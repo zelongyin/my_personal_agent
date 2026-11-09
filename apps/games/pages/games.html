@@ -2,7 +2,7 @@
 {% block title %}Games · Zelong’s agent{% endblock %}
 {% block body %}
 <h1>Minesweeper</h1>
-<p class="sub">Tap to open · hold (or right-click) to flag · tap a number to open its neighbours once the flags match</p>
+<p class="sub">Tap to open · hold (or right-click) to flag · tap a number to open its neighbours once the flags match · drag to scroll a big board</p>
 <section class="ms" id="minesweeper">
   <div class="ms-bar">
     <select id="ms-level" aria-label="Difficulty">
@@ -13,9 +13,21 @@
     <button type="button" id="ms-flagmode" title="Flag mode: every tap places a flag" aria-pressed="false">🚩</button>
     <span class="ms-stat" id="ms-mines" title="mines left">0</span>
     <span class="ms-stat" id="ms-time" title="seconds">0</span>
-    <button type="button" id="ms-new">New</button>
+    <button type="button" id="ms-new" title="New game"><span class="face" aria-hidden="true">🙂</span><span class="lbl">New</span></button>
   </div>
-  <div class="ms-wrap"><div class="ms-grid" id="ms-grid" data-noswipe></div></div>
+  <div class="ms-opts">
+    <label>Style <select id="ms-theme">
+      <option value="plain">Plain</option>
+      <option value="classic">Classic</option>
+      <option value="blue">Blue</option>
+    </select></label>
+    <label>Cells across <select id="ms-zoom">
+      <option value="fit">fit width</option>
+      <option value="5">5</option><option value="6">6</option><option value="8">8</option><option value="10">10</option>
+      <option value="12">12</option><option value="16">16</option><option value="20">20</option><option value="30">30</option>
+    </select></label>
+  </div>
+  <div class="ms-wrap" id="ms-wrap"><div class="ms-grid" id="ms-grid" data-noswipe></div></div>
   <p class="small muted" id="ms-msg"></p>
 </section>
 {% endblock %}
