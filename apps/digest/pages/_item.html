@@ -1,25 +1,28 @@
-<article class="card" data-id="{{ it.id }}" id="i{{ it.id }}">
+{% set outlet = it.extra.feed or it.extra.repo or {'hn': 'Hacker News', 'github_search': 'GitHub', 'arxiv': 'arXiv'}.get(it.source, it.source) %}
+<article class="card {{ 'has-thumb' if it.extra.image }}" data-id="{{ it.id }}" id="i{{ it.id }}">
+  <div class="head">
+    <div class="lead">
+      <div class="outlet">{{ outlet }}</div>
+      <a class="title" href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a>
+      {% if it.authors %}<div class="authors">{{ it.authors|authors }}</div>{% endif %}
+    </div>
+    {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener"><img src="{{ it.extra.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
+  </div>
   <div class="meta">
     <span class="score">{{ it.score }}</span>
-    <span>{{ it.source }}</span>
     {% if it.forced %}<span>★ watch list</span>{% endif %}
     {% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}
     {% if it.extra.points %}<span>{{ it.extra.points }} pts</span>{% endif %}
     {% if it.extra.stars %}<span>{{ it.extra.stars }}★</span>{% endif %}
+    {% if it.extra.categories %}<span>{{ it.extra.categories[:2]|join(', ') }}</span>{% endif %}
   </div>
-  <a class="title" href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a>
-  {% if it.authors %}<div class="authors">{{ it.authors|authors }}</div>{% endif %}
-  <div class="main {{ 'has-thumb' if it.extra.image }}">
-    <div class="text">
-      {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
-      {% if it.abstract %}
-      <details><summary>Abstract</summary><p>{{ it.abstract }}</p>
-        {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a></p>{% endif %}
-      </details>
-      {% endif %}
-    </div>
-    {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener"><img src="{{ it.extra.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
-  </div>
+  {% if it.reason or it.abstract %}
+  <details class="more">
+    <summary><span class="reason">{{ it.reason or 'Abstract' }}</span><span class="chev">▸</span></summary>
+    {% if it.abstract %}<p class="abstract">{{ it.abstract }}</p>{% endif %}
+    {% if it.extra.pdf_url %}<p class="small"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a> · <a href="{{ it.url }}" target="_blank" rel="noopener">arXiv</a></p>{% endif %}
+  </details>
+  {% endif %}
   {% if not public %}
   <div class="actions">
     <button data-verdict="1" data-label="useful" class="{{ 'on-up' if it.verdict == 1 }}">useful</button>
