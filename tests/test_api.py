@@ -60,3 +60,8 @@ def test_jobs_and_inbox(client):
     conv = client.get("/api/conversation", headers=OWNER).json()
     assert conv[0]["role"] == "owner" and conv[0]["text"].startswith("add a room")
     assert client.post("/api/inbox", json={"text": "x"}).status_code == 403
+
+
+def test_prefix_stripped_by_tailscale_serve_is_accepted(client):
+    assert client.get("/health").status_code == 200
+    assert client.post("/feedback", json={"item_id": 1, "verdict": -1}, headers=OWNER).status_code == 200

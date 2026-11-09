@@ -21,6 +21,17 @@ from core.config import settings
 app = FastAPI(title="pa", docs_url=None, redoc_url=None, openapi_url=None)
 
 
+@app.middleware("http")
+async def accept_stripped_prefix(request: Request, call_next):
+    """`tailscale serve --set-path /api` strips the prefix before proxying, so /api/feedback arrives as
+    /feedback. Accept both so local (127.0.0.1:8081/api/...) and tailnet (/api/... → /...) agree."""
+    path = request.scope["path"]
+    if not path.startswith("/api/"):
+        request.scope["path"] = "/api" + path
+        request.scope["raw_path"] = request.scope["path"].encode()
+    return await call_next(request)
+
+
 class Feedback(BaseModel):
     item_id: int
     verdict: int = Field(ge=-1, le=1)
