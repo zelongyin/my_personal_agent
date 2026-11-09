@@ -53,11 +53,11 @@ h1 .muted{font-weight:400}
 .tag{padding:.2rem .55rem;border-radius:999px;background:var(--soft);color:var(--fg)}
 .meta .watch{color:var(--accent);font-weight:600}
 /* quiet until opened */
-.card .authors,.card .meta,.card .actions{display:none}
-.card:has(details[open]) .authors{display:block}
-.card:has(details[open]) .meta{display:flex}
-.card:has(details[open]) .actions{display:flex}
-.card:has(details[open]) .meta:not(:has(*)){display:none}
+.card[data-id] .authors,.card[data-id] .meta,.card[data-id] .actions{display:none}  /* digest items only, not market cards */
+.card[data-id]:has(details[open]) .authors{display:block}
+.card[data-id]:has(details[open]) .meta{display:flex}
+.card[data-id]:has(details[open]) .actions{display:flex}
+.card[data-id]:has(details[open]) .meta:not(:has(*)){display:none}
 details.more{grid-area:more;margin-top:.4rem}
 details.more summary{font-size:1rem;line-height:1.5;color:var(--fg)}
 details.more .chev{padding-top:.15rem}
