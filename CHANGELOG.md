@@ -71,5 +71,5 @@ One entry per completed numbered task (BRIEF §11).
 - Daily refresh moved from 06:10 to 14:30 America/Los_Angeles so the tab shows the same day's close each evening (owner found Friday's data on Monday afternoon). Alpha Vantage free tier is end-of-day only.
 
 ## 2026-11-09 — App icon
-- Home-screen icon: a dilution-refrigerator chandelier in gold with a qubit glowing at the mixing chamber, on midnight sapphire (`core/web/shell/icons/`, SVG source + PNGs rendered with headless Chromium). Wired as `apple-touch-icon` (180), manifest icons 192/512 plus a maskable 512, and an SVG tab icon; the build copies `icons/` to both sites. Home-screen label is now "Agent".
+- Home-screen icon: an Xmon qubit etched into a gold ground plane, readout resonator meandering in, Josephson junction glowing (first drawn as a dilution-fridge chandelier; the owner preferred the Xmon) (`core/web/shell/icons/`, SVG source + PNGs rendered with headless Chromium). Wired as `apple-touch-icon` (180), manifest icons 192/512 plus a maskable 512, and an SVG tab icon; the build copies `icons/` to both sites. Home-screen label is now "Agent".
 - iOS keeps the icon it saw when the app was added: remove the home-screen app and add it again from Safari to pick up the new one.

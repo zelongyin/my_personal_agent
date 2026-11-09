@@ -1,8 +1,9 @@
 # App icon
 
-A dilution-refrigerator chandelier (the gold stages qubits live in) with a qubit glowing at the mixing chamber,
-on midnight sapphire. `icon.svg` is the source; `icon-maskable.svg` is the same drawing shrunk into Android's
-safe circle. The PNGs were rendered from them with headless Chromium (2026-11-09):
+An Xmon qubit: the cross-shaped island etched out of a gold ground plane, its readout resonator meandering in from
+the corner and the Josephson junction glowing at the foot of the cross. `icon.svg` is the source; `icon-maskable.svg`
+keeps the plane full-bleed and shrinks the qubit into Android's safe circle. (The first version, a dilution-fridge
+chandelier, was replaced the same day at the owner's request.) The PNGs were rendered from them with headless Chromium (2026-11-09):
 
 | file | size | used by |
 |---|---|---|
