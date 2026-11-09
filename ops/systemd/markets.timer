@@ -1,0 +1,9 @@
+[Unit]
+Description=pa markets at 06:10 America/Los_Angeles (apps/markets/app.yaml: schedule)
+
+[Timer]
+OnCalendar=*-*-* 06:10:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target

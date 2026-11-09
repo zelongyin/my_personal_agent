@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Markets · Zelong’s agent{% endblock %}
+{% macro pc(v, d=1) %}{% if v is none %}<span class="muted">–</span>{% else %}<span class="{{ 'pos' if v >= 0 else 'neg' }}">{{ '%+.*f'|format(d, v) }}%</span>{% endif %}{% endmacro %}
+{% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
+{% block body %}
+<h1>Markets</h1>
+<p class="sub">Daily closes · {{ rows|length }} symbols{% if last_run %} · updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} · <span title="{{ last_run.error }}">{{ last_run.status }}</span>{% endif %}{% endif %}</p>
+{% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
+<div class="mk-table">
+  <div class="mk-row mk-head"><span>Symbol</span><span>Last</span><span>1d</span><span>1m</span><span>YTD</span><span>6 mo</span></div>
+  {% for r in rows %}
+  <a class="mk-row" href="#m{{ r.symbol }}">
+    <span class="sym"><b>{{ r.symbol }}</b><small>{{ r.name }}</small></span>
+    <span>{% if r.f %}{{ num(r.f.last) }}{% else %}<span class="muted">no data</span>{% endif %}</span>
+    <span>{{ pc(r.f.chg_1d) if r.f }}</span>
+    <span>{{ pc(r.f.chg_1m) if r.f }}</span>
+    <span>{{ pc(r.f.chg_ytd) if r.f }}</span>
+    <span class="sp">{{ r.spark|safe }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% for r in rows if r.f %}
+<article class="card mk" id="m{{ r.symbol }}">
+  <div class="head"><div class="lead"><div class="outlet">{{ r.name or r.symbol }}</div>
+    <div class="title">{{ r.symbol }} <span class="muted">{{ num(r.f.last) }}</span> {{ pc(r.f.chg_1d, 2) }}</div>
+    <div class="authors">{{ r.f.date }}{% if r.f.stale_days > 4 %} · <span class="neg">{{ r.f.stale_days }} days old</span>{% endif %} · trend {{ r.f.trend or '–' }}</div></div>
+    <div class="sp-big">{{ r.spark|safe }}</div></div>
+  <div class="mk-grid">
+    <div><small>1w</small>{{ pc(r.f.chg_1w) }}</div><div><small>1m</small>{{ pc(r.f.chg_1m) }}</div><div><small>3m</small>{{ pc(r.f.chg_3m) }}</div>
+    <div><small>YTD</small>{{ pc(r.f.chg_ytd) }}</div><div><small>1y</small>{{ pc(r.f.chg_1y) }}</div><div><small>off 52w high</small>{{ pc(r.f.off_hi52) }}</div>
+    <div><small>RSI 14</small>{{ num(r.f.rsi14, 0) }}</div><div><small>vs SMA 50</small>{{ pc(r.f.vs_sma50) }}</div><div><small>vs SMA 200</small>{{ pc(r.f.vs_sma200) }}</div>
+    <div><small>MACD hist</small>{{ num(r.f.macd_hist) }}</div><div><small>Bollinger %</small>{{ num(r.f.bb_pos, 0) }}</div><div><small>max drawdown</small>{{ pc(r.f.max_drawdown) }}</div>
+    <div><small>SMA 20/50/200</small>{{ num(r.f.sma20) }} / {{ num(r.f.sma50) }} / {{ num(r.f.sma200) }}</div>
+    <div><small>52w low / high</small>{{ num(r.f.lo52) }} / {{ num(r.f.hi52) }}</div>
+    <div><small>bars</small>{{ r.n }}</div>
+  </div>
+</article>
+{% endfor %}
+
+<section id="watchlist">
+  <div class="band">Watchlist</div>
+  <div id="wl-list"><p class="muted small">Loading…</p></div>
+  <form class="drop" id="wl-add">
+    <div class="row2"><input type="text" name="symbol" placeholder="Ticker, e.g. MSFT" required style="flex:1;text-transform:uppercase">
+      <input type="text" name="name" placeholder="Name (optional)" style="flex:2"><button type="submit">Add</button></div>
+    <div class="small muted" id="wl-status"></div>
+  </form>
+  <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes, free tier (25 requests/day, so up to ~20 symbols). New symbols are fetched right away.</p>
+</section>
+{% endblock %}
+{% block footer %}Figures computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}

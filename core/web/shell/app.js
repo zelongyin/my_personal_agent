@@ -218,3 +218,34 @@
     }, { passive: true });
   }
 })();
+
+// Markets tab: watchlist add/remove.
+(function () {
+  const list = document.getElementById("wl-list"); if (!list) return;
+  const root = document.body.dataset.root || "", api = root + "api/";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const form = document.getElementById("wl-add"), status = document.getElementById("wl-status");
+  async function load() {
+    try {
+      const r = await fetch(api + "markets/watchlist", { cache: "no-store" }); if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      list.innerHTML = d.map((w) => `<div class="src" data-sym="${esc(w.symbol)}"><div class="nm"><b>${esc(w.symbol)}</b> ${esc(w.name)}</div>` +
+        `<div class="cnt">${w.latest ? "to " + esc(w.latest) : "no data"}</div><div class="act"><button data-act="rm">remove</button></div></div>`).join("") || '<p class="muted small">Empty.</p>';
+    } catch (e) { list.innerHTML = `<p class="muted small">Could not load (${esc(e.message)}).</p>`; }
+  }
+  list.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-act=rm]"); if (!b) return;
+    const sym = b.closest(".src").dataset.sym; if (!confirm("Remove " + sym + "?")) return;
+    await fetch(api + "markets/watchlist/" + encodeURIComponent(sym), { method: "DELETE" }); location.reload();
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); const fd = new FormData(form); status.textContent = "fetching history…";
+    try {
+      const r = await fetch(api + "markets/watchlist", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol: fd.get("symbol"), name: fd.get("name") || "" }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
+      status.textContent = `added ${d.symbol}: ${d.bars} days to ${d.latest}`; setTimeout(() => location.reload(), 800);
+    } catch (e) { status.textContent = "not added: " + e.message; }
+  });
+  load();
+})();

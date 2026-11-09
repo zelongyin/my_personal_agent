@@ -1,0 +1,11 @@
+name: markets
+title: Markets
+schedule: "06:10"               # after the digest; US market data is end-of-day anyway
+entry: apps.markets.run:main
+pages:
+  - route: /markets.html         # private only
+    template: pages/markets.html
+    private_only: true
+config: config/markets.yaml
+budgets:
+  run_cost_cap_usd: 0            # no LLM calls

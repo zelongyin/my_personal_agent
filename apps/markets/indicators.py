@@ -1,0 +1,103 @@
+"""Common technical figures from a daily close series. Pure Python; newest value last."""
+from __future__ import annotations
+
+import datetime as dt
+import math
+
+
+def sma(xs: list[float], n: int) -> float | None:
+    return sum(xs[-n:]) / n if len(xs) >= n else None
+
+
+def ema_series(xs: list[float], n: int) -> list[float]:
+    if not xs:
+        return []
+    k = 2 / (n + 1)
+    out = [xs[0]]
+    for x in xs[1:]:
+        out.append(x * k + out[-1] * (1 - k))
+    return out
+
+
+def rsi(xs: list[float], n: int = 14) -> float | None:
+    if len(xs) < n + 1:
+        return None
+    gains, losses = [], []
+    for a, b in zip(xs[-n - 1:-1], xs[-n:], strict=True):
+        d = b - a
+        gains.append(max(d, 0))
+        losses.append(max(-d, 0))
+    ag, al = sum(gains) / n, sum(losses) / n
+    if al == 0:
+        return 100.0
+    return 100 - 100 / (1 + ag / al)
+
+
+def macd(xs: list[float]) -> tuple[float, float, float] | None:
+    """(macd, signal, histogram) with 12/26/9."""
+    if len(xs) < 35:
+        return None
+    line = [a - b for a, b in zip(ema_series(xs, 12), ema_series(xs, 26), strict=True)]
+    sig = ema_series(line[25:], 9)  # start the signal once the 26-EMA is meaningful
+    return line[-1], sig[-1], line[-1] - sig[-1]
+
+
+def bollinger(xs: list[float], n: int = 20, k: float = 2.0) -> tuple[float, float, float] | None:
+    if len(xs) < n:
+        return None
+    w = xs[-n:]
+    m = sum(w) / n
+    sd = math.sqrt(sum((x - m) ** 2 for x in w) / n)
+    return m - k * sd, m, m + k * sd
+
+
+def pct(a: float | None, b: float | None) -> float | None:
+    return None if not a or b is None else (b / a - 1) * 100
+
+
+def figures(dates: list[str], closes: list[float]) -> dict:
+    """All figures for the table and the detail card. Lists are oldest→newest."""
+    if not closes:
+        return {}
+    last = closes[-1]
+    year = dates[-1][:4]
+    ytd_base = next((c for d, c in zip(dates, closes, strict=True) if d >= f"{year}-01-01"), None)
+    hi52, lo52 = max(closes[-252:]), min(closes[-252:])
+    peak, mdd = closes[0], 0.0
+    for c in closes:
+        peak = max(peak, c)
+        mdd = min(mdd, c / peak - 1)
+    s20, s50, s200 = sma(closes, 20), sma(closes, 50), sma(closes, 200)
+    bb = bollinger(closes)
+    m = macd(closes)
+    return {
+        "last": last, "date": dates[-1],
+        "chg_1d": pct(closes[-2], last) if len(closes) > 1 else None,
+        "chg_1w": pct(closes[-6], last) if len(closes) > 5 else None,
+        "chg_1m": pct(closes[-22], last) if len(closes) > 21 else None,
+        "chg_3m": pct(closes[-64], last) if len(closes) > 63 else None,
+        "chg_ytd": pct(ytd_base, last),
+        "chg_1y": pct(closes[-253], last) if len(closes) > 252 else None,
+        "sma20": s20, "sma50": s50, "sma200": s200,
+        "vs_sma50": pct(s50, last), "vs_sma200": pct(s200, last),
+        "rsi14": rsi(closes),
+        "macd": m[0] if m else None, "macd_signal": m[1] if m else None, "macd_hist": m[2] if m else None,
+        "bb_low": bb[0] if bb else None, "bb_high": bb[2] if bb else None,
+        "bb_pos": None if not bb or bb[2] == bb[0] else (last - bb[0]) / (bb[2] - bb[0]) * 100,
+        "hi52": hi52, "lo52": lo52, "off_hi52": pct(hi52, last), "max_drawdown": mdd * 100,
+        "trend": "up" if s50 and s200 and s50 > s200 else ("down" if s50 and s200 else None),
+        "stale_days": (dt.date.today() - dt.date.fromisoformat(dates[-1])).days,
+    }
+
+
+def sparkline(closes: list[float], w: int = 120, h: int = 32) -> str:
+    """Inline SVG path of the last `n` closes, colored by the period's direction."""
+    xs = closes[-126:]  # ~6 months
+    if len(xs) < 2:
+        return ""
+    lo, hi = min(xs), max(xs)
+    span = (hi - lo) or 1.0
+    pts = [f"{i * w / (len(xs) - 1):.1f},{h - (x - lo) / span * (h - 2) - 1:.1f}" for i, x in enumerate(xs)]
+    color = "var(--ok)" if xs[-1] >= xs[0] else "var(--bad)"
+    return (f'<svg class="spark" viewBox="0 0 {w} {h}" width="{w}" height="{h}" preserveAspectRatio="none">'
+            f'<polyline fill="none" stroke="{color}" stroke-width="1.5" points="{" ".join(pts)}"/></svg>')

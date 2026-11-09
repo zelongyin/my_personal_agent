@@ -173,3 +173,12 @@ CREATE TABLE IF NOT EXISTS notes (
   deleted_at  TEXT
 );
 CREATE INDEX IF NOT EXISTS notes_created ON notes (created_at);
+
+-- Daily OHLCV for the markets furniture. One row per (symbol, date); never deleted.
+CREATE TABLE IF NOT EXISTS prices (
+  symbol  TEXT NOT NULL,
+  date    TEXT NOT NULL,              -- YYYY-MM-DD (exchange local)
+  open    REAL, high REAL, low REAL, close REAL NOT NULL,
+  volume  INTEGER,
+  PRIMARY KEY (symbol, date)
+);

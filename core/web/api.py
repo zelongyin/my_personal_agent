@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from core import db, sources_cfg
 from core import inbox as inbox_mod
 from core.auth import owner_login
-from core.config import settings
+from core.config import secret, settings
 
 app = FastAPI(title="pa", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -213,6 +213,53 @@ def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
 @app.delete("/api/sources/rss")
 def delete_source(url: str, login: str = Depends(owner_login)):
     sources_cfg.remove_feed(url)
+    return {"ok": True}
+
+
+class SymbolIn(BaseModel):
+    symbol: str = Field(min_length=1, max_length=12, pattern=r"^[A-Za-z0-9.\-]+$")
+    name: str = Field(default="", max_length=80)
+
+
+@app.get("/api/markets/watchlist")
+def markets_watchlist(login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.markets import store as mstore
+
+    out = []
+    for w in mstore.watchlist():
+        r = c.execute("SELECT MAX(date) AS d, COUNT(*) AS n FROM prices WHERE symbol = ?", (w["symbol"],)).fetchone()
+        out.append({"symbol": w["symbol"], "name": w.get("name", ""), "latest": r["d"], "bars": r["n"]})
+    return out
+
+
+@app.post("/api/markets/watchlist")
+def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Add a ticker, fetch its history right away (one provider request), rebuild the Markets page."""
+    from apps.markets import run as mrun
+    from apps.markets import store as mstore
+    from apps.markets.provider import ProviderError, make_provider
+
+    sym = s_in.symbol.upper()
+    try:
+        provider = make_provider(mstore.load_cfg().get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
+        bars = provider.fetch_daily(sym, full=True)
+    except ProviderError as e:
+        raise HTTPException(422, str(e)) from e
+    if not bars:
+        raise HTTPException(422, f"{sym}: no data")
+    mstore.add_symbol(sym, s_in.name)
+    mstore.upsert_bars(c, sym, bars)
+    mrun.build(c, log=lambda *_: None)
+    return {"ok": True, "symbol": sym, "bars": len(bars), "latest": bars[-1].date}
+
+
+@app.delete("/api/markets/watchlist/{symbol}")
+def markets_remove(symbol: str, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.markets import run as mrun
+    from apps.markets import store as mstore
+
+    mstore.remove_symbol(symbol)
+    mrun.build(c, log=lambda *_: None)  # prices stay in the archive; only the page changes
     return {"ok": True}
 
 

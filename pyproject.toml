@@ -23,7 +23,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "apps/digest/tests"]
+testpaths = ["tests", "apps/digest/tests", "apps/markets/tests"]
 addopts = "-q"
 
 [tool.ruff]
