@@ -31,6 +31,7 @@ budgets:
 
 notify:
   email: true                    # daily digest email (ADDENDUM 01 §A)
+  email_transport: gmail_api     # gmail_api (HTTPS; host blocks SMTP) | smtp
   email_to: zelong@stanford.edu
   ntfy: false
   ntfy_topic: ""

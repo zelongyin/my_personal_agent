@@ -26,3 +26,15 @@ Messages from anyone not in the owner-id list are dropped silently.
 ## Remote Control (already in use)
 
 Claude Code Remote Control in tmux on the server. Not through the inbox: interactive sessions only, identity handled by the Claude account.
+
+## Email via Gmail API (HTTPS) — owner setup, ~10 min
+
+The droplet cannot reach SMTP ports (provider block), so the digest is sent through the Gmail API.
+
+1. <https://console.cloud.google.com/projectcreate> → project name `pa` → Create (and select it).
+2. **APIs & Services → Library** → search *Gmail API* → **Enable**.
+3. **APIs & Services → OAuth consent screen** (Google Auth Platform → *Branding*/*Audience*): app name `pa`, your Gmail as support email and developer contact. User type **External**. Save.
+   Then under **Audience** set *Publishing status* to **In production** (no verification needed; you will click through one "unverified app" warning). This stops the refresh token expiring every 7 days.
+4. **APIs & Services → Credentials → Create credentials → OAuth client ID** → Application type **Desktop app**, name `pa`. Copy the **Client ID** and **Client secret** into `.env` as `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET`.
+5. On the server: `cd ~/pa && uv run python -m core.notify.gmail_oauth`. Open the printed URL, sign in as the sending Gmail, Allow (Advanced → Go to pa if warned). Copy the resulting `localhost` URL from the address bar and paste it into the script. It writes `GMAIL_REFRESH_TOKEN` into `.env`.
+6. `uv run python -m core.notify.email test` sends a test message to `notify.email_to`.

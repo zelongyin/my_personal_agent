@@ -1,6 +1,8 @@
-"""Daily digest email (ADDENDUM 01 §A). Sender ported from arxiv-digest: Gmail app password, SSL 465.
+"""Daily digest email (ADDENDUM 01 §A).
 
-Dry runs, or missing credentials, write the message to data/outbox/ instead of sending.
+Transports (settings.notify.email_transport): `gmail_api` (HTTPS; default, since the host blocks SMTP)
+or `smtp` (Gmail app password, SSL 465, ported from arxiv-digest). Dry runs, or missing credentials,
+write the message to data/outbox/ instead of sending; so does a delivery failure.
 """
 from __future__ import annotations
 
@@ -13,17 +15,26 @@ from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
 from core.config import ROOT, secret, settings
+from core.notify import gmail_api
 from core.web import build as web_build
 
 OUTBOX = ROOT / "data" / "outbox"
 
 
+def _transport() -> str:
+    return getattr(settings().notify, "email_transport", "gmail_api") or "gmail_api"
+
+
 def _creds() -> tuple[str, str, str] | None:
+    """(sender, password-or-empty, to) if this transport can send, else None."""
     s = settings()
-    sender, pw, to = secret("GMAIL_ADDRESS"), secret("GMAIL_APP_PASSWORD").replace(" ", ""), s.notify.email_to
-    if not (sender and pw and to):
+    sender, to = secret("GMAIL_ADDRESS"), s.notify.email_to
+    if not (sender and to):
         return None
-    return sender, pw, to
+    if _transport() == "gmail_api":
+        return (sender, "", to) if gmail_api.configured() else None
+    pw = secret("GMAIL_APP_PASSWORD").replace(" ", "")
+    return (sender, pw, to) if pw else None
 
 
 def _send(subject: str, html_body: str | None, text_body: str, dry: bool, name: str, log=print) -> str:
@@ -32,12 +43,14 @@ def _send(subject: str, html_body: str | None, text_body: str, dry: bool, name: 
         OUTBOX.mkdir(parents=True, exist_ok=True)
         path = OUTBOX / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{name}.{'html' if html_body else 'txt'}"
         path.write_text(html_body or text_body, encoding="utf-8")
-        reason = "dry run" if dry else "no email credentials in .env / settings.notify.email_to"
+        reason = "dry run" if dry else f"{_transport()} credentials missing in .env, or notify.email_to unset"
         return f"written to {path} ({reason})"
     sender, pw, to = creds
     try:
+        if _transport() == "gmail_api":
+            return _gmail_api_send(subject, html_body, text_body, sender, to)
         return _smtp_send(subject, html_body, text_body, sender, pw, to, log)
-    except (smtplib.SMTPException, OSError) as e:
+    except (smtplib.SMTPException, OSError, RuntimeError) as e:
         OUTBOX.mkdir(parents=True, exist_ok=True)
         path = OUTBOX / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{name}.{'html' if html_body else 'txt'}"
         path.write_text(html_body or text_body, encoding="utf-8")
@@ -48,7 +61,7 @@ class EmailUndeliverable(RuntimeError):
     """The message could not be sent; a copy was written to data/outbox/."""
 
 
-def _smtp_send(subject: str, html_body: str | None, text_body: str, sender: str, pw: str, to: str, log) -> str:
+def _message(subject: str, html_body: str | None, text_body: str, sender: str, to: str) -> EmailMessage:
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = Address(display_name="pa · digest", addr_spec=sender)
@@ -58,6 +71,16 @@ def _smtp_send(subject: str, html_body: str | None, text_body: str, sender: str,
     msg.set_content(text_body)
     if html_body:
         msg.add_alternative(html_body, subtype="html")
+    return msg
+
+
+def _gmail_api_send(subject: str, html_body: str | None, text_body: str, sender: str, to: str) -> str:
+    mid = gmail_api.send(_message(subject, html_body, text_body, sender, to))
+    return f"sent to {to} via Gmail API (id {mid})"
+
+
+def _smtp_send(subject: str, html_body: str | None, text_body: str, sender: str, pw: str, to: str, log) -> str:
+    msg = _message(subject, html_body, text_body, sender, to)
     ctx = ssl.create_default_context()
     sent = False
     try:
@@ -90,10 +113,14 @@ def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
     return _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)
 
 
-if __name__ == "__main__":  # resend: python -m core.notify.email <run_id>
+def send_test(log=print) -> str:
+    return _send("pa · test email", None, "If you can read this, the digest can reach you.", False, name="test", log=log)
+
+
+if __name__ == "__main__":  # python -m core.notify.email test | <run_id>
     import sys
 
     from core import db
 
-    c = db.connect()
-    print(send_digest(c, int(sys.argv[1])))
+    arg = sys.argv[1] if len(sys.argv) > 1 else "test"
+    print(send_test() if arg == "test" else send_digest(db.connect(), int(arg)))
