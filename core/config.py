@@ -1,0 +1,93 @@
+"""Load config/settings.yaml and .env. The only module that reads the environment.
+
+Usage: python -m core.config check   # compare .env against config/.env.example
+"""
+from __future__ import annotations
+
+import os
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+ROOT = Path(__file__).resolve().parent.parent
+SETTINGS_FILE = ROOT / "config" / "settings.yaml"
+ENV_FILE = ROOT / ".env"
+ENV_EXAMPLE = ROOT / "config" / ".env.example"
+
+
+class _Section(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    def __getattr__(self, name: str) -> Any:  # dotted access to extra keys
+        extra = self.__pydantic_extra__ or {}
+        if name in extra:
+            v = extra[name]
+            return _Section(**v) if isinstance(v, dict) else v
+        raise AttributeError(name)
+
+
+class Settings(_Section):
+    tz: str = "America/Los_Angeles"
+    owner_login: str = ""
+
+
+def _resolve_paths(data: dict[str, Any]) -> dict[str, Any]:
+    paths = data.get("paths") or {}
+    data["paths"] = {k: str((ROOT / v).resolve()) if not Path(v).is_absolute() else v for k, v in paths.items()}
+    return data
+
+
+@lru_cache(maxsize=1)
+def settings(path: Path | None = None) -> Settings:
+    data = yaml.safe_load((path or SETTINGS_FILE).read_text()) or {}
+    return Settings(**_resolve_paths(data))
+
+
+def _parse_env_file(path: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+@lru_cache(maxsize=1)
+def env() -> dict[str, str]:
+    """Secrets: .env values, overridden by the process environment (systemd EnvironmentFile)."""
+    merged = _parse_env_file(ENV_FILE)
+    for k in _parse_env_file(ENV_EXAMPLE):
+        if os.environ.get(k):
+            merged[k] = os.environ[k]
+    return merged
+
+
+def secret(name: str, required: bool = False) -> str:
+    v = env().get(name, "")
+    if required and not v:
+        raise RuntimeError(f"{name} is not set in .env")
+    return v
+
+
+def check() -> int:
+    expected = set(_parse_env_file(ENV_EXAMPLE))
+    have = env()
+    missing = sorted(k for k in expected if not have.get(k))
+    unknown = sorted(k for k in have if k not in expected)
+    if ENV_FILE.exists() and (ENV_FILE.stat().st_mode & 0o077):
+        print(f"!! {ENV_FILE} should be chmod 600")
+    print("empty :", ", ".join(missing) or "-")
+    print("extra :", ", ".join(unknown) or "-")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(check() if (len(sys.argv) > 1 and sys.argv[1] == "check") else 2)

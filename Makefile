@@ -1,0 +1,41 @@
+# pa — common commands (BRIEF §13)
+UV ?= uv
+PY  = $(UV) run python
+DB  = data/pa.sqlite
+
+.PHONY: setup run site serve test report worker backup update-check lint
+
+setup:            ## uv sync, create DB, diff .env against .env.example
+	$(UV) sync
+	mkdir -p data
+	$(PY) -m core.db init
+	@test -f .env || echo "!! .env missing: cp config/.env.example .env && chmod 600 .env"
+	@test -f .env && $(PY) -m core.config check || true
+
+run:              ## digest pipeline: fetch → rank → build → notify   (DRY=1: no LLM, mocks)
+	$(PY) -m apps.digest.run $(if $(DRY),--dry,)
+
+site:             ## rebuild private + public static sites only
+	$(PY) -m core.web.build
+
+serve:            ## dev: 8080 (static) + 8081 (api) on 127.0.0.1
+	$(PY) -m core.web.serve
+
+test:             ## pytest
+	$(UV) run pytest
+
+lint:
+	$(UV) run ruff check .
+
+report:           ## last 7 runs: counts, tokens, cost
+	$(PY) -m core.db report
+
+worker:           ## run jobs worker in foreground (dev)
+	$(PY) -m core.jobs.worker
+
+backup:           ## restic now
+	bash ops/backup.sh
+
+update-check:     ## list upgradable deps/skills; do nothing
+	$(UV) lock --upgrade --dry-run 2>&1 | sed -n '1,60p'
+	@echo "skills: see skills-lock.md (none installed)"

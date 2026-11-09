@@ -1,0 +1,68 @@
+"""Thin SQLite layer: open the DB, apply schema.sql, small query helpers.
+
+Usage: python -m core.db init | report
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+from pathlib import Path
+
+from core.config import settings
+
+SCHEMA = Path(__file__).with_name("schema.sql")
+SCHEMA_VERSION = 1
+
+
+def connect(path: str | Path | None = None) -> sqlite3.Connection:
+    """Open the database (default: settings.paths.db), creating it if needed."""
+    db_path = Path(path or settings().paths.db)
+    if str(db_path) != ":memory:":
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path, detect_types=0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init(conn: sqlite3.Connection) -> None:
+    """Apply schema.sql (idempotent) and record the schema version."""
+    conn.executescript(SCHEMA.read_text())
+    row = conn.execute("SELECT MAX(version) AS v FROM schema_version").fetchone()
+    if row["v"] is None or row["v"] < SCHEMA_VERSION:
+        conn.execute("INSERT INTO schema_version(version) VALUES (?)", (SCHEMA_VERSION,))
+    conn.commit()
+
+
+def report(conn: sqlite3.Connection, n: int = 7) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT id, app, kind, started_at, status, n_items, n_new, tokens_in, tokens_out, cost_usd, error "
+        "FROM runs ORDER BY started_at DESC LIMIT ?",
+        (n,),
+    ).fetchall()
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "init"
+    conn = connect()
+    if cmd == "init":
+        init(conn)
+        print(f"db ready: {settings().paths.db}")
+    elif cmd == "report":
+        rows = report(conn)
+        if not rows:
+            print("no runs yet")
+        for r in rows:
+            print(
+                f"{r['started_at'][:16]}  {r['app']:<8} {r['kind']:<6} {r['status']:<8} "
+                f"items={r['n_items']:<5} new={r['n_new']:<5} tok={r['tokens_in']}/{r['tokens_out']} "
+                f"${r['cost_usd']:.3f} {r['error'] or ''}"
+            )
+    else:
+        print(f"unknown command {cmd!r}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

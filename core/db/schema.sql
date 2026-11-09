@@ -1,0 +1,150 @@
+-- pa: data model (BRIEF §4, ADDENDUM 01 §C). Applied by core/db/__init__.py; idempotent.
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS schema_version (
+  version     INTEGER NOT NULL,
+  applied_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- Furniture registry, built from apps/*/app.yaml.
+CREATE TABLE IF NOT EXISTS apps (
+  name        TEXT PRIMARY KEY,
+  enabled     INTEGER NOT NULL DEFAULT 1,
+  schedule    TEXT,
+  last_run_id INTEGER
+);
+
+-- The archive: every fetched item, kept forever. Never delete rows.
+CREATE TABLE IF NOT EXISTS items (
+  id            INTEGER PRIMARY KEY,
+  app           TEXT NOT NULL,
+  source        TEXT NOT NULL,
+  external_id   TEXT NOT NULL,
+  url           TEXT NOT NULL,
+  title         TEXT NOT NULL,
+  abstract      TEXT,
+  authors       TEXT,                -- JSON array
+  published_at  TEXT,                -- ISO-8601 UTC
+  fetched_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  content_hash  TEXT NOT NULL,
+  raw           TEXT,                -- original payload, JSON
+  UNIQUE (app, source, external_id)
+);
+CREATE INDEX IF NOT EXISTS items_published      ON items (published_at);
+CREATE INDEX IF NOT EXISTS items_source_pub     ON items (source, published_at);
+CREATE INDEX IF NOT EXISTS items_hash           ON items (content_hash);
+
+-- Full-text search over the archive (FTS5, external content).
+CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
+  title, abstract, content='items', content_rowid='id', tokenize='unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS items_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(rowid, title, abstract) VALUES (new.id, new.title, new.abstract);
+END;
+CREATE TRIGGER IF NOT EXISTS items_au AFTER UPDATE OF title, abstract ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title, abstract) VALUES ('delete', old.id, old.title, old.abstract);
+  INSERT INTO items_fts(rowid, title, abstract) VALUES (new.id, new.title, new.abstract);
+END;
+
+-- Optional pre-filter (Phase 2.2). Unused until settings.rank.embeddings is true.
+CREATE TABLE IF NOT EXISTS embeddings (
+  item_id   INTEGER NOT NULL REFERENCES items(id),
+  model     TEXT NOT NULL,
+  vector    BLOB NOT NULL,
+  PRIMARY KEY (item_id, model)
+);
+
+-- One pipeline run (scheduled, manual, rerank, dry).
+CREATE TABLE IF NOT EXISTS runs (
+  id           INTEGER PRIMARY KEY,
+  app          TEXT NOT NULL,
+  kind         TEXT NOT NULL DEFAULT 'daily',   -- daily | rerank | dry
+  started_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  finished_at  TEXT,
+  status       TEXT NOT NULL DEFAULT 'running', -- running | ok | partial | failed
+  n_items      INTEGER NOT NULL DEFAULT 0,
+  n_new        INTEGER NOT NULL DEFAULT 0,
+  tokens_in    INTEGER NOT NULL DEFAULT 0,
+  tokens_out   INTEGER NOT NULL DEFAULT 0,
+  cost_usd     REAL    NOT NULL DEFAULT 0,
+  error        TEXT,
+  watermarks   TEXT                               -- JSON: per-source "complete until"
+);
+CREATE INDEX IF NOT EXISTS runs_app_started ON runs (app, started_at);
+
+-- Scores are per run and never overwritten.
+CREATE TABLE IF NOT EXISTS scores (
+  id             INTEGER PRIMARY KEY,
+  item_id        INTEGER NOT NULL REFERENCES items(id),
+  run_id         INTEGER NOT NULL REFERENCES runs(id),
+  score          INTEGER NOT NULL CHECK (score BETWEEN 0 AND 10),
+  reason         TEXT,
+  tags           TEXT,                -- JSON array
+  forced         INTEGER NOT NULL DEFAULT 0,  -- matched an always-include rule
+  model          TEXT NOT NULL,
+  prompt_version TEXT NOT NULL,
+  UNIQUE (item_id, run_id)
+);
+CREATE INDEX IF NOT EXISTS scores_run_score ON scores (run_id, score);
+
+-- Owner's votes.
+CREATE TABLE IF NOT EXISTS feedback (
+  id          INTEGER PRIMARY KEY,
+  item_id     INTEGER NOT NULL REFERENCES items(id),
+  verdict     INTEGER NOT NULL CHECK (verdict IN (-1, 0, 1)),  -- -1 not useful, 0 skip, +1 useful
+  note        TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS feedback_item ON feedback (item_id);
+
+-- The resident's work.
+CREATE TABLE IF NOT EXISTS jobs (
+  id              INTEGER PRIMARY KEY,
+  kind            TEXT NOT NULL,       -- repo-change | explain-html | explain-video | rerank | query
+  app             TEXT,
+  item_id         INTEGER REFERENCES items(id),
+  payload         TEXT,                -- JSON
+  status          TEXT NOT NULL DEFAULT 'queued',
+                  -- queued | running | awaiting_approval | done | failed | discarded
+  budget_tokens   INTEGER,
+  budget_seconds  INTEGER,
+  attempts        INTEGER NOT NULL DEFAULT 0,
+  output_path     TEXT,
+  cost_usd        REAL NOT NULL DEFAULT 0,
+  error           TEXT,
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  started_at      TEXT,
+  finished_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS jobs_status ON jobs (status, created_at);
+
+-- Every owner message, whatever door it came through.
+CREATE TABLE IF NOT EXISTS inbox (
+  id            INTEGER PRIMARY KEY,
+  door          TEXT NOT NULL,         -- web | slack | telegram
+  door_user_id  TEXT NOT NULL,
+  text          TEXT NOT NULL,
+  attachments   TEXT,                  -- JSON
+  created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  handled_at    TEXT,
+  job_id        INTEGER REFERENCES jobs(id)
+);
+
+-- The dialogue, across doors.
+CREATE TABLE IF NOT EXISTS conversation (
+  id          INTEGER PRIMARY KEY,
+  inbox_id    INTEGER REFERENCES inbox(id),
+  role        TEXT NOT NULL CHECK (role IN ('owner','resident','system')),
+  text        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- profile.md history; automatic rewrites need owner approval.
+CREATE TABLE IF NOT EXISTS profile_versions (
+  id          INTEGER PRIMARY KEY,
+  content     TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  approved    INTEGER NOT NULL DEFAULT 0,
+  note        TEXT
+);

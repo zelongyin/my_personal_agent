@@ -1,0 +1,36 @@
+# profile.md — the owner's taste
+
+<!-- Ported 2026-11-09 from ~/ref/arxiv-digest/config.toml [interests]. Three sections per BRIEF §8.
+     Tiers with score ranges are kept because they made scores predictable. Edit freely. -->
+
+## What I'm working on
+
+I'm an experimentalist working mostly on superconducting devices and qubits, but I'm also looking for good general theory and experiment papers in quantum science and engineering. Quantum technology in general is welcome, especially with a hardware focus, and so is industry-focused work.
+
+Score each item by the tier its topic falls in (scores in brackets). Within a tier, score significant results and major demonstrations higher and incremental work lower.
+
+## Want to see
+
+**Core interests (8-10)**
+- Superconducting qubits and devices: transmons, fluxonium, bosonic/cat qubits, couplers, resonators, Josephson junctions, parametric amplifiers (JPAs, TWPAs) and other circuit QED hardware.
+- Materials and loss: two-level systems (TLS), quasiparticles, dielectric and interface loss, coherence studies, fabrication.
+- Quantum error correction on hardware: logical qubit and QEC experiments, surface codes, qLDPC codes, decoders, and magic state preparation.
+- Readout, control, calibration and packaging: drift, crosstalk, leakage, noise spectroscopy, benchmarking, package and enclosure modes, flip-chip and 3D integration, wiring, cryogenic electronics.
+
+**Strong interests (6-8)**
+- Phononic and photonic quantum devices: mechanical and acoustic resonators (SAW, BAW/HBAR, phononic crystals, optomechanics), circuit quantum acoustodynamics, integrated and electro-optic photonics, single-photon sources and detectors.
+- Quantum transduction and interconnects: microwave-to-optical conversion (electro-optic, piezo-optomechanical and other schemes), microwave links, quantum state transfer and remote entanglement between chips or fridges.
+- Quantum sensing and metrology with quantum devices: qubit-based and mechanical sensors, single microwave photon or phonon detection, quantum-limited measurement, dark-matter and fundamental-physics searches.
+- Quantum computer architecture and systems engineering: modular and distributed architectures, scaling roadmaps, resource estimates, control stacks, orchestration and scheduling, integration with classical and HPC systems.
+- Tools, software and automation: software frameworks and toolchains for real hardware, compilers that target real devices, simulation and design tools (EM simulation, circuit quantization, layout), AI and machine learning for calibration, control, decoding or device design, and autonomous labs.
+- Useful demonstrations and applications: quantum algorithms run on real hardware, quantum advantage and utility experiments, application studies (chemistry, materials, simulation, optimization) with realistic resource counts, and benchmarking across platforms and companies.
+
+**Also of interest (4-6)**
+- Notable theory and experiments elsewhere in quantum science and engineering: other qubit platforms (trapped ions, neutral atoms, spins, photonic qubits), analog quantum simulation, quantum networking and communication, and many-body or open-system physics with a technology angle.
+
+## Don't want to see
+
+**Score low (0-3)**
+- Abstract quantum information theory or foundations of quantum mechanics with no link to technology.
+- Speculative application papers, e.g. quantum machine learning or optimization proposals tested only on toy simulations, with no hardware demonstration and no credible path to one.
+- Optics, applied physics or mesoscopic physics papers with no quantum angle: classical photonics, lasers, metamaterials, classical acoustics, electronic transport, materials growth.

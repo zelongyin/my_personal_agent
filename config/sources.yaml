@@ -1,0 +1,58 @@
+# Sources for apps/digest. Add, remove or disable (enabled: false) entries freely;
+# the pipeline re-reads this file on every run. Official APIs and feeds only.
+
+arxiv:
+  # Ported unchanged from ~/ref/arxiv-digest/config.toml
+  categories:
+    - quant-ph            # quantum physics
+    - cond-mat.supr-con   # superconductivity
+    - cond-mat.mes-hall   # mesoscopic physics: circuit QED, mechanics, hybrid devices
+    - physics.app-ph      # applied physics: devices, fabrication, phononics
+    - physics.optics      # optics and photonics
+  extra_delay_days: 0
+  max_wait_minutes: 40
+
+rules:                     # ported from arxiv-digest [interests]
+  always_include_authors: []
+  always_include_keywords: []
+  exclude_keywords: []
+
+github_releases:           # <owner>/<repo>: new releases become items
+  - Qiskit/qiskit
+  - quantumlib/Cirq
+  - qutip/qutip
+  - scqubits/scqubits
+  - QCoDeS/Qcodes
+  - anthropics/claude-code
+
+github_search:             # new repos matching a query; needs GITHUB_TOKEN for a sane rate limit
+  - name: quantum-new
+    query: "quantum qubit in:readme,description created:>{since} stars:>5"
+  - name: agents-new
+    query: "llm agent in:readme,description created:>{since} stars:>50"
+
+hn:
+  min_points: 100
+  keywords: [quantum, superconduct, qubit, arxiv, anthropic, claude, llm, agent]
+
+rss:                       # starter list; edit freely
+  - name: Quantum Frontiers (Caltech IQIM)
+    url: https://quantumfrontiers.com/feed/
+  - name: Shtetl-Optimized (Scott Aaronson)
+    url: https://scottaaronson.blog/?feed=rss2
+  - name: Quanta Magazine · Physics
+    url: https://www.quantamagazine.org/physics/feed/
+  - name: Google Quantum AI blog
+    url: https://blog.google/technology/research/rss/
+  - name: IBM Quantum blog
+    url: https://www.ibm.com/quantum/blog/rss
+  - name: Anthropic news
+    url: https://www.anthropic.com/rss.xml
+  - name: Simon Willison
+    url: https://simonwillison.net/atom/everything/
+  - name: Hugging Face blog
+    url: https://huggingface.co/blog/feed.xml
+
+hf_daily_papers:
+  enabled: false           # on when the owner wants ML papers in the mix
+  min_upvotes: 10

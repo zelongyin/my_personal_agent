@@ -1,0 +1,48 @@
+# pa settings. No secrets here; secrets live in .env (see config/.env.example).
+tz: America/Los_Angeles
+owner_login: ""            # Tailscale login that may use the private API (e.g. you@gmail.com)
+paths:
+  db: data/pa.sqlite
+  site_private: data/site/private
+  site_public: data/site/public
+  jobs_workdir: data/jobs
+
+llm:
+  reader_model: claude-haiku-5-5
+  rerank_model: null             # e.g. claude-sonnet-5-5; null = no re-rank of the top-20
+  batch: false                   # Message Batches API; off (ADDENDUM 01 §B)
+  chunk_items: 40                # items per Reader request (~15K tokens)
+  max_prompt_tokens: 90000
+  prices_usd_per_mtok:           # for cost accounting only
+    claude-haiku-5-5: {input: 0.10, output: 0.50, cached_input: 0.01}
+
+rank:
+  embeddings: false              # Phase 2.2 only
+  min_score_main: 6
+  min_score_glance: 4
+  feedback_fewshot: 30           # Phase 2
+
+budgets:
+  daily_cost_cap_usd: 0.5
+  job_cost_cap_usd: 3.0
+  job_default_budget_tokens: 400000
+  job_default_budget_seconds: 1800
+  job_max_attempts: 3
+
+notify:
+  email: true                    # daily digest email (ADDENDUM 01 §A)
+  email_to: ""                   # destination; sender + password in .env
+  ntfy: false
+  ntfy_topic: ""
+  events_door: slack             # where run-failed / job-done / approval-waiting go (Phase 2)
+
+doors:
+  slack_owner_ids: []
+  telegram_owner_ids: []
+
+web:
+  base_path: /
+  private_port: 8080
+  api_port: 8081
+  public_port: 8082
+  public_domain: agent.zelongyin.com

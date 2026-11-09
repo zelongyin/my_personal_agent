@@ -1,0 +1,26 @@
+name: digest
+title: Daily digest
+schedule: "06:00"               # local time; core/scheduler emits ops/systemd/digest.timer
+entry: apps.digest.run:main
+pages:
+  - route: /
+    template: pages/index.html
+  - route: /
+    template: pages/index_public.html
+    public: true
+prompts_dir: prompts/
+budgets:
+  run_cost_cap_usd: 0.5
+tags:                           # labels the Reader may assign (ported from arxiv-digest topics)
+  - Qubits & devices
+  - Materials & loss
+  - Error correction
+  - Readout, control & packaging
+  - Phononics & photonics
+  - Transduction & interconnects
+  - Quantum sensing
+  - Architecture & tools
+  - Algorithms & applications
+  - Quantum science
+  - AI & agents
+  - Other

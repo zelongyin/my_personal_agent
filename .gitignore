@@ -1,0 +1,12 @@
+# instance data: never committed
+data/
+.env
+core/web/public
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# editor
+.DS_Store
