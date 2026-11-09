@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -57,7 +58,10 @@ def days(conn: sqlite3.Connection, app: str = "digest", limit: int = 30) -> list
         d["runs"].append(r["id"])
         d["cost_usd"] += r["cost_usd"] or 0
         if r["status"] == "partial" and r["error"]:
-            d["errors"].append(r["error"])
+            # Show only problems that affected content; delivery errors belong to the ops report, not the page.
+            sep = " | " if " | " in r["error"] else ";"
+            d["errors"] += [e.strip() for e in r["error"].split(sep)
+                            if e.strip() and not re.match(r"^(email:|SMTP|copy kept|gmail)", e.strip(), re.I)]
     return list(out.values())[:limit]
 
 
@@ -113,7 +117,8 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
         "n_picks": sum(1 for i in items if i["score"] >= 6), "base": s.web.base_path,
         "private_url": s.web.private_url, "public_url": s.web.public_url,
-        "built_at": dt.datetime.now(tz).strftime("%H:%M"), "days": all_days[:14], "runs": runs,
+        "built_at": dt.datetime.now(tz).strftime("%H:%M"), "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"),
+        "days": all_days[:14], "runs": runs,
         "tokens_in": sum(r["tokens_in"] for r in runs), "tokens_out": sum(r["tokens_out"] for r in runs),
         "cost_usd": sum(r["cost_usd"] for r in runs), "errors": day["errors"],
     }
@@ -138,8 +143,10 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
     priv, pub = Path(s.paths.site_private), Path(s.paths.site_public)
     if site_root is not None:
         priv, pub = site_root / "private", site_root / "public"
+    build_id = dt.datetime.now(ZoneInfo(s.tz)).strftime("%Y%m%d%H%M%S")
     for n, day in enumerate(all_days[:14]):
         ctx = context(conn, day, all_days)
+        ctx["build_id"] = build_id
         page_priv = e.get_template("index.html").render(**ctx, public=False)
         page_pub = e.get_template("index_public.html").render(**ctx, public=True)
         out.append(write(priv / "days" / f"{day['day']}.html", page_priv))
@@ -147,12 +154,13 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
         if n == 0:
             out.append(write(priv / "index.html", page_priv))
             out.append(write(pub / "index.html", page_pub))
-    for name in ("app.css", "app.js", "manifest.json", "sw.js"):
-        src = SHELL_DIR / name
-        if src.exists():
-            for root in (priv, pub):
+    for root in (priv, pub):
+        for name in ("app.css", "app.js", "manifest.json", "sw.js"):
+            src = SHELL_DIR / name
+            if src.exists():
                 out.append(write(root / name, src.read_text(encoding="utf-8")))
                 out.append(write(root / "days" / name, src.read_text(encoding="utf-8")))
+        out.append(write(root / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
     return out
 
 

@@ -9,9 +9,9 @@
 {% if not public %}<link rel="manifest" href="manifest.json">{% endif %}
 <meta name="theme-color" content="#1c1917">
 </head>
-<body>
+<body data-build="{{ build_id }}" data-base="{{ base if base != "/" else "" }}">
 <header class="top">
-  <a class="brand" href="index.html">pa · digest</a>
+  <a class="brand" href="index.html" title="tap to refresh">pa · digest</a>
   <span class="muted">{% block subtitle %}{% endblock %}</span>
 </header>
 <main>

@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             log("  nothing new; no email")
 
         if errors:
-            status, error = "partial", "; ".join(errors)
+            status, error = "partial", " | ".join(errors)
         finish_run(conn, run_id, status=status, n_items=n_fetched, n_new=len(new_ids),
                    tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd, error=error)
         log(f"run {run_id} {status}: {len(new_ids)} new items, {len(res.scores)} scored, ${res.cost_usd:.3f}"
