@@ -12,7 +12,7 @@ def test_add_toggle_remove_roundtrip(tmp_path):
     assert "enabled" not in feeds[0]
     feeds = sources_cfg.add_feed("dup", "https://b.example/rss/", path=p)           # duplicate url → no new row
     assert len(feeds) == 2
-    feeds = sources_cfg.set_enabled("https://b.example/rss", kind="research", path=p)
+    feeds = sources_cfg.set_enabled("https://b.example/rss", kind="research", path=p)  # always pass path= in tests
     assert feeds[1]["kind"] == "research" and sources_cfg.feed_kinds(p) == {"A": "news", "B": "research"}
     feeds = sources_cfg.remove_feed("https://b.example/rss", p)
     assert [f["name"] for f in feeds] == ["A"]

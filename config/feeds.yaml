@@ -59,6 +59,3 @@ rss:
 - name: Phys.org · Quantum Physics
   url: https://phys.org/rss-feed/physics-news/quantum-physics/
   kind: news
-- name: B
-  url: https://b.example/rss
-  kind: news
