@@ -146,11 +146,13 @@ def conversation(login: str = Depends(owner_login), c=Depends(conn)):
 class FeedIn(BaseModel):
     url: str = Field(min_length=8, max_length=2000)
     name: str = Field(default="", max_length=120)
+    kind: str = Field(default="news", pattern="^(research|news)$")
 
 
 class FeedToggle(BaseModel):
     url: str
-    enabled: bool
+    enabled: bool | None = None
+    kind: str | None = Field(default=None, pattern="^(research|news)$")
 
 
 def _probe_feed(url: str) -> tuple[str, int]:
@@ -185,7 +187,7 @@ def sources(login: str = Depends(owner_login), c=Depends(conn)):
     suggested = [{"group": g["group"], "feeds": [f for f in g["feeds"] if f["url"].rstrip("/") not in have]}
                  for g in sources_cfg.load_suggested()]
     return {
-        "rss": [{"name": f["name"], "url": f["url"], "enabled": f.get("enabled", True),
+        "rss": [{"name": f["name"], "url": f["url"], "enabled": f.get("enabled", True), "kind": f.get("kind", "news"),
                  "today": counts.get(f["name"], 0), "total": totals.get(f["name"], 0)} for f in feeds],
         "suggested": [g for g in suggested if g["feeds"]],
     }
@@ -198,13 +200,13 @@ def add_source(f: FeedIn, login: str = Depends(owner_login)):
         raise HTTPException(422, "url must start with http(s)://")
     title, n = _probe_feed(url)
     name = f.name.strip() or title or url
-    sources_cfg.add_feed(name, url)
-    return {"ok": True, "name": name, "entries": n}
+    sources_cfg.add_feed(name, url, f.kind)
+    return {"ok": True, "name": name, "entries": n, "kind": f.kind}
 
 
 @app.patch("/api/sources/rss")
 def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
-    sources_cfg.set_enabled(t.url, t.enabled)
+    sources_cfg.set_enabled(t.url, t.enabled, t.kind)
     return {"ok": True}
 
 

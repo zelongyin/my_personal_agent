@@ -9,8 +9,10 @@ from core.config import ROOT
 
 FEEDS = ROOT / "config" / "feeds.yaml"
 SUGGESTED = ROOT / "config" / "feeds_suggested.yaml"
-HEADER = ("# RSS/Atom feeds for apps/digest. Managed from the Feeds tab (Sources section) or by hand.\n"
-          "# Fields: name, url, enabled (default true). Feeds must be fetchable by a plain client (no browser spoofing).\n")
+HEADER = ("# RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.\n"
+          "# Fields: name, url, kind (research|news; default news), enabled (default true).\n"
+          "# Feeds must be fetchable by a plain client (no browser spoofing).\n")
+KINDS = ("research", "news")
 
 
 def load_feeds(path: Path | None = None) -> list[dict]:
@@ -30,26 +32,31 @@ def load_suggested(path: Path | None = None) -> list[dict]:
     return (yaml.safe_load(path.read_text()) or {}).get("suggested", []) if path.exists() else []
 
 
-def add_feed(name: str, url: str, path: Path | None = None) -> list[dict]:
+def add_feed(name: str, url: str, kind: str = "news", path: Path | None = None) -> list[dict]:
+    kind = kind if kind in KINDS else "news"
     feeds = load_feeds(path)
     for f in feeds:
         if f["url"].rstrip("/") == url.rstrip("/"):
             f.pop("enabled", None)  # re-adding an existing feed re-enables it
+            f["kind"] = kind
             save_feeds(feeds, path)
             return feeds
-    feeds.append({"name": name, "url": url})
+    feeds.append({"name": name, "url": url, "kind": kind})
     save_feeds(feeds, path)
     return feeds
 
 
-def set_enabled(url: str, enabled: bool, path: Path | None = None) -> list[dict]:
+def set_enabled(url: str, enabled: bool | None = None, kind: str | None = None, path: Path | None = None) -> list[dict]:
+    """Update a feed's enabled flag and/or kind."""
     feeds = load_feeds(path)
     for f in feeds:
         if f["url"].rstrip("/") == url.rstrip("/"):
-            if enabled:
+            if enabled is True:
                 f.pop("enabled", None)
-            else:
+            elif enabled is False:
                 f["enabled"] = False
+            if kind in KINDS:
+                f["kind"] = kind
     save_feeds(feeds, path)
     return feeds
 
@@ -58,3 +65,8 @@ def remove_feed(url: str, path: Path | None = None) -> list[dict]:
     feeds = [f for f in load_feeds(path) if f["url"].rstrip("/") != url.rstrip("/")]
     save_feeds(feeds, path)
     return feeds
+
+
+def feed_kinds(path: Path | None = None) -> dict[str, str]:
+    """feed name -> kind, for items fetched before `kind` was recorded on them."""
+    return {f["name"]: f.get("kind", "news") for f in load_feeds(path)}

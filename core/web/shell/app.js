@@ -171,12 +171,12 @@
         const d = await r.json();
         list.innerHTML = d.rss.map((f) =>
           `<div class="src ${f.enabled ? "" : "off"}" data-url="${esc(f.url)}">` +
-          `<div class="nm"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a></div>` +
+          `<div class="nm"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a> <button class="kind" data-act="kind" data-kind="${f.kind}">${f.kind}</button></div>` +
           `<div class="cnt">${f.today} today · ${f.total} all</div>` +
           `<div class="act"><button data-act="${f.enabled ? "off" : "on"}">${f.enabled ? "pause" : "resume"}</button><button data-act="rm">remove</button></div>` +
           `<div class="url">${esc(f.url)}</div></div>`).join("") || '<p class="muted small">No feeds.</p>';
         sugg.innerHTML = d.suggested.map((g) => `<div class="sg-group">${esc(g.group)}</div>` + g.feeds.map((f) =>
-          `<div class="src" data-url="${esc(f.url)}" data-name="${esc(f.name)}"><div class="nm">${esc(f.name)}</div>` +
+          `<div class="src" data-url="${esc(f.url)}" data-name="${esc(f.name)}" data-kind="${esc(f.kind || "news")}"><div class="nm">${esc(f.name)} <span class="kind">${esc(f.kind || "news")}</span></div>` +
           `<div class="cnt"></div><div class="act"><button data-act="add">add</button></div><div class="why">${esc(f.why || "")}</div></div>`).join("")).join("")
           || '<p class="muted small">All suggestions added.</p>';
       } catch (e) { list.innerHTML = `<p class="muted small">Could not load sources (${esc(e.message)}).</p>`; }
@@ -185,7 +185,8 @@
       const b = ev.target.closest("button[data-act]"); if (!b) return;
       const row = b.closest(".src"); const url = row.dataset.url; b.disabled = true; b.textContent = "…";
       try {
-        if (b.dataset.act === "add") await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, name: row.dataset.name || "" }) });
+        if (b.dataset.act === "add") await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, name: row.dataset.name || "", kind: row.dataset.kind || "news" }) });
+        else if (b.dataset.act === "kind") await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, kind: b.dataset.kind === "news" ? "research" : "news" }) });
         else if (b.dataset.act === "rm") { if (!confirm("Remove this feed?")) { b.disabled = false; b.textContent = "remove"; return; } await fetch(api + "sources/rss?url=" + encodeURIComponent(url), { method: "DELETE" }); }
         else await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, enabled: b.dataset.act === "on" }) });
       } catch (e) {}
@@ -194,7 +195,7 @@
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault(); const fd = new FormData(form); status.textContent = "checking feed…";
       try {
-        const r = await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: fd.get("url"), name: fd.get("name") || "" }) });
+        const r = await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: fd.get("url"), name: fd.get("name") || "", kind: fd.get("kind") || "news" }) });
         const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
         status.textContent = `added “${d.name}” (${d.entries} entries). It joins tomorrow's run.`; form.reset(); load();
       } catch (e) { status.textContent = "not added: " + e.message; }

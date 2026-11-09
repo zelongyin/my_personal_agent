@@ -77,7 +77,8 @@ class RssFetcher(Fetcher):
                     r = client.get(f["url"])
                     r.raise_for_status()
                     parsed = feedparser.parse(r.content)
-                    got = entries_to_items(parsed, self.name, f["name"], since, until)
+                    got = entries_to_items(parsed, self.name, f["name"], since, until,
+                                           extra={"kind": f.get("kind", "news")})
                     res.items += got
                     self.log(f"  rss: {f['name']}: {len(got)} new")
                 except Exception as e:  # one dead feed never fails the source

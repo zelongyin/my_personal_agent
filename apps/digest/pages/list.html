@@ -3,8 +3,7 @@
 {% block title %}{{ sec.label }} · {{ date_short }}{% endblock %}
 {% block body %}
 <h1>{{ sec.label }} <span class="muted">· {{ date_short }}</span></h1>
-<p class="sub">{{ sec.n_picks }} picks from {{ sec.entries|length }} new{% if tab == 'feeds' %} ·
-  {% for s, n in counts.items() if s != 'arxiv' %}{{ s }} {{ n }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</p>
+<p class="sub">{{ sec.n_picks }} picks from {{ sec.entries|length }} new</p>
 {% if not sec.entries %}<p class="muted">Nothing new here today.</p>{% endif %}
 {% for band in sec.bands %}
   {% if band.entries and (not public or band.key != 'rest') %}
@@ -16,13 +15,16 @@
   {% endif %}
 {% endfor %}
 <div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/{{ tab }}.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }}</a>{% endfor %}</div>
-{% if tab == 'feeds' and not public %}
+{% if tab == 'news' and not public %}
 <section id="sources">
   <div class="band">Sources</div>
+  <p class="small muted">Journals and preprint feeds go to <b>Research</b>; media and blogs to <b>News</b>. Tap a feed's kind to switch it.</p>
   <div id="src-list"><p class="muted small">Loading…</p></div>
   <form class="drop" id="src-add">
     <input type="url" name="url" placeholder="Paste a feed URL (…/feed, …/rss.xml, …/atom.xml)" required>
-    <div class="row2"><input type="text" name="name" placeholder="Name (optional)" style="flex:1"><button type="submit">Add</button></div>
+    <div class="row2"><input type="text" name="name" placeholder="Name (optional)" style="flex:1">
+      <select name="kind"><option value="news">News</option><option value="research">Research</option></select>
+      <button type="submit">Add</button></div>
     <div class="small muted" id="src-status"></div>
   </form>
   <details class="help"><summary class="small muted">Where to find feeds</summary>

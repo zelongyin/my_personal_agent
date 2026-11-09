@@ -1,24 +1,64 @@
-# RSS/Atom feeds for apps/digest. Managed from the Feeds tab (Sources section) or by hand.
-# Fields: name, url, enabled (default true). Feeds must be fetchable by a plain client (no browser spoofing).
+# RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.
+# Fields: name, url, kind (research|news; default news), enabled (default true).
+# Feeds must be fetchable by a plain client (no browser spoofing).
 rss:
 - name: Quanta Magazine · Physics
   url: https://www.quantamagazine.org/physics/feed/
+  kind: news
 - name: Google Research blog
   url: https://research.google/blog/rss/
+  kind: news
 - name: Quantum Computing Report
   url: https://quantumcomputingreport.com/feed/
+  kind: news
 - name: The Quantum Insider
   url: https://thequantuminsider.com/feed/
+  kind: news
 - name: Simon Willison
   url: https://simonwillison.net/atom/everything/
+  kind: news
 - name: Hugging Face blog
   url: https://huggingface.co/blog/feed.xml
+  kind: news
 - name: Anthropic news (third-party mirror; Anthropic publishes no feed)
   url: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml
   enabled: false
+  kind: news
 - name: Quantum Frontiers (Caltech IQIM)
   url: https://quantumfrontiers.com/feed/
   enabled: false
+  kind: news
 - name: Shtetl-Optimized (Scott Aaronson)
   url: https://scottaaronson.blog/?feed=rss2
   enabled: false
+  kind: news
+- name: PRX Quantum
+  url: http://feeds.aps.org/rss/recent/prxquantum.xml
+  kind: news
+- name: Physical Review Letters
+  url: http://feeds.aps.org/rss/recent/prl.xml
+  kind: news
+- name: Quantum (journal)
+  url: https://quantum-journal.org/feed/
+  kind: news
+- name: npj Quantum Information
+  url: https://www.nature.com/npjqi.rss
+  kind: news
+- name: Nature Physics
+  url: https://www.nature.com/nphys.rss
+  kind: news
+- name: Google DeepMind blog
+  url: https://deepmind.google/blog/rss.xml
+  kind: news
+- name: OpenAI news
+  url: https://openai.com/news/rss.xml
+  kind: news
+- name: Quantinuum blog
+  url: https://www.quantinuum.com/blog/rss.xml
+  kind: news
+- name: Phys.org · Quantum Physics
+  url: https://phys.org/rss-feed/physics-news/quantum-physics/
+  kind: news
+- name: B
+  url: https://b.example/rss
+  kind: news

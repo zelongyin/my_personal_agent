@@ -5,9 +5,9 @@ entry: apps.digest.run:main
 pages:                          # each rendered privately and publicly (public: no controls, no "rest" band)
   - route: /index.html
     template: pages/home.html
-  - route: /arxiv.html
+  - route: /research.html         # arXiv + feeds with kind: research
     template: pages/list.html
-  - route: /feeds.html
+  - route: /news.html             # feeds with kind: news, GitHub, Hacker News; Sources section (private)
     template: pages/list.html
   - route: /days/<date>/        # same three, per day
   - route: /feedback.html       # private only: drop box + timeline of notes and votes

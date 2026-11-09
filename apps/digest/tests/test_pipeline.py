@@ -60,9 +60,9 @@ def test_private_page_has_feedback_controls_and_relative_urls(tmp_path, monkeypa
     monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
     site = tmp_path / "site"
     assert digest_run.main(["--dry", "--db", str(tmp_path / "t.sqlite"), "--site", str(site)]) == 0
-    html = (site / "private" / "arxiv.html").read_text()
+    html = (site / "private" / "research.html").read_text()
     assert 'data-verdict="1"' in html and 'href="app.css"' in html and 'href="/' not in html
-    archived = (site / "private" / "days").glob("*/arxiv.html").__next__().read_text()
+    archived = (site / "private" / "days").glob("*/research.html").__next__().read_text()
     assert 'href="../../app.css"' in archived
     assert "profile" not in (site / "public" / "index.html").read_text().lower()
     assert isinstance(dt.datetime.now(), dt.datetime)

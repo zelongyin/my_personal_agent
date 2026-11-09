@@ -1,57 +1,75 @@
-# Vetted 2026-11-09: each URL returned a parseable feed to a plain client. Shown on the Feeds tab.
+# Vetted 2026-11-09: each URL returned a parseable feed to a plain client. Shown on the News tab.
+# kind: research (journals, preprints) → Research tab; news (media, blogs) → News tab.
 suggested:
 - group: Quantum & physics
   feeds:
   - name: PRX Quantum
     url: http://feeds.aps.org/rss/recent/prxquantum.xml
     why: APS flagship quantum journal; high signal
+    kind: research
   - name: Physical Review Letters
     url: http://feeds.aps.org/rss/recent/prl.xml
     why: ~100 letters/week, broad; expect many low scores
+    kind: research
   - name: Quantum (journal)
     url: https://quantum-journal.org/feed/
     why: open-access quantum journal
+    kind: research
   - name: npj Quantum Information
     url: https://www.nature.com/npjqi.rss
     why: Nature-family quantum information
+    kind: research
   - name: Nature Physics
     url: https://www.nature.com/nphys.rss
     why: selective; a few items a week
+    kind: research
   - name: Physics World
     url: https://physicsworld.com/feed/
     why: IOP news; busy feed
+    kind: news
   - name: Phys.org · Quantum Physics
     url: https://phys.org/rss-feed/physics-news/quantum-physics/
     why: press-release style quantum news
+    kind: news
   - name: Quantinuum blog
     url: https://www.quantinuum.com/blog/rss.xml
     why: trapped-ion industry updates
+    kind: news
   - name: QuTech news
     url: https://qutech.nl/feed/
     why: Delft quantum institute
+    kind: news
 - group: AI & tools
   feeds:
   - name: Google DeepMind blog
     url: https://deepmind.google/blog/rss.xml
     why: research + product posts
+    kind: news
   - name: OpenAI news
     url: https://openai.com/news/rss.xml
     why: product/research announcements
+    kind: news
   - name: Anthropic news (3rd-party mirror)
     url: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml
     why: Anthropic has no official feed
+    kind: news
   - name: Lil'Log (Lilian Weng)
     url: https://lilianweng.github.io/index.xml
     why: deep ML explainers, rare
+    kind: news
   - name: Interconnects (Nathan Lambert)
     url: https://www.interconnects.ai/feed
     why: open-model and RLHF commentary
+    kind: news
   - name: Latent Space
     url: https://www.latent.space/feed
     why: AI engineering newsletter/podcast
+    kind: news
   - name: The Gradient
     url: https://thegradient.pub/rss/
     why: long-form ML essays
+    kind: news
   - name: Microsoft Research blog
     url: https://www.microsoft.com/en-us/research/feed/
     why: incl. Azure Quantum posts
+    kind: news

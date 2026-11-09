@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from core import sources_cfg
 from core.config import ROOT, settings
 
 SHELL_DIR = Path(__file__).with_name("shell")
@@ -102,6 +103,16 @@ def group(items: list[dict]) -> list[dict]:
     return bands
 
 
+def is_research(item: dict, kinds: dict[str, str]) -> bool:
+    """arXiv and journal feeds → Research tab; media feeds, GitHub, HN → News tab."""
+    if item["source"] == "arxiv":
+        return True
+    if item["source"] == "rss":
+        kind = item["extra"].get("kind") or kinds.get(item["extra"].get("feed", ""), "news")
+        return kind == "research"
+    return False
+
+
 def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
     s = settings()
     tz = ZoneInfo(s.tz)
@@ -112,13 +123,14 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         counts[i["source"]] = counts.get(i["source"], 0) + 1
     runs = [dict(r) for r in conn.execute(
         f"SELECT * FROM runs WHERE id IN ({','.join('?' * len(day['runs']))})", day["runs"]).fetchall()]
-    arxiv = [i for i in items if i["source"] == "arxiv"]
-    feeds = [i for i in items if i["source"] != "arxiv"]
+    kinds = sources_cfg.feed_kinds()
+    research = [i for i in items if is_research(i, kinds)]
+    news = [i for i in items if not is_research(i, kinds)]
     return {
         "day": day, "items": items, "bands": group(items), "date": date.strftime("%a %b %-d, %Y"),
         "sections": {
-            "arxiv": {"label": "arXiv", "entries": arxiv, "bands": group(arxiv), "n_picks": sum(1 for i in arxiv if i["score"] >= 6)},
-            "feeds": {"label": "Feeds", "entries": feeds, "bands": group(feeds), "n_picks": sum(1 for i in feeds if i["score"] >= 6)},
+            "research": {"label": "Research", "entries": research, "bands": group(research), "n_picks": sum(1 for i in research if i["score"] >= 6)},
+            "news": {"label": "News", "entries": news, "bands": group(news), "n_picks": sum(1 for i in news if i["score"] >= 6)},
         },
         "top": [i for i in items if i["score"] >= 6][:5],
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
@@ -137,7 +149,8 @@ def write(path: Path, text: str) -> Path:
     return path
 
 
-PAGES = [("index.html", "home.html", "home"), ("arxiv.html", "list.html", "arxiv"), ("feeds.html", "list.html", "feeds")]
+PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "research"), ("news.html", "list.html", "news")]
+REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
 ASSETS = ("app.css", "app.js", "manifest.json", "sw.js")
 
 
@@ -167,6 +180,8 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
     ctx0["build_id"] = build_id
     out.append(write(priv / "feedback.html", e.get_template("feedback.html").render(**ctx0, public=False, tab="feedback", root="", archived=False)))
     for root_dir in (priv, pub):
+        for old, new in REDIRECTS.items():
+            out.append(write(root_dir / old, f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={new}"><a href="{new}">{new}</a>'))
         for name in ASSETS:
             src = SHELL_DIR / name
             if src.exists():
