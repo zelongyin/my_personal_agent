@@ -95,5 +95,6 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     for root in (priv, pub):
         assert all((root / f"style-{s}.css").exists() for s in ("contents", "triage", "classic"))
         assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
+        assert (root / "icons" / "apple-touch-icon.png").read_bytes()[:4] == b"\x89PNG" and (root / "icons" / "icon.svg").exists()
     home = (priv / "index.html").read_text()
     assert 'data-style="contents"' in home and 'class="hist"' in home and 'aria-current="page"' in home

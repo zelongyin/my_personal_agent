@@ -15,6 +15,9 @@ var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.classic,m='<meta name="theme
 document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">'))})();</script>
 <noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"></noscript>
 {% if not public %}<link rel="manifest" href="{{ root }}manifest.json">{% endif %}
+<link rel="icon" href="{{ root }}icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Agent">
 </head>
 <body data-build="{{ build_id }}" data-root="{{ root }}">
 <header class="top">

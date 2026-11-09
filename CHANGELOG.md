@@ -66,7 +66,10 @@ One entry per completed numbered task (BRIEF §11).
 - Three styles over one markup: **Contents** (the default: Literata, set like a journal's contents page, scores in the margin, authors in small caps), **Triage** (Atkinson Hyperlegible Next, score tiles in the four band tiers, sticky band headers, Home opens with today's score histogram) and **Classic** (the original look). `app.css` is the shared layer, `style-*.css` the looks; fonts self-hosted in `core/web/shell/fonts/` (SIL OFL), no CDN.
 - **Settings** tab (private): style, accent (style's own, sapphire, teal, plum, amber, graphite), text size, spacing, light/dark. Saved per device in `localStorage` and applied before first paint by an inline script in `base.html`; the default for new devices is `config/settings.yaml` → `web.appearance`.
 - Fixes found by checking the pages at 390 px with the skills: the page was 431 px wide because the tabs overflowed (now one scrolling row that keeps the current tab in view); "Show" on *The rest* toggled the wrong element and never opened; raw TeX in arXiv titles and abstracts, also in the email (`core/web/filters.tex`, arXiv only so `$1.1T` stays money); note fields under 16 px made iPhone zoom; vote state was color-only (now `aria-pressed` and ✓/✕); fields without labels; band names are headings; partial-run errors were a hover tooltip; visible focus rings; `theme-color` follows the style; Minesweeper's dark digits follow the Light/Dark setting.
-- Still to do: a home-screen icon (`manifest.json` has none).
 
 ### markets: refresh after the close
 - Daily refresh moved from 06:10 to 14:30 America/Los_Angeles so the tab shows the same day's close each evening (owner found Friday's data on Monday afternoon). Alpha Vantage free tier is end-of-day only.
+
+## 2026-11-09 — App icon
+- Home-screen icon: a dilution-refrigerator chandelier in gold with a qubit glowing at the mixing chamber, on midnight sapphire (`core/web/shell/icons/`, SVG source + PNGs rendered with headless Chromium). Wired as `apple-touch-icon` (180), manifest icons 192/512 plus a maskable 512, and an SVG tab icon; the build copies `icons/` to both sites. Home-screen label is now "Agent".
+- iOS keeps the icon it saw when the app was added: remove the home-screen app and add it again from Safari to pick up the new one.

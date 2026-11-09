@@ -166,6 +166,7 @@ PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "re
 REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
 ASSETS = ("app.css", "style-contents.css", "style-triage.css", "style-classic.css", "app.js", "manifest.json", "sw.js")
 FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
+ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
 FURNITURE_BUILDERS = ("apps.games.build",)
 
@@ -203,10 +204,12 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
             src = SHELL_DIR / name
             if src.exists():
                 out.append(write(root_dir / name, src.read_text(encoding="utf-8")))
-        for font in sorted(FONTS.glob("*.woff2")):
-            (root_dir / "fonts").mkdir(parents=True, exist_ok=True)
-            (root_dir / "fonts" / font.name).write_bytes(font.read_bytes())
-            out.append(root_dir / "fonts" / font.name)
+        for src_dir, pattern in ((FONTS, "*.woff2"), (ICONS, "*.png"), (ICONS, "*.svg")):  # binary assets, copied as is
+            for f in sorted(src_dir.glob(pattern)):
+                dst = root_dir / src_dir.name / f.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(f.read_bytes())
+                out.append(dst)
         out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
     for mod in FURNITURE_BUILDERS:
         out += importlib.import_module(mod).build(conn, site_root=site_root, log=log)
