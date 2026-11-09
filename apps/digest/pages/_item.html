@@ -25,8 +25,8 @@
   {% endif %}
   {% if not public %}
   <div class="actions">
-    <button data-verdict="1" data-label="useful" class="{{ 'on-up' if it.verdict == 1 }}">useful</button>
-    <button data-verdict="-1" data-label="not useful" class="{{ 'on-down' if it.verdict == -1 }}">not useful</button>
+    <button data-verdict="1" data-label="useful">useful</button>
+    <button data-verdict="-1" data-label="not useful">not useful</button>
     <input class="note" placeholder="why? (optional)">
   </div>
   {% endif %}

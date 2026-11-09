@@ -83,6 +83,12 @@ def me(login: str = Depends(owner_login)):
     return {"login": login}
 
 
+@app.get("/api/feedback")
+def feedback_state(login: str = Depends(owner_login), c=Depends(conn)):
+    """Current votes as {item_id: verdict}; the static page applies these on load."""
+    return {str(r["item_id"]): r["verdict"] for r in c.execute("SELECT item_id, verdict FROM feedback")}
+
+
 @app.post("/api/feedback")
 def feedback(fb: Feedback, login: str = Depends(owner_login), c=Depends(conn)):
     if not c.execute("SELECT 1 FROM items WHERE id=?", (fb.item_id,)).fetchone():

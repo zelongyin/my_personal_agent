@@ -90,5 +90,6 @@ def test_vote_is_one_row_per_item_and_clearing_deletes(client):
         assert client.post("/api/feedback", json={"item_id": 1, "verdict": v}, headers=OWNER).status_code == 200
     votes = [e for e in client.get("/api/timeline", headers=OWNER).json() if e["type"] == "vote"]
     assert len(votes) == 1 and votes[0]["verdict"] == 1
+    assert client.get("/api/feedback", headers=OWNER).json() == {"1": 1}
     client.post("/api/feedback", json={"item_id": 1, "verdict": 0}, headers=OWNER)
     assert [e for e in client.get("/api/timeline", headers=OWNER).json() if e["type"] == "vote"] == []

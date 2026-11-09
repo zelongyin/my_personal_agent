@@ -22,6 +22,25 @@
       });
     });
   });
+  // Vote highlights come from the API, never from the built page (which goes stale after a vote).
+  async function applyVotes() {
+    const cards = document.querySelectorAll(".card[data-id]");
+    if (!cards.length) return;
+    try {
+      const r = await fetch(api + "feedback", { cache: "no-store" });
+      if (!r.ok) return;
+      const votes = await r.json();
+      cards.forEach((card) => {
+        const v = votes[card.dataset.id] || 0;
+        card.querySelectorAll(".actions button").forEach((b) => {
+          b.classList.remove("on-up", "on-down");
+          if (v !== 0 && Number(b.dataset.verdict) === v) b.classList.add(v > 0 ? "on-up" : "on-down");
+        });
+      });
+    } catch (e) {}
+  }
+  applyVotes();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") applyVotes(); });
   document.querySelectorAll(".toggle").forEach((t) => t.addEventListener("click", () => t.parentElement.classList.toggle("open")));
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
