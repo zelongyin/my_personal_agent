@@ -18,6 +18,7 @@
     <a href="{{ root }}{{ dayp }}research.html" class="{{ 'on' if tab == 'research' }}">Research{% if sections %} <span class="n">{{ sections.research.entries|length }}</span>{% endif %}</a>
     <a href="{{ root }}{{ dayp }}news.html" class="{{ 'on' if tab == 'news' }}">News{% if sections %} <span class="n">{{ sections.news.entries|length }}</span>{% endif %}</a>
     {% if not public %}<a href="{{ root }}markets.html" class="{{ 'on' if tab == 'markets' }}">Markets</a>
+    <a href="{{ root }}games.html" class="{{ 'on' if tab == 'games' }}">Games</a>
     <a href="{{ root }}feedback.html" class="{{ 'on' if tab == 'feedback' }}">Feedback</a>{% endif %}
   </nav>
 </header>
@@ -28,5 +29,6 @@
   {% block footer %}{% endblock %}
 </footer>
 {% if not public %}<script src="{{ root }}app.js" defer></script>{% endif %}
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -212,7 +212,7 @@
     document.addEventListener("touchend", (e) => {
       const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = t.clientY - y0;
       if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
-      if (e.target.closest("input, textarea, .thumb")) return;
+      if (e.target.closest("input, textarea, .thumb, [data-noswipe]")) return;
       const next = tabs[idx + (dx < 0 ? 1 : -1)];
       if (next) location.href = next.getAttribute("href");
     }, { passive: true });
@@ -248,4 +248,28 @@
     } catch (e) { status.textContent = "not added: " + e.message; }
   });
   load();
+})();
+
+// Home: Minesweeper room shows this device's best time for the last-played level.
+(function () {
+  const el = document.getElementById("ms-home-best"); if (!el) return;
+  try {
+    const level = JSON.parse(localStorage.getItem("pa.minesweeper.level") || '"beginner"');
+    const best = JSON.parse(localStorage.getItem("pa.minesweeper.best." + level) || "null");
+    if (best !== null) el.textContent = `best ${best >= 60 ? Math.floor(best / 60) + ":" + String(best % 60).padStart(2, "0") : best + "s"} · ${level}`;
+  } catch (e) {}
+})();
+
+// Markets: refresh now (one provider request per symbol).
+(function () {
+  const b = document.getElementById("mk-refresh"); if (!b) return;
+  const st = document.getElementById("mk-refresh-status"), api = (document.body.dataset.root || "") + "api/";
+  b.addEventListener("click", async () => {
+    b.disabled = true; st.textContent = "fetching…";
+    try {
+      const r = await fetch(api + "markets/refresh", { method: "POST" }); const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      st.textContent = `${d.bars} new bars` + (d.errors.length ? `, ${d.errors.length} errors` : ""); setTimeout(() => location.reload(), 900);
+    } catch (e) { st.textContent = "failed: " + e.message; b.disabled = false; }
+  });
 })();

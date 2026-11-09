@@ -21,6 +21,7 @@
 <div class="rooms">
   <a class="room" href="research.html"><b>Research</b><span>{{ sections.research.n_picks }} picks · {{ sections.research.entries|length }} papers</span></a>
   <a class="room" href="news.html"><b>News</b><span>{{ sections.news.n_picks }} picks · {{ sections.news.entries|length }} posts, repos, stories</span></a>
+  {% if not public %}<a class="room room-game" href="games.html"><b>Minesweeper</b><span id="ms-home-best">Tap to play · hold to flag</span><i class="mini" aria-hidden="true"><b>1</b><b></b><b class="f">🚩</b><b>2</b><b></b><b></b><b>1</b><b class="f">🚩</b><b>1</b></i></a>{% endif %}
 </div>
 <div class="band">Days</div>
 <div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/index.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }} <span class="muted">({{ d.n_items }})</span></a>{% endfor %}</div>

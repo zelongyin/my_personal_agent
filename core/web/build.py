@@ -7,6 +7,7 @@ URLs in templates are relative (ADDENDUM 02 §B).
 from __future__ import annotations
 
 import datetime as dt
+import importlib
 import json
 import re
 import sqlite3
@@ -152,6 +153,8 @@ def write(path: Path, text: str) -> Path:
 PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "research"), ("news.html", "list.html", "news")]
 REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
 ASSETS = ("app.css", "app.js", "manifest.json", "sw.js")
+# Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
+FURNITURE_BUILDERS = ("apps.games.build",)
 
 
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:
@@ -187,6 +190,8 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
             if src.exists():
                 out.append(write(root_dir / name, src.read_text(encoding="utf-8")))
         out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
+    for mod in FURNITURE_BUILDERS:
+        out += importlib.import_module(mod).build(conn, site_root=site_root, log=log)
     return out
 
 

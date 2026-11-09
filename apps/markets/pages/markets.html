@@ -4,7 +4,8 @@
 {% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
 {% block body %}
 <h1>Markets</h1>
-<p class="sub">Daily closes · {{ rows|length }} symbols{% if last_run %} · updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} · <span title="{{ last_run.error }}">{{ last_run.status }}</span>{% endif %}{% endif %}</p>
+<p class="sub">Daily closes · {{ rows|length }} symbols{% if last_run %} · updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} · <span title="{{ last_run.error }}">{{ last_run.status }}</span>{% endif %}{% endif %}
+ · <button class="toggle" id="mk-refresh">refresh now</button> <span class="small muted" id="mk-refresh-status"></span></p>
 {% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
 <div class="mk-table">
   <div class="mk-row mk-head"><span>Symbol</span><span>Last</span><span>1d</span><span>1m</span><span>YTD</span><span>6 mo</span></div>
@@ -28,12 +29,12 @@
     <div class="sp-big">{{ r.spark|safe }}</div></div>
   <div class="mk-grid">
     <div><small>1w</small>{{ pc(r.f.chg_1w) }}</div><div><small>1m</small>{{ pc(r.f.chg_1m) }}</div><div><small>3m</small>{{ pc(r.f.chg_3m) }}</div>
-    <div><small>YTD</small>{{ pc(r.f.chg_ytd) }}</div><div><small>1y</small>{{ pc(r.f.chg_1y) }}</div><div><small>off 52w high</small>{{ pc(r.f.off_hi52) }}</div>
+    <div><small>YTD</small>{{ pc(r.f.chg_ytd) }}</div><div><small>1y</small>{{ pc(r.f.chg_1y) }}</div><div><small>off {{ r.f.range_days }}d high</small>{{ pc(r.f.off_hi52) }}</div>
     <div><small>RSI 14</small>{{ num(r.f.rsi14, 0) }}</div><div><small>vs SMA 50</small>{{ pc(r.f.vs_sma50) }}</div><div><small>vs SMA 200</small>{{ pc(r.f.vs_sma200) }}</div>
     <div><small>MACD hist</small>{{ num(r.f.macd_hist) }}</div><div><small>Bollinger %</small>{{ num(r.f.bb_pos, 0) }}</div><div><small>max drawdown</small>{{ pc(r.f.max_drawdown) }}</div>
     <div><small>SMA 20/50/200</small>{{ num(r.f.sma20) }} / {{ num(r.f.sma50) }} / {{ num(r.f.sma200) }}</div>
-    <div><small>52w low / high</small>{{ num(r.f.lo52) }} / {{ num(r.f.hi52) }}</div>
-    <div><small>bars</small>{{ r.n }}</div>
+    <div><small>{{ r.f.range_days }}d low / high</small>{{ num(r.f.lo52) }} / {{ num(r.f.hi52) }}</div>
+    <div><small>history</small>{{ r.n }} days{% if r.n < 200 %} <span class="muted">(200-day figures appear as history accumulates)</span>{% endif %}</div>
   </div>
 </article>
 {% endfor %}
@@ -46,7 +47,7 @@
       <input type="text" name="name" placeholder="Name (optional)" style="flex:2"><button type="submit">Add</button></div>
     <div class="small muted" id="wl-status"></div>
   </form>
-  <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes, free tier (25 requests/day, so up to ~20 symbols). New symbols are fetched right away.</p>
+  <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes, free tier (25 requests/day → up to ~20 symbols; 100 days per fetch, history accumulates daily). New symbols are fetched right away.</p>
 </section>
 {% endblock %}
 {% block footer %}Figures computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}

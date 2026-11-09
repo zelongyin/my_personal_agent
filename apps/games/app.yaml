@@ -1,0 +1,12 @@
+name: games
+title: Games
+schedule: null                  # nothing to run; pages are static and rebuilt with the site (core/web/build.py)
+entry: null
+pages:
+  - route: /games.html           # private only: Minesweeper (more games can share this tab later)
+    template: pages/games.html
+    private_only: true
+assets:
+  - static/minesweeper.js        # copied next to the page; board model + view, no dependencies
+budgets:
+  run_cost_cap_usd: 0            # no LLM calls

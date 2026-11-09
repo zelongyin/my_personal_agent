@@ -1,0 +1,221 @@
+// Minesweeper: a pure board model (Board) and a small DOM view. No dependencies.
+// The model is also loadable from Node (module.exports) so apps/games/tests can exercise it.
+(function (global) {
+  "use strict";
+
+  const PRESETS = {
+    beginner: { w: 9, h: 9, mines: 10 },
+    intermediate: { w: 16, h: 16, mines: 40 },
+    expert: { w: 30, h: 16, mines: 99 },
+  };
+
+  // ---- model -------------------------------------------------------------------------------
+  class Board {
+    constructor(w, h, mines, rng) {
+      if (w < 2 || h < 2 || mines < 1 || mines >= w * h) throw new Error("bad board");
+      this.w = w; this.h = h; this.mines = mines; this.rng = rng || Math.random;
+      const n = w * h;
+      this.mine = new Uint8Array(n);  // 1 = mine
+      this.open = new Uint8Array(n);  // 1 = revealed
+      this.flag = new Uint8Array(n);  // 1 = flagged
+      this.adj = new Uint8Array(n);   // mines around
+      this.state = "ready";           // ready | playing | won | lost
+      this.opened = 0; this.flags = 0; this.boom = -1;
+    }
+    idx(x, y) { return y * this.w + x; }
+    neighbors(i) {
+      const x = i % this.w, y = (i - x) / this.w, out = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < this.w && ny >= 0 && ny < this.h) out.push(ny * this.w + nx);
+      }
+      return out;
+    }
+    get flagsLeft() { return this.mines - this.flags; }
+    get done() { return this.state === "won" || this.state === "lost"; }
+
+    // Mines are placed on the first open so that cell and (space permitting) its neighbours are safe.
+    place(safe) {
+      const n = this.w * this.h;
+      let avoid = new Set([safe, ...this.neighbors(safe)]);
+      if (n - avoid.size < this.mines) avoid = new Set([safe]);
+      const pool = [];
+      for (let i = 0; i < n; i++) if (!avoid.has(i)) pool.push(i);
+      for (let k = 0; k < this.mines; k++) {              // partial Fisher–Yates
+        const j = k + Math.floor(this.rng() * (pool.length - k));
+        [pool[k], pool[j]] = [pool[j], pool[k]];
+        this.mine[pool[k]] = 1;
+      }
+      for (let i = 0; i < n; i++) if (!this.mine[i]) this.adj[i] = this.neighbors(i).reduce((a, j) => a + this.mine[j], 0);
+      this.state = "playing";
+    }
+
+    // Reveal a cell (flood-fills zeros). Returns the indices that became open.
+    reveal(i) {
+      if (this.done || this.open[i] || this.flag[i]) return [];
+      if (this.state === "ready") this.place(i);
+      if (this.mine[i]) { this.state = "lost"; this.boom = i; this.open[i] = 1; return [i]; }
+      const out = [], stack = [i];
+      while (stack.length) {
+        const c = stack.pop();
+        if (this.open[c] || this.flag[c]) continue;
+        this.open[c] = 1; this.opened++; out.push(c);
+        if (this.adj[c] === 0) for (const nb of this.neighbors(c)) if (!this.open[nb]) stack.push(nb);
+      }
+      if (this.opened === this.w * this.h - this.mines) this.win();
+      return out;
+    }
+    toggleFlag(i) {
+      if (this.done || this.open[i]) return false;
+      this.flag[i] ^= 1; this.flags += this.flag[i] ? 1 : -1;
+      if (this.state === "ready") this.state = "playing";
+      return true;
+    }
+    // Open every unflagged neighbour of an open number whose flag count matches it.
+    chord(i) {
+      if (this.done || !this.open[i] || !this.adj[i]) return [];
+      const nbs = this.neighbors(i);
+      if (nbs.reduce((a, j) => a + this.flag[j], 0) !== this.adj[i]) return [];
+      let out = [];
+      for (const j of nbs) { if (!this.open[j] && !this.flag[j]) { out = out.concat(this.reveal(j)); if (this.done) break; } }
+      return out;
+    }
+    win() {
+      this.state = "won";
+      for (let i = 0; i < this.mine.length; i++) if (this.mine[i] && !this.flag[i]) { this.flag[i] = 1; this.flags++; }
+    }
+  }
+
+  // ---- view --------------------------------------------------------------------------------
+  function mount(rootEl) {
+    const $ = (id) => rootEl.querySelector("#" + id);
+    const grid = $("ms-grid"), level = $("ms-level"), flagBtn = $("ms-flagmode"), minesEl = $("ms-mines"),
+      timeEl = $("ms-time"), msg = $("ms-msg"), newBtn = $("ms-new");
+    const store = {
+      get: (k, d) => { try { const v = localStorage.getItem("pa.minesweeper." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set: (k, v) => { try { localStorage.setItem("pa.minesweeper." + k, JSON.stringify(v)); } catch (e) {} },
+    };
+    let board, cells = [], flagMode = !!store.get("flagmode", false), timer = null, t0 = 0, seconds = 0;
+
+    function best(name) { return store.get("best." + name, null); }
+    function fmt(s) { return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s); }
+
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+    function startTimer(from) {
+      stopTimer(); seconds = from || 0; t0 = Date.now() - seconds * 1000; timeEl.textContent = fmt(seconds);
+      timer = setInterval(() => { seconds = Math.floor((Date.now() - t0) / 1000); timeEl.textContent = fmt(seconds); }, 250);
+    }
+
+    function newGame() {
+      const name = level.value, p = PRESETS[name];
+      board = new Board(p.w, p.h, p.mines);
+      stopTimer(); seconds = 0; timeEl.textContent = "0";
+      store.set("level", name);
+      const wrap = grid.parentElement.clientWidth || 360;
+      const cell = Math.max(22, Math.min(36, Math.floor((wrap - (p.w - 1) * 2) / p.w)));
+      grid.style.setProperty("--w", p.w); grid.style.setProperty("--cell", cell + "px");
+      grid.innerHTML = "";
+      cells = [];
+      for (let i = 0; i < p.w * p.h; i++) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "ms-cell"; b.dataset.i = i; b.setAttribute("aria-label", "cell");
+        grid.appendChild(b); cells.push(b);
+      }
+      const bt = best(name);
+      msg.textContent = `${p.w}×${p.h} · ${p.mines} mines` + (bt !== null ? ` · best ${fmt(bt)}` : "");
+      paint();
+    }
+
+    function paint(changed) {
+      minesEl.textContent = board.flagsLeft;
+      const idxs = changed || cells.map((_, i) => i);
+      for (const i of idxs) {
+        const b = cells[i], lost = board.state === "lost";
+        let cls = "ms-cell", text = "";
+        if (board.open[i]) {
+          cls += " open";
+          if (board.mine[i]) { cls += i === board.boom ? " mine boom" : " mine"; text = "✸"; }
+          else if (board.adj[i]) { cls += " n" + board.adj[i]; text = String(board.adj[i]); }
+        } else if (board.flag[i]) {
+          text = "🚩"; if (lost && !board.mine[i]) cls += " wrong";
+        } else if (lost && board.mine[i]) { cls += " open mine"; text = "✸"; }
+        b.className = cls; b.textContent = text;
+      }
+      if (board.done) grid.classList.add("done"); else grid.classList.remove("done");
+    }
+
+    function finish() {
+      stopTimer();
+      const name = level.value;
+      if (board.state === "won") {
+        const t = Math.max(1, Math.round((Date.now() - t0) / 1000)); timeEl.textContent = fmt(t);
+        const bt = best(name);
+        if (bt === null || t < bt) { store.set("best." + name, t); msg.textContent = `Cleared in ${fmt(t)} — new best!`; }
+        else msg.textContent = `Cleared in ${fmt(t)}. Best ${fmt(bt)}.`;
+      } else {
+        msg.textContent = "Boom. Tap New (or any cell) to try again.";
+      }
+      if (navigator.vibrate) navigator.vibrate(board.state === "won" ? [30, 50, 30] : 80);
+    }
+
+    function act(i, kind) {              // kind: open | flag | chord
+      if (board.done) return;
+      const wasReady = board.state === "ready";
+      let changed = [];
+      if (kind === "flag") { if (board.toggleFlag(i)) changed = [i]; }
+      else if (board.open[i]) changed = board.chord(i);
+      else changed = board.reveal(i);
+      if (wasReady && board.state !== "ready") startTimer();
+      paint(board.done ? null : changed);
+      if (board.done) finish();
+    }
+
+    // Pointer handling: tap = open (or flag in flag mode); hold ≥ 320 ms or right-click = flag.
+    let press = null;
+    grid.addEventListener("pointerdown", (e) => {
+      const b = e.target.closest(".ms-cell"); if (!b || e.button !== 0) return;
+      press = { i: Number(b.dataset.i), long: false, x: e.clientX, y: e.clientY };
+      press.timer = setTimeout(() => {
+        if (!press) return;
+        press.long = true; act(press.i, board.open[press.i] ? "chord" : "flag");
+        if (navigator.vibrate) navigator.vibrate(15);
+      }, 320);
+    });
+    const cancel = () => { if (press && press.timer) clearTimeout(press.timer); };
+    grid.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); });
+    grid.addEventListener("pointerup", cancel);
+    grid.addEventListener("pointercancel", () => { cancel(); press = null; });
+    grid.addEventListener("click", (e) => {
+      const b = e.target.closest(".ms-cell"); if (!b) return;
+      const i = Number(b.dataset.i);
+      const long = press && press.i === i && press.long; press = null;
+      if (long) return;                                  // already handled by the hold
+      if (board.done) { newGame(); return; }
+      act(i, flagMode && !board.open[i] ? "flag" : "open");
+    });
+    grid.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const b = e.target.closest(".ms-cell"); if (!b) return;
+      if (press && press.long) return;                   // Android fires contextmenu after our hold
+      act(Number(b.dataset.i), "flag");
+    });
+
+    flagBtn.addEventListener("click", () => { flagMode = !flagMode; flagBtn.classList.toggle("on", flagMode); flagBtn.setAttribute("aria-pressed", String(flagMode)); store.set("flagmode", flagMode); });
+    flagBtn.classList.toggle("on", flagMode); flagBtn.setAttribute("aria-pressed", String(flagMode));
+    level.value = store.get("level", "beginner"); if (!PRESETS[level.value]) level.value = "beginner";
+    level.addEventListener("change", newGame);
+    newBtn.addEventListener("click", newGame);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopTimer(); else if (board && board.state === "playing") startTimer(seconds); });
+    newGame();
+    return { get board() { return board; }, newGame };
+  }
+
+  const api = { Board, PRESETS, mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else {
+    global.Minesweeper = api;
+    const el = document.getElementById("minesweeper");
+    if (el) mount(el);
+  }
+})(typeof window !== "undefined" ? window : globalThis);

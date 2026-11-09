@@ -242,7 +242,7 @@ def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(con
     sym = s_in.symbol.upper()
     try:
         provider = make_provider(mstore.load_cfg().get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
-        bars = provider.fetch_daily(sym, full=True)
+        bars = provider.fetch_daily(sym)
     except ProviderError as e:
         raise HTTPException(422, str(e)) from e
     if not bars:
@@ -251,6 +251,24 @@ def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(con
     mstore.upsert_bars(c, sym, bars)
     mrun.build(c, log=lambda *_: None)
     return {"ok": True, "symbol": sym, "bars": len(bars), "latest": bars[-1].date}
+
+
+@app.post("/api/markets/refresh")
+def markets_refresh(login: str = Depends(owner_login), c=Depends(conn)):
+    """Fetch all watchlist symbols now (one provider request each) and rebuild the page."""
+    from apps.markets import run as mrun
+    from apps.markets import store as mstore
+    from apps.markets.provider import ProviderError, make_provider
+
+    cfg = mstore.load_cfg()
+    try:
+        provider = make_provider(cfg.get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
+    except ProviderError as e:
+        raise HTTPException(422, str(e)) from e
+    symbols = [w["symbol"] for w in cfg.get("watchlist", [])]
+    n, errors = mrun.refresh(c, symbols, provider, pause=0.5, log=lambda *_: None)
+    mrun.build(c, log=lambda *_: None)
+    return {"ok": True, "symbols": len(symbols), "bars": n, "errors": errors}
 
 
 @app.delete("/api/markets/watchlist/{symbol}")

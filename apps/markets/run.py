@@ -34,10 +34,9 @@ def refresh(conn: sqlite3.Connection, symbols: list[str], provider, pause: float
         if i:
             time.sleep(pause)
         try:
-            full = store.last_date(conn, sym) is None
-            bars = provider.fetch_daily(sym, full=full)
+            bars = provider.fetch_daily(sym)
             n += store.upsert_bars(conn, sym, bars)
-            log(f"  {sym}: {len(bars)} bars ({'full' if full else 'compact'}), latest {bars[-1].date if bars else '-'}")
+            log(f"  {sym}: {len(bars)} bars, latest {bars[-1].date if bars else '-'}")
         except RateLimited as e:
             errors.append(str(e))
             log(f"  {sym}: rate limited; stopping for today")

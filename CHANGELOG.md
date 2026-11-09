@@ -47,3 +47,10 @@ One entry per completed numbered task (BRIEF §11).
 - App is now titled "Zelong’s agent" (page titles, header, manifest).
 - **Feedback tab** (private only, never in the public build): drop box for text, links and images (stored under `data/site/private/uploads/`, 15 MB cap, images only) + a timeline of notes and votes grouped by day. API: `POST /api/notes`, `POST /api/notes/upload`, `DELETE /api/notes/{id}`, `GET /api/timeline`. New table `notes` (soft delete). Intended as taste signal for the Phase 2 profile rewrite.
 - DB connections allow cross-thread use (async upload handler vs. sync dependency).
+
+## 2026-11-09 — Markets furniture, Research/News tabs, Sources
+- Tabs: **Research** (arXiv + feeds with kind research) and **News** (media feeds, GitHub, HN). Feeds carry `kind`; owner added 9 feeds incl. 5 journals via the Sources section.
+- News tab → **Sources**: list with counts, add (server probes the feed first), pause/resume/remove, kind chip, vetted suggestions (`config/feeds_suggested.yaml`); RSS list moved to `config/feeds.yaml`. Swipe left/right switches tabs.
+- **Markets** (`apps/markets/`, second piece of furniture): Alpha Vantage daily closes (free tier: 100 days/fetch, 25 req/day), `prices` table, local indicators, sparklines, private Markets tab with watchlist add/remove (add fetches immediately) and a refresh-now button. Template watchlist SPY QQQ NVDA GOOGL IBM IONQ RGTI; first fetch done (700 bars). `markets.timer` (06:10) written; **not installed yet** (needs `make install-units`).
+- Feedback: note is a saved field; one row per item; vote state read live from the API. Test guard so tests never write real config.
+- Scheduled digest run 4 (06:01) fired: 5 new items, under cost; email correctly skipped (one already sent today).

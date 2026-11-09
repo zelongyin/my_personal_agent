@@ -62,7 +62,8 @@ def figures(dates: list[str], closes: list[float]) -> dict:
     last = closes[-1]
     year = dates[-1][:4]
     ytd_base = next((c for d, c in zip(dates, closes, strict=True) if d >= f"{year}-01-01"), None)
-    hi52, lo52 = max(closes[-252:]), min(closes[-252:])
+    hi52, lo52 = max(closes[-252:]), min(closes[-252:])  # over the available range when < 252 bars
+    range_days = min(len(closes), 252)
     peak, mdd = closes[0], 0.0
     for c in closes:
         peak = max(peak, c)
@@ -84,7 +85,7 @@ def figures(dates: list[str], closes: list[float]) -> dict:
         "macd": m[0] if m else None, "macd_signal": m[1] if m else None, "macd_hist": m[2] if m else None,
         "bb_low": bb[0] if bb else None, "bb_high": bb[2] if bb else None,
         "bb_pos": None if not bb or bb[2] == bb[0] else (last - bb[0]) / (bb[2] - bb[0]) * 100,
-        "hi52": hi52, "lo52": lo52, "off_hi52": pct(hi52, last), "max_drawdown": mdd * 100,
+        "hi52": hi52, "lo52": lo52, "off_hi52": pct(hi52, last), "max_drawdown": mdd * 100, "range_days": range_days,
         "trend": "up" if s50 and s200 and s50 > s200 else ("down" if s50 and s200 else None),
         "stale_days": (dt.date.today() - dt.date.fromisoformat(dates[-1])).days,
     }

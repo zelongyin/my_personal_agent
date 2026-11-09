@@ -37,8 +37,10 @@ class AlphaVantage:
         self.transport = transport
 
     def fetch_daily(self, symbol: str, full: bool = False) -> list[Bar]:
+        # `full` (20 years) is a premium feature since 2026; the free tier returns the last 100 trading days.
+        # History accumulates in the prices table from daily runs, so the 200-day figures fill in over time.
         params = {"function": "TIME_SERIES_DAILY", "symbol": symbol, "apikey": self.key,
-                  "outputsize": "full" if full else "compact", "datatype": "json"}
+                  "outputsize": "compact", "datatype": "json"}
         with httpx.Client(timeout=30, transport=self.transport) as c:
             r = c.get(AV_URL, params=params)
         if r.status_code != 200:
@@ -46,7 +48,7 @@ class AlphaVantage:
         data = r.json()
         if "Time Series (Daily)" not in data:
             msg = data.get("Note") or data.get("Information") or data.get("Error Message") or str(data)[:200]
-            if "rate limit" in msg.lower() or "25 requests" in msg or "call frequency" in msg.lower():
+            if ("rate limit" in msg.lower() or "25 requests" in msg or "call frequency" in msg.lower()) and "premium" not in msg.lower():
                 raise RateLimited(f"{symbol}: {msg[:160]}")
             raise ProviderError(f"{symbol}: {msg[:160]}")
         bars = []

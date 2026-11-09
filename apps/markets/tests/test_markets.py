@@ -26,7 +26,7 @@ def transport(payload=None, status=200):
 
 
 def test_provider_parses_and_sorts():
-    bars = AlphaVantage("k", transport()).fetch_daily("SPY", full=True)
+    bars = AlphaVantage("k", transport()).fetch_daily("SPY")
     assert len(bars) == 300 and bars[0].date < bars[-1].date and bars[-1].date == "2026-11-06"
 
 
