@@ -1,0 +1,15 @@
+# pa: daily digest run. Installed by `make install-units` (asks first). Fired by digest.timer.
+[Unit]
+Description=pa digest: fetch, rank, build, email
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.digest.run
+TimeoutStartSec=3600
+Nice=10
+# A failed run emails the owner from inside run.py; systemd's own failure is also visible via journalctl.

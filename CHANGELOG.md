@@ -17,3 +17,9 @@ One entry per completed numbered task (BRIEF §11).
 - Email (`core/notify/email.py`): Gmail SSL sender ported; layout ported (titles first, then write-ups); links into the private PWA.
 - Verified: live dry run 168 items across 5 sources; second run 0 new, no email; 22 tests (fixtures recorded 2026-11-09; LLM mocked).
 - Known: quantumfrontiers.com and scottaaronson.blog return 403 to non-browser clients; left disabled in sources.yaml.
+
+## 2026-11-09 — §14 step 5 (cont.): Phase 1 task 6, ops files
+- `core/web/api.py` (FastAPI, 127.0.0.1:8081): `/api/feedback`, `/api/jobs`, `/api/inbox`, `/api/conversation`, `/api/health`; `core/auth.py` requires `Tailscale-User-Login == settings.owner_login`; `core/inbox.py`. 3 API tests (403 for strangers, 422 for bad kinds, 404 for unknown items).
+- `core/web/serve.py`: static 8080 + api 8081, 127.0.0.1 only. `make serve`.
+- `ops/systemd/`: `digest.service`/`digest.timer` (06:00 LA, Persistent), `pa-api.service`, `pa-static.service`; `make install-units` (not run: owner approval).
+- `ops/tailscale-serve.md`: proposed serve commands (not run). `core/doors/README.md`: Slack/Telegram owner setup steps.

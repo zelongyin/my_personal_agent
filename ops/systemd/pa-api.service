@@ -1,0 +1,14 @@
+[Unit]
+Description=pa private API (127.0.0.1:8081, exposed via tailscale serve /api)
+After=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m core.web.serve api
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

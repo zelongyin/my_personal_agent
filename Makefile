@@ -39,3 +39,9 @@ backup:           ## restic now
 update-check:     ## list upgradable deps/skills; do nothing
 	$(UV) lock --upgrade --dry-run 2>&1 | sed -n '1,60p'
 	@echo "skills: see skills-lock.md (none installed)"
+
+install-units:    ## copy ops/systemd/*.{service,timer} into /etc/systemd/system (owner approval required)
+	sudo cp ops/systemd/*.service ops/systemd/*.timer /etc/systemd/system/
+	sudo systemctl daemon-reload
+	sudo systemctl enable --now pa-static.service pa-api.service digest.timer
+	systemctl list-timers digest.timer --no-pager

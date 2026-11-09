@@ -1,0 +1,10 @@
+[Unit]
+Description=pa digest at 06:00 America/Los_Angeles (apps/digest/app.yaml: schedule)
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 America/Los_Angeles
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

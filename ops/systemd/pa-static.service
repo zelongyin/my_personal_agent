@@ -1,0 +1,13 @@
+[Unit]
+Description=pa private static site (127.0.0.1:8080, exposed via tailscale serve /)
+After=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+ExecStart=/home/zelong/.local/bin/uv run python -m core.web.serve static
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
