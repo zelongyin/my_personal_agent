@@ -19,7 +19,7 @@ import yaml
 
 from core import db
 from core.config import ROOT, secret, settings
-from core.items import get_watermark, load_items, set_watermark, upsert_items, utcnow
+from core.items import get_watermark, load_items, set_watermark, unscored_ids, upsert_items, utcnow
 from core.notify import email as notify_email
 from core.web import build as web_build
 
@@ -106,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         fetchers = build_fetchers(load_sources(), github_token=secret("GITHUB_TOKEN"), log=log)
         new_ids, n_fetched, errors = fetch_all(conn, fetchers, now, limit=args.limit)
-        rows = load_items(conn, new_ids)
+        backlog = [i for i in unscored_ids(conn, APP) if i not in set(new_ids)]
+        if backlog:
+            log(f"  {len(backlog)} unscored items from earlier runs added to this run")
+        rows = load_items(conn, new_ids + backlog)
         rules = Rules(load_sources().get("rules"))
         from core.items import Item  # local: rebuild Items from rows only for the rule check
 
@@ -130,8 +133,11 @@ def main(argv: list[str] | None = None) -> int:
         log(f"  site built: {', '.join(str(p) for p in pages)}")
 
         if kept and not args.no_notify:
-            out = notify_email.send_digest(conn, run_id, dry=args.dry, log=log)
-            log(f"  email: {out}")
+            try:
+                log(f"  email: {notify_email.send_digest(conn, run_id, dry=args.dry, log=log)}")
+            except Exception as e:  # noqa: BLE001 — a notification failure never fails the run
+                errors.append(f"email: {e}")
+                log(f"  email FAILED: {e}")
         elif not kept:
             log("  nothing new; no email")
 

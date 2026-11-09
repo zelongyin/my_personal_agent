@@ -111,3 +111,12 @@ def load_items(conn: sqlite3.Connection, ids: list[int]) -> list[sqlite3.Row]:
         return []
     q = ",".join("?" * len(ids))
     return conn.execute(f"SELECT * FROM items WHERE id IN ({q}) ORDER BY published_at DESC, id", ids).fetchall()
+
+
+def unscored_ids(conn: sqlite3.Connection, app: str, limit: int = 2000) -> list[int]:
+    """Items that no run has scored yet (e.g. a run failed after fetching). Oldest first."""
+    rows = conn.execute(
+        "SELECT i.id FROM items i LEFT JOIN scores s ON s.item_id = i.id"
+        " WHERE i.app = ? AND s.id IS NULL ORDER BY i.id LIMIT ?", (app, limit),
+    ).fetchall()
+    return [r["id"] for r in rows]

@@ -23,3 +23,9 @@ One entry per completed numbered task (BRIEF §11).
 - `core/web/serve.py`: static 8080 + api 8081, 127.0.0.1 only. `make serve`.
 - `ops/systemd/`: `digest.service`/`digest.timer` (06:00 LA, Persistent), `pa-api.service`, `pa-static.service`; `make install-units` (not run: owner approval).
 - `ops/tailscale-serve.md`: proposed serve commands (not run). `core/doors/README.md`: Slack/Telegram owner setup steps.
+
+## 2026-11-09 — first real run
+- `owner_login` and `notify.email_to` set. Anthropic key verified; Haiku 5.5 available.
+- First real runs: 167 items archived, all scored by Haiku (prompt v1). Score histogram 0–3: 138, 4–5: 17, 6–7: 8, 8–9: 4. ~1K input tokens per 2 items → a full day ≈ $0.01.
+- Fixes found by the real run: price lookup on settings sections; **unscored backlog** (items left unscored by a failed run are scored by the next run; test added); email failure is non-fatal and keeps a copy in `data/outbox/`; `python -m core.notify.email <run_id>` resends.
+- **Blocker:** DigitalOcean blocks outbound SMTP (25/465/587 time out; 443 open). Email delivery needs a decision (DO ticket, Gmail API over HTTPS, or an HTTPS mail API).

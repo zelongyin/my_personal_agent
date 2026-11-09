@@ -21,8 +21,8 @@ def make_reader(dry: bool, tags: list[str], system: str) -> Reader:
         return MockReader(tags)
     s = settings()
     model = s.llm.reader_model
-    prices = (getattr(s.llm, "prices_usd_per_mtok", None) or {}).get(model) if hasattr(s.llm, "prices_usd_per_mtok") else None
-    prices = dict(prices) if prices else None
+    table = (s.llm.model_dump().get("prices_usd_per_mtok") or {})
+    prices = dict(table.get(model) or {}) or None
     return ClaudeReader(model=model, system=system, chunk_items=int(s.llm.chunk_items), prices=prices,
                         api_key=secret("ANTHROPIC_API_KEY", required=True))
 

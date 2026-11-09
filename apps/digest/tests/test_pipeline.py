@@ -63,3 +63,18 @@ def test_private_page_has_feedback_controls_and_relative_urls(tmp_path, monkeypa
     assert 'data-verdict="1"' in html and 'href="app.css"' in html and 'href="/' not in html
     assert "profile" not in (site / "public" / "index.html").read_text().lower()
     assert isinstance(dt.datetime.now(), dt.datetime)
+
+
+def test_unscored_backlog_is_picked_up(tmp_path, monkeypatch):
+    """A run that failed after fetching leaves unscored items; the next run scores them."""
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FixtureArxiv()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    db_path, site = tmp_path / "t.sqlite", tmp_path / "site"
+    args = ["--dry", "--db", str(db_path), "--site", str(site)]
+    assert digest_run.main(args) == 0
+    conn = sqlite3.connect(db_path)
+    conn.execute("DELETE FROM scores")  # simulate: fetched, never scored
+    conn.commit()
+    assert digest_run.main(args) == 0
+    assert conn.execute("SELECT count(*) FROM scores WHERE run_id = 2").fetchone()[0] == 3
+    assert conn.execute("SELECT n_new FROM runs WHERE id = 2").fetchone()[0] == 0

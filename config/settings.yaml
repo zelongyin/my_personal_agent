@@ -1,6 +1,6 @@
 # pa settings. No secrets here; secrets live in .env (see config/.env.example).
 tz: America/Los_Angeles
-owner_login: ""            # Tailscale login that may use the private API (e.g. you@gmail.com)
+owner_login: zelongy2000@gmail.com   # Tailscale login that may use the private API
 paths:
   db: data/pa.sqlite
   site_private: data/site/private
@@ -31,7 +31,7 @@ budgets:
 
 notify:
   email: true                    # daily digest email (ADDENDUM 01 §A)
-  email_to: ""                   # destination; sender + password in .env
+  email_to: zelong@stanford.edu
   ntfy: false
   ntfy_topic: ""
   events_door: slack             # where run-failed / job-done / approval-waiting go (Phase 2)

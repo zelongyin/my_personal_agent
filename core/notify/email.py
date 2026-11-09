@@ -35,6 +35,20 @@ def _send(subject: str, html_body: str | None, text_body: str, dry: bool, name: 
         reason = "dry run" if dry else "no email credentials in .env / settings.notify.email_to"
         return f"written to {path} ({reason})"
     sender, pw, to = creds
+    try:
+        return _smtp_send(subject, html_body, text_body, sender, pw, to, log)
+    except (smtplib.SMTPException, OSError) as e:
+        OUTBOX.mkdir(parents=True, exist_ok=True)
+        path = OUTBOX / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{name}.{'html' if html_body else 'txt'}"
+        path.write_text(html_body or text_body, encoding="utf-8")
+        raise EmailUndeliverable(f"SMTP failed ({type(e).__name__}: {e}); copy kept at {path}") from e
+
+
+class EmailUndeliverable(RuntimeError):
+    """The message could not be sent; a copy was written to data/outbox/."""
+
+
+def _smtp_send(subject: str, html_body: str | None, text_body: str, sender: str, pw: str, to: str, log) -> str:
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = Address(display_name="pa · digest", addr_spec=sender)
@@ -47,7 +61,7 @@ def _send(subject: str, html_body: str | None, text_body: str, dry: bool, name: 
     ctx = ssl.create_default_context()
     sent = False
     try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=60) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=15) as server:
             server.login(sender, pw)
             server.send_message(msg)
             sent = True
@@ -74,3 +88,12 @@ def send_digest(conn: sqlite3.Connection, run_id: int, dry: bool = False, log=pr
 def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
     text = f"The digest run {run_id} failed.\n\n{error}\n\nLogs: journalctl -u digest.service -n 100"
     return _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)
+
+
+if __name__ == "__main__":  # resend: python -m core.notify.email <run_id>
+    import sys
+
+    from core import db
+
+    c = db.connect()
+    print(send_digest(c, int(sys.argv[1])))
