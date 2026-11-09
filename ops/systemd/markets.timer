@@ -1,8 +1,8 @@
 [Unit]
-Description=pa markets at 06:10 America/Los_Angeles (apps/markets/app.yaml: schedule)
+Description=pa markets at 14:30 America/Los_Angeles (apps/markets/app.yaml: schedule)
 
 [Timer]
-OnCalendar=*-*-* 06:10:00 America/Los_Angeles
+OnCalendar=*-*-* 14:30:00 America/Los_Angeles
 Persistent=true
 
 [Install]

@@ -1,6 +1,6 @@
 """Markets pipeline: fetch daily closes for the watchlist → prices table → Markets page. No LLM.
 
-    python -m apps.markets.run            # scheduled (markets.timer 06:10)
+    python -m apps.markets.run            # scheduled (markets.timer 14:30 PT, after the US close)
     python -m apps.markets.run --symbol X # one symbol now (used when the owner adds a ticker)
 """
 from __future__ import annotations

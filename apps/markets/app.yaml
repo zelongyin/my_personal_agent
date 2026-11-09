@@ -1,6 +1,6 @@
 name: markets
 title: Markets
-schedule: "06:10"               # after the digest; US market data is end-of-day anyway
+schedule: "14:30"               # after the US close (13:00 PT); Alpha Vantage posts the day's bar shortly after
 entry: apps.markets.run:main
 pages:
   - route: /markets.html         # private only

@@ -67,3 +67,6 @@ One entry per completed numbered task (BRIEF §11).
 - **Settings** tab (private): style, accent (style's own, sapphire, teal, plum, amber, graphite), text size, spacing, light/dark. Saved per device in `localStorage` and applied before first paint by an inline script in `base.html`; the default for new devices is `config/settings.yaml` → `web.appearance`.
 - Fixes found by checking the pages at 390 px with the skills: the page was 431 px wide because the tabs overflowed (now one scrolling row that keeps the current tab in view); "Show" on *The rest* toggled the wrong element and never opened; raw TeX in arXiv titles and abstracts, also in the email (`core/web/filters.tex`, arXiv only so `$1.1T` stays money); note fields under 16 px made iPhone zoom; vote state was color-only (now `aria-pressed` and ✓/✕); fields without labels; band names are headings; partial-run errors were a hover tooltip; visible focus rings; `theme-color` follows the style; Minesweeper's dark digits follow the Light/Dark setting.
 - Still to do: a home-screen icon (`manifest.json` has none).
+
+### markets: refresh after the close
+- Daily refresh moved from 06:10 to 14:30 America/Los_Angeles so the tab shows the same day's close each evening (owner found Friday's data on Monday afternoon). Alpha Vantage free tier is end-of-day only.
