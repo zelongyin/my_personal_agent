@@ -16,5 +16,29 @@
   {% endif %}
 {% endfor %}
 <div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/{{ tab }}.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }}</a>{% endfor %}</div>
+{% if tab == 'feeds' and not public %}
+<section id="sources">
+  <div class="band">Sources</div>
+  <div id="src-list"><p class="muted small">Loading…</p></div>
+  <form class="drop" id="src-add">
+    <input type="url" name="url" placeholder="Paste a feed URL (…/feed, …/rss.xml, …/atom.xml)" required>
+    <div class="row2"><input type="text" name="name" placeholder="Name (optional)" style="flex:1"><button type="submit">Add</button></div>
+    <div class="small muted" id="src-status"></div>
+  </form>
+  <details class="help"><summary class="small muted">Where to find feeds</summary>
+    <ul class="small muted">
+      <li>Most blogs: add <code>/feed/</code>, <code>/rss</code>, <code>/feed.xml</code> or <code>/atom.xml</code> to the site URL.</li>
+      <li>Substack: <code>https://NAME.substack.com/feed</code>. Medium: <code>https://medium.com/feed/@USER</code>.</li>
+      <li>YouTube channel: <code>https://www.youtube.com/feeds/videos.xml?channel_id=ID</code>. Reddit: <code>https://www.reddit.com/r/SUB/.rss</code>.</li>
+      <li>Journals: APS <code>feeds.aps.org/rss/recent/JOURNAL.xml</code>; Nature family <code>nature.com/JOURNAL.rss</code>.</li>
+      <li>GitHub repo releases are a separate source (<code>config/sources.yaml</code> → github_releases).</li>
+      <li>No feed on a site? <a href="https://openrss.org" target="_blank" rel="noopener">openrss.org</a> can generate one; use sparingly.</li>
+      <li>Some sites (WordPress.com, Cloudflare-protected) refuse non-browser clients; those can't be added.</li>
+    </ul>
+  </details>
+  <div class="band">Suggested</div>
+  <div id="src-suggested"><p class="muted small">Loading…</p></div>
+</section>
+{% endif %}
 {% endblock %}
 {% block footer %}{% if public %}Ranked by Claude Haiku · {% endif %}built {{ built_at }}{% endblock %}

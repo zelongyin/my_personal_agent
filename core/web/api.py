@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from core import db
+from core import db, sources_cfg
 from core import inbox as inbox_mod
 from core.auth import owner_login
 from core.config import settings
@@ -141,6 +141,77 @@ def inbox(m: InboxIn, request: Request, login: str = Depends(owner_login), c=Dep
 @app.get("/api/conversation")
 def conversation(login: str = Depends(owner_login), c=Depends(conn)):
     return [dict(r) for r in inbox_mod.recent(c)]
+
+
+class FeedIn(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
+    name: str = Field(default="", max_length=120)
+
+
+class FeedToggle(BaseModel):
+    url: str
+    enabled: bool
+
+
+def _probe_feed(url: str) -> tuple[str, int]:
+    """Fetch and parse a feed with the same plain client the pipeline uses. Returns (title, n_entries)."""
+    import feedparser
+    import httpx
+
+    from apps.digest.sources.base import USER_AGENT
+
+    try:
+        r = httpx.get(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"}, follow_redirects=True, timeout=15)
+    except httpx.HTTPError as e:
+        raise HTTPException(422, f"could not fetch: {type(e).__name__}") from e
+    if r.status_code != 200:
+        raise HTTPException(422, f"feed returned HTTP {r.status_code} (some sites block non-browser clients)")
+    parsed = feedparser.parse(r.content)
+    if not parsed.entries:
+        raise HTTPException(422, "no entries found: is this really an RSS/Atom URL?")
+    return (parsed.feed.get("title") or "").strip(), len(parsed.entries)
+
+
+@app.get("/api/sources")
+def sources(login: str = Depends(owner_login), c=Depends(conn)):
+    """Current RSS feeds with the latest day's item counts, plus vetted suggestions not yet added."""
+    feeds = sources_cfg.load_feeds()
+    counts = {r["feed"]: r["n"] for r in c.execute(
+        "SELECT json_extract(raw, '$.extra.feed') AS feed, COUNT(*) AS n FROM items"
+        " WHERE source = 'rss' AND fetched_at >= datetime('now', '-1 day') GROUP BY feed")}
+    totals = {r["feed"]: r["n"] for r in c.execute(
+        "SELECT json_extract(raw, '$.extra.feed') AS feed, COUNT(*) AS n FROM items WHERE source = 'rss' GROUP BY feed")}
+    have = {f["url"].rstrip("/") for f in feeds}
+    suggested = [{"group": g["group"], "feeds": [f for f in g["feeds"] if f["url"].rstrip("/") not in have]}
+                 for g in sources_cfg.load_suggested()]
+    return {
+        "rss": [{"name": f["name"], "url": f["url"], "enabled": f.get("enabled", True),
+                 "today": counts.get(f["name"], 0), "total": totals.get(f["name"], 0)} for f in feeds],
+        "suggested": [g for g in suggested if g["feeds"]],
+    }
+
+
+@app.post("/api/sources/rss")
+def add_source(f: FeedIn, login: str = Depends(owner_login)):
+    url = f.url.strip()
+    if not URL_RE.match(url):
+        raise HTTPException(422, "url must start with http(s)://")
+    title, n = _probe_feed(url)
+    name = f.name.strip() or title or url
+    sources_cfg.add_feed(name, url)
+    return {"ok": True, "name": name, "entries": n}
+
+
+@app.patch("/api/sources/rss")
+def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
+    sources_cfg.set_enabled(t.url, t.enabled)
+    return {"ok": True}
+
+
+@app.delete("/api/sources/rss")
+def delete_source(url: str, login: str = Depends(owner_login)):
+    sources_cfg.remove_feed(url)
+    return {"ok": True}
 
 
 def _note_row(r) -> dict:

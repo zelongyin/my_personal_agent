@@ -104,3 +104,21 @@ def test_note_persists_across_votes_and_note_only_rows(client):
     assert client.get("/api/feedback", headers=OWNER).json() == {"1": {"verdict": 0, "note": "IBM is great"}}
     client.post("/api/feedback", json={"item_id": 1, "verdict": 0, "note": ""}, headers=OWNER)  # clear everything
     assert client.get("/api/feedback", headers=OWNER).json() == {}
+
+
+def test_sources_endpoints(client, tmp_path, monkeypatch):
+    from core import sources_cfg
+    p = tmp_path / "feeds.yaml"
+    sources_cfg.save_feeds([{"name": "A", "url": "https://a.example/feed/"}], p)
+    monkeypatch.setattr(sources_cfg, "FEEDS", p)
+    monkeypatch.setattr(api, "_probe_feed", lambda url: ("Probed Title", 7))
+    d = client.get("/api/sources", headers=OWNER).json()
+    assert d["rss"][0]["name"] == "A" and d["suggested"]
+    r = client.post("/api/sources/rss", json={"url": "https://x.example/rss"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["name"] == "Probed Title"
+    assert client.post("/api/sources/rss", json={"url": "notaurl!"}, headers=OWNER).status_code == 422
+    client.patch("/api/sources/rss", json={"url": "https://a.example/feed/", "enabled": False}, headers=OWNER)
+    assert client.get("/api/sources", headers=OWNER).json()["rss"][0]["enabled"] is False
+    client.delete("/api/sources/rss?url=https://x.example/rss", headers=OWNER)
+    assert len(client.get("/api/sources", headers=OWNER).json()["rss"]) == 1
+    assert client.get("/api/sources").status_code == 403

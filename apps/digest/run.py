@@ -40,7 +40,10 @@ def load_app() -> dict:
 
 
 def load_sources() -> dict:
-    return yaml.safe_load((ROOT / "config" / "sources.yaml").read_text()) or {}
+    src = yaml.safe_load((ROOT / "config" / "sources.yaml").read_text()) or {}
+    feeds_file = ROOT / "config" / "feeds.yaml"
+    src["rss"] = (yaml.safe_load(feeds_file.read_text()) or {}).get("rss", []) if feeds_file.exists() else []
+    return src
 
 
 def start_run(conn: sqlite3.Connection, kind: str) -> int:

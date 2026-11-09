@@ -1,0 +1,57 @@
+# Vetted 2026-11-09: each URL returned a parseable feed to a plain client. Shown on the Feeds tab.
+suggested:
+- group: Quantum & physics
+  feeds:
+  - name: PRX Quantum
+    url: http://feeds.aps.org/rss/recent/prxquantum.xml
+    why: APS flagship quantum journal; high signal
+  - name: Physical Review Letters
+    url: http://feeds.aps.org/rss/recent/prl.xml
+    why: ~100 letters/week, broad; expect many low scores
+  - name: Quantum (journal)
+    url: https://quantum-journal.org/feed/
+    why: open-access quantum journal
+  - name: npj Quantum Information
+    url: https://www.nature.com/npjqi.rss
+    why: Nature-family quantum information
+  - name: Nature Physics
+    url: https://www.nature.com/nphys.rss
+    why: selective; a few items a week
+  - name: Physics World
+    url: https://physicsworld.com/feed/
+    why: IOP news; busy feed
+  - name: Phys.org · Quantum Physics
+    url: https://phys.org/rss-feed/physics-news/quantum-physics/
+    why: press-release style quantum news
+  - name: Quantinuum blog
+    url: https://www.quantinuum.com/blog/rss.xml
+    why: trapped-ion industry updates
+  - name: QuTech news
+    url: https://qutech.nl/feed/
+    why: Delft quantum institute
+- group: AI & tools
+  feeds:
+  - name: Google DeepMind blog
+    url: https://deepmind.google/blog/rss.xml
+    why: research + product posts
+  - name: OpenAI news
+    url: https://openai.com/news/rss.xml
+    why: product/research announcements
+  - name: Anthropic news (3rd-party mirror)
+    url: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml
+    why: Anthropic has no official feed
+  - name: Lil'Log (Lilian Weng)
+    url: https://lilianweng.github.io/index.xml
+    why: deep ML explainers, rare
+  - name: Interconnects (Nathan Lambert)
+    url: https://www.interconnects.ai/feed
+    why: open-model and RLHF commentary
+  - name: Latent Space
+    url: https://www.latent.space/feed
+    why: AI engineering newsletter/podcast
+  - name: The Gradient
+    url: https://thegradient.pub/rss/
+    why: long-form ML essays
+  - name: Microsoft Research blog
+    url: https://www.microsoft.com/en-us/research/feed/
+    why: incl. Azure Quantum posts

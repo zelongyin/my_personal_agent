@@ -48,4 +48,7 @@ def test_sources_yaml_matches_prior_art():
     assert src["arxiv"]["categories"] == [
         "quant-ph", "cond-mat.supr-con", "cond-mat.mes-hall", "physics.app-ph", "physics.optics"
     ]
-    assert all("url" in f and "name" in f for f in src["rss"])
+    feeds = yaml.safe_load((ROOT / "config/feeds.yaml").read_text())["rss"]
+    assert all("url" in f and "name" in f for f in feeds)
+    sugg = yaml.safe_load((ROOT / "config/feeds_suggested.yaml").read_text())["suggested"]
+    assert all("url" in f and "name" in f for g in sugg for f in g["feeds"])

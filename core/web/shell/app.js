@@ -153,3 +153,67 @@
   });
   load();
 })();
+
+// Feeds tab: Sources section (list, add, enable/disable, suggestions) and swipe between tabs.
+(function () {
+  const list = document.getElementById("src-list");
+  const root = document.body.dataset.root || "";
+  const api = root + "api/";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  if (list) {
+    const sugg = document.getElementById("src-suggested");
+    const form = document.getElementById("src-add");
+    const status = document.getElementById("src-status");
+    async function load() {
+      try {
+        const r = await fetch(api + "sources", { cache: "no-store" });
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        list.innerHTML = d.rss.map((f) =>
+          `<div class="src ${f.enabled ? "" : "off"}" data-url="${esc(f.url)}">` +
+          `<div class="nm"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a></div>` +
+          `<div class="cnt">${f.today} today · ${f.total} all</div>` +
+          `<div class="act"><button data-act="${f.enabled ? "off" : "on"}">${f.enabled ? "pause" : "resume"}</button><button data-act="rm">remove</button></div>` +
+          `<div class="url">${esc(f.url)}</div></div>`).join("") || '<p class="muted small">No feeds.</p>';
+        sugg.innerHTML = d.suggested.map((g) => `<div class="sg-group">${esc(g.group)}</div>` + g.feeds.map((f) =>
+          `<div class="src" data-url="${esc(f.url)}" data-name="${esc(f.name)}"><div class="nm">${esc(f.name)}</div>` +
+          `<div class="cnt"></div><div class="act"><button data-act="add">add</button></div><div class="why">${esc(f.why || "")}</div></div>`).join("")).join("")
+          || '<p class="muted small">All suggestions added.</p>';
+      } catch (e) { list.innerHTML = `<p class="muted small">Could not load sources (${esc(e.message)}).</p>`; }
+    }
+    document.getElementById("sources").addEventListener("click", async (ev) => {
+      const b = ev.target.closest("button[data-act]"); if (!b) return;
+      const row = b.closest(".src"); const url = row.dataset.url; b.disabled = true; b.textContent = "…";
+      try {
+        if (b.dataset.act === "add") await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, name: row.dataset.name || "" }) });
+        else if (b.dataset.act === "rm") { if (!confirm("Remove this feed?")) { b.disabled = false; b.textContent = "remove"; return; } await fetch(api + "sources/rss?url=" + encodeURIComponent(url), { method: "DELETE" }); }
+        else await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, enabled: b.dataset.act === "on" }) });
+      } catch (e) {}
+      load();
+    });
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); const fd = new FormData(form); status.textContent = "checking feed…";
+      try {
+        const r = await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: fd.get("url"), name: fd.get("name") || "" }) });
+        const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
+        status.textContent = `added “${d.name}” (${d.entries} entries). It joins tomorrow's run.`; form.reset(); load();
+      } catch (e) { status.textContent = "not added: " + e.message; }
+    });
+    load();
+  }
+
+  // Swipe left/right anywhere on the page to move between tabs (order = nav order).
+  const tabs = Array.from(document.querySelectorAll("nav.tabs a"));
+  const idx = tabs.findIndex((a) => a.classList.contains("on"));
+  if (tabs.length > 1 && idx >= 0) {
+    let x0 = 0, y0 = 0, t0 = 0;
+    document.addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      if (e.target.closest("input, textarea, .thumb")) return;
+      const next = tabs[idx + (dx < 0 ? 1 : -1)];
+      if (next) location.href = next.getAttribute("href");
+    }, { passive: true });
+  }
+})();
