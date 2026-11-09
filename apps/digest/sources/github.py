@@ -28,7 +28,8 @@ class GithubReleasesFetcher(Fetcher):
                     r = client.get(f"https://github.com/{repo}/releases.atom")
                     r.raise_for_status()
                     got = entries_to_items(feedparser.parse(r.content), self.name, repo, since, until,
-                                           id_prefix=f"{repo}#", extra={"repo": repo})
+                                           id_prefix=f"{repo}#",
+                                           extra={"repo": repo, "image": f"https://github.com/{repo.split('/')[0]}.png?size=96"})
                     for it in got:
                         it.title = f"{repo} · {it.title}"
                     res.items += got
@@ -81,7 +82,7 @@ class GithubSearchFetcher(Fetcher):
                             raw={k: repo.get(k) for k in ("full_name", "description", "stargazers_count", "language",
                                                             "topics", "created_at", "pushed_at", "html_url")},
                             extra={"query": q["name"], "stars": repo.get("stargazers_count", 0),
-                                   "language": repo.get("language")},
+                                   "language": repo.get("language"), "image": repo["owner"].get("avatar_url")},
                         ))
                         n += 1
                     self.log(f"  github_search: {q['name']}: {n} new")

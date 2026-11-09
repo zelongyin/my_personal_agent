@@ -2,12 +2,14 @@ name: digest
 title: Daily digest
 schedule: "06:00"               # local time; core/scheduler emits ops/systemd/digest.timer
 entry: apps.digest.run:main
-pages:
-  - route: /
-    template: pages/index.html
-  - route: /
-    template: pages/index_public.html
-    public: true
+pages:                          # each rendered privately and publicly (public: no controls, no "rest" band)
+  - route: /index.html
+    template: pages/home.html
+  - route: /arxiv.html
+    template: pages/list.html
+  - route: /feeds.html
+    template: pages/list.html
+  - route: /days/<date>/        # same three, per day
 prompts_dir: prompts/
 budgets:
   run_cost_cap_usd: 0.5

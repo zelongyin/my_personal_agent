@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}pa · {{ date_short }}{% endblock %}
+{% block body %}
+<section class="hero">
+  <h1>{{ date }}</h1>
+  <p class="sub">{{ n_picks }} picks from {{ n_items }} new items ·
+    {% for s, n in counts.items() %}{{ s }} {{ n }}{{ ", " if not loop.last }}{% endfor %}
+    {% if errors %} · <span title="{{ errors|join(' | ') }}">partial run</span>{% endif %}</p>
+</section>
+{% if top %}
+<div class="band">Today's top</div>
+{% for it in top %}
+<a class="row" href="{{ 'arxiv.html' if it.source == 'arxiv' else 'feeds.html' }}#i{{ it.id }}">
+  <span class="score">{{ it.score }}</span>
+  <span class="row-title">{{ it.title }}</span>
+  <span class="muted small">{{ it.source }}</span>
+</a>
+{% endfor %}
+{% endif %}
+<div class="band">Rooms</div>
+<div class="rooms">
+  <a class="room" href="arxiv.html"><b>arXiv</b><span>{{ sections.arxiv.n_picks }} picks · {{ sections.arxiv.entries|length }} papers</span></a>
+  <a class="room" href="feeds.html"><b>Feeds</b><span>{{ sections.feeds.n_picks }} picks · {{ sections.feeds.entries|length }} posts, repos, stories</span></a>
+</div>
+<div class="band">Days</div>
+<div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/index.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }} <span class="muted">({{ d.n_items }})</span></a>{% endfor %}</div>
+{% endblock %}
+{% block footer %}{{ tokens_in }}/{{ tokens_out }} tokens · ${{ '%.3f'|format(cost_usd) }} · built {{ built_at }}{% endblock %}

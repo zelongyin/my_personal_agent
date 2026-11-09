@@ -1,6 +1,7 @@
 // Private shell: feedback buttons -> POST api/feedback (served by core/web/api.py, Phase 1 task 6).
 (function () {
-  const api = (document.body.dataset.base || "") + "api/";
+  const root = document.body.dataset.root || "";
+  const api = root + "api/";
   document.querySelectorAll(".card").forEach((card) => {
     const id = card.dataset.id;
     const note = card.querySelector("input.note");
@@ -30,7 +31,7 @@
   const inDays = location.pathname.includes("/days/");
   async function checkForNewBuild() {
     try {
-      const r = await fetch((inDays ? "../" : "") + "build.json?t=" + Date.now(), { cache: "no-store" });
+      const r = await fetch(root + "build.json?t=" + Date.now(), { cache: "no-store" });
       if (!r.ok) return;
       const { build_id } = await r.json();
       if (build_id && mine && build_id !== mine && !inDays) location.reload();
@@ -39,5 +40,5 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForNewBuild(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) checkForNewBuild(); });
   const brand = document.querySelector(".brand");
-  if (brand) brand.addEventListener("click", (e) => { e.preventDefault(); location.href = "index.html?t=" + Date.now(); });
+  if (brand) brand.addEventListener("click", (e) => { e.preventDefault(); location.href = root + "index.html?t=" + Date.now(); });
 })();

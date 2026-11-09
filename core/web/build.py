@@ -112,8 +112,15 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         counts[i["source"]] = counts.get(i["source"], 0) + 1
     runs = [dict(r) for r in conn.execute(
         f"SELECT * FROM runs WHERE id IN ({','.join('?' * len(day['runs']))})", day["runs"]).fetchall()]
+    arxiv = [i for i in items if i["source"] == "arxiv"]
+    feeds = [i for i in items if i["source"] != "arxiv"]
     return {
         "day": day, "items": items, "bands": group(items), "date": date.strftime("%a %b %-d, %Y"),
+        "sections": {
+            "arxiv": {"label": "arXiv", "entries": arxiv, "bands": group(arxiv), "n_picks": sum(1 for i in arxiv if i["score"] >= 6)},
+            "feeds": {"label": "Feeds", "entries": feeds, "bands": group(feeds), "n_picks": sum(1 for i in feeds if i["score"] >= 6)},
+        },
+        "top": [i for i in items if i["score"] >= 6][:5],
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
         "n_picks": sum(1 for i in items if i["score"] >= 6), "base": s.web.base_path,
         "private_url": s.web.private_url, "public_url": s.web.public_url,
@@ -130,8 +137,12 @@ def write(path: Path, text: str) -> Path:
     return path
 
 
+PAGES = [("index.html", "home.html", "home"), ("arxiv.html", "list.html", "arxiv"), ("feeds.html", "list.html", "feeds")]
+ASSETS = ("app.css", "app.js", "manifest.json", "sw.js")
+
+
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:
-    """Render both sites: index = newest day with items; days/<date>.html for the archive.
+    """Render both sites. Root = newest day (index/arxiv/feeds.html); days/<date>/ = archive.
     `site_root` overrides data/site (dry runs use data/site-dry)."""
     s = settings()
     all_days = days(conn)
@@ -147,20 +158,17 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
     for n, day in enumerate(all_days[:14]):
         ctx = context(conn, day, all_days)
         ctx["build_id"] = build_id
-        page_priv = e.get_template("index.html").render(**ctx, public=False)
-        page_pub = e.get_template("index_public.html").render(**ctx, public=True)
-        out.append(write(priv / "days" / f"{day['day']}.html", page_priv))
-        out.append(write(pub / "days" / f"{day['day']}.html", page_pub))
-        if n == 0:
-            out.append(write(priv / "index.html", page_priv))
-            out.append(write(pub / "index.html", page_pub))
-    for root in (priv, pub):
-        for name in ("app.css", "app.js", "manifest.json", "sw.js"):
+        for root_dir, public in ((priv, False), (pub, True)):
+            for fname, template, tab in PAGES:
+                for prefix, root in ((f"days/{day['day']}/", "../../"),) + ((("", ""),) if n == 0 else ()):
+                    page = e.get_template(template).render(**ctx, public=public, tab=tab, root=root, archived=bool(prefix))
+                    out.append(write(root_dir / prefix / fname, page))
+    for root_dir in (priv, pub):
+        for name in ASSETS:
             src = SHELL_DIR / name
             if src.exists():
-                out.append(write(root / name, src.read_text(encoding="utf-8")))
-                out.append(write(root / "days" / name, src.read_text(encoding="utf-8")))
-        out.append(write(root / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
+                out.append(write(root_dir / name, src.read_text(encoding="utf-8")))
+        out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
     return out
 
 

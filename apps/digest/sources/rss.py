@@ -2,12 +2,31 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 import feedparser
 
 from core.items import Item
 
 from .base import Fetcher, FetchResult, cold_start, http_client, strip_html, struct_time_to_dt
+
+_IMG = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.I)
+
+
+def entry_image(e) -> str | None:
+    """Lead image URL from media:content / media:thumbnail / image enclosure / first <img>, if any."""
+    for m in e.get("media_content") or []:
+        if m.get("url") and (m.get("medium") == "image" or str(m.get("type", "")).startswith("image") or not m.get("type")):
+            return m["url"]
+    for m in e.get("media_thumbnail") or []:
+        if m.get("url"):
+            return m["url"]
+    for enc in e.get("enclosures") or []:
+        if str(enc.get("type", "")).startswith("image") and enc.get("href"):
+            return enc["href"]
+    html_src = (e.get("content") or [{}])[0].get("value") or e.get("summary") or ""
+    m = _IMG.search(html_src)
+    return m.group(1) if m else None
 
 
 def entries_to_items(parsed, source: str, feed_name: str, since: dt.datetime, now: dt.datetime,
@@ -35,7 +54,7 @@ def entries_to_items(parsed, source: str, feed_name: str, since: dt.datetime, no
                         ([e["author"]] if e.get("author") else []),
                 published_at=published,
                 raw={k: v for k, v in e.items() if k in ("id", "link", "title", "published", "updated", "author", "tags")},
-                extra={"feed": feed_name, **(extra or {})},
+                extra={"feed": feed_name, "image": entry_image(e), **(extra or {})},
             )
         )
     return items

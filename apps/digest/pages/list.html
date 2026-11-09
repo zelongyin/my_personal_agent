@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set sec = sections[tab] %}
+{% block title %}{{ sec.label }} · {{ date_short }}{% endblock %}
+{% block body %}
+<h1>{{ sec.label }} <span class="muted">· {{ date_short }}</span></h1>
+<p class="sub">{{ sec.n_picks }} picks from {{ sec.entries|length }} new{% if tab == 'feeds' %} ·
+  {% for s, n in counts.items() if s != 'arxiv' %}{{ s }} {{ n }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</p>
+{% if not sec.entries %}<p class="muted">Nothing new here today.</p>{% endif %}
+{% for band in sec.bands %}
+  {% if band.entries and (not public or band.key != 'rest') %}
+  <section class="{{ 'collapsed' if band.collapsed }}">
+    <div class="band">{{ band.label }} · {{ band.entries|length }}
+      {% if band.collapsed %}<button class="toggle">show</button>{% endif %}</div>
+    {% for it in band.entries %}{% include "_item.html" %}{% endfor %}
+  </section>
+  {% endif %}
+{% endfor %}
+<div class="runs">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/{{ tab }}.html" class="{{ 'on' if d.day == day.day }}">{{ d.day[5:] }}</a>{% endfor %}</div>
+{% endblock %}
+{% block footer %}{% if public %}Ranked by Claude Haiku · {% endif %}built {{ built_at }}{% endblock %}

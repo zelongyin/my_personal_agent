@@ -34,3 +34,10 @@ One entry per completed numbered task (BRIEF §11).
 - Owner applied `tailscale serve` (/ → 8080, /api → 8081) and `make install-units`; timer next fires 06:01 PT. Gmail API OAuth completed; test mail delivered.
 - Site is now built **per local day** (`index.html` = newest day with items, `days/<date>.html` archive), not per run: a backlog-only run had produced a near-empty page. Email likewise covers the whole day and is sent at most once per day (`runs.notified_at`, migration added). `python -m core.notify.email <run_id>` forces a resend.
 - First real digest email sent (12 picks from 167 items).
+
+## 2026-11-09 — shell: Home / arXiv / Feeds tabs, thumbnails, vote cancel
+- Private API accepts paths with `/api` stripped (tailscale serve does that); sudoers rule for restarting pa units installed by owner.
+- Feedback: tapping an active vote again cancels it (verdict 0). First owner votes recorded.
+- Shell restructured: **Home** (date, today's top, rooms, day archive; reserved for more later), **arXiv** tab, **Feeds** tab (RSS + GitHub + HN). Archive at `days/<date>/{index,arxiv,feeds}.html`; assets via `{{ root }}`.
+- Thumbnails at no LLM cost: RSS lead image (media:content / thumbnail / enclosure / first img), GitHub owner avatars. Loaded lazily with `referrerpolicy=no-referrer`; hidden when the image fails. Today's items backfilled.
+- iOS home-screen app reloads itself when a newer build exists; delivery errors no longer shown on pages/email.

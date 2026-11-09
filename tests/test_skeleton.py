@@ -39,7 +39,7 @@ def test_digest_app_yaml():
     app = yaml.safe_load((ROOT / "apps/digest/app.yaml").read_text())
     assert app["name"] == "digest"
     assert app["schedule"] == "06:00"
-    assert any(p.get("public") for p in app["pages"])
+    assert {p["route"] for p in app["pages"]} >= {"/index.html", "/arxiv.html", "/feeds.html"}
     assert "Other" in app["tags"]
 
 
