@@ -93,8 +93,9 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     assert 'name="style" value="triage"' in settings_html and 'id="appearance"' in settings_html
     assert not (pub / "settings.html").exists() and 'settings.html' not in (pub / "index.html").read_text()
     for root in (priv, pub):
-        assert all((root / f"style-{s}.css").exists() for s in ("contents", "triage", "classic"))
+        assert all((root / f"style-{s}.css").exists() for s in ("triage", "contents", "classic", "instrument", "swiss", "focus"))
         assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
         assert (root / "icons" / "apple-touch-icon.png").read_bytes()[:4] == b"\x89PNG" and (root / "icons" / "icon.svg").exists()
     home = (priv / "index.html").read_text()
-    assert 'data-style="contents"' in home and 'class="hist"' in home and 'aria-current="page"' in home
+    assert 'class="hist"' in home and 'aria-current="page"' in home and 'data-style="' in home
+    assert all(f'value="{s}"' in settings_html for s in ("triage", "contents", "classic", "instrument", "swiss", "focus"))

@@ -294,7 +294,7 @@
   const form = document.getElementById("appearance"); if (!form) return;
   const KEY = "pa.appearance", d = document.documentElement, st = document.getElementById("ap-status");
   const OFF = { accent: "", size: "m", density: "regular", theme: "auto" };
-  const OWN = { contents: "#1f4e9e", triage: "#94500c", classic: "#7c3aed" };
+  const OWN = { triage: "#94500c", contents: "#1f4e9e", classic: "#7c3aed", instrument: "#7a5a00", swiss: "#d50000", focus: "#2f6b58" };
   const def = JSON.parse(form.dataset.default || "{}");
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const current = () => Object.assign({}, OFF, def, saved());
@@ -305,7 +305,7 @@
       const link = document.getElementById("style-css");
       if (link) link.href = link.getAttribute("href").replace(/style-\w+\.css/, "style-" + a.style + ".css");
     }
-    document.getElementById("sw-own").style.setProperty("--c", OWN[a.style] || OWN.classic);
+    document.getElementById("sw-own").style.setProperty("--c", OWN[a.style] || OWN.triage);
   }
   function paint(a) {
     for (const [k, v] of Object.entries(a)) { const el = form.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }

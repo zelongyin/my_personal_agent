@@ -6,8 +6,11 @@
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
-      <label><input type="radio" name="style" value="contents"><span><b>Contents</b><small>Set like a journal’s contents page: serif type, scores in the margin.</small></span></label>
       <label><input type="radio" name="style" value="triage"><span><b>Triage</b><small>Score first, for a quick scan. Home opens with today’s score chart.</small></span></label>
+      <label><input type="radio" name="style" value="contents"><span><b>Contents</b><small>Set like a journal’s contents page: serif type, scores in the margin.</small></span></label>
+      <label><input type="radio" name="style" value="instrument"><span><b>Instrument</b><small>Read off a lab instrument: graticule, condensed readouts, each score a ten-segment meter.</small></span></label>
+      <label><input type="radio" name="style" value="swiss"><span><b>Swiss</b><small>Poster typography: one bold grotesk, big score numerals, black rules, one red.</small></span></label>
+      <label><input type="radio" name="style" value="focus"><span><b>Focus</b><small>A calm read: large type, sage tones. Authors, tags and votes appear when you open an item.</small></span></label>
       <label><input type="radio" name="style" value="classic"><span><b>Classic</b><small>The original look: cards, violet, your phone’s own font.</small></span></label>
     </div>
   </fieldset>

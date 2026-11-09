@@ -7,11 +7,11 @@
 <title>{% block title %}Zelong’s agent{% endblock %}</title>
 <link rel="stylesheet" href="{{ root }}app.css">
 <script>/* Appearance: the site default is on <html>; this device's choice (Settings tab) overrides it before first paint. */
-(function(){var d=document.documentElement,a={},ok={style:/^(contents|triage|classic)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/},
-off={accent:"",size:"m",density:"regular",theme:"auto"},bg={contents:["#f7f8fa","#0f141d"],triage:["#fbfbfc","#13161a"],classic:["#fafaf9","#0c0a09"]};
+(function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/},
+off={accent:"",size:"m",density:"regular",theme:"auto"},bg={triage:["#fbfbfc","#13161a"],contents:["#f7f8fa","#0f141d"],classic:["#fafaf9","#0c0a09"],instrument:["#f4f6f8","#0d1116"],swiss:["#ffffff","#000000"],focus:["#f3f5f1","#111613"]};
 try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
-var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.classic,m='<meta name="theme-color" content="';
+var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="';
 document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">'))})();</script>
 <noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"></noscript>
 {% if not public %}<link rel="manifest" href="{{ root }}manifest.json">{% endif %}

@@ -164,7 +164,7 @@ def write(path: Path, text: str) -> Path:
 
 PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "research"), ("news.html", "list.html", "news")]
 REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
-ASSETS = ("app.css", "style-contents.css", "style-triage.css", "style-classic.css", "app.js", "manifest.json", "sw.js")
+ASSETS = ("app.css", "app.js", "manifest.json", "sw.js") + tuple(f"style-{s}.css" for s in filters.APPEARANCE["style"])
 FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
 ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
