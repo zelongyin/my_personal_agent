@@ -41,10 +41,13 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .card .title{margin-top:.15rem;font:700 1.125rem/1.25 var(--font);letter-spacing:-.012em}
 .card .title a:active{color:var(--accent)}
 .card .authors{margin-top:.25rem;font-size:.875rem;color:var(--muted)}
-.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score head thumb" "score meta meta" ". more more" ". actions actions" ". links links"}
-.card.has-thumb .head{display:contents}
-.card.has-thumb .lead{grid-area:head;min-width:0}
-.card.has-thumb .thumb{grid-area:thumb;align-self:start}
+/* a picture: source and title run full width, the picture sits beside authors, tags and summary below;
+   opened, the summary and abstract take the full width under it */
+.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-rows:auto auto auto auto 1fr auto auto;grid-template-areas:"score outlet outlet" "score title title" ". authors thumb" ". meta thumb" ". more thumb" ". actions actions" ". links links"}
+.card.has-thumb:has(details[open]){grid-template-rows:auto auto auto 1fr auto auto auto;grid-template-areas:"score outlet outlet" "score title title" ". authors thumb" ". meta thumb" ". more more" ". actions actions" ". links links"}
+.card.has-thumb .head,.card.has-thumb .lead{display:contents}
+.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .authors{grid-area:authors}
+.card.has-thumb .thumb{grid-area:thumb;align-self:start;margin-top:.55rem}
 .card .thumb img{aspect-ratio:1;border-radius:0}
 .meta{grid-area:meta;display:block;margin-top:.4rem;font-size:.8125rem;line-height:1.4;color:var(--muted)}
 .meta>*{display:inline-block;margin-right:.35em}

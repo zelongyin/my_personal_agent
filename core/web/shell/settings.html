@@ -6,12 +6,12 @@
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
+      <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
+      <label><input type="radio" name="style" value="swiss" data-desc="Swiss: poster typography, big score numerals, black rules, one red."><span class="sty" data-s="swiss"><i class="sty-tile">9</i><b>Swiss</b></span></label>
       <label><input type="radio" name="style" value="triage" data-desc="Triage: score first, for a quick scan. Home opens with today’s score chart."><span class="sty" data-s="triage"><i class="sty-tile">9</i><b>Triage</b></span></label>
       <label><input type="radio" name="style" value="contents" data-desc="Contents: set like a journal’s contents page, serif type, scores in the margin."><span class="sty" data-s="contents"><i class="sty-tile">9</i><b>Contents</b></span></label>
       <label><input type="radio" name="style" value="instrument" data-desc="Instrument: read off a lab instrument, condensed readouts, each score a ten-segment meter."><span class="sty" data-s="instrument"><i class="sty-tile">9</i><b>Instrument</b></span></label>
-      <label><input type="radio" name="style" value="swiss" data-desc="Swiss: poster typography, big score numerals, black rules, one red."><span class="sty" data-s="swiss"><i class="sty-tile">9</i><b>Swiss</b></span></label>
       <label><input type="radio" name="style" value="focus" data-desc="Focus: a calm read in sage. Authors, tags and votes appear when you open an item."><span class="sty" data-s="focus"><i class="sty-tile">9</i><b>Focus</b></span></label>
-      <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
       <label><input type="radio" name="style" value="classic" data-desc="Classic: the original look, cards, violet, your phone’s own font."><span class="sty" data-s="classic"><i class="sty-tile">9</i><b>Classic</b></span></label>
     </div>
     <p class="sty-desc" id="sty-desc" aria-live="polite"></p>
