@@ -86,6 +86,7 @@ details.more .chev{flex:none;color:var(--muted);transition:transform .15s}
 details.more[open] .chev{transform:rotate(90deg)}
 .abstract{overflow-wrap:anywhere;hyphens:auto}
 .links{display:flex;gap:1.25rem;margin:.6rem 0 0;font:500 .875rem/1 var(--ui)}
+.card>.links{grid-area:links;margin-top:.4rem}
 .links a{padding:.5rem 0}
 .actions{display:flex;flex-wrap:wrap;align-items:center;font-family:var(--ui)}
 .actions button{min-height:var(--tap);white-space:nowrap;cursor:pointer}

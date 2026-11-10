@@ -20,7 +20,6 @@
   <details class="more">
     <summary><span class="reason">{{ it.reason or 'Abstract' }}</span><span class="chev" aria-hidden="true">▸</span></summary>
     {% if it.abstract %}<p class="abstract">{{ it.abstract|tex(it.source) }}</p>{% endif %}
-    {% if it.extra.pdf_url %}<p class="links"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a> <a href="{{ it.url }}" target="_blank" rel="noopener">arXiv page</a></p>{% endif %}
   </details>
   {% endif %}
   {% if not public %}
@@ -30,4 +29,5 @@
     <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
   </div>
   {% endif %}
+  {% if it.extra.pdf_url %}<p class="links"><a href="{{ it.extra.pdf_url }}" target="_blank" rel="noopener">PDF</a> <a href="{{ it.url }}" target="_blank" rel="noopener">arXiv page</a></p>{% endif %}
 </article>

@@ -29,7 +29,7 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .toggle{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
 
 /* items: numeral | content (| picture) */
-.card{display:grid;grid-template-columns:3.6rem minmax(0,1fr);grid-template-areas:"score head" "score meta" ". more" ". actions";column-gap:.75rem;padding:calc(1rem * var(--d)) 0;border-bottom:1px solid var(--line)}
+.card{display:grid;grid-template-columns:3.6rem minmax(0,1fr);grid-template-areas:"score head" "score meta" ". more" ". actions" ". links";column-gap:.75rem;padding:calc(1rem * var(--d)) 0;border-bottom:1px solid var(--line)}
 .band-items>.card:last-child{border-bottom:0}
 .card>.score,.row .score{font:800 2.75rem/.82 var(--font);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--muted)}
 .card>.score{grid-area:score;align-self:start}
@@ -41,7 +41,7 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .card .title{margin-top:.15rem;font:700 1.125rem/1.25 var(--font);letter-spacing:-.012em}
 .card .title a:active{color:var(--accent)}
 .card .authors{margin-top:.25rem;font-size:.875rem;color:var(--muted)}
-.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score head thumb" "score meta meta" ". more more" ". actions actions"}
+.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score head thumb" "score meta meta" ". more more" ". actions actions" ". links links"}
 .card.has-thumb .head{display:contents}
 .card.has-thumb .lead{grid-area:head;min-width:0}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start}

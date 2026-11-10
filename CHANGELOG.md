@@ -98,3 +98,4 @@ One entry per completed numbered task (BRIEF §11).
 ## 2026-11-09 — Pixel-tech page logos
 - The owner's sheet of twelve framed pixel-art logos is cut into `core/web/shell/logos/pixel-tech/` (one square WebP each, ~30 KB, the dark ground outside each gold frame made transparent; the sheet kept as lossless `sheet.webp`; `logos/cut_sheet.py` re-cuts it or a new sheet). Logos: home, research, news, markets, games, feedback, plus agent, quantum-lab, code, entanglement, orbit and quantum-owl kept for later.
 - Pixel-tech only: each tab's page shows its logo left of the page heading, heading and subtitle beside it (`body[data-tab]`). The build publishes `logos/<style>/*.webp`, not the sheet.
+- Quick edits (owner): Pixel-tech's abstract box is twice as tall before it scrolls (27rem); research items show their PDF and arXiv links at the bottom all the time instead of only inside the expanded part (a `links` row added to every style's item grid).
