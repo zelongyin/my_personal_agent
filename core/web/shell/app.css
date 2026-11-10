@@ -71,6 +71,11 @@ details>summary::-webkit-details-marker{display:none}
 .collapsed .band-items{display:none}
 .collapsed.open .band-items{display:block}
 .toggle{background:none;border:0;padding:0 .25rem;min-height:var(--tap);color:var(--accent);font:600 .875rem/1 var(--ui);cursor:pointer}
+/* a band can hold a control and a hint (Mailbox: Turn on notifications): the control stays on one line, the hint wraps below,
+   and small text keeps a regular weight instead of the heading's */
+.band{flex-wrap:wrap;row-gap:.15rem}
+.band .toggle{white-space:nowrap}
+.band .small{font-weight:400;letter-spacing:normal}
 
 /* items: shared mechanics; each style sets the grid */
 .card{min-width:0;scroll-margin-top:1rem}
