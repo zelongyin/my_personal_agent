@@ -93,6 +93,6 @@ main>h2.band{margin-top:calc(1.5rem * var(--d));border-bottom:1px solid var(--li
 .row .row-src{grid-area:src;font:500 .8125rem/1.3 var(--font);font-stretch:80%;color:var(--muted)}
 .rooms{margin-top:.75rem}
 .room{padding:.85rem;border:1px solid var(--line);border-radius:.35rem;background:var(--card)}
-.room b{font:700 1.125rem/1.2 var(--font);font-stretch:80%}.room span{font-size:.8125rem;color:var(--muted)}
+.room b{font:700 1.125rem/1.2 var(--font);font-stretch:80%}.room span{font:600 .875rem/1.3 var(--font);font-stretch:85%;color:var(--accent)}
 .runs{margin-top:.5rem;font:500 .9375rem/1 var(--font);font-stretch:85%}
 footer{font-stretch:85%}

@@ -96,5 +96,5 @@ main>h2.band::before{display:none}
 .row .row-src{grid-area:src;font-size:.8125rem;color:var(--muted)}
 .rooms{margin-top:.75rem}
 .room{padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
-.room b{font-size:1.0625rem}.room span{font-size:.8125rem;color:var(--muted)}
+.room b{font-size:1.0625rem}.room span{font-size:.875rem;font-weight:600;color:var(--accent)}
 .runs{margin-top:.5rem;font-size:.9375rem}

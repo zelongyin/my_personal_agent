@@ -55,6 +55,6 @@ main>h2.band{margin:1.1rem 0 .4rem}
 .row-title{font-size:.9375rem;line-height:1.3}
 .row-src{font-size:.75rem;color:var(--muted)}
 .room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.room b{font-size:1.0625rem}.room span{font-size:.75rem;color:var(--muted)}
+.room b{font-size:1.0625rem}.room span{font-size:.875rem;color:var(--accent)}
 .runs{font-size:.8125rem;margin:.6rem 0}
 .runs a[aria-current=page]{color:var(--accent)}

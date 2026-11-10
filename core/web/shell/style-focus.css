@@ -86,5 +86,5 @@ main>h2.band{margin-top:calc(2.5rem * var(--d))}
 .row .row-src{grid-area:src;font-size:.875rem;color:var(--muted)}
 .rooms{margin-top:.5rem}
 .room{padding:1rem;border-radius:1rem;background:var(--card)}
-.room b{font-weight:600;font-size:1.0625rem}.room span{font-size:.875rem;color:var(--muted)}
+.room b{font-weight:600;font-size:1.0625rem}.room span{font-size:.9375rem;color:var(--accent)}
 .runs{margin-top:.5rem;font-size:.9375rem}

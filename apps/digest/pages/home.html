@@ -16,16 +16,18 @@
 {% if top %}
 <h2 class="band">Today’s top</h2>
 <ol class="rows">
-{% for it in top %}
+{% for it in top[:3] %}
   <li><a class="row" data-score="{{ it.score }}" href="{{ 'research.html' if it in sections.research.entries else 'news.html' }}#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
 {% endfor %}
 </ol>
 {% endif %}
 <h2 class="band">Rooms</h2>
 <div class="rooms">
-  <a class="room" href="research.html"><b>Research</b><span>{{ sections.research.n_picks }} picks from {{ sections.research.entries|length }} papers</span></a>
-  <a class="room" href="news.html"><b>News</b><span>{{ sections.news.n_picks }} picks from {{ sections.news.entries|length }} posts, repos and stories</span></a>
-  {% if not public %}<a class="room room-game" href="games.html"><b>Minesweeper</b><span id="ms-home-best">Tap to play, hold to flag</span><i class="mini" aria-hidden="true"><b>1</b><b></b><b class="f">🚩</b><b>2</b><b></b><b></b><b>1</b><b class="f">🚩</b><b>1</b></i></a>{% endif %}
+  <a class="room" data-room="research" href="research.html"><b>Research</b><span>Fresh off the arXiv</span></a>
+  <a class="room" data-room="news" href="news.html"><b>News</b><span>Signals from the field</span></a>
+  {% if not public %}<a class="room" data-room="markets" href="markets.html"><b>Markets</b><span>Read the tape</span></a>
+  <a class="room" data-room="games" href="games.html"><b>Games</b><span>Defuse a board</span></a>
+  <a class="room room-wide" data-room="feedback" href="feedback.html"><b>Feedback</b><span>Teach the agent</span></a>{% endif %}
 </div>
 <h2 class="band">Earlier days</h2>
 <nav class="runs" aria-label="Earlier days">{% for d in days %}<a href="{{ root }}days/{{ d.day }}/index.html"{% if d.day == day.day %} aria-current="page"{% endif %}>{{ d.day|dayshort }} <span class="n">{{ d.n_items }}</span></a>{% endfor %}</nav>
