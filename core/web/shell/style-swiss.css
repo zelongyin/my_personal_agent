@@ -55,7 +55,7 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .meta .watch{color:var(--accent);font-weight:700}
 details.more{grid-area:more;margin-top:.5rem}
 .card>.reason{font-size:.9375rem;line-height:1.45;color:var(--fg)}
-details.more summary{min-height:1.15rem;padding:.2rem 0 0;background:none;border-radius:0;border-top:2px solid var(--fg);font:800 .75rem/1 var(--font)}
+details.more summary{font-size:.9375rem;font-weight:800;line-height:1.45}
 .abstract{margin:.55rem 0 0;font-size:.9375rem;line-height:1.55}
 .links a{color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .actions{grid-area:actions;gap:.5rem;margin-top:.65rem}

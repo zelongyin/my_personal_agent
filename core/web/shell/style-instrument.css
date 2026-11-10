@@ -61,7 +61,7 @@ h1 .muted{font-weight:500}
 .meta .watch{color:var(--accent);font-weight:700}
 details.more{grid-area:more;margin-top:.45rem}
 .card>.reason{font-size:.9375rem;line-height:1.4;color:var(--fg)}
-details.more summary{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:.2rem;font:650 .75rem/1 var(--font);font-stretch:80%}
+details.more summary{font-size:.9375rem;font-weight:650}
 .abstract{margin:.5rem 0 0;padding-left:.75rem;border-left:2px solid var(--accent);font-size:.9375rem;line-height:1.55}
 .links a{font-weight:650}
 .actions{grid-area:actions;gap:.5rem;margin-top:.6rem}

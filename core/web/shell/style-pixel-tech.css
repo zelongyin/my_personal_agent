@@ -67,7 +67,7 @@ h1 .muted{font-weight:400}
 .meta .watch{color:var(--accent);font-weight:700}
 details.more{grid-area:more;margin-top:.5rem}
 .card>.reason{font-size:.875rem;line-height:1.45;color:var(--fg)}
-details.more summary{margin:var(--px);border-radius:0;background:color-mix(in oklab,var(--teal) 16%,var(--card));box-shadow:var(--pb);font:600 .6875rem/1 var(--pixel);letter-spacing:.03em}
+details.more summary{font-size:.875rem;line-height:1.45;color:var(--teal)}
 .abstract{margin:.6rem var(--px) 0;padding:.6rem .75rem;box-shadow:var(--pb);font-size:.9375rem;line-height:1.55;
   max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;
   background:linear-gradient(var(--card) 35%,transparent) top/100% 1.5rem no-repeat local,linear-gradient(transparent,var(--card) 65%) bottom/100% 1.5rem no-repeat local,

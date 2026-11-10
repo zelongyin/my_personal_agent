@@ -81,10 +81,10 @@ details>summary::-webkit-details-marker{display:none}
 .score{font-variant-numeric:tabular-nums}
 .meta{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
 .card>.reason{grid-area:reason;min-width:0;margin:.45rem 0 0;overflow-wrap:anywhere}
-/* the abstract opens from its own bar, so the summary and picture above never move */
-details.more summary{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:1.15rem;padding:0 .6rem;border-radius:.35rem;background:var(--soft);color:var(--fg);font:600 .6875rem/1 var(--ui)}
-details.more summary::after{content:"";position:absolute;inset:-.55rem 0}  /* a thin bar, but a finger-sized tap area */
-details.more summary:active{filter:brightness(.96)}
+/* the abstract opens from a plain "Abstract ▸" label under the summary and picture, so nothing above it moves */
+details.more summary{position:relative;display:inline-flex;align-items:center;gap:.35rem;padding:0;background:none;color:var(--accent);font-family:var(--font);font-weight:600;line-height:1.4}
+details.more summary::after{content:"";position:absolute;inset:-.5rem -.6rem}  /* finger-sized tap area around the label */
+details.more summary:active{opacity:.7}
 details.more .chev{flex:none;color:var(--muted);transition:transform .15s}
 details.more[open] .chev{transform:rotate(90deg)}
 .abstract{overflow-wrap:anywhere;hyphens:auto;max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
