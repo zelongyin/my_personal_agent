@@ -72,11 +72,12 @@ def hist(items: list[dict]) -> list[dict]:
 
 # ---- appearance: site default from settings.yaml (web.appearance); each device can override it on the Settings tab ----
 APPEARANCE = {
-    "style": ("triage", "contents", "classic", "instrument", "swiss", "focus"),  # first = fallback
+    "style": ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"),  # first = fallback
     "accent": ("", "sapphire", "teal", "plum", "amber", "graphite"),  # "" = the style's own
     "size": ("m", "s", "l", "xl"),
     "density": ("regular", "compact", "airy"),
     "theme": ("auto", "light", "dark"),
+    "icon": ("", "xmon", "pixel"),  # home-screen icon; "" = match the style (pixel for Pixel-tech)
 }
 
 

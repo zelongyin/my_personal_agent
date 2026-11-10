@@ -7,16 +7,15 @@
 <title>{% block title %}Zelong’s agent{% endblock %}</title>
 <link rel="stylesheet" href="{{ root }}app.css">
 <script>/* Appearance: the site default is on <html>; this device's choice (Settings tab) overrides it before first paint. */
-(function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/},
-off={accent:"",size:"m",density:"regular",theme:"auto"},bg={triage:["#fbfbfc","#13161a"],contents:["#f7f8fa","#0f141d"],classic:["#fafaf9","#0c0a09"],instrument:["#f4f6f8","#0d1116"],swiss:["#ffffff","#000000"],focus:["#f3f5f1","#111613"]};
+(function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus|pixel-tech)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/,icon:/^(xmon|pixel)?$/},
+off={accent:"",size:"m",density:"regular",theme:"auto",icon:""},bg={triage:["#fbfbfc","#13161a"],contents:["#f7f8fa","#0f141d"],classic:["#fafaf9","#0c0a09"],instrument:["#f4f6f8","#0d1116"],swiss:["#ffffff","#000000"],focus:["#f3f5f1","#111613"],"pixel-tech":["#efe4c8","#0f2227"]};
 try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
-var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="';
-document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">'))})();</script>
-<noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"></noscript>
+var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="',p=(d.dataset.icon||(s=="pixel-tech"?"pixel":"xmon"))=="pixel"?"-pixel":"";
+document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">')+'<link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon'+p+'.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon'+p+'.png">')})();</script>
+{% set icon_suffix = '-pixel' if (ap.icon == 'pixel' or (not ap.icon and ap.style == 'pixel-tech')) else '' %}
+<noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"><link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon{{ icon_suffix }}.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon{{ icon_suffix }}.png"></noscript>
 {% if not public %}<link rel="manifest" href="{{ root }}manifest.json">{% endif %}
-<link rel="icon" href="{{ root }}icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Agent">
 </head>
 <body data-build="{{ build_id }}" data-root="{{ root }}">

@@ -293,8 +293,8 @@
 (function () {
   const form = document.getElementById("appearance"); if (!form) return;
   const KEY = "pa.appearance", d = document.documentElement, st = document.getElementById("ap-status");
-  const OFF = { accent: "", size: "m", density: "regular", theme: "auto" };
-  const OWN = { triage: "#94500c", contents: "#1f4e9e", classic: "#7c3aed", instrument: "#7a5a00", swiss: "#d50000", focus: "#2f6b58" };
+  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "" };
+  const OWN = { triage: "#94500c", contents: "#1f4e9e", classic: "#7c3aed", instrument: "#7a5a00", swiss: "#d50000", focus: "#2f6b58", "pixel-tech": "#a4481a" };
   const def = JSON.parse(form.dataset.default || "{}");
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const current = () => Object.assign({}, OFF, def, saved());
@@ -303,9 +303,13 @@
     if (a.style && a.style !== d.dataset.style) {
       d.dataset.style = a.style;
       const link = document.getElementById("style-css");
-      if (link) link.href = link.getAttribute("href").replace(/style-\w+\.css/, "style-" + a.style + ".css");
+      if (link) link.href = link.getAttribute("href").replace(/style-[\w-]+\.css/, "style-" + a.style + ".css");
     }
     document.getElementById("sw-own").style.setProperty("--c", OWN[a.style] || OWN.triage);
+    const suffix = (a.icon || (a.style === "pixel-tech" ? "pixel" : "xmon")) === "pixel" ? "-pixel" : "";  // home-screen and tab icon
+    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach((l) => {
+      l.href = l.getAttribute("href").replace(/(apple-touch-icon|icon)(-pixel)?\.(png|svg)$/, (m, base, px, ext) => base + suffix + "." + ext);
+    });
   }
   function paint(a) {
     for (const [k, v] of Object.entries(a)) { const el = form.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }

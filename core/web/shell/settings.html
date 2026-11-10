@@ -11,6 +11,7 @@
       <label><input type="radio" name="style" value="instrument"><span><b>Instrument</b><small>Read off a lab instrument: graticule, condensed readouts, each score a ten-segment meter.</small></span></label>
       <label><input type="radio" name="style" value="swiss"><span><b>Swiss</b><small>Poster typography: one bold grotesk, big score numerals, black rules, one red.</small></span></label>
       <label><input type="radio" name="style" value="focus"><span><b>Focus</b><small>A calm read: large type, sage tones. Authors, tags and votes appear when you open an item.</small></span></label>
+      <label><input type="radio" name="style" value="pixel-tech"><span><b>Pixel-tech</b><small>A cosy pixel-art lab: pixel borders and font, copper and teal, score bars built from blocks.</small></span></label>
       <label><input type="radio" name="style" value="classic"><span><b>Classic</b><small>The original look: cards, violet, your phone’s own font.</small></span></label>
     </div>
   </fieldset>
@@ -45,6 +46,14 @@
       <label><input type="radio" name="theme" value="light"><span>Light</span></label>
       <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
     </div>
+  </fieldset>
+  <fieldset><legend>Home-screen icon</legend>
+    <div class="choices">
+      <label><input type="radio" name="icon" value=""><span>Match style</span></label>
+      <label><input type="radio" name="icon" value="xmon"><span><img class="ico" src="icons/apple-touch-icon.png" alt="" width="28" height="28">Xmon</span></label>
+      <label><input type="radio" name="icon" value="pixel"><span><img class="ico" src="icons/apple-touch-icon-pixel.png" alt="" width="28" height="28">Pixel Xmon</span></label>
+    </div>
+    <p class="small muted">Match style uses the pixel icon with Pixel-tech and the Xmon otherwise. Your iPhone keeps the icon it saw when you added the app: to change it, remove the app from the home screen and add it again from Safari.</p>
   </fieldset>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>

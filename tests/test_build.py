@@ -27,7 +27,7 @@ def test_hist_counts_items_per_score():
 
 def test_appearance_defaults_and_validation():
     from core.web.filters import appearance
-    assert appearance(None) == {"style": "triage", "accent": "", "size": "m", "density": "regular", "theme": "auto"}
+    assert appearance(None) == {"style": "triage", "accent": "", "size": "m", "density": "regular", "theme": "auto", "icon": ""}
     assert appearance({"style": "triage", "accent": "teal", "size": "xl", "theme": "dark"})["style"] == "triage"
     assert appearance({"style": "neon", "accent": "pink", "size": 3})["style"] == "triage"
     assert appearance({"style": "swiss"})["style"] == "swiss"
