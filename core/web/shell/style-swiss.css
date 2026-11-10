@@ -1,6 +1,5 @@
 /* Style: Swiss. International Typographic Style: one grotesk, a strict flush-left grid, every score a big numeral
    in its own column, heavy black rules between sections and a single signal red for the must-reads. */
-@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:400 850;font-stretch:75% 100%;font-display:swap}
 :root{
   --acc-l:#d50000;--acc-d:#ff3b30; /* signal red */
   --bg:#ffffff;--fg:#000000;--muted:#5c5c5c;--line:#d9d9d9;--card:#ffffff;--soft:#f0f0f0;--rule:#000000;
@@ -14,8 +13,8 @@ body{font:400 1rem/1.45 var(--font)}
 /* masthead */
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:800 1.25rem/1.1 var(--font);letter-spacing:-.02em;color:var(--fg)}
-.tabs{gap:1.1rem;margin-top:.5rem;border-bottom:2px solid var(--rule);font:600 .9375rem/1 var(--font)}
-.tabs a{padding:.75rem 0 .65rem;color:var(--muted)}
+.tabs{gap:.85rem;margin-top:.3rem;border-bottom:2px solid var(--rule);font:600 .875rem/1 var(--font)}
+.tabs a{padding:.65rem 0 .55rem;color:var(--muted)}
 .tabs a[aria-current=page]{color:var(--fg);font-weight:800}
 .tabs .n{margin-left:.2em;font-weight:400}
 

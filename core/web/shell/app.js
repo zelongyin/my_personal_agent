@@ -313,11 +313,19 @@
   }
   function paint(a) {
     for (const [k, v] of Object.entries(a)) { const el = form.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }
+    labels();
+  }
+  function labels() {  // the chosen style's one-line description, and the names behind the swatches and "A"s
+    const st = form.querySelector('input[name="style"]:checked'), desc = document.getElementById("sty-desc");
+    if (st && desc) desc.textContent = st.dataset.desc || "";
+    form.querySelectorAll(".val[data-for]").forEach((v) => {
+      const el = form.querySelector(`input[name="${v.dataset.for}"]:checked`); v.textContent = el ? el.getAttribute("aria-label") || "" : "";
+    });
   }
   const a0 = current(); paint(a0); apply(a0);
   form.addEventListener("change", () => {
     const a = Object.fromEntries(new FormData(form).entries());
-    apply(a);
+    apply(a); labels();
     try { localStorage.setItem(KEY, JSON.stringify(a)); st.textContent = "Saved on this device"; }
     catch (e) { st.textContent = "This browser won’t keep settings; they last until the page closes."; }
   });

@@ -6,31 +6,32 @@
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
-      <label><input type="radio" name="style" value="triage"><span><b>Triage</b><small>Score first, for a quick scan. Home opens with today’s score chart.</small></span></label>
-      <label><input type="radio" name="style" value="contents"><span><b>Contents</b><small>Set like a journal’s contents page: serif type, scores in the margin.</small></span></label>
-      <label><input type="radio" name="style" value="instrument"><span><b>Instrument</b><small>Read off a lab instrument: graticule, condensed readouts, each score a ten-segment meter.</small></span></label>
-      <label><input type="radio" name="style" value="swiss"><span><b>Swiss</b><small>Poster typography: one bold grotesk, big score numerals, black rules, one red.</small></span></label>
-      <label><input type="radio" name="style" value="focus"><span><b>Focus</b><small>A calm read: large type, sage tones. Authors, tags and votes appear when you open an item.</small></span></label>
-      <label><input type="radio" name="style" value="pixel-tech"><span><b>Pixel-tech</b><small>A cosy pixel-art lab: pixel borders and font, copper and teal, score bars built from blocks.</small></span></label>
-      <label><input type="radio" name="style" value="classic"><span><b>Classic</b><small>The original look: cards, violet, your phone’s own font.</small></span></label>
+      <label><input type="radio" name="style" value="triage" data-desc="Triage: score first, for a quick scan. Home opens with today’s score chart."><span class="sty" data-s="triage"><i class="sty-tile">9</i><b>Triage</b></span></label>
+      <label><input type="radio" name="style" value="contents" data-desc="Contents: set like a journal’s contents page, serif type, scores in the margin."><span class="sty" data-s="contents"><i class="sty-tile">9</i><b>Contents</b></span></label>
+      <label><input type="radio" name="style" value="instrument" data-desc="Instrument: read off a lab instrument, condensed readouts, each score a ten-segment meter."><span class="sty" data-s="instrument"><i class="sty-tile">9</i><b>Instrument</b></span></label>
+      <label><input type="radio" name="style" value="swiss" data-desc="Swiss: poster typography, big score numerals, black rules, one red."><span class="sty" data-s="swiss"><i class="sty-tile">9</i><b>Swiss</b></span></label>
+      <label><input type="radio" name="style" value="focus" data-desc="Focus: a calm read in sage. Authors, tags and votes appear when you open an item."><span class="sty" data-s="focus"><i class="sty-tile">9</i><b>Focus</b></span></label>
+      <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
+      <label><input type="radio" name="style" value="classic" data-desc="Classic: the original look, cards, violet, your phone’s own font."><span class="sty" data-s="classic"><i class="sty-tile">9</i><b>Classic</b></span></label>
+    </div>
+    <p class="sty-desc" id="sty-desc" aria-live="polite"></p>
+  </fieldset>
+  <fieldset><legend>Accent color <span class="val" data-for="accent"></span></legend>
+    <div class="choices swatches">
+      <label><input type="radio" name="accent" value="" aria-label="Style’s own"><span><i class="sw" id="sw-own"></i></span></label>
+      <label><input type="radio" name="accent" value="sapphire" aria-label="Sapphire"><span><i class="sw" style="--c:#1f4e9e"></i></span></label>
+      <label><input type="radio" name="accent" value="teal" aria-label="Teal"><span><i class="sw" style="--c:#0b6767"></i></span></label>
+      <label><input type="radio" name="accent" value="plum" aria-label="Plum"><span><i class="sw" style="--c:#6b3984"></i></span></label>
+      <label><input type="radio" name="accent" value="amber" aria-label="Amber"><span><i class="sw" style="--c:#94500c"></i></span></label>
+      <label><input type="radio" name="accent" value="graphite" aria-label="Graphite"><span><i class="sw" style="--c:#38404d"></i></span></label>
     </div>
   </fieldset>
-  <fieldset><legend>Accent color</legend>
-    <div class="choices">
-      <label><input type="radio" name="accent" value=""><span><i class="sw" id="sw-own"></i>Style’s own</span></label>
-      <label><input type="radio" name="accent" value="sapphire"><span><i class="sw" style="--c:#1f4e9e"></i>Sapphire</span></label>
-      <label><input type="radio" name="accent" value="teal"><span><i class="sw" style="--c:#0b6767"></i>Teal</span></label>
-      <label><input type="radio" name="accent" value="plum"><span><i class="sw" style="--c:#6b3984"></i>Plum</span></label>
-      <label><input type="radio" name="accent" value="amber"><span><i class="sw" style="--c:#94500c"></i>Amber</span></label>
-      <label><input type="radio" name="accent" value="graphite"><span><i class="sw" style="--c:#38404d"></i>Graphite</span></label>
-    </div>
-  </fieldset>
-  <fieldset><legend>Text size</legend>
-    <div class="choices">
-      <label><input type="radio" name="size" value="s"><span>Small</span></label>
-      <label><input type="radio" name="size" value="m"><span>Medium</span></label>
-      <label><input type="radio" name="size" value="l"><span>Large</span></label>
-      <label><input type="radio" name="size" value="xl"><span>Extra large</span></label>
+  <fieldset><legend>Text size <span class="val" data-for="size"></span></legend>
+    <div class="choices sizes">
+      <label><input type="radio" name="size" value="s" aria-label="Small"><span><b style="font-size:.8rem">A</b></span></label>
+      <label><input type="radio" name="size" value="m" aria-label="Medium"><span><b style="font-size:1rem">A</b></span></label>
+      <label><input type="radio" name="size" value="l" aria-label="Large"><span><b style="font-size:1.2rem">A</b></span></label>
+      <label><input type="radio" name="size" value="xl" aria-label="Extra large"><span><b style="font-size:1.4rem">A</b></span></label>
     </div>
   </fieldset>
   <fieldset><legend>Spacing</legend>
@@ -51,9 +52,9 @@
     <div class="choices">
       <label><input type="radio" name="icon" value=""><span>Match style</span></label>
       <label><input type="radio" name="icon" value="xmon"><span><img class="ico" src="icons/apple-touch-icon.png" alt="" width="28" height="28">Xmon</span></label>
-      <label><input type="radio" name="icon" value="pixel"><span><img class="ico" src="icons/apple-touch-icon-pixel.png" alt="" width="28" height="28">Pixel Xmon</span></label>
+      <label><input type="radio" name="icon" value="pixel"><span><img class="ico" src="icons/apple-touch-icon-pixel.png" alt="" width="28" height="28">Pixel</span></label>
     </div>
-    <p class="small muted">Match style uses the pixel icon with Pixel-tech and the Xmon otherwise. Your iPhone keeps the icon it saw when you added the app: to change it, remove the app from the home screen and add it again from Safari.</p>
+    <p class="small muted">Match style uses the pixel icon with Pixel-tech. Your iPhone keeps the icon it saw when you added the app: to change it, remove the app and add it again from Safari.</p>
   </fieldset>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>

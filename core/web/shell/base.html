@@ -21,15 +21,15 @@ document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+
 <body data-build="{{ build_id }}" data-root="{{ root }}">
 <header class="top">
   <a class="brand" href="{{ root }}index.html" title="Tap to refresh">Zelong’s agent</a>
+  {% if not public %}<a class="gear" href="{{ root }}settings.html" aria-label="Settings"{% if tab == 'settings' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.00 10.21 L22.51 10.63 L22.51 13.37 L20.00 13.79 L18.92 16.39 L20.40 18.46 L18.46 20.40 L16.39 18.92 L13.79 20.00 L13.37 22.51 L10.63 22.51 L10.21 20.00 L7.61 18.92 L5.54 20.40 L3.60 18.46 L5.08 16.39 L4.00 13.79 L1.49 13.37 L1.49 10.63 L4.00 10.21 L5.08 7.61 L3.60 5.54 L5.54 3.60 L7.61 5.08 L10.21 4.00 L10.63 1.49 L13.37 1.49 L13.79 4.00 L16.39 5.08 L18.46 3.60 L20.40 5.54 L18.92 7.61 Z M15.4 12a3.4 3.4 0 1 0-6.8 0a3.4 3.4 0 1 0 6.8 0Z"/></svg></a>{% endif %}
   <nav class="tabs" aria-label="Sections" data-noswipe>
     {% set dayp = ('days/' + day.day + '/') if (archived and day) else '' %}
     <a href="{{ root }}{{ dayp }}index.html" {% if tab == 'home' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'home' }}">Home</a>
-    <a href="{{ root }}{{ dayp }}research.html" {% if tab == 'research' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'research' }}">Research{% if sections %} <span class="n">{{ sections.research.entries|length }}</span>{% endif %}</a>
-    <a href="{{ root }}{{ dayp }}news.html" {% if tab == 'news' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'news' }}">News{% if sections %} <span class="n">{{ sections.news.entries|length }}</span>{% endif %}</a>
+    <a href="{{ root }}{{ dayp }}research.html" {% if tab == 'research' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'research' }}">Research</a>
+    <a href="{{ root }}{{ dayp }}news.html" {% if tab == 'news' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'news' }}">News</a>
     {% if not public %}<a href="{{ root }}markets.html" {% if tab == 'markets' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'markets' }}">Markets</a>
     <a href="{{ root }}games.html" {% if tab == 'games' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'games' }}">Games</a>
-    <a href="{{ root }}feedback.html" {% if tab == 'feedback' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'feedback' }}">Feedback</a>
-    <a href="{{ root }}settings.html" {% if tab == 'settings' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'settings' }}">Settings</a>{% endif %}
+    <a href="{{ root }}feedback.html" {% if tab == 'feedback' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'feedback' }}">Feedback</a>{% endif %}
   </nav>
 </header>
 <main>

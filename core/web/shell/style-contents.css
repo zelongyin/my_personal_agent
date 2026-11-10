@@ -1,7 +1,5 @@
 /* Style: Contents. The day's digest set like the contents page of a journal issue: one serif family,
    scores in the right margin where page numbers go, authors in small caps, reasons as italic deks, nothing boxed. */
-@font-face{font-family:"Literata";src:url(fonts/literata.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
-@font-face{font-family:"Literata";src:url(fonts/literata-italic.woff2) format("woff2");font-weight:400 600;font-style:italic;font-display:swap}
 :root{
   --acc-l:#1f4e9e;--acc-d:#8db0f0; /* sapphire */
   --bg:#f7f8fa;--fg:#172031;--muted:#566175;--line:#d8dde6;--card:#ffffff;--soft:#e8edf5;
@@ -16,8 +14,8 @@ body{font:400 1.0625rem/1.55 var(--font);font-variant-numeric:oldstyle-nums prop
 /* masthead */
 .top{padding-top:calc(1.1rem * var(--d))}
 .brand{font:600 1.125rem/1.2 var(--font);color:var(--fg);text-decoration:none}
-.tabs{gap:1.35rem;margin-top:.35rem;border-bottom:1px solid var(--line);font:500 .9375rem/1 var(--ui)}
-.tabs a{padding:.85rem 0 .7rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs{gap:1rem;margin-top:.2rem;border-bottom:1px solid var(--line);font:500 .875rem/1 var(--ui)}
+.tabs a{padding:.7rem 0 .6rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs a[aria-current=page]{color:var(--fg);border-bottom-color:var(--fg)}
 .tabs .n{margin-left:.2em;font-weight:400}
 

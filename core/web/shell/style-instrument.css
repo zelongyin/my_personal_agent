@@ -1,7 +1,6 @@
 /* Style: Instrument. The digest read off a lab instrument, a vector network analyzer: a display with a faint
    graticule, readouts in condensed type, each score a marker with a ten-segment meter, Trace-1 yellow for what matters.
    Dark is the screen; light is the same panel printed on a datasheet. */
-@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:400 850;font-stretch:75% 100%;font-display:swap}
 :root{
   --acc-l:#7a5a00;--acc-d:#f2c94c; /* trace yellow */
   --bg:#f4f6f8;--fg:#10161d;--muted:#4f5b68;--line:#d3dae2;--card:#ffffff;--soft:#e8edf2;
@@ -16,8 +15,8 @@ body{font:400 1rem/1.45 var(--font);font-feature-settings:"zero";
 /* masthead: softkey labels */
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:750 1.125rem/1.2 var(--font);font-stretch:75%;letter-spacing:.01em;color:var(--fg)}
-.tabs{gap:1.1rem;margin-top:.35rem;border-bottom:1px solid var(--line);font:600 .9375rem/1 var(--font);font-stretch:80%}
-.tabs a{padding:.8rem 0 .65rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs{gap:.85rem;margin-top:.2rem;border-bottom:1px solid var(--line);font:600 .9375rem/1 var(--font);font-stretch:78%}
+.tabs a{padding:.65rem 0 .55rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
 .tabs .n{margin-left:.2em;font-weight:400}
 

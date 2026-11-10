@@ -1,6 +1,5 @@
 /* Style: Triage. Built for a one-minute morning scan. The score tile carries the ranking in four tiers that
    match the bands (must read, relevant, worth a glance, the rest); the home page opens with today's score histogram. */
-@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-next.woff2) format("woff2");font-weight:400 750;font-display:swap}
 :root{
   --acc-l:#94500c;--acc-d:#efa452; /* amber */
   --bg:#fbfbfc;--fg:#1a1e24;--muted:#59626d;--line:#e1e5ea;--card:#ffffff;--soft:#eef0f3;
@@ -18,8 +17,8 @@ body{font:400 1rem/1.45 var(--font)}
 /* masthead */
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:700 1.0625rem/1.2 var(--font);color:var(--fg);text-decoration:none}
-.tabs{gap:.25rem;margin-top:.5rem}
-.tabs a{display:flex;align-items:center;gap:.3rem;min-height:2.5rem;padding:0 .8rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.9375rem}
+.tabs{gap:.1rem;margin-top:.35rem}
+.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .54rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.875rem}
 .tabs a[aria-current=page]{background:var(--fg);color:var(--bg)}
 .tabs .n{font-weight:400;opacity:.8}
 

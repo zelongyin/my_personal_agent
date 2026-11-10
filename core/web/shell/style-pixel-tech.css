@@ -1,8 +1,6 @@
 /* Style: Pixel-tech. The digest as a cosy pixel-art lab: chunky pixel borders with notched corners, Pixelify Sans for
    everything you scan (scores, labels, titles, buttons), Atkinson Hyperlegible for what you read, copper and teal off an
    old cryostat, score bars stacked from blocks and a sparkle on what matters. Parchment by day, deep teal at night. */
-@font-face{font-family:"Pixelify Sans";src:url(fonts/pixelify.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-next.woff2) format("woff2");font-weight:400 750;font-display:swap}
 :root{
   --acc-l:#a4481a;--acc-d:#f0a54e; /* copper */
   --bg:#efe4c8;--fg:#1e1a1d;--muted:#5d5047;--line:#c9b58c;--card:#f8f0da;--soft:#e4d3ad;--teal:#1f6b60;--gold:#c98e1c;
@@ -23,8 +21,8 @@ body{font:400 1rem/1.5 var(--font);background-image:repeating-conic-gradient(var
 .brand{display:inline-flex;align-items:center;gap:.6rem;font:700 1.375rem/1.1 var(--pixel);color:var(--fg)}
 .brand::after,[data-band=must] .band::after{content:"";flex:none;width:3px;height:3px;margin:0 12px 12px 0;
   box-shadow:6px 0 var(--gold),6px 3px var(--gold),0 6px var(--gold),3px 6px var(--gold),9px 6px var(--gold),12px 6px var(--gold),6px 9px var(--gold),6px 12px var(--gold),6px 6px var(--on-acc)}
-.tabs{gap:.55rem;margin-top:.5rem;padding:var(--px) var(--px) calc(var(--px) * 2);font:500 1rem/1 var(--pixel)}
-.tabs a{display:flex;align-items:center;gap:.3rem;min-height:2.5rem;padding:0 .7rem;color:var(--muted)}
+.tabs{gap:.22rem;margin-top:.35rem;padding:var(--px) var(--px) calc(var(--px) * 2);font:500 .875rem/1 var(--pixel)}
+.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .38rem;color:var(--muted)}
 .tabs a[aria-current=page]{background:var(--card);color:var(--accent);box-shadow:var(--pb)}
 .tabs .n{font-weight:400;opacity:.8}
 
@@ -113,9 +111,10 @@ footer{font-family:var(--pixel)}
 /* forms and the Settings tab in pixels */
 .choices{gap:.7rem;padding:var(--px)}
 .choices span{border:0;border-radius:0;background:var(--card);box-shadow:var(--pb);font-family:var(--pixel)}
-.choices input:checked+span{background:var(--fg);color:var(--bg)}
-.choices.styles span{border-radius:0}
-.choices.styles input:checked+span{background:var(--card);color:var(--fg);--edge:var(--accent);box-shadow:var(--pb)}
+.choices input:checked+span:not(.sty){background:var(--fg);color:var(--bg)}
+.choices.styles .sty{--edge:color-mix(in oklab,var(--cf) 30%,var(--cb));border:0;background:var(--cb);color:var(--cf)}
+.choices.styles input:checked+.sty{outline:0;--edge:var(--accent)}
+.choices.swatches span{border-radius:0}
 .settings legend,.settings-foot button{font-family:var(--pixel)}
 .settings-foot button{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}
 .drop{border:0;border-radius:0;margin:var(--px) var(--px) 1rem;box-shadow:var(--pb)}
