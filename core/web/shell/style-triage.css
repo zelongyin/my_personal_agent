@@ -61,8 +61,6 @@ h1 .muted{font-weight:400}
 .meta .watch{color:var(--accent);font-weight:750}
 details.more{grid-area:more;margin-top:.45rem}
 details.more summary{font-size:.9375rem;line-height:1.4;color:var(--fg)}
-details.more .reason{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-details.more[open] .reason{display:block}
 details.more .chev{padding-top:.1rem}
 .abstract{margin:.5rem 0 0;font-size:.9375rem;line-height:1.55}
 .links a{font-weight:650}

@@ -111,6 +111,7 @@
   const api = root + "api/";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const status = document.getElementById("drop-status");
+  const SRC = { arxiv: "arXiv", rss: "feed", hn: "Hacker News", github_search: "GitHub", github_releases: "GitHub release" };
 
   function render(events) {
     if (!events.length) { tl.innerHTML = '<p class="muted small">Nothing yet.</p>'; return; }
@@ -121,12 +122,12 @@
       if (dayKey !== day) { day = dayKey; html += `<div class="tl-day">${esc(day)}</div>`; }
       const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
       if (e.type === "vote") {
-        const k = e.verdict > 0 ? "useful" : e.verdict < 0 ? "not useful" : "note";
-        html += `<div class="tl"><span class="t">${time} · vote · ${esc(e.source)}</span><span class="k">${k}</span>` +
+        const k = e.verdict > 0 ? "✓ Useful" : e.verdict < 0 ? "✕ Not useful" : "Note";
+        html += `<div class="tl"><span class="t">${time}, ${esc(SRC[e.source] || e.source)}</span><span class="k">${k}</span>` +
           `<p><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>${e.text ? " — " + esc(e.text) : ""}</p></div>`;
       } else {
-        html += `<div class="tl" data-id="${e.id}"><span class="t">${time} · ${esc(e.kind)}</span>` +
-          `<button class="del" title="delete">delete</button>` +
+        html += `<div class="tl" data-id="${e.id}"><span class="t">${time}, ${esc(e.kind)}</span>` +
+          `<button class="del" type="button">Delete</button>` +
           (e.text ? `<p>${esc(e.text)}</p>` : "") +
           (e.url ? `<p><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></p>` : "") +
           (e.file_path ? `<img src="${root}${esc(e.file_path)}" alt="">` : "") + `</div>`;
