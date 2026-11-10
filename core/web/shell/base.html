@@ -29,6 +29,7 @@ document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+
     <a href="{{ root }}{{ dayp }}research.html" {% if tab == 'research' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'research' }}">Research</a>
     <a href="{{ root }}{{ dayp }}news.html" {% if tab == 'news' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'news' }}">News</a>
     {% if not public %}<a href="{{ root }}markets.html" {% if tab == 'markets' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'markets' }}">Markets</a>
+    <a href="{{ root }}mailbox.html" {% if tab == 'mailbox' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'mailbox' }}">Mailbox</a>
     <a href="{{ root }}games.html" {% if tab == 'games' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'games' }}">Games</a>
     <a href="{{ root }}feedback.html" {% if tab == 'feedback' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'feedback' }}">Feedback</a>{% endif %}
   </nav>

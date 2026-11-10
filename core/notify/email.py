@@ -128,6 +128,11 @@ def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
     return _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)
 
 
+def send_alert(subject: str, text: str, name: str = "alert", log=print) -> str:
+    """Plain-text notification to the owner (used by furniture, e.g. mailbox key-message alerts)."""
+    return _send(subject, None, text, False, name=name, log=log)
+
+
 def send_test(log=print) -> str:
     return _send("pa · test email", None, "If you can read this, the digest can reach you.", False, name="test", log=log)
 

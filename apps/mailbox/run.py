@@ -1,0 +1,138 @@
+"""Mailbox pipeline: IMAP fetch → store → Reader triage → newsletters to News → alerts → build page.
+
+    python -m apps.mailbox.run            # scheduled every 30 min (ops/systemd/mailbox.timer)
+    python -m apps.mailbox.run --dry      # mock triage, isolated db/site, no alerts
+    python -m apps.mailbox.run --no-fetch # re-triage / rebuild only
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import sqlite3
+import sys
+from pathlib import Path
+
+import httpx
+
+from core import db
+from core.config import secret
+from core.items import utcnow
+
+from . import imap, news, store, triage
+from .build import build, cfg
+
+APP = "mailbox"
+IMAP_CONNECT = None  # tests inject a fake (user, password) -> connection-like object
+
+
+def log(msg: str) -> None:
+    print(f"{dt.datetime.now():%H:%M:%S} {msg}", flush=True)
+
+
+def fetch(conn: sqlite3.Connection, c: dict, account: str, password: str, log=log) -> list[int]:
+    folder = c.get("folder", "INBOX")
+    m = (IMAP_CONNECT or imap.connect)(account, password)
+    try:
+        # the last uid we hold for this folder; if UIDVALIDITY changed, start again with the cold-start window
+        uidvalidity = None
+        typ, data = m.select(f'"{folder}"', readonly=True)
+        if typ == "OK":
+            uidvalidity = int((m.response("UIDVALIDITY")[1] or [b"0"])[0] or 0)
+        last = store.last_uid(conn, account, folder, uidvalidity)
+        uidvalidity, mails = imap.fetch_new(m, folder, last, int(c.get("cold_start_days", 3)), int(c.get("max_per_run", 200)), log=log)
+    finally:
+        try:
+            m.logout()
+        except Exception:  # noqa: BLE001
+            pass
+    new_ids = store.save(conn, account, folder, mails)
+    log(f"  imap: {len(mails)} fetched, {len(new_ids)} new (after uid {last or '-'})")
+    return new_ids
+
+
+def alert(conn: sqlite3.Connection, c: dict, dry: bool, log=log) -> int:
+    """One email per run listing newly triaged messages at or above alert_threshold."""
+    thr = int(c.get("alert_threshold", 8))
+    rows = conn.execute("SELECT m.item_id, m.from_name, m.from_addr, m.summary, m.priority, i.title, i.url FROM mail m JOIN items i ON i.id=m.item_id"
+                        " WHERE m.status='open' AND m.alerted_at IS NULL AND m.priority >= ? ORDER BY m.priority DESC", (thr,)).fetchall()
+    if not rows:
+        return 0
+    lines = [f"[{r['priority']}] {r['from_name'] or r['from_addr']} — {r['title']}\n    {r['summary']}\n    {r['url']}" for r in rows]
+    text = f"{len(rows)} key message(s) in Gmail:\n\n" + "\n\n".join(lines) + "\n\nMailbox tab: see the private site."
+    if not dry:
+        from core.notify.email import send_alert
+
+        try:
+            log("  alert: " + send_alert(f"⚡ mail · {len(rows)} key message{'s' if len(rows) > 1 else ''}", text, name="mail-alert"))
+        except Exception as e:  # noqa: BLE001
+            log(f"  alert failed: {e}")
+            return 0
+    conn.execute(f"UPDATE mail SET alerted_at=? WHERE item_id IN ({','.join('?' * len(rows))})",
+                 (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), *[r["item_id"] for r in rows]))
+    conn.commit()
+    return len(rows)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--no-fetch", action="store_true")
+    ap.add_argument("--db", default=None)
+    ap.add_argument("--site", default=None)
+    args = ap.parse_args(argv)
+    db_path = args.db or ("data/pa-dry.sqlite" if args.dry else None)
+    site = Path(args.site) if args.site else (Path("data/site-dry") if args.dry else None)
+    conn = db.connect(db_path)
+    db.init(conn)
+    c = cfg()
+    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
+    conn.commit()
+    run_id = cur.lastrowid
+    errors: list[str] = []
+    n_new, cost = 0, 0.0
+    log(f"mailbox run {run_id}{' (dry)' if args.dry else ''}")
+    try:
+        account, password = secret("GMAIL_ADDRESS"), secret("GMAIL_APP_PASSWORD")
+        if not args.no_fetch:
+            if not account or not password:
+                errors.append("GMAIL_ADDRESS / GMAIL_APP_PASSWORD not set in .env")
+            else:
+                try:
+                    n_new = len(fetch(conn, c, account, password, log=log))
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"imap: {type(e).__name__}: {e}")
+                    log(f"  imap FAILED: {e}")
+        ids = store.untriaged_ids(conn)
+        if ids:
+            reader = triage.make_triage(args.dry)
+            _, version = triage.system_prompt()
+            res = reader.triage(triage.inputs_for(conn, ids))
+            store.apply_triage(conn, run_id, res.rows, res.model, version)
+            cost = res.cost_usd
+            log(f"  triage: {len(res.rows)} of {len(ids)} with {res.model}, ${cost:.4f}" + (f"; {res.n_invalid} invalid, {res.n_missing} missing" if res.n_invalid or res.n_missing else ""))
+            errors += [f"triage: {e}" for e in res.errors]
+        if c.get("news_from_newsletters", True):
+            with httpx.Client(headers={"User-Agent": "pa-mailbox/0.1 (+newsletter links)"}) as client:
+                n_news = news.export(conn, int(c.get("news_max_links", 20)), client=None if args.dry else client, log=log)
+            if n_news:
+                log(f"  news: {n_news} article links queued for the digest")
+        n_alert = alert(conn, c, args.dry, log=log)
+        if n_alert:
+            log(f"  alert: {n_alert} key message(s)")
+        build(conn, site_root=site, log=log)
+        status = "ok" if not errors else ("partial" if n_new or ids else "failed")
+        conn.execute("UPDATE runs SET finished_at=?, status=?, n_new=?, cost_usd=?, error=? WHERE id=?",
+                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, n_new, cost, " | ".join(errors) or None, run_id))
+        conn.commit()
+        log(f"mailbox run {run_id} {status}: {n_new} new" + (f" — {' | '.join(errors)}" if errors else ""))
+        return 0 if status != "failed" else 1
+    except Exception as e:  # noqa: BLE001
+        conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
+                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), f"{type(e).__name__}: {e}", run_id))
+        conn.commit()
+        log(f"mailbox run {run_id} FAILED: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

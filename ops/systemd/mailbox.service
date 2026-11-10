@@ -1,0 +1,13 @@
+[Unit]
+Description=pa mailbox: fetch Gmail (IMAP, read-only), triage, build Mailbox page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.mailbox.run
+TimeoutStartSec=900
+Nice=10

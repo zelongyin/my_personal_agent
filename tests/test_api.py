@@ -122,3 +122,20 @@ def test_sources_endpoints(client, tmp_path, monkeypatch):
     client.delete("/api/sources/rss?url=https://x.example/rss", headers=OWNER)
     assert len(client.get("/api/sources", headers=OWNER).json()["rss"]) == 1
     assert client.get("/api/sources").status_code == 403
+
+
+def test_mail_done_and_state(client, monkeypatch, tmp_path):
+    from apps.mailbox import build as mbuild
+
+    monkeypatch.setattr(mbuild, "build", lambda c, site_root=None, log=print: None)
+    c = db.connect()
+    c.execute("INSERT INTO items(app, source, external_id, url, title, content_hash) VALUES ('mailbox','gmail','<m@x>','u','Subj','mail:1:1')")
+    iid = c.execute("SELECT id FROM items WHERE external_id='<m@x>'").fetchone()["id"]
+    c.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid) VALUES (?, 'me', 'INBOX', 1, 1)", (iid,))
+    c.commit()
+    assert client.post(f"/api/mail/{iid}/done", json={"done": True}).status_code in (401, 403)
+    r = client.post(f"/api/mail/{iid}/done", json={"done": True}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["status"] == "done"
+    assert client.get("/api/mail/state", headers=OWNER).json() == {str(iid): "done"}
+    assert client.post(f"/api/mail/{iid}/done", json={"done": False}, headers=OWNER).json()["status"] == "open"
+    assert client.post("/api/mail/999/done", json={"done": True}, headers=OWNER).status_code == 404

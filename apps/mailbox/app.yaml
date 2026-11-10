@@ -1,0 +1,18 @@
+name: mailbox
+title: Mailbox
+schedule: "*:00/30"             # every 30 minutes (ops/systemd/mailbox.timer)
+entry: apps.mailbox.run
+pages:
+  - route: /mailbox.html        # private only: priorities, inbox, completed
+    template: pages/mailbox.html
+    private_only: true
+account: gmail                  # imap.gmail.com with GMAIL_ADDRESS + GMAIL_APP_PASSWORD from .env (read-only, BODY.PEEK)
+folder: INBOX
+cold_start_days: 3              # first run: only messages from the last N days
+max_per_run: 200
+priority_threshold: 7           # >= this → "Priority" section
+alert_threshold: 8              # >= this → alert email (one per run, batched)
+news_from_newsletters: true     # export article links from newsletters into the digest's News tab
+news_max_links: 20
+budgets:
+  run_cost_cap_usd: 0.2

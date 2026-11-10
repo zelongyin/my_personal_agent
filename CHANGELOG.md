@@ -125,3 +125,12 @@ One entry per completed numbered task (BRIEF §11).
 
 ## 2026-11-10 — Minesweeper defaults and mine types
 - Classic style is first and default; 10 cells across by default (stored older choices reset once via a settings version). New **Mine** setting: Classic (drawn Windows mine, default), Bomb, Star, Skull, Atom.
+
+### mailbox: fourth furniture (apps/mailbox)
+- Gmail over IMAP with the app password from .env, read-only (BODY.PEEK, readonly select), every 30 min (`ops/systemd/mailbox.timer`, enabled by `make install-units`). Cold start: last 3 days. Messages become `items` (app=mailbox, searchable) plus a `mail` row with body and triage; private only, never built into the public site.
+- Reader triage (Haiku, forced tool, pydantic-validated): priority 0-10, kind, one-line summary, needs_reply; prompt `apps/mailbox/prompts/triage.v1.md` with profile.md as context. Also written to `scores` for history.
+- Mailbox tab: Priority (>= 7), Inbox, Completed (collapsed); Done/Reopen per message (`POST /api/mail/{id}/done`, `GET /api/mail/state`), newest first, expandable message text, Useful / Not useful + note reusing the shared feedback widget (feedback rows stay tied to app=mailbox items, so they can tune mail triage later).
+- Alerts: one plain email per run listing newly triaged messages with priority >= 8 (`core.notify.email.send_alert`).
+- Newsletters → News: article links from newsletter mail (headline-like anchors only; social/unsubscribe/tracking noise dropped, redirectors resolved) become digest items (source `newsletter`, extra.feed = list name); the digest scores them at 06:01 and shows them on News.
+- Shell: Mailbox tab link in base.html (one line).
+- First real run failed at login: the stored GMAIL_APP_PASSWORD is not accepted by Google ("Application-specific password required"); a fresh app password is needed.

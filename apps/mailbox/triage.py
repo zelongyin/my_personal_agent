@@ -1,0 +1,212 @@
+"""Mail triage by the Reader (Haiku, no tools): priority 0-10, kind, one-line summary, needs_reply.
+
+Same read/do wall as the digest Reader: message text goes inside <data> as data, output is a forced tool call
+validated with pydantic. Invalid or missing entries are dropped and counted.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from core.config import ROOT, secret, settings
+from core.items import clean
+from core.llm.prompts import load_prompt
+from core.llm.reader import DATA_PREAMBLE, chunks
+
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v1.md"
+KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
+
+TRIAGE_TOOL = {
+    "name": "record_triage",
+    "description": "Record priority, kind, summary and needs_reply for every message in the batch.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "messages": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "priority": {"type": "integer", "minimum": 0, "maximum": 10},
+                        "kind": {"type": "string", "enum": list(KINDS)},
+                        "summary": {"type": "string", "description": "One sentence, at most 25 words."},
+                        "needs_reply": {"type": "boolean"},
+                    },
+                    "required": ["id", "priority", "kind", "summary", "needs_reply"],
+                },
+            }
+        },
+        "required": ["messages"],
+    },
+}
+
+
+class MailInput(BaseModel):
+    id: str
+    from_: str
+    subject: str
+    date: str = ""
+    list_name: str = ""
+    labels: list[str] = Field(default_factory=list)
+    text: str = ""
+
+
+class Triage(BaseModel):
+    id: str
+    priority: int = Field(ge=0, le=10)
+    kind: Literal["personal", "work", "action", "newsletter", "notification", "promotion", "other"] = "other"
+    summary: str = ""
+    needs_reply: bool = False
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def _trim(cls, v: Any) -> str:
+        return " ".join(clean(str(v or "")).split()[:30])
+
+
+@dataclass
+class TriageResult:
+    rows: list[Triage] = field(default_factory=list)
+    n_invalid: int = 0
+    n_missing: int = 0
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+    model: str = ""
+    errors: list[str] = field(default_factory=list)
+
+
+def mail_block(m: MailInput, max_chars: int = 1800) -> str:
+    lines = [f'<mail id="{m.id}">', f"From: {m.from_}", f"Subject: {m.subject}"]
+    if m.date:
+        lines.append(f"Date: {m.date}")
+    if m.list_name:
+        lines.append(f"List: {m.list_name}")
+    if m.labels:
+        lines.append("Labels: " + ", ".join(m.labels[:6]))
+    body = m.text[:max_chars] + (" […]" if len(m.text) > max_chars else "")
+    lines += ["Body:", body, "</mail>"]
+    return "\n".join(lines)
+
+
+def user_message(mails: list[MailInput]) -> str:
+    return DATA_PREAMBLE + "\n\n<data>\n" + "\n\n".join(mail_block(m) for m in mails) + "\n</data>\n\nTriage every message."
+
+
+def parse(raw: Any, wanted: set[str]) -> tuple[list[Triage], int, int]:
+    value = raw.get("messages", []) if isinstance(raw, dict) else []
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            value = []
+    out, invalid, seen = [], 0, set()
+    for entry in value if isinstance(value, list) else []:
+        try:
+            t = Triage.model_validate(entry)
+        except ValidationError:
+            invalid += 1
+            continue
+        if t.id not in wanted or t.id in seen:
+            invalid += 1
+            continue
+        seen.add(t.id)
+        out.append(t)
+    return out, invalid, len(wanted - seen)
+
+
+def system_prompt() -> tuple[str, str]:
+    p = load_prompt(PROMPT_FILE)
+    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip()), p.version
+
+
+class ClaudeTriage:
+    def __init__(self, model: str, system: str, chunk: int, prices: dict | None, api_key: str):
+        import anthropic
+
+        self.model, self.system, self.chunk, self.prices = model, system, chunk, prices or {}
+        self.client = anthropic.Anthropic(api_key=api_key, max_retries=5, timeout=180)
+        self.fatal = (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError, anthropic.BadRequestError)
+
+    def _cost(self, u) -> float:
+        p = self.prices
+        cached = getattr(u, "cache_read_input_tokens", 0) or 0
+        written = getattr(u, "cache_creation_input_tokens", 0) or 0
+        return (u.input_tokens / 1e6 * p.get("input", 0) + written / 1e6 * p.get("cache_write", p.get("input", 0) * 1.25)
+                + cached / 1e6 * p.get("cached_input", 0) + u.output_tokens / 1e6 * p.get("output", 0))
+
+    def triage(self, mails: list[MailInput]) -> TriageResult:
+        res = TriageResult(model=self.model)
+        for batch in chunks(mails, self.chunk):
+            try:
+                resp = self.client.messages.create(
+                    model=self.model, max_tokens=140 * len(batch) + 400,
+                    system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
+                    tools=[TRIAGE_TOOL], tool_choice={"type": "tool", "name": "record_triage"},
+                    messages=[{"role": "user", "content": user_message(batch)}],
+                )
+            except self.fatal as e:
+                res.errors.append(f"{type(e).__name__}: {e}")
+                break
+            except Exception as e:  # noqa: BLE001
+                res.errors.append(f"{type(e).__name__}: {e}")
+                continue
+            raw = next((b.input for b in resp.content if getattr(b, "type", "") == "tool_use"), {})
+            rows, inv, miss = parse(raw, {m.id for m in batch})
+            res.rows += rows
+            res.n_invalid += inv
+            res.n_missing += miss
+            res.tokens_in += resp.usage.input_tokens
+            res.tokens_out += resp.usage.output_tokens
+            res.cost_usd += self._cost(resp.usage)
+        return res
+
+
+class MockTriage:
+    """Dry runs and tests: newsletters by List-Id, otherwise priority by a crude heuristic."""
+
+    model = "mock"
+
+    def triage(self, mails: list[MailInput]) -> TriageResult:
+        res = TriageResult(model=self.model)
+        for m in mails:
+            if m.list_name:
+                res.rows.append(Triage(id=m.id, priority=3, kind="newsletter", summary=f"Newsletter from {m.list_name}.", needs_reply=False))
+            elif "noreply" in m.from_ or "no-reply" in m.from_:
+                res.rows.append(Triage(id=m.id, priority=2, kind="notification", summary="Automated notification.", needs_reply=False))
+            else:
+                res.rows.append(Triage(id=m.id, priority=6, kind="personal", summary=f"Message from {m.from_} about {m.subject[:40]}.", needs_reply=True))
+        return res
+
+
+def make_triage(dry: bool):
+    if dry:
+        return MockTriage()
+    s = settings()
+    model = s.llm.reader_model
+    prices = dict((s.llm.model_dump().get("prices_usd_per_mtok") or {}).get(model) or {}) or None
+    system, _ = system_prompt()
+    return ClaudeTriage(model, system, chunk=12, prices=prices, api_key=secret("ANTHROPIC_API_KEY", required=True))
+
+
+def inputs_for(conn: sqlite3.Connection, item_ids: list[int]) -> list[MailInput]:
+    if not item_ids:
+        return []
+    q = ",".join("?" * len(item_ids))
+    rows = conn.execute(f"SELECT m.item_id, m.from_name, m.from_addr, m.list_id, m.labels, m.body_text, i.title, i.published_at"
+                        f" FROM mail m JOIN items i ON i.id = m.item_id WHERE m.item_id IN ({q})", item_ids).fetchall()
+    out = []
+    from .imap import list_display
+
+    for r in rows:
+        list_name = list_display(r["list_id"] or "")
+        out.append(MailInput(id=str(r["item_id"]), from_=f"{r['from_name']} <{r['from_addr']}>", subject=r["title"],
+                             date=(r["published_at"] or "")[:16], list_name=list_name,
+                             labels=json.loads(r["labels"] or "[]"), text=r["body_text"] or ""))
+    return out

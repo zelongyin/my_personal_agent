@@ -182,3 +182,33 @@ CREATE TABLE IF NOT EXISTS prices (
   volume  INTEGER,
   PRIMARY KEY (symbol, date)
 );
+
+-- Mailbox furniture (apps/mailbox): one row per fetched message, keyed to its items row (app='mailbox').
+-- Bodies are private; never built into the public site.
+CREATE TABLE IF NOT EXISTS mail (
+  item_id      INTEGER PRIMARY KEY REFERENCES items(id),
+  account      TEXT NOT NULL,                 -- gmail address the message was fetched from
+  folder       TEXT NOT NULL DEFAULT 'INBOX',
+  uidvalidity  INTEGER NOT NULL,
+  uid          INTEGER NOT NULL,
+  thread_id    TEXT,
+  message_id   TEXT,
+  from_addr    TEXT,
+  from_name    TEXT,
+  to_addrs     TEXT,                          -- JSON array
+  list_id      TEXT,                          -- List-Id header when present (newsletters)
+  labels       TEXT,                          -- JSON array of Gmail labels
+  body_text    TEXT,
+  body_html    TEXT,
+  kind         TEXT,                          -- personal | work | action | newsletter | notification | promotion | other
+  priority     INTEGER,                       -- 0-10 from the Reader
+  summary      TEXT,                          -- one line from the Reader
+  needs_reply  INTEGER NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'open',  -- open | done
+  done_at      TEXT,
+  alerted_at   TEXT,
+  news_at      TEXT,                          -- when links were exported to the digest (newsletters)
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (account, folder, uidvalidity, uid)
+);
+CREATE INDEX IF NOT EXISTS mail_status ON mail (status, priority);

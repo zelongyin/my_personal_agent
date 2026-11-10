@@ -284,6 +284,29 @@ def markets_remove(symbol: str, login: str = Depends(owner_login), c=Depends(con
     return {"ok": True}
 
 
+class DoneIn(BaseModel):
+    done: bool = True
+
+
+@app.post("/api/mail/{item_id}/done")
+def mail_done(item_id: int, d: DoneIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Mark a message completed (or reopen it) and rebuild the Mailbox page."""
+    from apps.mailbox import build as mbuild
+    from apps.mailbox import store as mstore
+
+    if not c.execute("SELECT 1 FROM mail WHERE item_id = ?", (item_id,)).fetchone():
+        raise HTTPException(404, "no such message")
+    r = mstore.set_status(c, item_id, d.done)
+    mbuild.build(c, log=lambda *_: None)
+    return {"ok": True, "item_id": item_id, **r}
+
+
+@app.get("/api/mail/state")
+def mail_state(login: str = Depends(owner_login), c=Depends(conn)):
+    """{item_id: status} for the Mailbox page to apply on load."""
+    return {str(r["item_id"]): r["status"] for r in c.execute("SELECT item_id, status FROM mail")}
+
+
 def _note_row(r) -> dict:
     d = dict(r)
     d["kind_label"] = {"text": "note", "link": "link", "image": "image"}[d["kind"]]

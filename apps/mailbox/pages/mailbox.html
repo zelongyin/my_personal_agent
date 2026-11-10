@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Mailbox · Zelong’s agent{% endblock %}
+{% macro card(m) %}
+<article class="card ml{{ ' is-done' if m.status == 'done' }}" data-id="{{ m.item_id }}" data-priority="{{ m.priority if m.priority is not none else '' }}" id="m{{ m.item_id }}">
+  {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
+  <div class="head"><div class="lead">
+    <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %} <span class="when">{{ m.when }}</span></div>
+    <h3 class="title"><a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title }}</a></h3>
+  </div></div>
+  {% if m.summary %}<div class="sumrow"><p class="reason">{{ m.summary }}</p>
+    {% if m.body %}<label class="abs-toggle" for="abs-{{ m.item_id }}">Message <span class="chev" aria-hidden="true">▸</span></label>{% endif %}</div>{% endif %}
+  {% if m.body %}<input type="checkbox" class="abs-cb vh" id="abs-{{ m.item_id }}" aria-controls="abs-text-{{ m.item_id }}">
+  <div class="abstract mailbody" id="abs-text-{{ m.item_id }}">{{ m.body }}</div>{% endif %}
+  <div class="actions" role="group" aria-label="Feedback">
+    <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Reopen' if m.status == 'done' else 'Done' }}</button>
+    <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
+    <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
+    <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
+  </div>
+</article>
+{% endmacro %}
+{% block body %}
+<style>
+.ml .outlet .kind{margin-left:.35rem;cursor:default}.ml .outlet .kind.reply{color:var(--bad);border-color:var(--bad)}
+.ml .outlet .when{float:right;color:var(--muted);font-weight:400}
+.ml .mailbody{white-space:pre-wrap;max-height:60vh;overflow:auto;font-size:.875rem;line-height:1.45}
+.ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
+.ml.is-done .title a{color:var(--muted)}
+.ml-empty{color:var(--muted);padding:.5rem 0 1rem}
+details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
+</style>
+<h1>Mailbox</h1>
+<p class="sub">Gmail, fetched every half hour and triaged by the Reader. <span class="small muted">{% if last_run %}Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}</span></p>
+
+<div class="band">Priority <span class="small muted">({{ threshold }}+)</span></div>
+<section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
+
+<div class="band">Inbox</div>
+<section id="ml-inbox">{% for m in inbox %}{{ card(m) }}{% else %}<p class="ml-empty">Empty.</p>{% endfor %}</section>
+
+<details class="ml-done" id="ml-done-wrap"{% if not inbox and not priority %} open{% endif %}>
+  <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
+  <section id="ml-done">{% for m in done %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing completed yet.</p>{% endfor %}</section>
+</details>
+<p class="stats">{{ priority|length + inbox|length }} open, {{ done|length }} completed. Votes here are kept in the email category and will tune the mail triage.</p>
+{% endblock %}
+{% block footer %}Private. Read-only access to Gmail; nothing here is ever published. Built {{ built_at }}.{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var root=document.body.dataset.root||"", api=root+"api/";
+  var thr={{ threshold }};
+  function section(card){ var done=card.querySelector('.done-btn').dataset.done==='1'; if(done) return 'ml-done'; return (+card.dataset.priority||0)>=thr?'ml-priority':'ml-inbox'; }
+  function place(card){
+    var target=document.getElementById(section(card)); if(!target || card.parentElement===target) return;
+    var empty=target.querySelector('.ml-empty'); if(empty) empty.remove();
+    // keep newest first: insert before the first card whose id (insertion order) is lower
+    var ins=null; target.querySelectorAll('.card').forEach(function(c){ if(!ins && +c.dataset.id < +card.dataset.id) ins=c; });
+    target.insertBefore(card, ins);
+    document.querySelectorAll('#ml-priority, #ml-inbox, #ml-done').forEach(function(s){ if(!s.querySelector('.card') && !s.querySelector('.ml-empty')) s.insertAdjacentHTML('beforeend','<p class="ml-empty">'+(s.id==='ml-priority'?'Nothing urgent.':s.id==='ml-inbox'?'Empty.':'Nothing completed yet.')+'</p>'); });
+    var n=document.querySelectorAll('#ml-done .card').length; document.getElementById('ml-done-count').textContent='('+n+')';
+  }
+  function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Reopen':'Done'; card.classList.toggle('is-done', done); place(card); }
+  document.querySelectorAll('.card.ml').forEach(function(card){
+    card.querySelector('.done-btn').addEventListener('click', async function(){
+      var b=this, done=b.dataset.done!=='1';
+      try{ var r=await fetch(api+'mail/'+card.dataset.id+'/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:done})}); if(!r.ok) throw new Error(r.status); var j=await r.json(); paint(card, j.status==='done'); }
+      catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
+    });
+  });
+  // statuses from the API (the built page can be stale)
+  fetch(api+'mail/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){ if(!st) return;
+    document.querySelectorAll('.card.ml').forEach(function(card){ var s=st[card.dataset.id]; if(s && (s==='done')!==(card.querySelector('.done-btn').dataset.done==='1')) paint(card, s==='done'); }); }).catch(function(){});
+})();
+</script>
+{% endblock %}
