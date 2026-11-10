@@ -78,3 +78,8 @@ main>h2.band{margin-top:calc(2.25rem * var(--d));border-top:1px solid var(--fg);
 .room b{font-weight:600}.room span{font-style:italic;font-size:.9375rem;color:var(--accent);text-align:right}
 .runs{margin-top:.4rem;font:400 .9375rem/1 var(--ui)}
 footer{font-style:italic;font-family:var(--font)}
+
+/* morning briefing card: opens like a section of the contents page */
+section.brief{margin:0 0 1.25rem;padding:.4rem 0 0;border:0;border-top:1px solid var(--fg);border-radius:0;background:none}
+section.brief .bd{font-style:italic;font-family:var(--font)}
+section.brief h2{font:600 1.1875rem/1.3 var(--font)}

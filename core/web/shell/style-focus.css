@@ -90,3 +90,8 @@ main>h2.band{margin-top:calc(2.5rem * var(--d))}
 .room{padding:1rem;border-radius:1rem;background:var(--card)}
 .room b{font-weight:600;font-size:1.0625rem}.room span{font-size:.9375rem;color:var(--accent)}
 .runs{margin-top:.5rem;font-size:.9375rem}
+
+/* morning briefing card: soft and borderless */
+section.brief{border:0;border-radius:1rem;padding:1rem 1.1rem}
+section.brief h2{font-weight:600;font-size:1.125rem}
+section.brief p{font-size:1rem;line-height:1.55}

@@ -93,3 +93,9 @@ main>h2.band{margin-top:calc(2rem * var(--d));border-top:3px solid var(--rule)}
 .room b{font:800 1.25rem/1.15 var(--font);letter-spacing:-.02em}.room span{font-size:.9375rem;font-weight:600;color:var(--accent)}
 .runs{margin-top:.6rem;font:600 .9375rem/1 var(--font)}
 .runs a[aria-current=page]{color:var(--accent)}
+
+/* morning briefing card: a ruled block, no box */
+section.brief{margin:0 0 1.25rem;padding:.55rem 0 0;border:0;border-top:3px solid var(--rule);border-radius:0;background:none}
+section.brief .bd{font:700 .8125rem/1.3 var(--font);color:var(--fg)}
+section.brief h2{font:800 1.25rem/1.15 var(--font);letter-spacing:-.02em}
+section.brief .ba .toggle{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
