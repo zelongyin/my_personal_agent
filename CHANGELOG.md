@@ -135,3 +135,8 @@ One entry per completed numbered task (BRIEF §11).
 - Shell: Mailbox tab link in base.html (one line).
 - First real run failed at login: the stored GMAIL_APP_PASSWORD is not accepted by Google ("Application-specific password required"); a fresh app password is needed.
 - Tab row retuned for seven tabs (Mailbox added by the back-end session): tab text 13 px, tighter padding and gaps, and in the pill styles (Triage, Classic, Pixel-tech) the row runs to the screen edges. All seven tabs fit one row on a 440 pt iPhone in every style; narrower phones scroll with the edge fade.
+
+### mailbox: push notifications instead of alert email; markets: Twelve Data everywhere
+- Owner: no alert emails. Key messages (priority >= 8) now go as Web Push to the installed app: `core/notify/push.py` (VAPID key generated once into .env, pywebpush), `push_subscriptions` table, routes `/api/push/{key,subscribe,devices,test}`, push/notificationclick handlers appended to sw.js, "Turn on notifications" button in the Mailbox Priority band (iOS: Home Screen app only).
+- First real mailbox run: 69 messages, triaged for $0.01, 34 newsletter links queued for News.
+- Markets: Twelve Data is now the daily provider too (8 credits/min pacing; Alpha Vantage kept as an option). Full history pulled: 20 years for SPY/QQQ/NVDA/GOOGL/IBM, since listing for IONQ/CEG/SPCX.

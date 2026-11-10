@@ -212,3 +212,15 @@ CREATE TABLE IF NOT EXISTS mail (
   UNIQUE (account, folder, uidvalidity, uid)
 );
 CREATE INDEX IF NOT EXISTS mail_status ON mail (status, priority);
+
+-- Web Push subscriptions of the owner's installed app(s). One row per browser/device; dropped when the push
+-- service says the subscription is gone (404/410).
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id          INTEGER PRIMARY KEY,
+  endpoint    TEXT NOT NULL UNIQUE,
+  sub         TEXT NOT NULL,                 -- full PushSubscription JSON (endpoint, keys.p256dh, keys.auth)
+  label       TEXT,                          -- user agent, for the Settings list
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_ok_at  TEXT,
+  failures    INTEGER NOT NULL DEFAULT 0
+);

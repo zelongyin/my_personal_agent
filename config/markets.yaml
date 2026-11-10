@@ -1,5 +1,5 @@
 # Markets furniture (apps/markets). Watchlist is managed from the Markets tab or by hand.
-provider: alphavantage
+provider: twelvedata            # daily top-up too (800 credits/day, 8/min); alphavantage kept as an alternative
 history_provider: twelvedata
 history_days: 400
 watchlist:

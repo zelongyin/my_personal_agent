@@ -36,6 +36,7 @@ class RateLimited(ProviderError):
 class AlphaVantage:
     name = "alphavantage"
     supports_full = False
+    pause = 1.0  # seconds between requests
 
     def __init__(self, api_key: str, transport: httpx.BaseTransport | None = None):
         if not api_key:
@@ -73,6 +74,7 @@ class AlphaVantage:
 class TwelveData:
     name = "twelvedata"
     supports_full = True
+    pause = 7.5  # free tier: 8 credits per minute
 
     def __init__(self, api_key: str, transport: httpx.BaseTransport | None = None):
         if not api_key:

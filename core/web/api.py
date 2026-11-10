@@ -269,7 +269,7 @@ def markets_refresh(login: str = Depends(owner_login), c=Depends(conn)):
     except ProviderError as e:
         raise HTTPException(422, str(e)) from e
     symbols = [w["symbol"] for w in cfg.get("watchlist", [])]
-    n, errors = mrun.refresh(c, symbols, provider, pause=0.5, log=lambda *_: None)
+    n, errors = mrun.refresh(c, symbols, provider, log=lambda *_: None)
     mrun.build(c, log=lambda *_: None)
     return {"ok": True, "symbols": len(symbols), "bars": n, "errors": errors}
 
@@ -305,6 +305,52 @@ def mail_done(item_id: int, d: DoneIn, login: str = Depends(owner_login), c=Depe
 def mail_state(login: str = Depends(owner_login), c=Depends(conn)):
     """{item_id: status} for the Mailbox page to apply on load."""
     return {str(r["item_id"]): r["status"] for r in c.execute("SELECT item_id, status FROM mail")}
+
+
+class PushSub(BaseModel):
+    subscription: dict
+    label: str = ""
+
+
+@app.get("/api/push/key")
+def push_key(login: str = Depends(owner_login)):
+    from core.notify import push
+
+    return {"key": push.public_key()}
+
+
+@app.post("/api/push/subscribe")
+def push_subscribe(p_in: PushSub, login: str = Depends(owner_login), c=Depends(conn)):
+    from core.notify import push
+
+    try:
+        n = push.subscribe(c, p_in.subscription, p_in.label)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"ok": True, "devices": n}
+
+
+@app.delete("/api/push/subscribe")
+def push_unsubscribe(endpoint: str, login: str = Depends(owner_login), c=Depends(conn)):
+    from core.notify import push
+
+    push.unsubscribe(c, endpoint)
+    return {"ok": True}
+
+
+@app.get("/api/push/devices")
+def push_devices(login: str = Depends(owner_login), c=Depends(conn)):
+    from core.notify import push
+
+    return push.subscriptions(c)
+
+
+@app.post("/api/push/test")
+def push_test(login: str = Depends(owner_login), c=Depends(conn)):
+    from core.notify import push
+
+    ok, failed = push.send(c, "Zelong’s agent", "Notifications are on. Only high-priority mail will come through.", url="mailbox.html", tag="test", log=lambda *_: None)
+    return {"ok": ok > 0, "delivered": ok, "failed": failed}
 
 
 def _note_row(r) -> dict:

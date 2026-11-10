@@ -139,3 +139,19 @@ def test_mail_done_and_state(client, monkeypatch, tmp_path):
     assert client.get("/api/mail/state", headers=OWNER).json() == {str(iid): "done"}
     assert client.post(f"/api/mail/{iid}/done", json={"done": False}, headers=OWNER).json()["status"] == "open"
     assert client.post("/api/mail/999/done", json={"done": True}, headers=OWNER).status_code == 404
+
+
+def test_push_routes(client, monkeypatch):
+    from core.notify import push
+
+    monkeypatch.setattr(push, "public_key", lambda: "BKEY")
+    monkeypatch.setattr(push, "SENDER", lambda s, p: None)
+    assert client.get("/api/push/key").status_code in (401, 403)
+    assert client.get("/api/push/key", headers=OWNER).json() == {"key": "BKEY"}
+    sub = {"endpoint": "https://push.example/1", "keys": {"p256dh": "x", "auth": "y"}}
+    assert client.post("/api/push/subscribe", json={"subscription": sub, "label": "t"}, headers=OWNER).json()["devices"] == 1
+    assert client.post("/api/push/subscribe", json={"subscription": {"endpoint": "nope"}}, headers=OWNER).status_code == 422
+    assert client.post("/api/push/test", headers=OWNER).json()["delivered"] == 1
+    assert len(client.get("/api/push/devices", headers=OWNER).json()) == 1
+    client.delete("/api/push/subscribe", params={"endpoint": sub["endpoint"]}, headers=OWNER)
+    assert client.get("/api/push/devices", headers=OWNER).json() == []

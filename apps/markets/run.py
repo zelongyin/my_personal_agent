@@ -44,14 +44,14 @@ def providers(cfg: dict):
     return daily, make_provider(name, secret(KEY_ENV[name]))
 
 
-def backfill(conn: sqlite3.Connection, symbols: list[str], provider, force: bool = False, pause: float = 8.0, log=log) -> tuple[int, list[str]]:
+def backfill(conn: sqlite3.Connection, symbols: list[str], provider, force: bool = False, pause: float = 61.0, log=log) -> tuple[int, list[str]]:
     """One full-history pull per symbol, once (remembered in source_state as backfill:SYMBOL). Returns (bars, errors)."""
     n, errors, done = 0, [], 0
     for sym in symbols:
         if not force and get_watermark(conn, APP, f"backfill:{sym}"):
             continue
-        if done:
-            time.sleep(pause)  # Twelve Data free tier: 8 requests per minute
+        if done and done % 8 == 0:
+            time.sleep(pause)  # Twelve Data free tier: 8 requests per minute → wait a minute after every 8
         done += 1
         try:
             bars = provider.fetch_daily(sym, full=True)
@@ -69,11 +69,14 @@ def backfill(conn: sqlite3.Connection, symbols: list[str], provider, force: bool
     return n, errors
 
 
-def refresh(conn: sqlite3.Connection, symbols: list[str], provider, pause: float = 1.0, log=log) -> tuple[int, list[str]]:
-    """Fetch each symbol (full history on first sight, else the compact last 100 days). Returns (bars written, errors)."""
+def refresh(conn: sqlite3.Connection, symbols: list[str], provider, pause: float | None = None, log=log) -> tuple[int, list[str]]:
+    """Fetch the newest bars for each symbol (compact: last 100 days). Returns (bars written, errors)."""
     n, errors = 0, []
+    pause = getattr(provider, "pause", 1.0) if pause is None else pause
     for i, sym in enumerate(symbols):
-        if i:
+        if i and i % 8 == 0 and pause >= 7:
+            time.sleep(60)  # Twelve Data: 8 credits per minute
+        elif i and pause < 7:
             time.sleep(pause)
         try:
             bars = provider.fetch_daily(sym)

@@ -32,7 +32,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 <h1>Mailbox</h1>
 <p class="sub">Gmail, fetched every half hour and triaged by the Reader.</p>
 
-<div class="band">Priority <span class="small muted">({{ threshold }}+)</span></div>
+<div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
 
 <div class="band">Inbox</div>
@@ -68,6 +68,30 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
       catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
     });
   });
+  // Notifications: Web Push to this installed app, only for messages at or above the alert threshold.
+  (async function(){
+    var btn=document.getElementById('ml-push'), note=document.getElementById('ml-push-note');
+    var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+      if(/iPhone|iPad/.test(navigator.userAgent)&&!standalone) note.textContent='Add this site to your Home Screen to get notifications.';
+      return; }
+    var reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
+    function show(){ btn.hidden=false; btn.textContent=sub?'Notifications on':'Turn on notifications'; btn.setAttribute('aria-pressed', sub?'true':'false'); }
+    show();
+    function b64(s){ var p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b, function(c){return c.charCodeAt(0)}); }
+    btn.addEventListener('click', async function(){
+      try{
+        if(sub){ await fetch(api+'push/subscribe?endpoint='+encodeURIComponent(sub.endpoint),{method:'DELETE'}); await sub.unsubscribe(); sub=null; note.textContent='Off.'; show(); return; }
+        var perm=await Notification.requestPermission(); if(perm!=='granted'){ note.textContent='Permission not granted.'; return; }
+        var k=await (await fetch(api+'push/key')).json();
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64(k.key)});
+        var r=await fetch(api+'push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON(), label:navigator.userAgent.slice(0,120)})});
+        if(!r.ok) throw new Error(r.status);
+        show(); note.textContent='On. Sending a test…'; var t=await (await fetch(api+'push/test',{method:'POST'})).json(); note.textContent=t.ok?'On.':'On, but the test push failed.';
+        setTimeout(function(){ note.textContent=''; }, 4000);
+      }catch(e){ note.textContent='Could not enable: '+e.message; }
+    });
+  })();
   // statuses from the API (the built page can be stale)
   fetch(api+'mail/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){ if(!st) return;
     document.querySelectorAll('.card.ml').forEach(function(card){ var s=st[card.dataset.id]; if(s && (s==='done')!==(card.querySelector('.done-btn').dataset.done==='1')) paint(card, s==='done'); }); }).catch(function(){});
