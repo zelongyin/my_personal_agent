@@ -44,13 +44,13 @@ h1 .muted{font-weight:400}
 .card .title{margin-top:.1rem;font:600 1.1875rem/1.35 var(--font);letter-spacing:-.005em}
 .card .title a:active{color:var(--accent)}
 .card .authors{margin-top:.25rem;font-size:.875rem;color:var(--muted)}
-.card.has-thumb{grid-template-columns:1.25rem minmax(0,1fr) min(28%,7.5rem);grid-template-areas:"score head thumb" ". meta thumb" ". more more" ". actions actions"}
+.card.has-thumb{grid-template-columns:1.25rem minmax(0,1fr) min(28%,7.5rem);grid-template-areas:"score head thumb" ". meta meta" ". more more" ". actions actions"}
 .card.has-thumb .head{display:contents}
 .card.has-thumb .lead{grid-area:head;min-width:0}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start}
 .card .thumb img{aspect-ratio:1;border-radius:.9rem}
 .meta{grid-area:meta;gap:.35rem;margin-top:.45rem;font-size:.8125rem;color:var(--muted)}
-.tag{padding:.2rem .55rem;border-radius:999px;background:var(--soft);color:var(--fg)}
+.tag{padding:.2rem .55rem;border-radius:999px;background:var(--soft);color:var(--fg);white-space:nowrap}
 .meta .watch{color:var(--accent);font-weight:600}
 /* quiet until opened */
 .card[data-id] .authors,.card[data-id] .meta,.card[data-id] .actions{display:none}  /* digest items only, not market cards */

@@ -41,7 +41,7 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .card .title{margin-top:.15rem;font:700 1.125rem/1.25 var(--font);letter-spacing:-.012em}
 .card .title a:active{color:var(--accent)}
 .card .authors{margin-top:.25rem;font-size:.875rem;color:var(--muted)}
-.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score head thumb" "score meta thumb" ". more more" ". actions actions"}
+.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score head thumb" "score meta meta" ". more more" ". actions actions"}
 .card.has-thumb .head{display:contents}
 .card.has-thumb .lead{grid-area:head;min-width:0}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start}
