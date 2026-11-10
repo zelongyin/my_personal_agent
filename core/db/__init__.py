@@ -28,6 +28,7 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
 # Columns added after a table first shipped: (table, column, DDL). schema.sql also lists them for fresh DBs.
 MIGRATIONS = [
     ("runs", "notified_at", "TEXT"),
+    ("briefings", "data", "TEXT"),
 ]
 
 

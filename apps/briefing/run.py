@@ -62,10 +62,11 @@ def main(argv: list[str] | None = None) -> int:
         res = write.make_writer(args.dry, model, c.get("effort", "medium"), prices).write(system, data)
         if res.briefing is None:
             raise RuntimeError(res.error or "writer returned nothing")
-        conn.execute("INSERT INTO briefings(day, headline, text, model, prompt_version, cost_usd, context) VALUES (?,?,?,?,?,?,?)"
+        conn.execute("INSERT INTO briefings(day, headline, text, model, prompt_version, cost_usd, context, data) VALUES (?,?,?,?,?,?,?,?)"
                      " ON CONFLICT(day) DO UPDATE SET headline=excluded.headline, text=excluded.text, model=excluded.model,"
-                     " prompt_version=excluded.prompt_version, cost_usd=excluded.cost_usd, context=excluded.context, created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-                     (day, res.briefing.headline, res.briefing.text, res.model, version, res.cost_usd, json.dumps(trace)))
+                     " prompt_version=excluded.prompt_version, cost_usd=excluded.cost_usd, context=excluded.context, data=excluded.data,"
+                     " created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+                     (day, res.briefing.headline, res.briefing.text, res.model, version, res.cost_usd, json.dumps(trace), data))
         conn.execute("UPDATE runs SET finished_at=?, status='ok', n_items=1, tokens_in=?, tokens_out=?, cost_usd=? WHERE id=?",
                      (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), res.tokens_in, res.tokens_out, res.cost_usd, run_id))
         conn.commit()

@@ -7,6 +7,8 @@
   var dayEl = document.getElementById("brief-day"), btn = document.getElementById("brief-listen"), note = document.getElementById("brief-note");
   var brief = null, utter = null, brand = document.querySelector(".brand");
   var canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  var api = root + "api/", chatBox = document.getElementById("brief-chat"), logEl = document.getElementById("brief-log");
+  var form = document.getElementById("brief-form"), qEl = document.getElementById("brief-q"), sendBtn = document.getElementById("brief-send"), cnote = document.getElementById("brief-chat-note");
 
   function pickVoice() {
     var vs = speechSynthesis.getVoices().filter(function (v) { return /^en(-|_)?(US|GB)?/i.test(v.lang); });
@@ -32,6 +34,7 @@
     headline.textContent = b.headline; text.textContent = b.text;
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
+    loadChat();
     if (brand) { brand.title = "Tap to hear today’s briefing"; brand.setAttribute("aria-label", "Zelong’s agent. Tap to hear today’s briefing"); }
   }
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
@@ -50,6 +53,51 @@
     if (!f || !brief) return;
     speak();
   }, true);
+  // Follow-up thread: GET/POST/DELETE api/brief/chat (apps/briefing/chat.py). Same model and material as the briefing.
+  function bubble(cls, t) { var li = document.createElement("li"); li.className = cls; li.textContent = t; logEl.appendChild(li); return li; }
+  function foot(j) {
+    var parts = [];
+    if (j.turns && j.turns.length) parts.push('<a href="#" data-act="clear">Clear</a>');
+    var q = "Here is my agent’s briefing for " + brief.day + ":\n\n" + brief.headline + "\n\n" + brief.text + "\n\nMy question: ";
+    parts.push('<a href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">Continue in Claude</a>');
+    if (j.spent_usd) parts.push("$" + Number(j.spent_usd).toFixed(2) + " today");
+    cnote.innerHTML = parts.join(" · ");
+  }
+  function renderChat(j) {
+    logEl.textContent = "";
+    (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.text); });
+    foot(j);
+  }
+  function loadChat() {
+    if (!chatBox || !brief) return;
+    fetch(api + "brief/chat?day=" + encodeURIComponent(brief.day), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!j) return; chatBox.hidden = false; renderChat(j); }).catch(function () {});
+  }
+  if (form) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = qEl.value.trim();
+    if (!q || sendBtn.disabled) return;
+    stop();
+    bubble("me", q);
+    var w = bubble("ai wait", "Thinking…");
+    qEl.value = ""; sendBtn.disabled = true;
+    w.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok) { w.className = "ai"; w.textContent = x.j.reply; foot(x.j); }
+        else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
+      })
+      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })
+      .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+  });
+  if (cnote) cnote.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-act=clear]");
+    if (!a) return;
+    e.preventDefault();
+    if (!confirm("Clear today’s conversation?")) return;
+    fetch(api + "brief/chat?day=" + encodeURIComponent(brief.day), { method: "DELETE" }).then(function () { renderChat({ turns: [] }); });
+  });
   // For the scene's bubble: today's briefing, if any.
   window.paBriefing = { get: function () { return brief; }, speak: speak, stop: stop, speaking: function () { return canSpeak && speechSynthesis.speaking; } };
   if (canSpeak) speechSynthesis.onvoiceschanged = function () {};

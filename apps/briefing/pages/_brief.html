@@ -9,9 +9,30 @@
   .brief .ba{display:flex;gap:.25rem;margin-top:.5rem;align-items:center}
   .brief .ba .toggle{min-height:2.25rem}
   .brief.speaking h2{color:var(--accent)}
+  .brief .bq{margin-top:.7rem;padding-top:.6rem;border-top:1px solid var(--line)}
+  .brief .bq-log{list-style:none;margin:0 0 .5rem;padding:0;display:flex;flex-direction:column;gap:.4rem}
+  .brief .bq-log:empty{margin:0}
+  .brief .bq-log li{max-width:92%;padding:.45rem .7rem;border-radius:.75rem;font-size:.9375rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+  .brief .bq-log .me{align-self:flex-end;background:color-mix(in srgb,var(--accent) 16%,var(--card));border-bottom-right-radius:.25rem}
+  .brief .bq-log .ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:.25rem}
+  .brief .bq-log .wait{opacity:.65;font-style:italic}
+  .brief .bq-log .err{color:var(--muted);font-style:italic}
+  .brief .bq-form{display:flex;gap:.4rem;align-items:stretch}
+  .brief .bq-form input{flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+  .brief .bq-form .toggle{min-height:2.25rem}
+  .brief .bq-foot{margin:.4rem 0 0}
+  .brief .bq-foot a{color:inherit}
   </style>
   <div class="bh"><span class="bd" id="brief-day">Briefing</span></div>
   <h2 id="brief-headline"></h2>
   <p id="brief-text"></p>
   <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><span class="small muted" id="brief-note"></span></div>
+  <div class="bq" id="brief-chat" hidden>
+    <ol class="bq-log" id="brief-log" aria-live="polite" aria-label="Follow-up conversation"></ol>
+    <form class="bq-form" id="brief-form" autocomplete="off">
+      <input type="text" id="brief-q" name="q" placeholder="Ask about this…" maxlength="2000" aria-label="Ask a follow-up question" enterkeyhint="send">
+      <button type="submit" class="toggle" id="brief-send">Ask</button>
+    </form>
+    <p class="small muted bq-foot" id="brief-chat-note"></p>
+  </div>
 </section>

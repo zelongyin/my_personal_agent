@@ -235,5 +235,21 @@ CREATE TABLE IF NOT EXISTS briefings (
   prompt_version TEXT,
   cost_usd     REAL NOT NULL DEFAULT 0,
   context      TEXT,                          -- JSON: what it was built from (counts + ids), for traceability
+  data         TEXT,                          -- the material the writer saw, so follow-up questions read the same day
   created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- Follow-up conversation under a briefing (apps/briefing/chat.py): the owner asks, the agent answers from that day's
+-- material. Turns are stored in pairs (owner, agent); cost is per agent turn and capped per day in app.yaml.
+CREATE TABLE IF NOT EXISTS briefing_chat (
+  id          INTEGER PRIMARY KEY,
+  day         TEXT NOT NULL REFERENCES briefings(day),
+  role        TEXT NOT NULL CHECK (role IN ('owner','agent')),
+  text        TEXT NOT NULL,
+  model       TEXT,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  tokens_in   INTEGER,
+  tokens_out  INTEGER,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS briefing_chat_day ON briefing_chat(day, id);

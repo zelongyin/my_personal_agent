@@ -7,5 +7,10 @@ model: claude-sonnet-5-5         # reasoning over the whole day's context; a few
 effort: medium
 max_words: 140
 lookback_hours: 24
+chat:                            # follow-up questions under the card (apps/briefing/chat.py, /api/brief/chat)
+  model: claude-sonnet-5-5       # same voice as the briefing; the day's material is cached across turns
+  effort: medium
+  max_turns: 30                  # questions per day
 budgets:
   run_cost_cap_usd: 0.25
+  chat_cost_cap_usd: 0.30        # per day, all follow-up turns together

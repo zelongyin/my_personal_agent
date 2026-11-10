@@ -155,3 +155,22 @@ def test_push_routes(client, monkeypatch):
     assert len(client.get("/api/push/devices", headers=OWNER).json()) == 1
     client.delete("/api/push/subscribe", params={"endpoint": sub["endpoint"]}, headers=OWNER)
     assert client.get("/api/push/devices", headers=OWNER).json() == []
+
+
+def test_brief_chat_routes(client, monkeypatch):
+    from apps.briefing import chat as bchat
+
+    assert client.get("/api/brief/chat").status_code == 403
+    r = client.get("/api/brief/chat", headers=OWNER)
+    assert r.status_code == 200 and r.json()["day"] is None and r.json()["turns"] == []
+    assert client.post("/api/brief/chat", json={"text": "hi"}, headers=OWNER).status_code == 422  # no briefing yet
+    c = db.connect()
+    c.execute("INSERT INTO briefings(day, headline, text, data) VALUES ('2026-01-02', 'H', 'Body.', '- [9] A paper')")
+    c.commit()
+    c.close()
+    monkeypatch.setattr(bchat, "make_chat", lambda dry, model, effort: bchat.MockChat())
+    r = client.post("/api/brief/chat", json={"text": "Why?"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["reply"].startswith('Mock answer to "Why?"') and r.json()["day"] == "2026-01-02"
+    assert len(client.get("/api/brief/chat?day=2026-01-02", headers=OWNER).json()["turns"]) == 2
+    assert client.get("/api/brief/chat?day=nope", headers=OWNER).status_code == 422
+    assert client.delete("/api/brief/chat?day=2026-01-02", headers=OWNER).json()["removed"] == 2

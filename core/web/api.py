@@ -5,6 +5,7 @@
   POST /api/inbox      {text}                               -> inbox row (resident reads it)
   GET  /api/health     last run time + status (no auth: tailnet-only anyway, nothing sensitive)
   GET  /api/me         who Tailscale says you are
+  GET/POST/DELETE /api/brief/chat   follow-up thread under the morning briefing (apps/briefing/chat.py)
 """
 from __future__ import annotations
 
@@ -352,6 +353,52 @@ def push_test(login: str = Depends(owner_login), c=Depends(conn)):
     ok, failed = push.send(c, "Zelong’s agent", "Notifications are on. Only high-priority mail will come through.", url="mailbox.html", tag="test", log=lambda *_: None)
     return {"ok": ok > 0, "delivered": ok, "failed": failed}
 
+
+
+class ChatIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _chat_day(c, day: str | None) -> str | None:
+    from apps.briefing import chat as bchat
+
+    if day and not DAY_RE.match(day):
+        raise HTTPException(422, "day must be YYYY-MM-DD")
+    return day or bchat.latest_day(c)
+
+
+@app.get("/api/brief/chat")
+def brief_chat(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
+    """The follow-up thread under a briefing (default: the latest one)."""
+    from apps.briefing import chat as bchat
+
+    d = _chat_day(c, day)
+    return bchat.state(c, d) if d else {"day": None, "turns": [], "spent_usd": 0, "cap_usd": bchat.cfg()["cap_usd"]}
+
+
+@app.post("/api/brief/chat")
+def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Ask the briefing's model one question about that day; both turns are stored."""
+    from apps.briefing import chat as bchat
+
+    try:
+        return bchat.ask(c, _chat_day(c, m.day), m.text)
+    except bchat.ChatError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the thread intact)
+        raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
+
+
+@app.delete("/api/brief/chat")
+def brief_clear(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.briefing import chat as bchat
+
+    d = _chat_day(c, day)
+    return {"ok": True, "removed": bchat.clear(c, d) if d else 0}
 
 def _note_row(r) -> dict:
     d = dict(r)

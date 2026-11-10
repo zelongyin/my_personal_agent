@@ -41,6 +41,15 @@ class WriteResult:
     error: str | None = None
 
 
+def usage_cost(u, prices: dict | None) -> float:
+    """Dollars for one response's usage, with cache reads and writes priced separately."""
+    p = prices or {}
+    cached = getattr(u, "cache_read_input_tokens", 0) or 0
+    written = getattr(u, "cache_creation_input_tokens", 0) or 0
+    return (u.input_tokens / 1e6 * p.get("input", 0) + written / 1e6 * p.get("cache_write", p.get("input", 0) * 1.25)
+            + cached / 1e6 * p.get("cached_input", 0) + u.output_tokens / 1e6 * p.get("output", 0))
+
+
 def system_prompt(profile: str, max_words: int) -> tuple[str, str]:
     p = load_prompt(PROMPT_FILE)
     return p.render(profile=profile, max_words=str(max_words)), p.version
@@ -59,11 +68,7 @@ class ClaudeWriter:
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=3, timeout=300)
 
     def _cost(self, u) -> float:
-        p = self.prices
-        cached = getattr(u, "cache_read_input_tokens", 0) or 0
-        written = getattr(u, "cache_creation_input_tokens", 0) or 0
-        return (u.input_tokens / 1e6 * p.get("input", 0) + written / 1e6 * p.get("cache_write", p.get("input", 0) * 1.25)
-                + cached / 1e6 * p.get("cached_input", 0) + u.output_tokens / 1e6 * p.get("output", 0))
+        return usage_cost(u, self.prices)
 
     def write(self, system: str, data: str) -> WriteResult:
         try:
