@@ -42,6 +42,7 @@ def env() -> Environment:
     e.filters["dayshort"] = filters.dayshort
     e.globals["hist"] = filters.hist
     e.globals["ap"] = appearance()  # every page (furniture too) gets the site's default look
+    e.globals["wiki_tabs"] = importlib.import_module("apps.wiki.content").tabs()  # the bottom bar's Wiki button and the Wiki section's tab row
     return e
 
 
@@ -171,7 +172,7 @@ ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp
 SCENES = SHELL_DIR / "scenes"  # Home scenes, one versioned folder each (scenes/README.md)
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
-FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build")
+FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build", "apps.wiki.build")
 
 
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:

@@ -169,3 +169,19 @@ section.brief .bq-form input{border:0;border-radius:0;background:var(--bg);box-s
 section.brief .bq-form .toggle{padding:0 .7rem;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
 section.brief .bq-foot{margin-top:.6rem;font-family:var(--pixel);letter-spacing:.02em}
 @keyframes pt-caret{50%{opacity:0}}
+
+/* sections bar and the Wiki in pixels: card boxes with the notched border, pixel type on labels and headings */
+.sections{border-top:0;background:var(--card);box-shadow:0 calc(var(--px) * -1) 0 0 var(--edge);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sections a{font:600 .8125rem/1 var(--pixel);letter-spacing:.02em}
+.wk-item,.rx-facts,.rx-step{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
+.wk-list,.rx-steps{gap:.95rem}
+.wk-item b,.rx-h2{font-family:var(--pixel);letter-spacing:.02em}
+.rx-head h2{font-family:var(--read)}  /* gas names stay legible: the pixel face draws C like 0 (Cl2, 40C) */
+.rx-facts dd.big{font-family:var(--read)}
+.rx-n{--px:2px;margin:2px;border-radius:0;font-family:var(--pixel);box-shadow:var(--pb)}
+.rx-view{margin-left:var(--px);padding:0;border:0;border-radius:0;background:none;gap:.6rem}
+.rx-view button{margin:var(--px);border-radius:0;font-family:var(--pixel)}
+.rx-view button[aria-pressed=true]{background:var(--card);box-shadow:var(--pb)}
+.rx-grid thead th{font-family:var(--pixel);letter-spacing:.02em}
+[data-tab=recipes] main>h1:first-child::before,[data-tab=notes] main>h1:first-child::before,[data-tab=wiki] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
+.prose pre{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}

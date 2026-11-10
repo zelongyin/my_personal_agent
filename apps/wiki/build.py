@@ -1,0 +1,64 @@
+"""Render the private Wiki section from wiki/: a tab per kind (recipes, notes), an index per tab, a page per file.
+
+Called from core/web/build.build_all on every site build. No data, no LLM.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import sqlite3
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import markdown
+
+from core.config import settings
+from core.web import build as web_build
+
+from . import content
+
+PAGES_DIR = Path(__file__).with_name("pages")
+MD = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "smarty"], output_format="html")
+
+
+def md(text: str) -> str:
+    MD.reset()
+    return MD.convert(text or "")
+
+
+def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
+          wiki_dir: Path = content.WIKI_DIR) -> list[Path]:
+    s = settings()
+    priv = (site_root / "private") if site_root else Path(s.paths.site_private)
+    e = web_build.env()
+    e.loader.searchpath.insert(0, str(PAGES_DIR))
+    e.filters["md"] = md
+    tabs = content.tabs(wiki_dir)
+    e.globals["wiki_tabs"] = tabs
+    now = dt.datetime.now(ZoneInfo(s.tz))
+    base = {"public": False, "section": "wiki", "archived": False, "sections": None, "day": None,
+            "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}
+    out = []
+    recipes = [content.recipe(p) for p in content.files("recipes", wiki_dir)]
+    notes = [content.note(p) for p in content.files("notes", wiki_dir)]
+    if recipes:
+        out.append(web_build.write(priv / "wiki" / "recipes" / "index.html",
+                                   e.get_template("wiki_recipes.html").render(**base, tab="recipes", root="../../", recipes=recipes)))
+        for r in recipes:
+            out.append(web_build.write(priv / "wiki" / "recipes" / f"{r['slug']}.html",
+                                       e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))
+    if notes:
+        out.append(web_build.write(priv / "wiki" / "notes" / "index.html",
+                                   e.get_template("wiki_notes.html").render(**base, tab="notes", root="../../", notes=notes)))
+        for n in notes:
+            out.append(web_build.write(priv / "wiki" / "notes" / f"{n['slug']}.html",
+                                       e.get_template("wiki_note.html").render(**base, tab="notes", root="../../", n=n)))
+    # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
+    out.append(web_build.write(priv / "wiki" / "index.html",
+                               e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
+    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes")
+    return out
+
+
+if __name__ == "__main__":
+    for p in build():
+        print(p)

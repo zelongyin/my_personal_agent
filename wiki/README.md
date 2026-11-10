@@ -1,0 +1,38 @@
+# wiki/ — the owner's pages
+
+Owner content, versioned with the home. The `wiki` furniture (`apps/wiki/`) renders every file here into the
+private site's Wiki section (bottom bar → Wiki). Each sub-folder is a tab; a tab appears once its folder has a file.
+
+| folder | tab | file | renders as |
+|---|---|---|---|
+| `recipes/` | Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
+| `notes/` | Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title |
+
+Private only: nothing here is copied into the public site. Edit by hand or by asking the agent; `make site` rebuilds.
+
+## Recipe file
+
+```yaml
+title: Ox-gen etch                 # page title (what you call it)
+summary: one line shown in the list
+tool: Oxford Instruments ICP300 #1
+recipe: S088 …                     # name as saved on the tool
+revision: 7
+tag: Edit-Ar-Cl2-O2
+author: Linqs
+saved: 2026-11-09 10:57
+duration: 31m 15s                  # the tool's estimate
+parameters:                        # grid rows, in the tool's order; alarm = the tolerance shown beside the name
+  - {key: apc, name: APC, alarm: "± 1.00e-3 Torr"}
+steps:                             # grid columns, in order
+  - name: O2 descum
+    time: 1 min                    # a timed step …
+    # stabilise: {min: 5 s, max: 1 min}   # … or a stabilise phase
+    set:                           # only what the step changes; anything missing is "Unchanged"
+      apc: Pressure 20.0 mTorr               # a string …
+      table_rf: {Power demand: 20.0 W, Tol time: 30.00 s}   # … or label → value pairs
+      icp_amu: {Auto park: "", C1: 53.4 %}   # an empty value shows the label alone (a mode)
+extras:                            # optional: things beside the steps (toolbox entries, pump-out)
+  - {name: Pump out, note: …, set: {…}}
+notes: |                           # optional Markdown
+```

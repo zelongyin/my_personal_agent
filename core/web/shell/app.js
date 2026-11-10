@@ -335,3 +335,18 @@
     const a = Object.assign({}, OFF, def); paint(a); apply(a); st.textContent = "Back to the default";
   });
 })();
+
+// Bottom bar (sections): each button returns to the page last open in its section, like an iOS tab bar.
+(function () {
+  const bar = document.querySelector("nav.sections"); if (!bar) return;
+  const root = document.body.dataset.root || "";
+  const site = new URL(root || "./", location.href).pathname;           // the site's root path
+  const here = location.pathname.startsWith(site) ? location.pathname.slice(site.length) : "";
+  const cur = bar.querySelector("a[aria-current=page]");
+  if (cur && here && !here.includes("days/")) { try { localStorage.setItem("pa.section." + cur.dataset.section, here); } catch (e) {} }
+  bar.querySelectorAll("a[data-section]").forEach((a) => {
+    if (a === cur) return;
+    let last = null; try { last = localStorage.getItem("pa.section." + a.dataset.section); } catch (e) {}
+    if (last && /^[\w./-]+\.html$/.test(last) && !last.includes("..")) a.href = root + last;
+  });
+})();

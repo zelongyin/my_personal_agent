@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Wiki · Zelong’s agent{% endblock %}
+{% block body %}
+<h1>Wiki</h1>
+<p class="sub">Your own pages, kept with the home.</p>
+{% if wiki_tabs %}
+<div class="wk-list">{% for t in wiki_tabs %}<a class="wk-item" href="{{ root }}{{ t.href }}"><b>{{ t.label }}</b></a>{% endfor %}</div>
+{% else %}
+<p class="muted">Nothing here yet. Put a recipe in <code>wiki/recipes/</code> or a Markdown page in <code>wiki/notes/</code>, or ask the agent to, and rebuild the site.</p>
+{% endif %}
+{% endblock %}
+{% block footer %}built {{ built_at }}{% endblock %}

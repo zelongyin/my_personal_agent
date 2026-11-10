@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }} · Wiki · Zelong’s agent{% endblock %}
+{% macro vals(pairs, block=False) %}{% for l, v in pairs %}<span class="pv">{% if v %}<span class="pl">{{ l }}</span> <b>{{ v }}</b>{% else %}<b>{{ l }}</b>{% endif %}</span>{% endfor %}{% endmacro %}
+{% macro dur(s) %}{% if s.time %}{{ s.time }}{% elif s.stabilise %}stabilise {{ s.stabilise.min }} – {{ s.stabilise.max }}{% endif %}{% endmacro %}
+{% block body %}
+<h1>{{ r.title }}</h1>
+<p class="sub"><a href="index.html">Recipes</a>{% if r.summary %} · {{ r.summary }}{% endif %}</p>
+<dl class="rx-facts">
+  {% if r.tool %}<dt>Tool</dt><dd>{{ r.tool }}{% if r.facility %} <span class="muted">· {{ r.facility }}</span>{% endif %}</dd>{% endif %}
+  {% if r.recipe %}<dt>Recipe</dt><dd class="big">{{ r.recipe }}</dd>{% endif %}
+  {% if r.revision %}<dt>Revision</dt><dd>{{ r.revision }}{% if r.tag %} <span class="muted">· tag {{ r.tag }}</span>{% endif %}{% if r.visibility %} <span class="muted">· {{ r.visibility }}</span>{% endif %}</dd>{% endif %}
+  {% if r.saved %}<dt>Saved</dt><dd>{{ r.saved }}{% if r.author %} <span class="muted">by {{ r.author }}</span>{% endif %}</dd>{% endif %}
+  {% if r.duration %}<dt>Duration</dt><dd>{{ r.duration }} <span class="muted">· {{ r.steps|length }} steps</span></dd>{% endif %}
+</dl>
+<section class="rx" id="rx" data-view="steps">
+  <div class="rx-view" role="group" aria-label="View">
+    <button type="button" data-view="steps" aria-pressed="true">Steps</button>
+    <button type="button" data-view="grid" aria-pressed="false">Grid</button>
+  </div>
+  <ol class="rx-steps">
+    {% for s in r.steps %}
+    <li class="rx-step" id="step-{{ s.n }}">
+      <div class="rx-head"><span class="rx-n">{{ s.n }}</span><h2>{{ s.name }}</h2><span class="rx-dur">{{ dur(s) }}</span></div>
+      {% if s.set %}
+      <dl class="rx-set">
+        {% for key, pairs in s.set.items() %}<dt>{{ r.names[key] }}</dt><dd>{{ vals(pairs) }}</dd>{% endfor %}
+      </dl>
+      {% else %}<p class="small muted" style="margin:.5rem 0 0">Nothing changes; the tool waits.</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <div class="rx-gridwrap">
+    <table class="rx-grid">
+      <thead><tr><th scope="col">Parameter<small>alarm level</small></th>
+        {% for s in r.steps %}<th scope="col"><span class="rx-n">{{ s.n }}</span> {{ s.name }}<small>{{ dur(s) }}</small></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for p in r.parameters %}
+        <tr><th scope="row">{{ p.name }}{% if p.alarm %}<small>{{ p.alarm }}</small>{% endif %}</th>
+          {% for s in r.steps %}{% if p.key in s.set %}<td class="set">{{ vals(s.set[p.key]) }}</td>{% else %}<td class="unch">·</td>{% endif %}{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if r.extras %}
+<h2 class="rx-h2">Also on the tool</h2>
+{% for x in r.extras %}
+<div class="rx-step rx-extra">
+  <div class="rx-head"><h2>{{ x.name }}</h2></div>
+  {% if x.set %}<dl class="rx-set"><dt>Settings</dt><dd>{{ vals(x.set) }}</dd></dl>{% endif %}
+  {% if x.note %}<p class="small muted" style="margin:.5rem 0 0">{{ x.note }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% if r.notes %}<h2 class="rx-h2">Notes</h2><div class="prose">{{ r.notes|md|safe }}</div>{% endif %}
+{% endblock %}
+{% block footer %}wiki/recipes/{{ r.slug }}.yaml · built {{ built_at }}{% endblock %}
+{% block scripts %}<script>
+(function(){var rx=document.getElementById("rx"),K="pa.wiki.recipe-view";if(!rx)return;
+function set(v){rx.dataset.view=v;rx.querySelectorAll(".rx-view button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.view===v))})}
+try{var v=localStorage.getItem(K);if(v==="grid"||v==="steps")set(v)}catch(e){}
+rx.querySelector(".rx-view").addEventListener("click",function(e){var b=e.target.closest("button[data-view]");if(!b)return;set(b.dataset.view);try{localStorage.setItem(K,b.dataset.view)}catch(x){}})})();
+</script>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Recipes · Wiki · Zelong’s agent{% endblock %}
+{% block body %}
+<h1>Recipes</h1>
+<p class="sub">Process recipes, as saved on the tool. Check them at the machine.</p>
+<div class="wk-list">
+  {% for r in recipes %}
+  <a class="wk-item" href="{{ r.slug }}.html">
+    <b>{{ r.title }}</b>
+    {% if r.summary %}<span class="small muted">{{ r.summary }}</span>{% endif %}
+    <span class="small muted">{{ r.tool }}{% if r.revision %} · rev {{ r.revision }}{% endif %}{% if r.duration %} · {{ r.duration }}{% endif %}{% if r.steps %} · {{ r.steps|length }} steps{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}From wiki/recipes/ · built {{ built_at }}{% endblock %}

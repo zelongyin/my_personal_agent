@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Notes · Wiki · Zelong’s agent{% endblock %}
+{% block body %}
+<h1>Notes</h1>
+<p class="sub">Pages written in Markdown.</p>
+<div class="wk-list">
+  {% for n in notes %}
+  <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}From wiki/notes/ · built {{ built_at }}{% endblock %}

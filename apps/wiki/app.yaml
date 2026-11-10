@@ -1,0 +1,14 @@
+name: wiki
+title: Wiki
+schedule: null                  # nothing to run; pages are static and rebuilt with the site (core/web/build.py)
+entry: null
+content: wiki/                  # the owner's pages, versioned: wiki/<kind>/<slug>.{yaml,md}; each kind is a tab
+pages:
+  - route: /wiki/recipes/        # private only: index.html + one page per recipe
+    template: pages/wiki_recipes.html
+    private_only: true
+  - route: /wiki/notes/          # private only: index.html + one page per Markdown note
+    template: pages/wiki_notes.html
+    private_only: true
+budgets:
+  run_cost_cap_usd: 0            # no LLM calls
