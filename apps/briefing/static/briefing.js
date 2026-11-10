@@ -44,5 +44,13 @@
     box.scrollIntoView({ behavior: "smooth", block: "start" });
     speak();
   }, true);
+  // The agent figure in the Home scene (scenes/gallery-v1, [data-k="agent"]) also speaks; the scene keeps its own animation.
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest && e.target.closest('.g1-frame[data-k="agent"]');
+    if (!f || !brief) return;
+    speak();
+  }, true);
+  // For the scene's bubble: today's briefing, if any.
+  window.paBriefing = { get: function () { return brief; }, speak: speak, stop: stop, speaking: function () { return canSpeak && speechSynthesis.speaking; } };
   if (canSpeak) speechSynthesis.onvoiceschanged = function () {};
 })();

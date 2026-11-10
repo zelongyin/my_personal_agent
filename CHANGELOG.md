@@ -147,3 +147,7 @@ One entry per completed numbered task (BRIEF §11).
 - Home shows the card at the top (private only). "Listen" reads it with the phone's speech synthesis; on Home, tapping the agent's name shows and reads it (elsewhere the tap still refreshes).
 - First briefing: 147 words, $0.012.
 - Morning briefing card (apps/briefing, back-end session) styled per look: a pixel panel in Pixel-tech (day and headline in pixel type with the headers, text in the reading face, a raised Listen button), a ruled block in Swiss and Contents, an accent-edged panel in Instrument, a soft card in Focus; Triage and Classic keep the rounded card. Rules use `section.brief` so they outrank the card's own inline defaults; ids and behaviour untouched.
+
+### briefing: opinions, not lists (prompt v2)
+- Prompt v2: pick one to three consequential or surprising things, say why they matter for the owner's work, make opinions visible, skip the rest; mail only when it needs them; markets only on big or relevant moves. Context now includes abstract excerpts for the top 15 scored items so the writer can judge, not just relay.
+- The agent figure in the Home scene ([data-k=agent]) also speaks the briefing; `window.paBriefing` exposes it for the scene bubble.

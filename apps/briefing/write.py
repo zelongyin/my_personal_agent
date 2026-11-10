@@ -12,7 +12,7 @@ from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "brief.v1.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "brief.v2.md"
 
 
 class Briefing(BaseModel):

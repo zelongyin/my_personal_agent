@@ -19,17 +19,19 @@ def _since(hours: int) -> str:
 
 def digest_block(conn: sqlite3.Connection, hours: int) -> tuple[str, dict]:
     rows = conn.execute(
-        "SELECT i.id, i.title, i.source, i.raw, s.score, s.reason FROM scores s JOIN runs r ON r.id = s.run_id JOIN items i ON i.id = s.item_id"
-        " WHERE r.app = 'digest' AND r.started_at >= ? AND s.score >= 5 ORDER BY s.score DESC, s.id DESC LIMIT 25", (_since(hours),)).fetchall()
+        "SELECT i.id, i.title, i.source, i.raw, i.abstract, i.authors, s.score, s.reason FROM scores s JOIN runs r ON r.id = s.run_id JOIN items i ON i.id = s.item_id"
+        " WHERE r.app = 'digest' AND r.started_at >= ? AND s.score >= 4 ORDER BY s.score DESC, s.id DESC LIMIT 40", (_since(hours),)).fetchall()
     total = conn.execute("SELECT COUNT(*) FROM scores s JOIN runs r ON r.id = s.run_id WHERE r.app='digest' AND r.started_at >= ?", (_since(hours),)).fetchone()[0]
-    lines = [f"{total} new items were scored; the ones worth attention (score 0-10):"] if total else ["No new feed items today."]
-    for r in rows:
+    lines = [f"{total} new items were scored by the agent's reader (score 0-10, with its one-line reason). Abstract excerpts for the top ones:"] if total else ["No new feed items today."]
+    for n, r in enumerate(rows):
         feed = ""
         try:
             feed = ((json.loads(r["raw"] or "{}") or {}).get("extra") or {}).get("feed") or ""
         except json.JSONDecodeError:
             pass
         lines.append(f"- [{r['score']}] {r['title']} ({feed or r['source']}) — {r['reason']}")
+        if n < 15 and r["abstract"]:
+            lines.append(f"  {(r['abstract'] or '')[:420].strip()}")
     return "\n".join(lines), {"items_scored": total, "items_listed": [r["id"] for r in rows]}
 
 
