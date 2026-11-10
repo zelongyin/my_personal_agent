@@ -10,7 +10,7 @@ from core.config import settings
 from core.web import build as web_build
 
 from . import store
-from .indicators import figures, sparkline
+from .indicators import chart, figures, ma_read, sparkline
 
 PAGES_DIR = Path(__file__).with_name("pages")
 
@@ -20,7 +20,8 @@ def rows(conn: sqlite3.Connection) -> list[dict]:
     for w in store.watchlist():
         dates, closes = store.series(conn, w["symbol"])
         f = figures(dates, closes) if closes else {}
-        out.append({"symbol": w["symbol"], "name": w.get("name", ""), "f": f, "spark": sparkline(closes), "n": len(closes)})
+        out.append({"symbol": w["symbol"], "name": w.get("name", ""), "f": f, "spark": sparkline(closes), "n": len(closes),
+                    "chart": chart(dates, closes) if closes else "", "read": ma_read(dates, closes) if closes else ""})
     return out
 
 

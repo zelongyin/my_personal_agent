@@ -3,6 +3,28 @@
 {% macro pc(v, d=1) %}{% if v is none %}<span class="muted">–</span>{% else %}<span class="{{ 'pos' if v >= 0 else 'neg' }}">{{ '%+.*f'|format(d, v) }}%</span>{% endif %}{% endmacro %}
 {% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
 {% block body %}
+<style>
+.mk{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}}
+:root[data-theme=dark] .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}
+.mkfig{margin:.75rem 0 .25rem}
+.mkc{display:block;width:100%;height:auto;touch-action:pan-y}
+.mkc .grid{stroke:var(--line);stroke-width:1}
+.mkc .lbl{fill:var(--muted);font:.6875rem var(--ui)}
+.mkc .px{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mkc .ma{fill:none;stroke-width:1.5;stroke-linejoin:round}
+.mkc .ma20,.mkfig .k.ma20{stroke:var(--s1);background:var(--s1)}
+.mkc .ma50,.mkfig .k.ma50{stroke:var(--s2);background:var(--s2)}
+.mkc .ma200,.mkfig .k.ma200{stroke:var(--s3);background:var(--s3)}
+.mkc .dot{fill:var(--fg);stroke:var(--card);stroke-width:2}
+.mkc .cross{stroke:var(--muted);stroke-width:1}
+.mkfig figcaption{display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin-top:.35rem;font:.8125rem/1.4 var(--ui);color:var(--muted)}
+.mkfig .leg{display:inline-flex;align-items:center;gap:.3rem}
+.mkfig .k{display:inline-block;width:.9rem;height:2px;border-radius:1px;background:var(--fg)}
+.mkfig .k.px{height:2px}
+.mkfig .ro{min-height:1.2em;font-variant-numeric:tabular-nums;color:var(--fg)}
+.mkfig .read{flex-basis:100%;color:var(--fg)}
+</style>
 <h1>Markets</h1>
 <p class="sub">Daily closes <button class="toggle" id="mk-refresh">Refresh now</button> <span class="small muted" id="mk-refresh-status" aria-live="polite"></span></p>
 {% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
@@ -26,6 +48,14 @@
     <div class="title">{{ r.symbol }} <span class="muted">{{ num(r.f.last) }}</span> {{ pc(r.f.chg_1d, 2) }}</div>
     <div class="authors">{{ r.f.date }}{% if r.f.stale_days > 4 %} · <span class="neg">{{ r.f.stale_days }} days old</span>{% endif %} · trend {{ r.f.trend or '–' }}</div></div>
     <div class="sp-big">{{ r.spark|safe }}</div></div>
+  <figure class="mkfig">
+    {{ r.chart|safe }}
+    <figcaption>
+      <span class="leg"><i class="k px"></i>close <i class="k ma20"></i>20d <i class="k ma50"></i>50d <i class="k ma200"></i>200d{% if r.n < 200 %} <span class="muted">(after {{ 200 - r.n }} more days)</span>{% endif %}</span>
+      <span class="ro" aria-live="polite"></span>
+      <span class="read">{{ r.read }}</span>
+    </figcaption>
+  </figure>
   <div class="mk-grid">
     <div><small>1w</small>{{ pc(r.f.chg_1w) }}</div><div><small>1m</small>{{ pc(r.f.chg_1m) }}</div><div><small>3m</small>{{ pc(r.f.chg_3m) }}</div>
     <div><small>YTD</small>{{ pc(r.f.chg_ytd) }}</div><div><small>1y</small>{{ pc(r.f.chg_1y) }}</div><div><small>off {{ r.f.range_days }}d high</small>{{ pc(r.f.off_hi52) }}</div>
@@ -50,4 +80,29 @@
 </section>
 <p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.</p>
 {% endblock %}
-{% block footer %}Figures computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}
+{% block footer %}Figures and moving averages computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var W=[20,50,200];
+  document.querySelectorAll('.mkc').forEach(function(svg){
+    var g=svg.querySelector('.hover'), hit=svg.querySelector('.hit'), cross=svg.querySelector('.cross');
+    var ro=svg.closest('.mkfig').querySelector('.ro');
+    var rows=g.dataset.rows.split(';').map(function(r){return r.split('|')});
+    var pl=+g.dataset.pl, pw=+g.dataset.pw, n=rows.length;
+    function show(ev){
+      var r=svg.getBoundingClientRect(), vb=svg.viewBox.baseVal;
+      var cx=((ev.touches?ev.touches[0].clientX:ev.clientX)-r.left)/r.width*vb.width;
+      var i=Math.max(0,Math.min(n-1,Math.round((cx-pl)/pw*(n-1))));
+      var x=pl+i*pw/(n-1); cross.setAttribute('x1',x); cross.setAttribute('x2',x); cross.setAttribute('visibility','visible');
+      var row=rows[i], s=row[0]+' · close '+row[1];
+      W.forEach(function(w,k){ if(row[2+k]) s+=' · '+w+'d '+row[2+k]; });
+      ro.textContent=s;
+    }
+    function hide(){ cross.setAttribute('visibility','hidden'); ro.textContent=''; }
+    hit.addEventListener('mousemove',show); hit.addEventListener('mouseleave',hide);
+    hit.addEventListener('touchstart',show,{passive:true}); hit.addEventListener('touchmove',show,{passive:true}); hit.addEventListener('touchend',hide);
+  });
+})();
+</script>
+{% endblock %}

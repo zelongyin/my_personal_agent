@@ -70,3 +70,17 @@ def test_run_and_add_remove(tmp_path, monkeypatch):
     assert "SPY" in html and "RSI 14" in html and "<svg" in html
     assert store.add_symbol("qqq", "Nasdaq")[1]["symbol"] == "QQQ"
     assert [w["symbol"] for w in store.remove_symbol("spy")] == ["QQQ"]
+
+
+def test_sma_series_and_chart():
+    from apps.markets.indicators import chart, ma_read, sma_series
+
+    xs = [float(i) for i in range(1, 61)]
+    s = sma_series(xs, 20)
+    assert s[18] is None and s[19] == 10.5 and s[-1] == 50.5
+    dates = [f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}" for i in range(60)]
+    svg = chart(dates, xs)
+    assert svg.startswith("<svg") and 'class="ma ma20"' in svg and 'class="ma ma50"' in svg
+    assert 'class="ma ma200"' not in svg  # not enough history
+    assert "Price above all available averages" in ma_read(dates, xs)
+    assert ma_read(dates[:5], xs[:5]).startswith("Not enough history")
