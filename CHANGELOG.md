@@ -118,3 +118,7 @@ One entry per completed numbered task (BRIEF §11).
 
 ### markets: one panel, range selector
 - The Markets tab shows one detail panel instead of a card per stock; tapping a row in the table switches the panel (deep-linkable as #SYMBOL). Range buttons 1M / 3M / 6M (default, remembered) / 1Y / 2Y / 5Y; ranges longer than the stored history are dimmed but still show what exists. The chart is drawn by the page from embedded closes, so switching is instant and needs no rebuild.
+
+## 2026-11-10 — Home scene: Gallery wall (Pixel-tech)
+- Pixel-tech's Home opens with **Gallery wall** (`core/web/shell/scenes/gallery-v1/`): a pixel room drawn by `make_room.py` (stdlib; 120×140, 671 bytes) with a picture rail, wainscot, ledge and dawn light with drifting dust. The six tab logos hang from the rail on gold wires, swaying and catching a glint; tapping one zooms it toward you and opens its tab (Home scrolls to Today's top; plain navigation under reduced motion). On the ledge: the owl shows today's top pick in a speech bubble, the quantum lab frosts over ("Mixing chamber: 9 mK"), the crest spins. With the scene on, Home's heading logo and the Rooms section give way to it. Public site: Research, News and Home frames only.
+- Built to be retired later: one self-contained versioned folder, Settings → **Home scene** (Gallery wall | Off; `data-scene`), and `scenes/README.md` lists how to archive it without further work.

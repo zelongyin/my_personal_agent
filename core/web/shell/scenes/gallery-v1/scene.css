@@ -1,0 +1,66 @@
+/* Gallery wall, scene v1 (Pixel-tech only). Home opens in a small pixel gallery: each room hangs from the picture rail as
+   its framed logo, swaying a little and catching the light; three pieces stand on the ledge and do small tricks.
+   Off with Settings → Home scene, or in any other style. Frozen once retired (scenes/README.md). */
+.g1{display:none}
+:root[data-style=pixel-tech]:not([data-scene=off]) .g1{display:block}
+:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] .hero>h1:first-child::before{display:none}  /* the scene is the logo */
+:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] h2.band:has(+ .rooms),
+:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] .rooms{display:none}  /* the frames are the rooms */
+
+.g1{position:relative;isolation:isolate;aspect-ratio:6/7;max-width:34rem;margin:.35rem auto .6rem;overflow:hidden;
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge)}
+.g1-room{position:absolute;inset:0;background:url(room.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+
+/* dawn light from the upper left, with dust drifting through it */
+.g1-light{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(130% 85% at 0% 0%,rgba(255,206,140,.26),rgba(255,206,140,.08) 45%,transparent 70%);animation:g1-breathe 9s ease-in-out infinite alternate}
+.g1-mote{position:absolute;left:calc(6% + var(--i) * 7%);top:62%;width:3px;height:3px;background:#ffe7b0;opacity:0;animation:g1-float 12s linear calc(var(--i) * -1.7s) infinite}
+.g1-spark{position:absolute;z-index:1;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:3px;height:3px;pointer-events:none;opacity:0;
+  box-shadow:3px 0 #f2c94c,3px 6px #f2c94c,0 3px #f2c94c,6px 3px #f2c94c,3px 3px #fff8e0;animation:g1-twinkle 3.6s ease-in-out var(--t) infinite}
+
+/* frames: hung on gold wire from a nail on the rail (rail at 6.4% of the scene's height; the scene is 6:7) */
+.g1-frame{--wire:calc((var(--y) - 6.4) / (var(--w) * .857) * 100%);position:absolute;z-index:2;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);
+  width:calc(var(--w) * 1%);margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:rotate(var(--r))}
+.g1-frame img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.g1-hang{transform-origin:50% calc(var(--wire) * -1);animation:g1-sway 6.5s ease-in-out var(--d) infinite alternate}
+.g1-hang::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--wire);margin-left:-1px;background:linear-gradient(#f2c94c,#86581a)}
+.g1-hang::after{content:"";position:absolute;left:50%;bottom:calc(100% + var(--wire) - 3px);width:5px;height:5px;margin-left:-2.5px;background:#f2c94c;box-shadow:inset -1px -1px 0 #86581a}
+.g1-glint{position:absolute;inset:9%;overflow:hidden;pointer-events:none}
+.g1-glint::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:28%;transform:translateX(-160%) skewX(-14deg);
+  background:linear-gradient(90deg,transparent,rgba(255,247,215,.5),transparent);animation:g1-glint 8s ease-in-out calc(var(--d) * 2.3) infinite}
+.g1-frame:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.g1-frame:active img{filter:drop-shadow(0 2px 0 rgba(0,0,0,.35)) brightness(1.08)}
+
+/* the ledge pieces */
+.g1-stand{transform-origin:50% 100%}
+.g1-stand[data-k=lab]::after{content:"";position:absolute;left:28%;right:28%;bottom:20%;height:12%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(rgba(130,225,255,.7),transparent 70%);animation:g1-pulse 3.4s ease-in-out infinite}
+.g1-stand[data-k=agent]::after{content:"";position:absolute;inset:18%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(rgba(92,194,174,.45),transparent 65%);animation:g1-pulse 4.6s ease-in-out 1.2s infinite}
+.g1-stand[data-k=owl]{animation:g1-hop 9s ease-in-out 2s infinite}
+.g1-frame.poke{animation:g1-poke .55s ease-out}
+.g1-frame.spin img{animation:g1-spin .9s ease-in-out}
+.g1-frame.frost img{animation:g1-frost 1.6s ease-out}
+
+/* the speech bubble */
+.g1-bubble{position:absolute;z-index:4;max-width:72%;margin:0;padding:.55rem .7rem .6rem;background:var(--card);color:var(--fg);
+  font:500 .8125rem/1.35 var(--read);box-shadow:var(--pb),0 6px 0 0 rgba(0,0,0,.25);animation:g1-pop .22s ease-out}
+.g1-bubble b{display:block;margin-bottom:.2rem;font:700 .8125rem/1.2 var(--pixel);color:var(--accent)}
+.g1-bubble a{display:block;color:var(--fg);font-weight:650;text-decoration:underline;text-underline-offset:.15em}
+
+/* tapping a room: it zooms toward you while the rest of the wall fades, then the room opens */
+.g1.leaving{overflow:visible;z-index:20}
+.g1.leaving>:not(.chosen){opacity:0;transition:opacity .25s ease-in}
+.g1-frame.chosen{z-index:6;animation:none;transform-origin:50% 50%;transform:var(--zoom);transition:transform .45s cubic-bezier(.55,0,.25,1)}
+
+@keyframes g1-sway{from{transform:rotate(calc(var(--r) - .9deg))}to{transform:rotate(calc(var(--r) + .9deg))}}
+@keyframes g1-glint{0%,82%{transform:translateX(-160%) skewX(-14deg)}100%{transform:translateX(460%) skewX(-14deg)}}
+@keyframes g1-breathe{from{opacity:.75}to{opacity:1}}
+@keyframes g1-float{0%{transform:translate(0,0);opacity:0}15%{opacity:.75}85%{opacity:.5}100%{transform:translate(22px,-250px);opacity:0}}
+@keyframes g1-twinkle{0%,70%,100%{opacity:0;transform:scale(.6)}80%{opacity:1;transform:scale(1)}90%{opacity:.4}}
+@keyframes g1-pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes g1-hop{0%,86%,100%{transform:rotate(var(--r)) translateY(0)}90%{transform:rotate(calc(var(--r) - 3deg)) translateY(-7%)}94%{transform:rotate(var(--r)) translateY(0)}97%{transform:rotate(var(--r)) translateY(-3%)}}
+@keyframes g1-poke{0%{transform:rotate(var(--r)) scale(1)}40%{transform:rotate(var(--r)) scale(1.09)}100%{transform:rotate(var(--r)) scale(1)}}
+@keyframes g1-spin{from{transform:perspective(400px) rotateY(0)}to{transform:perspective(400px) rotateY(360deg)}}
+@keyframes g1-frost{0%{filter:none}25%{filter:brightness(1.35) saturate(.4) hue-rotate(150deg) drop-shadow(0 0 10px #bfefff)}100%{filter:none}}
+@keyframes g1-pop{from{transform:translateY(6px) scale(.96);opacity:0}to{transform:none;opacity:1}}

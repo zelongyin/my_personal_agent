@@ -1,0 +1,24 @@
+{# Gallery wall, scene v1 (Pixel-tech only). Frozen once retired: see scenes/README.md. #}
+{% set top0 = top[0] if top else none %}
+<section class="g1" aria-label="The gallery. Tap a frame to enter a room">
+  <div class="g1-room" aria-hidden="true"></div>
+  <div class="g1-light" aria-hidden="true">{% for i in range(7) %}<i class="g1-mote" style="--i:{{ i }}"></i>{% endfor %}</div>
+  {% for x, y, t in [(30, 4, 0), (93, 30, 1.3), (4, 50, 2.1), (63, 57, 0.6), (52, 2, 2.8)] %}<i class="g1-spark" aria-hidden="true" style="--x:{{ x }};--y:{{ y }};--t:{{ t }}s"></i>{% endfor %}
+  {# hanging frames: key, label, page, x, y, width (percent of the scene), tilt, sway delay #}
+  {% for key, label, page, x, y, w, r, d in [
+      ("research", "Research", "research.html", 5, 9, 26, -2.5, 0),
+      ("news", "News", "news.html", 37, 12, 26, 1.5, 1.4),
+      ("markets", "Markets", "markets.html", 69, 8, 26, 2.5, 0.7),
+      ("games", "Games", "games.html", 8, 35, 23, 2, 2.1),
+      ("home", "Home", "#today", 39.5, 37, 21, -1, 0.3),
+      ("feedback", "Feedback", "feedback.html", 69, 34, 23, -2, 1.8)] %}
+  {% if not public or key in ("research", "news", "home") %}
+  <a class="g1-frame g1-hang" data-k="{{ key }}" href="{{ page if page.startswith('#') else root ~ (('days/' ~ day.day ~ '/') if archived and key in ('research', 'news') else '') ~ page }}" style="--x:{{ x }};--y:{{ y }};--w:{{ w }};--r:{{ r }}deg;--d:{{ d }}s"><img src="{{ root }}logos/pixel-tech/{{ key }}.webp" alt="" width="342" height="342"><span class="g1-glint" aria-hidden="true"></span><span class="vh">{{ label }}</span></a>
+  {% endif %}
+  {% endfor %}
+  {# standing on the ledge: small tricks instead of rooms #}
+  <button type="button" class="g1-frame g1-stand" data-k="lab" style="--x:6;--y:58.6;--w:18;--r:-5deg"><img src="{{ root }}logos/pixel-tech/quantum-lab.webp" alt="" width="341" height="341"><span class="vh">Quantum lab</span></button>
+  <button type="button" class="g1-frame g1-stand" data-k="agent" style="--x:42.5;--y:61.1;--w:15;--r:0deg"><img src="{{ root }}logos/pixel-tech/agent.webp" alt="" width="342" height="342"><span class="vh">Zelong’s agent</span></button>
+  <button type="button" class="g1-frame g1-stand" data-k="owl" style="--x:74;--y:57.7;--w:19;--r:4deg"{% if top0 %} data-title="{{ top0.title|tex(top0.source)|striptags }}" data-href="{{ 'research.html' if top0 in sections.research.entries else 'news.html' }}#i{{ top0.id }}"{% endif %}><img src="{{ root }}logos/pixel-tech/quantum-owl.webp" alt="" width="365" height="365"><span class="vh">Quantum owl: today’s top pick</span></button>
+  <p class="g1-bubble" role="status" aria-live="polite" hidden></p>
+</section>

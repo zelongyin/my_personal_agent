@@ -97,9 +97,12 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
         assert (root / "icons" / "apple-touch-icon-pixel.png").exists() and (root / "icons" / "icon-pixel.svg").exists()
         assert all((root / "logos" / "pixel-tech" / f"{n}.webp").exists() for n in ("home", "research", "news", "markets", "games", "feedback"))
         assert not (root / "logos" / "pixel-tech" / "sheet.webp").exists()
+        assert all((root / "scenes" / "gallery-v1" / n).exists() for n in ("scene.css", "scene.js", "room.png"))
+        assert not (root / "scenes" / "gallery-v1" / "make_room.py").exists()
         assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
         assert (root / "icons" / "apple-touch-icon.png").read_bytes()[:4] == b"\x89PNG" and (root / "icons" / "icon.svg").exists()
     home = (priv / "index.html").read_text()
     assert 'class="hist"' in home and 'aria-current="page"' in home and 'data-style="' in home
+    assert 'class="g1"' in home and 'scenes/gallery-v1/scene.js' in home and 'name="scene"' in settings_html
     assert all(f'value="{s}"' in settings_html for s in ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"))
     assert 'name="icon" value="pixel"' in settings_html and 'name="font" value="grotesk"' in settings_html and "make_pixel_icon" not in " ".join(p.name for p in (priv / "icons").iterdir())

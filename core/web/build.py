@@ -169,6 +169,7 @@ ASSETS = ("app.css", "app.js", "manifest.json", "sw.js") + tuple(f"style-{s}.css
 FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
 ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp
+SCENES = SHELL_DIR / "scenes"  # Home scenes, one versioned folder each (scenes/README.md)
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
 FURNITURE_BUILDERS = ("apps.games.build",)
 
@@ -212,6 +213,11 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 dst.write_bytes(f.read_bytes())
                 out.append(dst)
+        for f in sorted(p for ext in ("css", "js", "png", "webp") for p in SCENES.glob(f"*/*.{ext}")):
+            dst = root_dir / "scenes" / f.parent.name / f.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(f.read_bytes())
+            out.append(dst)
         for f in sorted(LOGOS.glob("*/*.webp")):  # not the source sheet
             if f.stem == "sheet":
                 continue
