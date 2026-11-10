@@ -36,7 +36,9 @@ def test_appearance_defaults_and_validation():
 
 def test_shorttags_fit_beside_the_authors():
     from core.web.filters import shorttags
-    short = lambda tags: [t["short"] for t in shorttags(tags)]
+
+    def short(tags):
+        return [t["short"] for t in shorttags(tags)]
     assert short(["Readout, control & packaging", "Qubits & devices"]) == ["Readout", "Qubits"]
     assert short(["Other"]) == [] and short(["Other", "Error correction"]) == ["QEC"]
     assert short(["Quantum science", "Algorithms & applications", "AI & agents"]) == ["Quantum", "Algorithms", "AI"]
