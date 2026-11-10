@@ -17,8 +17,8 @@ body{font:400 1rem/1.45 var(--font)}
 /* masthead */
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:700 1.0625rem/1.2 var(--font);color:var(--fg);text-decoration:none}
-.tabs{gap:.1rem;margin-top:.35rem}
-.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .48rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.875rem}
+.tabs{gap:0;margin-top:.35rem;margin-left:calc(-1 * max(1rem, env(safe-area-inset-left)));margin-right:calc(-1 * max(1rem, env(safe-area-inset-right)));padding-inline:.5rem}  /* pills run to the screen edges so seven tabs fit */
+.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .42rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.8125rem;letter-spacing:-.005em}
 .tabs a[aria-current=page]{background:var(--fg);color:var(--bg)}
 .tabs .n{font-weight:400;opacity:.8}
 

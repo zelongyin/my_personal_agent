@@ -13,7 +13,7 @@ body{font:400 1rem/1.45 var(--font)}
 /* masthead */
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:800 1.25rem/1.1 var(--font);letter-spacing:-.02em;color:var(--fg)}
-.tabs{gap:.85rem;margin-top:.3rem;border-bottom:2px solid var(--rule);font:600 .875rem/1 var(--font)}
+.tabs{gap:.65rem;margin-top:.3rem;border-bottom:2px solid var(--rule);font:600 .8125rem/1 var(--font)}
 .tabs a{padding:.65rem 0 .55rem;color:var(--muted)}
 .tabs a[aria-current=page]{color:var(--fg);font-weight:800}
 .tabs .n{margin-left:.2em;font-weight:400}

@@ -134,3 +134,4 @@ One entry per completed numbered task (BRIEF §11).
 - Newsletters → News: article links from newsletter mail (headline-like anchors only; social/unsubscribe/tracking noise dropped, redirectors resolved) become digest items (source `newsletter`, extra.feed = list name); the digest scores them at 06:01 and shows them on News.
 - Shell: Mailbox tab link in base.html (one line).
 - First real run failed at login: the stored GMAIL_APP_PASSWORD is not accepted by Google ("Application-specific password required"); a fresh app password is needed.
+- Tab row retuned for seven tabs (Mailbox added by the back-end session): tab text 13 px, tighter padding and gaps, and in the pill styles (Triage, Classic, Pixel-tech) the row runs to the screen edges. All seven tabs fit one row on a 440 pt iPhone in every style; narrower phones scroll with the edge fade.

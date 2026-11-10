@@ -14,7 +14,7 @@ body{font:400 1.0625rem/1.55 var(--font)}
 /* masthead: quiet, the current tab marked by a dot */
 .top{padding-top:calc(1.25rem * var(--d))}
 .brand{font:600 1.0625rem/1.2 var(--font);color:var(--muted)}
-.tabs{gap:.8rem;margin-top:.25rem;font:500 .9375rem/1 var(--font)}
+.tabs{gap:.6rem;margin-top:.25rem;font:500 .875rem/1 var(--font)}
 .tabs a{position:relative;padding:.6rem 0 .75rem;color:var(--muted)}
 .tabs a[aria-current=page]{color:var(--fg);font-weight:600}
 .tabs a[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:.2rem;width:.3rem;height:.3rem;margin-left:-.15rem;border-radius:50%;background:var(--accent)}
