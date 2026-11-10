@@ -167,6 +167,7 @@ REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old ta
 ASSETS = ("app.css", "app.js", "manifest.json", "sw.js") + tuple(f"style-{s}.css" for s in filters.APPEARANCE["style"])
 FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
 ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
+LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
 FURNITURE_BUILDERS = ("apps.games.build",)
 
@@ -210,6 +211,13 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 dst.write_bytes(f.read_bytes())
                 out.append(dst)
+        for f in sorted(LOGOS.glob("*/*.webp")):  # not the source sheet
+            if f.stem == "sheet":
+                continue
+            dst = root_dir / "logos" / f.parent.name / f.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(f.read_bytes())
+            out.append(dst)
         out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
     for mod in FURNITURE_BUILDERS:
         out += importlib.import_module(mod).build(conn, site_root=site_root, log=log)

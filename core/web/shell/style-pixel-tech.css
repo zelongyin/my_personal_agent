@@ -115,6 +115,17 @@ footer{font-family:var(--read)}
 :root[data-font] .card .title{font-size:1.0625rem}
 :root[data-font] .card .outlet,:root[data-font] .meta,:root[data-font] .actions button,:root[data-font] .row .row-src{letter-spacing:normal}
 
+/* each tab's page logo sits left of its heading; the heading and subtitle run beside it (logos/pixel-tech/) */
+main>h1:first-child::before,.hero>h1:first-child::before{content:"";float:left;display:none;width:5.25rem;height:5.25rem;margin:-.1rem .85rem .3rem 0;background:no-repeat center/contain}
+[data-tab=home] .hero>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/home.webp)}
+[data-tab=research] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/research.webp)}
+[data-tab=news] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/news.webp)}
+[data-tab=markets] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/markets.webp)}
+[data-tab=games] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/games.webp)}
+[data-tab=feedback] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/feedback.webp)}
+h1:first-child+.sub{display:flow-root}  /* the subtitle keeps to its column beside the logo */
+h1:first-child+.sub+*{clear:left}
+
 /* forms and the Settings tab in pixels */
 .choices{gap:.7rem;padding:var(--px)}
 .choices span{border:0;border-radius:0;background:var(--card);box-shadow:var(--pb);font-family:var(--read)}

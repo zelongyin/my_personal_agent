@@ -95,6 +95,8 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     for root in (priv, pub):
         assert all((root / f"style-{s}.css").exists() for s in ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"))
         assert (root / "icons" / "apple-touch-icon-pixel.png").exists() and (root / "icons" / "icon-pixel.svg").exists()
+        assert all((root / "logos" / "pixel-tech" / f"{n}.webp").exists() for n in ("home", "research", "news", "markets", "games", "feedback"))
+        assert not (root / "logos" / "pixel-tech" / "sheet.webp").exists()
         assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
         assert (root / "icons" / "apple-touch-icon.png").read_bytes()[:4] == b"\x89PNG" and (root / "icons" / "icon.svg").exists()
     home = (priv / "index.html").read_text()
