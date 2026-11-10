@@ -7,7 +7,7 @@ folder (`<name>-v<N>/`) holding everything it needs: `scene.html` (a Jinja parti
 
 | folder | style | status | what it is |
 |---|---|---|---|
-| `gallery-v1/` | Pixel-tech | current (2026-11-10) | a pixel gallery: each room hangs from the picture rail as its framed logo; tap a frame to zoom into the room; the owl, lab and crest on the ledge do small tricks |
+| `gallery-v1/` | Pixel-tech | current (2026-11-10) | a pixel gallery: each room hangs from the picture rail as its framed logo; tap a frame to zoom into the room; the owl and lab on the ledge do small tricks, and the crest reads the morning briefing aloud (talking along whenever it is read) |
 
 Settings → **Home scene** turns the current scene on or off per device (`data-scene` on `<html>`; `pa.appearance.scene`).
 

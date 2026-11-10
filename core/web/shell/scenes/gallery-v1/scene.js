@@ -1,15 +1,20 @@
 // Gallery wall, scene v1 (Pixel-tech only). Tap a hanging frame: it zooms toward you, then its room opens.
-// The ledge pieces talk instead: the owl shows today's top pick, the lab reports its temperature, the crest spins.
+// The ledge pieces talk instead: the owl shows today's top pick, the lab reports its temperature, and the crest reads
+// the morning briefing aloud. The reading itself is apps/briefing/static/briefing.js (window.paBriefing); here the
+// crest only captions it and talks along.
 (function () {
   const scene = document.querySelector(".g1");
   if (!scene) return;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bubble = scene.querySelector(".g1-bubble");
+  const crest = scene.querySelector('.g1-frame[data-k="agent"]');
+  const canTalk = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let hide;
+  let hide, caption = false;  // caption: the bubble is showing the briefing being read
 
-  function say(el, title, body, href) {
-    bubble.innerHTML = `<b>${esc(title)}</b>` + (href ? `<a href="${esc(href)}">${esc(body)}</a>` : esc(body));
+  function say(el, title, body, { href, hint } = {}) {
+    bubble.innerHTML = `<b>${esc(title)}</b>` + (href ? `<a href="${esc(href)}">${esc(body)}</a>` : esc(body)) + (hint ? `<small>${esc(hint)}</small>` : "");
+    caption = false;
     bubble.hidden = false;
     const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
     const left = r.left - s.left + r.width / 2 - bubble.offsetWidth / 2;
@@ -30,12 +35,21 @@
     const k = f.dataset.k;
     if (k === "owl") {
       play(f, "poke", 550);
-      if (f.dataset.title) say(f, "Hoo! Today’s top pick", f.dataset.title, f.dataset.href);
+      if (f.dataset.title) say(f, "Hoo! Today’s top pick", f.dataset.title, { href: f.dataset.href });
       else say(f, "Hoo!", "Nothing new yet. Come back after the morning run.");
       return;
     }
     if (k === "lab") { play(f, "frost", 1600); say(f, "Mixing chamber: 9 mK", "All qubits nice and cold."); return; }
-    if (k === "agent") { play(f, "spin", 900); say(f, "Zelong’s agent", "Reading the arXiv so you don’t have to."); return; }
+    if (k === "agent") {
+      // briefing.js has already started or stopped the reading: its listener runs first, in the capture phase
+      play(f, "spin", 900);
+      const pb = window.paBriefing, b = pb && pb.get();
+      if (!b) say(f, "Zelong’s agent", "Reading the arXiv so you don’t have to.");
+      else if (pb.speaking()) { say(f, "Today’s briefing", b.headline, { hint: "Tap me again to stop." }); caption = true; }
+      else if (canTalk) say(f, "Zelong’s agent", "Okay, I’ll stop there.");
+      else say(f, "Today’s briefing", b.headline, { href: "#brief" });  // this browser cannot read aloud: point at the card
+      return;
+    }
     if (k === "home") {
       e.preventDefault(); play(f, "poke", 550);
       const today = document.getElementById("today");
@@ -52,6 +66,14 @@
     f.classList.add("chosen");
     setTimeout(() => { location.href = f.href; }, 440);
   });
+  // the crest talks whenever the briefing is being read, whoever started it (crest, Listen button or brand);
+  // briefing.js marks the card with .speaking for as long as it reads
+  const card = document.getElementById("brief");
+  if (card && crest) new MutationObserver(() => {
+    const on = card.classList.contains("speaking");
+    crest.classList.toggle("talking", on);
+    if (!on && caption) bubble.hidden = true;
+  }).observe(card, { attributes: true, attributeFilter: ["class"] });
   // coming back with the Back button shows the wall again, not the zoomed frame
   addEventListener("pageshow", () => {
     scene.classList.remove("leaving");
