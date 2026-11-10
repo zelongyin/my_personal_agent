@@ -59,7 +59,7 @@ def upsert_bars(conn: sqlite3.Connection, symbol: str, bars: list[Bar]) -> int:
     return conn.total_changes - before
 
 
-def series(conn: sqlite3.Connection, symbol: str, limit: int = 600) -> tuple[list[str], list[float]]:
+def series(conn: sqlite3.Connection, symbol: str, limit: int = 1500) -> tuple[list[str], list[float]]:
     rows = conn.execute("SELECT date, close FROM prices WHERE symbol = ? ORDER BY date DESC LIMIT ?", (symbol, limit)).fetchall()
     rows.reverse()
     return [r["date"] for r in rows], [r["close"] for r in rows]

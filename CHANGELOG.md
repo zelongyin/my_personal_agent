@@ -115,3 +115,6 @@ One entry per completed numbered task (BRIEF §11).
 - New provider Twelve Data (free Basic plan) for a one-time full daily history pull per symbol (`history_provider` in config/markets.yaml, `TWELVEDATA_API_KEY`); remembered in `source_state` as `backfill:SYMBOL` so each symbol is pulled once, including when added from the tab. Prices are never deleted, so removed symbols keep their archive. `--backfill` forces a redo. Alpha Vantage keeps the daily top-up.
 - Charts show the last year; the 20/50/200-day averages are computed on the full history, so all three curves are complete from day one once the backfill has run.
 - Fix: Alpha Vantage daily-cap message that also mentions premium plans is now recognised as rate limiting (stops after the first symbol instead of trying all).
+
+### markets: one panel, range selector
+- The Markets tab shows one detail panel instead of a card per stock; tapping a row in the table switches the panel (deep-linkable as #SYMBOL). Range buttons 1M / 3M / 6M (default, remembered) / 1Y / 2Y / 5Y; ranges longer than the stored history are dimmed but still show what exists. The chart is drawn by the page from embedded closes, so switching is instant and needs no rebuild.

@@ -7,7 +7,13 @@
 .mk{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}}
 :root[data-theme=dark] .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}
-.mkfig{margin:.75rem 0 .25rem}
+.mk-row[aria-current=true]{background:var(--soft)}
+.mk-row[aria-current=true] .sym b{color:var(--accent)}
+.rng{display:flex;gap:2px;margin:.6rem 0 .2rem;padding:2px;border:1px solid var(--line);border-radius:.6rem;background:var(--bg)}
+.rng button{flex:1;min-height:2rem;border:0;border-radius:.45rem;background:transparent;color:var(--muted);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.rng button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.rng button.short{opacity:.55}
+.mkfig{margin:.25rem 0 .25rem}
 .mkc{display:block;width:100%;height:auto;touch-action:pan-y}
 .mkc .grid{stroke:var(--line);stroke-width:1}
 .mkc .lbl{fill:var(--muted);font:.6875rem var(--ui)}
@@ -21,17 +27,17 @@
 .mkfig figcaption{display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin-top:.35rem;font:.8125rem/1.4 var(--ui);color:var(--muted)}
 .mkfig .leg{display:inline-flex;align-items:center;gap:.3rem}
 .mkfig .k{display:inline-block;width:.9rem;height:2px;border-radius:1px;background:var(--fg)}
-.mkfig .k.px{height:2px}
 .mkfig .ro{min-height:1.2em;font-variant-numeric:tabular-nums;color:var(--fg)}
 .mkfig .read{flex-basis:100%;color:var(--fg)}
+.mk-grid span.pos{color:var(--ok)}.mk-grid span.neg{color:var(--bad)}
 </style>
 <h1>Markets</h1>
 <p class="sub">Daily closes <button class="toggle" id="mk-refresh">Refresh now</button> <span class="small muted" id="mk-refresh-status" aria-live="polite"></span></p>
 {% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
-<div class="mk-table">
+<div class="mk-table" id="mk-table">
   <div class="mk-row mk-head"><span>Symbol</span><span>Last</span><span>1d</span><span>1m</span><span>YTD</span><span>6 mo</span></div>
   {% for r in rows %}
-  <a class="mk-row" href="#m{{ r.symbol }}">
+  <a class="mk-row" href="#{{ r.symbol }}" data-sym="{{ r.symbol }}">
     <span class="sym"><b>{{ r.symbol }}</b><small>{{ r.name }}</small></span>
     <span>{% if r.f %}{{ num(r.f.last) }}{% else %}<span class="muted">no data</span>{% endif %}</span>
     <span>{{ pc(r.f.chg_1d) if r.f }}</span>
@@ -42,31 +48,26 @@
   {% endfor %}
 </div>
 
-{% for r in rows if r.f %}
-<article class="card mk" id="m{{ r.symbol }}">
-  <div class="head"><div class="lead"><div class="outlet">{{ r.name or r.symbol }}</div>
-    <div class="title">{{ r.symbol }} <span class="muted">{{ num(r.f.last) }}</span> {{ pc(r.f.chg_1d, 2) }}</div>
-    <div class="authors">{{ r.f.date }}{% if r.f.stale_days > 4 %} · <span class="neg">{{ r.f.stale_days }} days old</span>{% endif %} · trend {{ r.f.trend or '–' }}</div></div>
-    <div class="sp-big">{{ r.spark|safe }}</div></div>
+{% if rows %}
+<article class="card mk" id="mk-panel" data-noswipe>
+  <div class="head"><div class="lead"><div class="outlet" id="p-name"></div>
+    <div class="title"><span id="p-sym"></span> <span class="muted" id="p-last"></span> <span id="p-chg"></span></div>
+    <div class="authors" id="p-meta"></div></div></div>
+  <div class="rng" role="group" aria-label="Chart range" id="p-rng">
+    <button data-n="21">1M</button><button data-n="63">3M</button><button data-n="126">6M</button><button data-n="252">1Y</button><button data-n="504">2Y</button><button data-n="1260">5Y</button>
+  </div>
   <figure class="mkfig">
-    {{ r.chart|safe }}
+    <div id="p-chart"></div>
     <figcaption>
-      <span class="leg"><i class="k px"></i>close <i class="k ma20"></i>20d <i class="k ma50"></i>50d <i class="k ma200"></i>200d{% if r.n < 200 %} <span class="muted">(after {{ 200 - r.n }} more days)</span>{% endif %}</span>
-      <span class="ro" aria-live="polite"></span>
-      <span class="read">{{ r.read }}</span>
+      <span class="leg"><i class="k px"></i>close <i class="k ma20"></i>20d <i class="k ma50"></i>50d <i class="k ma200"></i>200d<span class="muted" id="p-200"></span></span>
+      <span class="ro" id="p-ro" aria-live="polite"></span>
+      <span class="read" id="p-read"></span>
     </figcaption>
   </figure>
-  <div class="mk-grid">
-    <div><small>1w</small>{{ pc(r.f.chg_1w) }}</div><div><small>1m</small>{{ pc(r.f.chg_1m) }}</div><div><small>3m</small>{{ pc(r.f.chg_3m) }}</div>
-    <div><small>YTD</small>{{ pc(r.f.chg_ytd) }}</div><div><small>1y</small>{{ pc(r.f.chg_1y) }}</div><div><small>off {{ r.f.range_days }}d high</small>{{ pc(r.f.off_hi52) }}</div>
-    <div><small>RSI 14</small>{{ num(r.f.rsi14, 0) }}</div><div><small>vs SMA 50</small>{{ pc(r.f.vs_sma50) }}</div><div><small>vs SMA 200</small>{{ pc(r.f.vs_sma200) }}</div>
-    <div><small>MACD hist</small>{{ num(r.f.macd_hist) }}</div><div><small>Bollinger %</small>{{ num(r.f.bb_pos, 0) }}</div><div><small>max drawdown</small>{{ pc(r.f.max_drawdown) }}</div>
-    <div><small>SMA 20/50/200</small>{{ num(r.f.sma20) }} / {{ num(r.f.sma50) }} / {{ num(r.f.sma200) }}</div>
-    <div><small>{{ r.f.range_days }}d low / high</small>{{ num(r.f.lo52) }} / {{ num(r.f.hi52) }}</div>
-    <div><small>history</small>{{ r.n }} days{% if r.n < 200 %} <span class="muted">(200-day figures appear as history accumulates)</span>{% endif %}</div>
-  </div>
+  <div class="mk-grid" id="p-grid"></div>
 </article>
-{% endfor %}
+<script type="application/json" id="mk-data">{{ rows|tojson }}</script>
+{% endif %}
 
 <section id="watchlist">
   <div class="band">Watchlist</div>
@@ -84,25 +85,65 @@
 {% block scripts %}
 <script>
 (function(){
-  var W=[20,50,200];
-  document.querySelectorAll('.mkc').forEach(function(svg){
-    var g=svg.querySelector('.hover'), hit=svg.querySelector('.hit'), cross=svg.querySelector('.cross');
-    var ro=svg.closest('.mkfig').querySelector('.ro');
-    var rows=g.dataset.rows.split(';').map(function(r){return r.split('|')});
-    var pl=+g.dataset.pl, pw=+g.dataset.pw, n=rows.length;
-    function show(ev){
-      var r=svg.getBoundingClientRect(), vb=svg.viewBox.baseVal;
-      var cx=((ev.touches?ev.touches[0].clientX:ev.clientX)-r.left)/r.width*vb.width;
-      var i=Math.max(0,Math.min(n-1,Math.round((cx-pl)/pw*(n-1))));
-      var x=pl+i*pw/(n-1); cross.setAttribute('x1',x); cross.setAttribute('x2',x); cross.setAttribute('visibility','visible');
-      var row=rows[i], s=row[0]+' · close '+row[1];
-      W.forEach(function(w,k){ if(row[2+k]) s+=' · '+w+'d '+row[2+k]; });
-      ro.textContent=s;
-    }
+  var el=document.getElementById('mk-data'); if(!el) return;
+  var rows=JSON.parse(el.textContent), by={}; rows.forEach(function(r){ by[r.symbol]=r; });
+  var W=[20,50,200], MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var $=function(id){return document.getElementById(id)};
+  var range=126; try{ range=+localStorage.getItem('mk-range')||126; }catch(e){}
+  var sym=(location.hash||'').slice(1); if(!by[sym]||!by[sym].f) sym=(rows.filter(function(r){return r.f})[0]||rows[0]).symbol;
+
+  function sma(c,n){ var out=new Array(c.length).fill(null); if(c.length<n) return out; var s=0; for(var i=0;i<c.length;i++){ s+=c[i]; if(i>=n) s-=c[i-n]; if(i>=n-1) out[i]=s/n; } return out; }
+  function date(days){ var d=new Date(days*86400000); return d.toISOString().slice(0,10); }
+  function pc(v,d){ if(v==null) return '<span class="muted">–</span>'; return '<span class="'+(v>=0?'pos':'neg')+'">'+(v>=0?'+':'')+v.toFixed(d==null?1:d)+'%</span>'; }
+  function num(v,d){ return v==null?'–':v.toFixed(d==null?2:d); }
+
+  function chart(r,n){
+    var all=r.c, c=all.slice(-n), d=r.d.slice(-n), N=c.length; if(N<2) return '';
+    var mas=W.map(function(w){ return sma(all,w).slice(-n); });
+    var w=640,h=240,pl=6,pr=46,pt=8,pb=22,pw=w-pl-pr,ph=h-pt-pb;
+    var ys=c.slice(); mas.forEach(function(m){ m.forEach(function(v){ if(v!=null) ys.push(v); }); });
+    var lo=Math.min.apply(null,ys), hi=Math.max.apply(null,ys), span=(hi-lo)||1; lo-=span*.04; hi+=span*.04; span=hi-lo;
+    var X=function(i){return pl+i*pw/(N-1)}, Y=function(v){return pt+(hi-v)/span*ph};
+    var path=function(v){ var s='',k=0; for(var i=0;i<v.length;i++){ if(v[i]==null) continue; s+=(k++?'L':'M')+X(i).toFixed(1)+','+Y(v[i]).toFixed(1); } return s; };
+    var o='<svg class="mkc" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Close with 20, 50 and 200-day moving averages">';
+    for(var k=0;k<4;k++){ var v=lo+span*(k+.5)/4, y=Y(v).toFixed(1); o+='<line class="grid" x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'"/><text class="lbl" x="'+(w-pr+4)+'" y="'+(Y(v)+3).toFixed(1)+'">'+v.toFixed(hi>=100?0:2)+'</text>'; }
+    var step=N>300?Math.ceil(N/252*2):1, lastM=null, cnt=0; // month labels; thin out on long ranges
+    for(var i=1;i<N;i++){ var dt=new Date(d[i]*86400000), m=dt.getUTCMonth(), yr=dt.getUTCFullYear(); var key=yr+'-'+m;
+      if(key!==lastM){ lastM=key; cnt++; if(step>1 && (N>700 ? m!==0 : m%Math.max(1,Math.round(step))!==0)) continue;
+        o+='<text class="lbl" x="'+X(i).toFixed(1)+'" y="'+(h-6)+'" text-anchor="middle">'+(N>700?yr:MONTHS[m]+(N>300&&m===0?' '+String(yr).slice(2):''))+'</text>'; } }
+    W.forEach(function(wn,k){ var p=path(mas[k]); if(p) o+='<path class="ma ma'+wn+'" d="'+p+'"/>'; });
+    o+='<path class="px" d="'+path(c)+'"/><circle class="dot" cx="'+X(N-1).toFixed(1)+'" cy="'+Y(c[N-1]).toFixed(1)+'" r="3"/>';
+    o+='<line class="cross" x1="0" x2="0" y1="'+pt+'" y2="'+(pt+ph)+'" visibility="hidden"/><rect class="hit" x="'+pl+'" y="'+pt+'" width="'+pw+'" height="'+ph+'" fill="transparent"/></svg>';
+    return {svg:o, c:c, d:d, mas:mas, pl:pl, pw:pw};
+  }
+
+  function render(){
+    var r=by[sym], f=r.f||{};
+    $('p-name').textContent=r.name||r.symbol; $('p-sym').textContent=r.symbol; $('p-last').textContent=num(f.last); $('p-chg').innerHTML=pc(f.chg_1d,2);
+    $('p-meta').innerHTML=(f.date||'')+(f.stale_days>4?' · <span class="neg">'+f.stale_days+' days old</span>':'')+' · trend '+(f.trend||'–')+' · '+r.n+' days of history';
+    $('p-200').textContent=r.n<200?' (after '+(200-r.n)+' more days)':'';
+    $('p-read').textContent=r.read||'';
+    $('p-grid').innerHTML=[['1w',pc(f.chg_1w)],['1m',pc(f.chg_1m)],['3m',pc(f.chg_3m)],['YTD',pc(f.chg_ytd)],['1y',pc(f.chg_1y)],['off '+f.range_days+'d high',pc(f.off_hi52)],
+      ['RSI 14',num(f.rsi14,0)],['vs SMA 50',pc(f.vs_sma50)],['vs SMA 200',pc(f.vs_sma200)],['MACD hist',num(f.macd_hist)],['Bollinger %',num(f.bb_pos,0)],['max drawdown',pc(f.max_drawdown)],
+      ['SMA 20/50/200',num(f.sma20)+' / '+num(f.sma50)+' / '+num(f.sma200)],[f.range_days+'d low / high',num(f.lo52)+' / '+num(f.hi52)]]
+      .map(function(x){return '<div><small>'+x[0]+'</small>'+x[1]+'</div>'}).join('');
+    document.querySelectorAll('#p-rng button').forEach(function(b){ b.setAttribute('aria-pressed', +b.dataset.n===range?'true':'false'); b.classList.toggle('short', r.n<+b.dataset.n); b.title=r.n<+b.dataset.n?'only '+r.n+' days of history so far':''; });
+    document.querySelectorAll('#mk-table .mk-row[data-sym]').forEach(function(a){ a.setAttribute('aria-current', a.dataset.sym===sym?'true':'false'); });
+    var ch=chart(r,range), box=$('p-chart'), ro=$('p-ro'); ro.textContent='';
+    if(!ch){ box.innerHTML='<p class="muted small">Not enough data.</p>'; return; }
+    box.innerHTML=ch.svg;
+    var svg=box.firstChild, hit=svg.querySelector('.hit'), cross=svg.querySelector('.cross'), N=ch.c.length;
+    function show(ev){ var rc=svg.getBoundingClientRect(), vb=svg.viewBox.baseVal; var p=ev.touches?ev.touches[0]:ev; var cx=(p.clientX-rc.left)/rc.width*vb.width;
+      var i=Math.max(0,Math.min(N-1,Math.round((cx-ch.pl)/ch.pw*(N-1)))); var x=ch.pl+i*ch.pw/(N-1); cross.setAttribute('x1',x); cross.setAttribute('x2',x); cross.setAttribute('visibility','visible');
+      var s=date(ch.d[i])+' · close '+ch.c[i].toFixed(2); W.forEach(function(w,k){ if(ch.mas[k][i]!=null) s+=' · '+w+'d '+ch.mas[k][i].toFixed(2); }); ro.textContent=s; }
     function hide(){ cross.setAttribute('visibility','hidden'); ro.textContent=''; }
     hit.addEventListener('mousemove',show); hit.addEventListener('mouseleave',hide);
     hit.addEventListener('touchstart',show,{passive:true}); hit.addEventListener('touchmove',show,{passive:true}); hit.addEventListener('touchend',hide);
-  });
+  }
+
+  $('p-rng').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; range=+b.dataset.n; try{localStorage.setItem('mk-range',range);}catch(x){} render(); });
+  document.querySelectorAll('#mk-table .mk-row[data-sym]').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); if(!by[a.dataset.sym].f) return; sym=a.dataset.sym; history.replaceState(null,'','#'+sym); render(); $('mk-panel').scrollIntoView({behavior:'smooth',block:'start'}); }); });
+  render();
 })();
 </script>
 {% endblock %}

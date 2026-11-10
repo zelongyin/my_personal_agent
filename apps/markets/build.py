@@ -10,9 +10,10 @@ from core.config import settings
 from core.web import build as web_build
 
 from . import store
-from .indicators import chart, figures, ma_read, sparkline
+from .indicators import figures, ma_read, sparkline
 
 PAGES_DIR = Path(__file__).with_name("pages")
+EPOCH = dt.date(1970, 1, 1)
 
 
 def rows(conn: sqlite3.Connection) -> list[dict]:
@@ -21,7 +22,8 @@ def rows(conn: sqlite3.Connection) -> list[dict]:
         dates, closes = store.series(conn, w["symbol"])
         f = figures(dates, closes) if closes else {}
         out.append({"symbol": w["symbol"], "name": w.get("name", ""), "f": f, "spark": sparkline(closes), "n": len(closes),
-                    "chart": chart(dates, closes) if closes else "", "read": ma_read(dates, closes) if closes else ""})
+                    "read": ma_read(dates, closes) if closes else "",
+                    "d": [(dt.date.fromisoformat(x) - EPOCH).days for x in dates], "c": [round(x, 2) for x in closes]})
     return out
 
 
