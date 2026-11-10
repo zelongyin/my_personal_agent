@@ -39,7 +39,7 @@ h1 .muted{font-weight:400}
 .toggle{font:600 1rem/1 var(--pixel)}
 
 /* items: tile | content (| picture) */
-.card{display:grid;grid-template-columns:2.75rem minmax(0,1fr);grid-template-areas:"score head" "score meta" ". reason" ". more" ". actions" ". links";column-gap:.95rem;
+.card{display:grid;grid-template-columns:2.75rem minmax(0,1fr);grid-template-areas:"score head" ". reason" ". more" ". actions" ". links";column-gap:.95rem;
   padding:calc(1rem * var(--d)) var(--px);background:linear-gradient(90deg,var(--line) 50%,transparent 0) bottom/6px 3px repeat-x;scroll-margin-top:3.5rem}
 .band-items>.card:last-child{background:none}
 .card>.score,.row .score{display:grid;place-items:center;font:700 1.25rem/1 var(--read);background:var(--card);color:var(--muted);box-shadow:var(--pb)}
@@ -56,18 +56,18 @@ h1 .muted{font-weight:400}
 .card .authors{margin-top:.25rem;font-size:.8125rem;color:var(--muted)}
 /* a picture: source, title, authors and tags run full width; the picture sits beside the summary; the abstract bar
    and box open below both, so nothing above moves */
-.card.has-thumb{grid-template-columns:2.75rem minmax(0,1fr) min(33%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". authors authors" ". meta meta" ". reason thumb" ". more more" ". actions actions" ". links links"}
+.card.has-thumb{grid-template-columns:2.75rem minmax(0,1fr) min(33%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". byline byline" ". reason thumb" ". more more" ". actions actions" ". links links"}
 .card.has-thumb .head,.card.has-thumb .lead{display:contents}
-.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .authors{grid-area:authors}
+.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .byline{grid-area:byline}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start;margin-top:.5rem;display:block;margin:calc(var(--px) + .45rem) var(--px) var(--px);box-shadow:var(--pb)}
 .card .thumb img{aspect-ratio:1;border-radius:0}
-.meta{grid-area:meta;gap:.3rem .4rem;margin-top:.5rem;padding-left:2px;font:500 .6875rem/1.2 var(--read);letter-spacing:.03em;color:var(--muted)}
+.meta{gap:.3rem .4rem;margin-top:0;padding-left:2px;font:500 .6875rem/1.2 var(--read);letter-spacing:.03em;color:var(--muted)}
 .meta:not(:has(*)){display:none}
 .tag{--px:2px;--edge:var(--line);padding:.06rem .3rem;margin:2px;background:var(--soft);color:var(--fg);box-shadow:var(--pb);white-space:nowrap}
 .meta .watch{color:var(--accent);font-weight:700}
 details.more{grid-area:more;margin-top:.5rem}
 .card>.reason{font-size:.875rem;line-height:1.45;color:var(--fg)}
-details.more summary{margin:var(--px);border-radius:0;background:color-mix(in oklab,var(--teal) 16%,var(--card));box-shadow:var(--pb);font:600 .875rem/1 var(--pixel);letter-spacing:.03em}
+details.more summary{margin:var(--px);border-radius:0;background:color-mix(in oklab,var(--teal) 16%,var(--card));box-shadow:var(--pb);font:600 .6875rem/1 var(--pixel);letter-spacing:.03em}
 .abstract{margin:.6rem var(--px) 0;padding:.6rem .75rem;box-shadow:var(--pb);font-size:.9375rem;line-height:1.55;
   max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;
   background:linear-gradient(var(--card) 35%,transparent) top/100% 1.5rem no-repeat local,linear-gradient(transparent,var(--card) 65%) bottom/100% 1.5rem no-repeat local,

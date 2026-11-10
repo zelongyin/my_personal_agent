@@ -38,6 +38,7 @@ def env() -> Environment:
     e.filters["short"] = lambda t, n=300: (t[: n - 1].rsplit(" ", 1)[0] + "…") if t and len(t) > n else (t or "")
     e.filters["tex"] = filters.tex
     e.filters["srcname"] = filters.srcname
+    e.filters["shorttags"] = filters.shorttags
     e.filters["dayshort"] = filters.dayshort
     e.globals["hist"] = filters.hist
     e.globals["ap"] = appearance()  # every page (furniture too) gets the site's default look

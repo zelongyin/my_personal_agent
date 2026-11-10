@@ -32,3 +32,13 @@ def test_appearance_defaults_and_validation():
     assert appearance({"style": "neon", "accent": "pink", "size": 3})["style"] == "triage"
     assert appearance({"style": "swiss"})["style"] == "swiss"
     assert appearance({"accent": "pink"})["accent"] == ""
+
+
+def test_shorttags_fit_beside_the_authors():
+    from core.web.filters import shorttags
+    short = lambda tags: [t["short"] for t in shorttags(tags)]
+    assert short(["Readout, control & packaging", "Qubits & devices"]) == ["Readout", "Qubits"]
+    assert short(["Other"]) == [] and short(["Other", "Error correction"]) == ["QEC"]
+    assert short(["Quantum science", "Algorithms & applications", "AI & agents"]) == ["Quantum", "Algorithms", "AI"]
+    assert sum(len(t) for t in short(["Architecture & tools", "Algorithms & applications", "Phononics & photonics"])) <= 24
+    assert shorttags(["Materials & loss"])[0]["full"] == "Materials & loss"

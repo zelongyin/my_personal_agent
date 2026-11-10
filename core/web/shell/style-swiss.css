@@ -29,7 +29,7 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .toggle{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
 
 /* items: numeral | content (| picture) */
-.card{display:grid;grid-template-columns:3.6rem minmax(0,1fr);grid-template-areas:"score head" "score meta" ". reason" ". more" ". actions" ". links";column-gap:.75rem;padding:calc(1rem * var(--d)) 0;border-bottom:1px solid var(--line)}
+.card{display:grid;grid-template-columns:3.6rem minmax(0,1fr);grid-template-areas:"score head" ". reason" ". more" ". actions" ". links";column-gap:.75rem;padding:calc(1rem * var(--d)) 0;border-bottom:1px solid var(--line)}
 .band-items>.card:last-child{border-bottom:0}
 .card>.score,.row .score{font:800 2.75rem/.82 var(--font);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--muted)}
 .card>.score{grid-area:score;align-self:start}
@@ -43,19 +43,19 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .card .authors{margin-top:.25rem;font-size:.875rem;color:var(--muted)}
 /* a picture: source, title, authors and tags run full width; the picture sits beside the summary; the abstract bar
    and box open below both, so nothing above moves */
-.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". authors authors" ". meta meta" ". reason thumb" ". more more" ". actions actions" ". links links"}
+.card.has-thumb{grid-template-columns:3.6rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". byline byline" ". reason thumb" ". more more" ". actions actions" ". links links"}
 .card.has-thumb .head,.card.has-thumb .lead{display:contents}
-.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .authors{grid-area:authors}
+.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .byline{grid-area:byline}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start;margin-top:.5rem}
 .card .thumb img{aspect-ratio:1;border-radius:0}
-.meta{grid-area:meta;display:block;margin-top:.4rem;font-size:.8125rem;line-height:1.4;color:var(--muted)}
+.meta{display:block;margin-top:0;font-size:.8125rem;line-height:1.4;color:var(--muted)}
 .meta>*{display:inline-block;margin-right:.35em}
 .meta>*:not(:last-child)::after{content:" /";color:var(--line)}
 .meta:not(:has(*)){display:none}
 .meta .watch{color:var(--accent);font-weight:700}
 details.more{grid-area:more;margin-top:.5rem}
 .card>.reason{font-size:.9375rem;line-height:1.45;color:var(--fg)}
-details.more summary{min-height:2.25rem;padding:0;background:none;border-radius:0;border-top:2px solid var(--fg);font:800 .875rem/1 var(--font)}
+details.more summary{min-height:1.15rem;padding:.2rem 0 0;background:none;border-radius:0;border-top:2px solid var(--fg);font:800 .75rem/1 var(--font)}
 .abstract{margin:.55rem 0 0;font-size:.9375rem;line-height:1.55}
 .links a{color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .actions{grid-area:actions;gap:.5rem;margin-top:.65rem}

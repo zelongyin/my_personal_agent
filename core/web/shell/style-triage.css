@@ -35,7 +35,7 @@ h1 .muted{font-weight:400}
 [data-band=must]{--tier:var(--t-must)}[data-band=relevant]{--tier:var(--t-rel)}[data-band=glance]{--tier:var(--t-gl)}[data-band=rest]{--tier:var(--t-rest)}
 
 /* items: tile | content */
-.card{display:grid;grid-template-columns:2.75rem minmax(0,1fr);grid-template-areas:"score head" "score meta" ". reason" ". more" ". actions" ". links";column-gap:.8rem;padding:calc(.9rem * var(--d)) 0;border-bottom:1px solid var(--line);scroll-margin-top:3.25rem}
+.card{display:grid;grid-template-columns:2.75rem minmax(0,1fr);grid-template-areas:"score head" ". reason" ". more" ". actions" ". links";column-gap:.8rem;padding:calc(.9rem * var(--d)) 0;border-bottom:1px solid var(--line);scroll-margin-top:3.25rem}
 .band-items>.card:last-child{border-bottom:0}
 .card>.score,.row .score{display:grid;place-items:center;border-radius:.6rem;font:750 1.125rem/1 var(--font);background:var(--t-rest);color:var(--fg)}
 .card>.score{grid-area:score;align-self:start;width:2.75rem;height:2.75rem}
@@ -51,12 +51,12 @@ h1 .muted{font-weight:400}
 /* an item with a picture gives it its own column beside the title and tags (it was a 72px square squeezed into the title row) */
 /* a picture: source, title, authors and tags run full width; the picture sits beside the summary; the abstract bar
    and box open below both, so nothing above moves */
-.card.has-thumb{grid-template-columns:2.75rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". authors authors" ". meta meta" ". reason thumb" ". more more" ". actions actions" ". links links"}
+.card.has-thumb{grid-template-columns:2.75rem minmax(0,1fr) min(34%,9rem);grid-template-areas:"score outlet outlet" "score title title" ". byline byline" ". reason thumb" ". more more" ". actions actions" ". links links"}
 .card.has-thumb .head,.card.has-thumb .lead{display:contents}
-.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .authors{grid-area:authors}
+.card.has-thumb .outlet{grid-area:outlet}.card.has-thumb .title{grid-area:title}.card.has-thumb .byline{grid-area:byline}
 .card.has-thumb .thumb{grid-area:thumb;align-self:start;margin-top:.5rem}
 .card .thumb img{aspect-ratio:1;border-radius:.55rem}
-.meta{grid-area:meta;gap:.3rem;margin-top:.45rem;font-size:.75rem;color:var(--muted)}
+.meta{gap:.3rem;margin-top:0;font-size:.75rem;color:var(--muted)}
 .meta:not(:has(*)){display:none}
 .tag{padding:.15rem .45rem;border-radius:.3rem;background:var(--soft);color:var(--fg);white-space:nowrap}
 .meta .watch{color:var(--accent);font-weight:750}

@@ -52,6 +52,26 @@ def tex(text: str | None, source: str = "") -> str:
 SOURCE_NAMES = {"arxiv": "arXiv", "rss": "feeds", "hn": "Hacker News", "github_search": "GitHub", "github_releases": "GitHub releases"}
 
 
+SHORT_TAGS = {"Error correction": "QEC", "Quantum sensing": "Sensing", "Quantum science": "Quantum"}
+TAG_CHARS = 24  # the most tag text an item shows, all tags together
+
+
+def shorttags(tags: list[str] | None, limit: int = TAG_CHARS) -> list[dict]:
+    """Short tag labels that fit beside the authors: "Readout, control & packaging" -> "Readout". "Other" says nothing and is
+    dropped; tags are added until their total length would pass `limit` (the first always shows). [{short, full}]"""
+    out, total = [], 0
+    for t in tags or []:
+        t = (t or "").strip()
+        if not t or t.lower() == "other":
+            continue
+        short = SHORT_TAGS.get(t) or re.split(r"\s*(?:,|&|\band\b)\s*", t)[0]
+        if out and total + len(short) > limit:
+            break
+        out.append({"short": short, "full": t})
+        total += len(short)
+    return out
+
+
 def srcname(source: str) -> str:
     return SOURCE_NAMES.get(source, source)
 
