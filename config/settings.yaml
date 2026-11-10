@@ -55,3 +55,4 @@ web:
     size: m                      # s | m | l | xl
     density: regular             # compact | regular | airy
     theme: auto                  # auto (follow the phone) | light | dark
+    font: grotesk                # "" = each style's own | grotesk (Archivo, as in Swiss) | serif | legible | phone

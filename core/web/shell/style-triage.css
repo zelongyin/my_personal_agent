@@ -18,7 +18,7 @@ body{font:400 1rem/1.45 var(--font)}
 .top{padding-top:calc(1rem * var(--d))}
 .brand{font:700 1.0625rem/1.2 var(--font);color:var(--fg);text-decoration:none}
 .tabs{gap:.1rem;margin-top:.35rem}
-.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .54rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.875rem}
+.tabs a{display:flex;align-items:center;gap:.25rem;min-height:2.2rem;padding:0 .48rem;border-radius:999px;color:var(--muted);font-weight:650;font-size:.875rem}
 .tabs a[aria-current=page]{background:var(--fg);color:var(--bg)}
 .tabs .n{font-weight:400;opacity:.8}
 

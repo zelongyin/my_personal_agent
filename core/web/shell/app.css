@@ -13,6 +13,13 @@
 :root[data-accent=plum]{--acc-l:#6b3984;--acc-d:#c9a2e0}
 :root[data-accent=amber]{--acc-l:#94500c;--acc-d:#efa452}
 :root[data-accent=graphite]{--acc-l:#38404d;--acc-d:#c3cad5}
+/* font override (Settings → Font): the reading text takes the chosen face; layout and colours stay. Most styles use one
+   face throughout, so it replaces all their text; Pixel-tech keeps its pixel headers and switches only --read (the feed). */
+:root[data-font=grotesk]{--font:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;--ui:var(--font);--read:var(--font)}
+:root[data-font=serif]{--font:"Literata",Georgia,"Times New Roman",serif;--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--read:var(--font)}
+:root[data-font=legible]{--font:"Atkinson Hyperlegible Next",system-ui,sans-serif;--ui:var(--font);--read:var(--font)}
+:root[data-font=phone]{--font:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;--ui:var(--font);--read:var(--font)}
+:root[data-font] .card .authors{font-variant-caps:normal;letter-spacing:normal}
 :root[data-size=s]{font-size:93.75%}
 :root[data-size=l]{font-size:112.5%}
 :root[data-size=xl]{font-size:125%}

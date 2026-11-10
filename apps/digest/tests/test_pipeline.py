@@ -100,4 +100,4 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     home = (priv / "index.html").read_text()
     assert 'class="hist"' in home and 'aria-current="page"' in home and 'data-style="' in home
     assert all(f'value="{s}"' in settings_html for s in ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"))
-    assert 'name="icon" value="pixel"' in settings_html and "make_pixel_icon" not in " ".join(p.name for p in (priv / "icons").iterdir())
+    assert 'name="icon" value="pixel"' in settings_html and 'name="font" value="grotesk"' in settings_html and "make_pixel_icon" not in " ".join(p.name for p in (priv / "icons").iterdir())

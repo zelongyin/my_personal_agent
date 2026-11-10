@@ -78,6 +78,7 @@ APPEARANCE = {
     "density": ("regular", "compact", "airy"),
     "theme": ("auto", "light", "dark"),
     "icon": ("", "xmon", "pixel"),  # home-screen icon; "" = match the style (pixel for Pixel-tech)
+    "font": ("", "grotesk", "serif", "legible", "phone"),  # "" = the style's own; grotesk = Archivo, Swiss's face
 }
 
 
