@@ -16,10 +16,11 @@
     {% if it.extra.stars %}<span>{{ it.extra.stars }} stars</span>{% endif %}
     {% if it.extra.categories %}<span class="cats">{{ it.extra.categories[:2]|join(', ') }}</span>{% endif %}
   </div>
-  {% if it.reason or it.abstract %}
+  {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
+  {% if it.abstract %}
   <details class="more">
-    <summary><span class="reason">{{ it.reason or 'Abstract' }}</span><span class="chev" aria-hidden="true">▸</span></summary>
-    {% if it.abstract %}<p class="abstract">{{ it.abstract|tex(it.source) }}</p>{% endif %}
+    <summary><span>Abstract</span><span class="chev" aria-hidden="true">▸</span></summary>
+    <p class="abstract">{{ it.abstract|tex(it.source) }}</p>
   </details>
   {% endif %}
   {% if not public %}

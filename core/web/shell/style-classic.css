@@ -21,7 +21,7 @@ h1 .muted{font-weight:500}
 .band-head{margin:1.1rem 0 .4rem}
 .band{margin:0;font-size:.9375rem;font-weight:700;color:var(--accent)}
 .band-n{font-weight:500;color:var(--muted);margin-left:.15rem}
-.card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"head head" "score meta" "more more" "actions actions" "links links";column-gap:.5rem;
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"head head" "score meta" "reason reason" "more more" "actions actions" "links links";column-gap:.5rem;
   background:var(--card);border:1px solid var(--line);border-radius:14px;padding:calc(14px * var(--d)) 14px calc(12px * var(--d));margin:0 0 calc(12px * var(--d))}
 .card .head{grid-area:head;display:flex;gap:14px;align-items:stretch}
 .card .lead{flex:1;display:flex;flex-direction:column}
@@ -36,7 +36,8 @@ h1 .muted{font-weight:500}
 .meta:not(:has(*)){display:none}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}
 details.more{grid-area:more;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
-details.more summary{font-size:.875rem;line-height:1.4;color:var(--fg)}
+.card>.reason{margin-top:8px;font-size:.875rem;line-height:1.4;color:var(--fg)}
+details.more summary{min-height:2rem;padding:0;background:none;border-radius:0;color:var(--accent);font-weight:600}
 .abstract{font-size:.875rem;line-height:1.5;margin:8px 0 0}
 .links{font-size:.875rem}
 .actions{grid-area:actions;gap:8px;margin-top:10px}

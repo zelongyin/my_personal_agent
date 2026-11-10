@@ -80,14 +80,15 @@ details>summary::-webkit-details-marker{display:none}
 .card .thumb img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:var(--line)}
 .score{font-variant-numeric:tabular-nums}
 .meta{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
-details.more summary{display:flex;gap:.5rem;align-items:flex-start}
-details.more .reason{flex:1;min-width:0}
+.card>.reason{grid-area:reason;min-width:0;margin:.45rem 0 0;overflow-wrap:anywhere}
+/* the abstract opens from its own bar, so the summary and picture above never move */
+details.more summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.25rem;padding:0 .75rem;border-radius:.5rem;background:var(--soft);color:var(--fg);font:600 .8125rem/1 var(--ui)}
+details.more summary:active{filter:brightness(.96)}
 details.more .chev{flex:none;color:var(--muted);transition:transform .15s}
 details.more[open] .chev{transform:rotate(90deg)}
-.abstract{overflow-wrap:anywhere;hyphens:auto}
+.abstract{overflow-wrap:anywhere;hyphens:auto;max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .links{display:flex;gap:1.25rem;margin:.6rem 0 0;font:500 .875rem/1 var(--ui)}
 .card>.links{grid-area:links;margin-top:.4rem}
-.card.has-thumb .meta{align-self:start;align-content:flex-start}  /* beside a tall picture the tags stay together at the top */
 .links a{padding:.5rem 0}
 .actions{display:flex;flex-wrap:wrap;align-items:center;font-family:var(--ui)}
 .actions button{min-height:var(--tap);white-space:nowrap;cursor:pointer}
