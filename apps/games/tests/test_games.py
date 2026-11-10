@@ -62,7 +62,8 @@ def test_build_writes_page_and_script(tmp_path):
     assert names == {"games.html", "minesweeper.js"}
     page = (tmp_path / "private" / "games.html").read_text()
     assert 'id="ms-grid"' in page and "minesweeper.js" in page and 'class="on">Games' in page
-    assert 'id="ms-theme"' in page and 'id="ms-zoom"' in page  # style + cells-across controls
+    assert 'id="ms-theme"' in page and 'id="ms-zoom"' in page and 'id="ms-mine"' in page  # style, zoom, mine controls
+    assert page.index('value="classic">Classic') < page.index('value="plain">Plain')  # classic listed first
     assert (tmp_path / "private" / "minesweeper.js").read_text() == JS.read_text()
     assert not (tmp_path / "public").exists()  # private only
 

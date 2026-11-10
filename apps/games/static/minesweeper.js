@@ -4,6 +4,9 @@
   "use strict";
 
   const THEMES = ["plain", "classic", "blue"];
+  const MINES = { classic: "", bomb: "💣", star: "✸", skull: "☠", atom: "⚛" };  // classic is drawn by CSS
+  const DEFAULTS = { theme: "classic", zoom: "10", mine: "classic" };
+  const SETTINGS_V = 2;  // bump when defaults change so stored older choices are reset once
   const PRESETS = {
     beginner: { w: 9, h: 9, mines: 10 },
     intermediate: { w: 16, h: 16, mines: 40 },
@@ -93,7 +96,7 @@
     const $ = (id) => rootEl.querySelector("#" + id);
     const grid = $("ms-grid"), wrap = $("ms-wrap"), level = $("ms-level"), flagBtn = $("ms-flagmode"), minesEl = $("ms-mines"),
       timeEl = $("ms-time"), msg = $("ms-msg"), newBtn = $("ms-new"), face = newBtn.querySelector(".face"),
-      themeSel = $("ms-theme"), zoomSel = $("ms-zoom");
+      themeSel = $("ms-theme"), zoomSel = $("ms-zoom"), mineSel = $("ms-mine");
     const store = {
       get: (k, d) => { try { const v = localStorage.getItem("pa.minesweeper." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
       set: (k, v) => { try { localStorage.setItem("pa.minesweeper." + k, JSON.stringify(v)); } catch (e) {} },
@@ -108,8 +111,14 @@
     const showTime = (s) => { timeEl.textContent = led() ? String(Math.min(999, s)).padStart(3, "0") : fmt(s); };
     const showFace = () => { face.textContent = board.state === "won" ? "😎" : board.state === "lost" ? "😵" : "🙂"; };
 
+    function applyMine() {
+      const m = mineSel.value in MINES ? mineSel.value : DEFAULTS.mine;
+      rootEl.dataset.mine = m; store.set("mine", m);
+      if (board) paint();
+    }
+    const mineGlyph = () => MINES[rootEl.dataset.mine] ?? "";
     function applyTheme() {
-      const t = THEMES.includes(themeSel.value) ? themeSel.value : "plain";
+      const t = THEMES.includes(themeSel.value) ? themeSel.value : DEFAULTS.theme;
       rootEl.dataset.theme = t; store.set("theme", t);
       if (board) { showMines(); showTime(seconds); }
     }
@@ -158,11 +167,11 @@
         let cls = "ms-cell", text = "";
         if (board.open[i]) {
           cls += " open";
-          if (board.mine[i]) { cls += i === board.boom ? " mine boom" : " mine"; text = "✸"; }
+          if (board.mine[i]) { cls += i === board.boom ? " mine boom" : " mine"; text = mineGlyph(); }
           else if (board.adj[i]) { cls += " n" + board.adj[i]; text = String(board.adj[i]); }
         } else if (board.flag[i]) {
           text = "🚩"; if (lost && !board.mine[i]) cls += " wrong";
-        } else if (lost && board.mine[i]) { cls += " open mine"; text = "✸"; }
+        } else if (lost && board.mine[i]) { cls += " open mine"; text = mineGlyph(); }
         b.className = cls; b.textContent = text;
       }
       if (board.done) grid.classList.add("done"); else grid.classList.remove("done");
@@ -229,9 +238,12 @@
     level.value = store.get("level", "beginner"); if (!PRESETS[level.value]) level.value = "beginner";
     level.addEventListener("change", newGame);
     newBtn.addEventListener("click", newGame);
-    themeSel.value = store.get("theme", "plain"); applyTheme();
+    if (store.get("v", 1) < SETTINGS_V) { for (const k in DEFAULTS) store.set(k, DEFAULTS[k]); store.set("v", SETTINGS_V); }
+    themeSel.value = store.get("theme", DEFAULTS.theme); applyTheme();
     themeSel.addEventListener("change", () => { applyTheme(); layout(); });
-    zoomSel.value = String(store.get("zoom", "fit")); if (!zoomSel.value) zoomSel.value = "fit";
+    mineSel.value = store.get("mine", DEFAULTS.mine); applyMine();
+    mineSel.addEventListener("change", applyMine);
+    zoomSel.value = String(store.get("zoom", DEFAULTS.zoom)); if (!zoomSel.value) zoomSel.value = DEFAULTS.zoom;
     zoomSel.addEventListener("change", layout);
     window.addEventListener("resize", layout);
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopTimer(); else if (board && board.state === "playing") startTimer(seconds); });
@@ -239,7 +251,7 @@
     return { get board() { return board; }, newGame };
   }
 
-  const api = { Board, PRESETS, THEMES, mount };
+  const api = { Board, PRESETS, THEMES, MINES, mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     global.Minesweeper = api;

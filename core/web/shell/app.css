@@ -266,3 +266,5 @@ footer{color:var(--muted);font:400 .8125rem/1.5 var(--ui);margin-top:2.5rem}
 .ms[data-theme=blue] .ms-cell.wrong{background:#e53935;color:#fff;opacity:1}
 .ms[data-theme=blue] .n1{color:#1a4fd6}.ms[data-theme=blue] .n2{color:#0b7a2b}.ms[data-theme=blue] .n3{color:#d41111}.ms[data-theme=blue] .n4{color:#1a1a8c}
 .ms[data-theme=blue] .n5{color:#7a1010}.ms[data-theme=blue] .n6{color:#0b7a7a}.ms[data-theme=blue] .n7{color:#000}.ms[data-theme=blue] .n8{color:#666}
+/* minesweeper: classic drawn mine (black ball, spikes, highlight); other mine types are glyphs set by the script */
+.ms[data-mine=classic] .ms-cell.mine{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cline x1='10' y1='1.5' x2='10' y2='18.5'/%3E%3Cline x1='1.5' y1='10' x2='18.5' y2='10'/%3E%3Cline x1='4' y1='4' x2='16' y2='16'/%3E%3Cline x1='16' y1='4' x2='4' y2='16'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='6.3' fill='%23000'/%3E%3Ccircle cx='7.8' cy='7.8' r='1.7' fill='%23fff'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:68% 68%}
