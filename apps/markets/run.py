@@ -2,6 +2,11 @@
 
     python -m apps.markets.run            # scheduled (markets.timer 14:30 PT, after the US close)
     python -m apps.markets.run --symbol X # one symbol now (used when the owner adds a ticker)
+    python -m apps.markets.run --backfill # redo the one-time full-history pull for every watchlist symbol
+
+History: the first time a symbol is seen, the history provider (config/markets.yaml: history_provider) pulls its
+full daily history once; afterwards the daily provider adds the newest bars. Prices are never deleted, so a symbol
+removed from the watchlist keeps its archive and comes back complete if re-added.
 """
 from __future__ import annotations
 
@@ -13,18 +18,55 @@ import time
 
 from core import db
 from core.config import secret
-from core.items import utcnow
+from core.items import get_watermark, set_watermark, utcnow
 
 from . import store
 from .build import build
-from .provider import ProviderError, RateLimited, make_provider
+from .provider import KEY_ENV, ProviderError, RateLimited, make_provider
 
 APP = "markets"
 PROVIDER = None  # tests inject a provider here
+HISTORY_PROVIDER = None
 
 
 def log(msg: str) -> None:
     print(f"{dt.datetime.now():%H:%M:%S} {msg}", flush=True)
+
+
+def providers(cfg: dict):
+    """(daily provider, history provider or None). The history provider is optional: no key → None."""
+    daily = PROVIDER or make_provider(cfg.get("provider", "alphavantage"), secret(KEY_ENV[cfg.get("provider", "alphavantage")]))
+    if HISTORY_PROVIDER:
+        return daily, HISTORY_PROVIDER
+    name = cfg.get("history_provider")
+    if not name or not secret(KEY_ENV.get(name, "")):
+        return daily, None
+    return daily, make_provider(name, secret(KEY_ENV[name]))
+
+
+def backfill(conn: sqlite3.Connection, symbols: list[str], provider, force: bool = False, pause: float = 8.0, log=log) -> tuple[int, list[str]]:
+    """One full-history pull per symbol, once (remembered in source_state as backfill:SYMBOL). Returns (bars, errors)."""
+    n, errors, done = 0, [], 0
+    for sym in symbols:
+        if not force and get_watermark(conn, APP, f"backfill:{sym}"):
+            continue
+        if done:
+            time.sleep(pause)  # Twelve Data free tier: 8 requests per minute
+        done += 1
+        try:
+            bars = provider.fetch_daily(sym, full=True)
+            n += store.upsert_bars(conn, sym, bars)
+            set_watermark(conn, APP, f"backfill:{sym}", utcnow())
+            conn.commit()
+            log(f"  {sym}: history {len(bars)} bars, {bars[0].date if bars else '-'} → {bars[-1].date if bars else '-'}")
+        except RateLimited as e:
+            errors.append(str(e))
+            log(f"  {sym}: history rate limited; will retry next run")
+            break
+        except (ProviderError, OSError, ValueError) as e:
+            errors.append(f"{sym}: history {e}")
+            log(f"  {sym}: history FAILED {e}")
+    return n, errors
 
 
 def refresh(conn: sqlite3.Connection, symbols: list[str], provider, pause: float = 1.0, log=log) -> tuple[int, list[str]]:
@@ -52,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--symbol", help="refresh one symbol only")
     ap.add_argument("--db", default=None)
     ap.add_argument("--site", default=None)
+    ap.add_argument("--backfill", action="store_true", help="redo the full-history pull even if done before")
     args = ap.parse_args(argv)
     conn = db.connect(args.db)
     db.init(conn)
@@ -62,8 +105,14 @@ def main(argv: list[str] | None = None) -> int:
     run_id = cur.lastrowid
     log(f"markets run {run_id}: {len(symbols)} symbols")
     try:
-        provider = PROVIDER or make_provider(cfg.get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
-        n, errors = refresh(conn, symbols, provider)
+        provider, history = providers(cfg)
+        n, errors = 0, []
+        if history:
+            n, errors = backfill(conn, symbols, history, force=args.backfill, log=log)
+        elif cfg.get("history_provider"):
+            log(f"  history backfill skipped: {KEY_ENV.get(cfg['history_provider'], '?')} not set")
+        n2, errors2 = refresh(conn, symbols, provider)
+        n, errors = n + n2, errors + errors2
         from pathlib import Path
 
         build(conn, site_root=Path(args.site) if args.site else None, log=log)

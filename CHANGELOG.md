@@ -110,3 +110,8 @@ One entry per completed numbered task (BRIEF §11).
 
 ### markets: moving-average charts
 - Each watchlist card gets an SVG chart of the close history with 20/50/200-day simple moving averages (200d appears once history allows), a touch/hover readout of the values on any day, and a one-line reading: price vs. the averages and the latest 20/50 cross with its date. Styles and script are page-local (no shell changes); colours validated for colour-blind separation in light and dark.
+
+### markets: full price history, once per symbol
+- New provider Twelve Data (free Basic plan) for a one-time full daily history pull per symbol (`history_provider` in config/markets.yaml, `TWELVEDATA_API_KEY`); remembered in `source_state` as `backfill:SYMBOL` so each symbol is pulled once, including when added from the tab. Prices are never deleted, so removed symbols keep their archive. `--backfill` forces a redo. Alpha Vantage keeps the daily top-up.
+- Charts show the last year; the 20/50/200-day averages are computed on the full history, so all three curves are complete from day one once the backfill has run.
+- Fix: Alpha Vantage daily-cap message that also mentions premium plans is now recognised as rate limiting (stops after the first symbol instead of trying all).

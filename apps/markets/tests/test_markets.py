@@ -38,6 +38,12 @@ def test_provider_errors():
     else:
         raise AssertionError("expected RateLimited")
     try:
+        AlphaVantage("k", transport({"Information": "We have detected your API key as K and our standard API rate limit is 25 requests per day. Please subscribe to any of the premium plans"})).fetch_daily("X")
+    except RateLimited:
+        pass
+    else:
+        raise AssertionError("expected RateLimited (daily cap message mentioning premium)")
+    try:
         AlphaVantage("k", transport({"Error Message": "Invalid API call"})).fetch_daily("X")
     except ProviderError:
         pass
@@ -84,3 +90,60 @@ def test_sma_series_and_chart():
     assert 'class="ma ma200"' not in svg  # not enough history
     assert "Price above all available averages" in ma_read(dates, xs)
     assert ma_read(dates[:5], xs[:5]).startswith("Not enough history")
+
+
+def td_payload(n=1200, start=50.0):
+    import datetime as dt
+    vals, d, p = [], dt.date(2026, 11, 9), start
+    for i in range(n):
+        while d.weekday() >= 5:
+            d -= dt.timedelta(days=1)
+        p = p * (1 + (0.001 if i % 4 else -0.002))
+        vals.append({"datetime": d.isoformat(), "open": f"{p:.2f}", "high": f"{p*1.01:.2f}", "low": f"{p*0.99:.2f}", "close": f"{p:.2f}", "volume": "500"})
+        d -= dt.timedelta(days=1)
+    return {"meta": {"symbol": "X"}, "values": vals, "status": "ok"}
+
+
+def test_twelvedata_parses_full_and_errors():
+    from apps.markets.provider import TwelveData
+
+    bars = TwelveData("k", transport(td_payload())).fetch_daily("X", full=True)
+    assert len(bars) == 1200 and bars[0].date < bars[-1].date and bars[-1].date == "2026-11-09"
+    try:
+        TwelveData("k", transport({"code": 429, "message": "You have run out of API credits", "status": "error"})).fetch_daily("X")
+    except RateLimited:
+        pass
+    else:
+        raise AssertionError("expected RateLimited")
+    try:
+        TwelveData("k", transport({"code": 400, "message": "symbol not found", "status": "error"})).fetch_daily("X")
+    except ProviderError:
+        pass
+    else:
+        raise AssertionError("expected ProviderError")
+
+
+class Counting:
+    supports_full = True
+
+    def __init__(self):
+        self.calls = []
+
+    def fetch_daily(self, symbol, full=False):
+        self.calls.append((symbol, full))
+        from apps.markets.provider import TwelveData
+        return TwelveData("k", transport(td_payload(400))).fetch_daily(symbol, full=True)
+
+
+def test_backfill_runs_once_per_symbol_and_keeps_deleted(tmp_path):
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    hist = Counting()
+    n, errors = mrun.backfill(conn, ["AAA", "BBB"], hist, pause=0, log=lambda *_: None)
+    assert n == 800 and not errors and hist.calls == [("AAA", True), ("BBB", True)]
+    n, errors = mrun.backfill(conn, ["AAA", "BBB", "CCC"], hist, pause=0, log=lambda *_: None)
+    assert n == 400 and hist.calls[-1] == ("CCC", True)  # only the new symbol is pulled
+    store.remove_symbol("AAA", path=tmp_path / "m.yaml")
+    assert conn.execute("SELECT COUNT(*) FROM prices WHERE symbol='AAA'").fetchone()[0] == 400  # archive kept
+    n, _ = mrun.backfill(conn, ["AAA"], hist, force=True, pause=0, log=lambda *_: None)
+    assert hist.calls[-1] == ("AAA", True)

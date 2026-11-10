@@ -1,4 +1,8 @@
-"""Daily price providers. Only Alpha Vantage for now (official API, free key). Interface: fetch_daily(symbol, full)."""
+"""Daily price providers (official APIs, free keys). Interface: fetch_daily(symbol, full).
+
+- Alpha Vantage: daily refresh; the free tier returns the last 100 trading days only (full history is premium).
+- Twelve Data: one-time history backfill (free tier: up to 5000 daily bars per request, 8 requests/minute, 800/day).
+"""
 from __future__ import annotations
 
 import datetime as dt
@@ -7,6 +11,8 @@ from dataclasses import dataclass
 import httpx
 
 AV_URL = "https://www.alphavantage.co/query"
+TD_URL = "https://api.twelvedata.com/time_series"
+KEY_ENV = {"alphavantage": "ALPHAVANTAGE_API_KEY", "twelvedata": "TWELVEDATA_API_KEY"}
 
 
 @dataclass(frozen=True)
@@ -29,6 +35,7 @@ class RateLimited(ProviderError):
 
 class AlphaVantage:
     name = "alphavantage"
+    supports_full = False
 
     def __init__(self, api_key: str, transport: httpx.BaseTransport | None = None):
         if not api_key:
@@ -48,7 +55,8 @@ class AlphaVantage:
         data = r.json()
         if "Time Series (Daily)" not in data:
             msg = data.get("Note") or data.get("Information") or data.get("Error Message") or str(data)[:200]
-            if ("rate limit" in msg.lower() or "25 requests" in msg or "call frequency" in msg.lower()) and "premium" not in msg.lower():
+            low = msg.lower()
+            if "rate limit" in low or "requests per day" in low or "call frequency" in low:
                 raise RateLimited(f"{symbol}: {msg[:160]}")
             raise ProviderError(f"{symbol}: {msg[:160]}")
         bars = []
@@ -62,9 +70,45 @@ class AlphaVantage:
         return bars
 
 
+class TwelveData:
+    name = "twelvedata"
+    supports_full = True
+
+    def __init__(self, api_key: str, transport: httpx.BaseTransport | None = None):
+        if not api_key:
+            raise ProviderError("TWELVEDATA_API_KEY is not set in .env")
+        self.key = api_key
+        self.transport = transport
+
+    def fetch_daily(self, symbol: str, full: bool = False) -> list[Bar]:
+        params = {"symbol": symbol, "interval": "1day", "outputsize": 5000 if full else 100, "apikey": self.key}
+        with httpx.Client(timeout=60, transport=self.transport) as c:
+            r = c.get(TD_URL, params=params)
+        try:
+            data = r.json()
+        except ValueError as e:
+            raise ProviderError(f"{symbol}: HTTP {r.status_code}, not JSON") from e
+        if data.get("status") == "error" or "values" not in data:
+            msg = str(data.get("message") or data)[:160]
+            if data.get("code") == 429:
+                raise RateLimited(f"{symbol}: {msg}")
+            raise ProviderError(f"{symbol}: {msg}")
+        bars = []
+        for v in data["values"]:
+            try:
+                bars.append(Bar(v["datetime"][:10], float(v["open"]), float(v["high"]), float(v["low"]),
+                                float(v["close"]), int(float(v.get("volume") or 0))))
+            except (KeyError, ValueError):
+                continue
+        bars.sort(key=lambda b: b.date)
+        return bars
+
+
 def make_provider(name: str, api_key: str, transport=None):
     if name == "alphavantage":
         return AlphaVantage(api_key, transport)
+    if name == "twelvedata":
+        return TwelveData(api_key, transport)
     raise ProviderError(f"unknown provider {name!r}")
 
 

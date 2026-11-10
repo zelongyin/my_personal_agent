@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from core import db, sources_cfg
 from core import inbox as inbox_mod
 from core.auth import owner_login
-from core.config import secret, settings
+from core.config import settings
 
 app = FastAPI(title="pa", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -237,11 +237,11 @@ def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(con
     """Add a ticker, fetch its history right away (one provider request), rebuild the Markets page."""
     from apps.markets import run as mrun
     from apps.markets import store as mstore
-    from apps.markets.provider import ProviderError, make_provider
+    from apps.markets.provider import ProviderError
 
     sym = s_in.symbol.upper()
     try:
-        provider = make_provider(mstore.load_cfg().get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
+        provider, history = mrun.providers(mstore.load_cfg())
         bars = provider.fetch_daily(sym)
     except ProviderError as e:
         raise HTTPException(422, str(e)) from e
@@ -249,8 +249,11 @@ def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(con
         raise HTTPException(422, f"{sym}: no data")
     mstore.add_symbol(sym, s_in.name)
     mstore.upsert_bars(c, sym, bars)
+    if history:
+        mrun.backfill(c, [sym], history, log=lambda *_: None)  # one-time full history, skipped if already archived
     mrun.build(c, log=lambda *_: None)
-    return {"ok": True, "symbol": sym, "bars": len(bars), "latest": bars[-1].date}
+    r = c.execute("SELECT COUNT(*) AS n FROM prices WHERE symbol = ?", (sym,)).fetchone()
+    return {"ok": True, "symbol": sym, "bars": r["n"], "latest": bars[-1].date}
 
 
 @app.post("/api/markets/refresh")
@@ -258,11 +261,11 @@ def markets_refresh(login: str = Depends(owner_login), c=Depends(conn)):
     """Fetch all watchlist symbols now (one provider request each) and rebuild the page."""
     from apps.markets import run as mrun
     from apps.markets import store as mstore
-    from apps.markets.provider import ProviderError, make_provider
+    from apps.markets.provider import ProviderError
 
     cfg = mstore.load_cfg()
     try:
-        provider = make_provider(cfg.get("provider", "alphavantage"), secret("ALPHAVANTAGE_API_KEY"))
+        provider, _ = mrun.providers(cfg)
     except ProviderError as e:
         raise HTTPException(422, str(e)) from e
     symbols = [w["symbol"] for w in cfg.get("watchlist", [])]

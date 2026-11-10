@@ -76,7 +76,7 @@
       <input type="text" name="name" placeholder="Name (optional)" style="flex:2"><button type="submit">Add</button></div>
     <div class="small muted" id="wl-status"></div>
   </form>
-  <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes, free tier (25 requests/day → up to ~20 symbols; 100 days per fetch, history accumulates daily). New symbols are fetched right away.</p>
+  <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes (free tier, 25 requests/day → up to ~20 symbols) plus a one-time full history per symbol from Twelve Data. New symbols are fetched right away; removed symbols keep their archive.</p>
 </section>
 <p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.</p>
 {% endblock %}

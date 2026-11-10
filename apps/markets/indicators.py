@@ -149,13 +149,14 @@ def ma_read(dates: list[str], closes: list[float]) -> str:
     return ". ".join(parts) + "."
 
 
-def chart(dates: list[str], closes: list[float], w: int = 640, h: int = 240) -> str:
-    """Inline SVG: close history with 20/50/200-day SMAs. Colors come from the page's CSS tokens."""
+def chart(dates: list[str], closes: list[float], w: int = 640, h: int = 240, show: int = 252) -> str:
+    """Inline SVG: the last `show` closes (~1 year) with 20/50/200-day SMAs computed on the full history."""
     if len(closes) < 2:
         return ""
     pad_l, pad_r, pad_t, pad_b = 6, 46, 8, 22
     pw, ph = w - pad_l - pad_r, h - pad_t - pad_b
-    series = {n: sma_series(closes, n) for n in MA_WINDOWS}
+    series = {n: sma_series(closes, n)[-show:] for n in MA_WINDOWS}
+    dates, closes = dates[-show:], closes[-show:]
     ys = closes + [v for s in series.values() for v in s if v is not None]
     lo, hi = min(ys), max(ys)
     span = (hi - lo) or 1.0

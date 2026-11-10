@@ -1,5 +1,6 @@
 # Markets furniture (apps/markets). Watchlist is managed from the Markets tab or by hand.
 provider: alphavantage
+history_provider: twelvedata
 history_days: 400
 watchlist:
 - symbol: SPY
@@ -14,6 +15,5 @@ watchlist:
   name: IBM
 - symbol: IONQ
   name: IonQ
-- symbol: RGTI
-  name: Rigetti Computing
 - symbol: CEG
+- symbol: SPCX
