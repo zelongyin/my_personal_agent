@@ -53,9 +53,8 @@ h1 .muted{font-weight:400;color:var(--muted)}
 .meta>*:not(:last-child)::after{content:" /";color:var(--line)}
 .meta:not(:has(*)){display:none}
 .meta .watch{color:var(--accent);font-weight:700}
-details.more{grid-area:more;margin-top:.5rem}
-.card>.reason{font-size:.9375rem;line-height:1.45;color:var(--fg)}
-details.more summary{font-size:.9375rem;font-weight:800;line-height:1.45}
+.card .reason{font-size:.9375rem;line-height:1.45;color:var(--fg)}
+.abs-toggle{font-size:.9375rem;font-weight:800;line-height:1.45}
 .abstract{margin:.55rem 0 0;font-size:.9375rem;line-height:1.55}
 .links a{color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .actions{grid-area:actions;gap:.5rem;margin-top:.65rem}

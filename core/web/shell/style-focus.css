@@ -56,18 +56,17 @@ h1 .muted{font-weight:400}
 .meta .watch{color:var(--accent);font-weight:600}
 /* quiet until opened */
 .card[data-id] .byline,.card[data-id] .actions{display:none}  /* digest items only, not market cards */
-.card[data-id]:has(details[open]) .byline{display:flex}
-.card[data-id]:has(details[open]) .actions{display:flex}
-.card[data-id]:has(details[open]) .meta:not(:has(*)){display:none}
-.card[data-id]:not(:has(details)) .byline{display:flex}.card[data-id]:not(:has(details)) .actions{display:flex}
-.card[data-id]:not(:has(details)) .meta:not(:has(*)){display:none}
-details.more{grid-area:more;margin-top:.4rem}
-.card>.reason{font-size:1rem;line-height:1.5;color:var(--fg)}
-details.more summary{font-size:1rem;font-weight:500;line-height:1.5}
+.card[data-id]:has(.abs-cb:checked) .byline{display:flex}
+.card[data-id]:has(.abs-cb:checked) .actions{display:flex}
+.card[data-id]:has(.abs-cb:checked) .meta:not(:has(*)){display:none}
+.card[data-id]:not(:has(.abs-cb)) .byline{display:flex}.card[data-id]:not(:has(.abs-cb)) .actions{display:flex}
+.card[data-id]:not(:has(.abs-cb)) .meta:not(:has(*)){display:none}
+.card .reason{font-size:1rem;line-height:1.5;color:var(--fg)}
+.abs-toggle{font-size:1rem;font-weight:500;line-height:1.5}
 .abstract{margin:.6rem 0 0;font-size:1rem;line-height:1.6;color:var(--fg)}
 .links a{font-weight:600}
 [data-band=glance] .card .title,[data-band=rest] .card .title{font-size:1.0625rem;font-weight:500}
-[data-band=glance] .card>.reason,[data-band=rest] .card>.reason{font-size:.9375rem;color:var(--muted)}
+[data-band=glance] .card .reason,[data-band=rest] .card .reason{font-size:.9375rem;color:var(--muted)}
 .actions{grid-area:actions;gap:.5rem;margin-top:.75rem}
 .actions button{border:0;border-radius:999px;padding:0 1rem;background:var(--soft);color:var(--fg);font:500 .9375rem/1 var(--font)}
 .actions button:active{filter:brightness(.95)}

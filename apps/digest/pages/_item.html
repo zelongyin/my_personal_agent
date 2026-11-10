@@ -20,13 +20,14 @@
     </div>
     {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="{{ it.extra.image }}" alt="" width="150" height="188" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
   </div>
-  {% if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif %}
-  {% if it.abstract %}
-  <details class="more">
-    <summary><span>Abstract</span><span class="chev" aria-hidden="true">▸</span></summary>
-    <p class="abstract">{{ it.abstract|tex(it.source) }}</p>
-  </details>
+  {% if it.reason or it.abstract %}
+  <div class="sumrow">
+    {%- if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif -%}
+    {%- if it.abstract %}<label class="abs-toggle" for="abs-{{ it.id }}">Abstract <span class="chev" aria-hidden="true">▸</span></label>{% endif -%}
+  </div>
   {% endif %}
+  {% if it.abstract %}<input type="checkbox" class="abs-cb vh" id="abs-{{ it.id }}" aria-controls="abs-text-{{ it.id }}">
+  <p class="abstract" id="abs-text-{{ it.id }}">{{ it.abstract|tex(it.source) }}</p>{% endif %}
   {% if not public %}
   <div class="actions" role="group" aria-label="Feedback">
     <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>

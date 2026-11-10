@@ -48,9 +48,8 @@ h1 .muted{font-weight:400}
 .meta>*:not(:last-child)::after{content:";"}
 .meta .watch{font-style:normal;color:var(--accent)}
 .meta:not(:has(*)){display:none}
-details.more{grid-area:more;margin-top:.5rem}
-.card>.reason{margin-top:.5rem;font-style:italic;line-height:1.45;color:var(--fg)}
-details.more summary{font-style:italic;font-weight:400;line-height:1.45}
+.card .reason{margin-top:.5rem;font-style:italic;line-height:1.45;color:var(--fg)}
+.abs-toggle{font-style:italic;font-weight:400;line-height:1.45}
 .abstract{margin:.65rem 0 0;padding-left:.9rem;border-left:2px solid var(--line);font-size:1rem;line-height:1.62}
 .actions{grid-area:actions;gap:0 1.35rem;margin-top:.2rem}
 .actions button{border:0;background:none;padding:0;color:var(--muted);font:500 .875rem/1 var(--ui)}

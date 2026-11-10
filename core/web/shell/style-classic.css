@@ -36,10 +36,9 @@ h1 .muted{font-weight:500}
 .meta{gap:6px 8px;margin-top:0;font-size:.75rem;color:var(--muted)}
 .meta:not(:has(*)){display:none}
 .tag{border:1px solid var(--line);border-radius:999px;padding:0 8px}
-details.more{grid-area:more;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
-.card>.reason{margin-top:10px;font-size:.875rem;line-height:1.4;color:var(--fg)}
-details.more summary{font-size:.875rem}
-.abstract{font-size:.875rem;line-height:1.5;margin:8px 0 0}
+.card .reason{margin-top:10px;font-size:.875rem;line-height:1.4;color:var(--fg)}
+.abs-toggle{font-size:.875rem}
+.abstract{font-size:.875rem;line-height:1.5;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .links{font-size:.875rem}
 .actions{grid-area:actions;gap:8px;margin-top:10px}
 .actions button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:0 .8rem;font-size:.875rem}

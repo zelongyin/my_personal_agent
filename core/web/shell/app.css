@@ -80,13 +80,20 @@ details>summary::-webkit-details-marker{display:none}
 .card .thumb img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:var(--line)}
 .score{font-variant-numeric:tabular-nums}
 .meta{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
-.card>.reason{grid-area:reason;min-width:0;margin:.45rem 0 0;overflow-wrap:anywhere}
-/* the abstract opens from a plain "Abstract ▸" label under the summary and picture, so nothing above it moves */
-details.more summary{position:relative;display:inline-flex;align-items:center;gap:.35rem;padding:0;background:none;color:var(--accent);font-family:var(--font);font-weight:600;line-height:1.4}
-details.more summary::after{content:"";position:absolute;inset:-.5rem -.6rem}  /* finger-sized tap area around the label */
-details.more summary:active{opacity:.7}
-details.more .chev{flex:none;color:var(--muted);transition:transform .15s}
-details.more[open] .chev{transform:rotate(90deg)}
+.card{position:relative}
+/* summary and Abstract label share the reason cell; beside a picture the label sits at the cell's foot, level with the picture's bottom */
+.card>.sumrow{grid-area:reason;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.card.has-thumb>.sumrow{align-self:stretch}
+.card .reason{min-width:0;margin:.45rem 0 0;overflow-wrap:anywhere}
+/* the abstract is its own full-width row; a hidden checkbox opens it, so nothing above moves and no script is needed */
+.card>.abstract{grid-area:more;display:none}
+.card:has(.abs-cb:checked)>.abstract{display:block}
+.abs-toggle{position:relative;display:inline-flex;cursor:pointer;align-items:center;gap:.35rem;margin-top:auto;padding:.35rem 0 0;background:none;color:var(--accent);font-family:var(--font);font-weight:600;line-height:1.4}
+.abs-toggle::after{content:"";position:absolute;inset:-.5rem -.6rem}  /* finger-sized tap area around the label */
+.abs-toggle:active{opacity:.7}
+.abs-toggle .chev{flex:none;color:var(--muted);transition:transform .15s}
+.card:has(.abs-cb:checked) .abs-toggle .chev{transform:rotate(90deg)}
+.card:has(.abs-cb:focus-visible) .abs-toggle{outline:2px solid var(--accent);outline-offset:3px}
 .abstract{overflow-wrap:anywhere;hyphens:auto;max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .links{display:flex;gap:1.25rem;margin:.6rem 0 0;font:500 .875rem/1 var(--ui)}
 .card>.links{grid-area:links;margin-top:.4rem}

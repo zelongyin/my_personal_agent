@@ -65,9 +65,8 @@ h1 .muted{font-weight:400}
 .meta:not(:has(*)){display:none}
 .tag{--px:2px;--edge:var(--line);padding:.06rem .3rem;margin:2px;background:var(--soft);color:var(--fg);box-shadow:var(--pb);white-space:nowrap}
 .meta .watch{color:var(--accent);font-weight:700}
-details.more{grid-area:more;margin-top:.5rem}
-.card>.reason{font-size:.875rem;line-height:1.45;color:var(--fg)}
-details.more summary{font-size:.875rem;line-height:1.45;color:var(--teal)}
+.card .reason{font-size:.875rem;line-height:1.45;color:var(--fg)}
+.abs-toggle{font-size:.875rem;line-height:1.45;color:var(--teal)}
 .abstract{margin:.6rem var(--px) 0;padding:.6rem .75rem;box-shadow:var(--pb);font-size:.9375rem;line-height:1.55;
   max-height:27rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;
   background:linear-gradient(var(--card) 35%,transparent) top/100% 1.5rem no-repeat local,linear-gradient(transparent,var(--card) 65%) bottom/100% 1.5rem no-repeat local,
