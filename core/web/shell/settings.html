@@ -2,7 +2,7 @@
 {% block title %}Settings · Zelong’s agent{% endblock %}
 {% block body %}
 <h1>Settings</h1>
-<p class="sub">How the agent looks on this device. Changes apply right away and stay on this device.</p>
+<p class="sub">How the agent looks on this device.</p>
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
@@ -72,5 +72,6 @@
 <p class="preview-note">Preview: today’s top item</p>
 {% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
 {% endif %}
+<p class="stats">Changes apply right away and are saved on this device only.</p>
 {% endblock %}
 {% block footer %}New devices start with {{ ap.style|capitalize }}. The default lives in config/settings.yaml (web.appearance).{% endblock %}

@@ -4,8 +4,7 @@
 {% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
 {% block body %}
 <h1>Markets</h1>
-<p class="sub">Daily closes · {{ rows|length }} symbols{% if last_run %} · updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} · <span title="{{ last_run.error }}">{{ last_run.status }}</span>{% endif %}{% endif %}
- · <button class="toggle" id="mk-refresh">refresh now</button> <span class="small muted" id="mk-refresh-status"></span></p>
+<p class="sub">Daily closes <button class="toggle" id="mk-refresh">Refresh now</button> <span class="small muted" id="mk-refresh-status" aria-live="polite"></span></p>
 {% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
 <div class="mk-table">
   <div class="mk-row mk-head"><span>Symbol</span><span>Last</span><span>1d</span><span>1m</span><span>YTD</span><span>6 mo</span></div>
@@ -49,5 +48,6 @@
   </form>
   <p class="small muted">US tickers as on the exchange. Data: Alpha Vantage daily closes, free tier (25 requests/day → up to ~20 symbols; 100 days per fetch, history accumulates daily). New symbols are fetched right away.</p>
 </section>
+<p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.</p>
 {% endblock %}
 {% block footer %}Figures computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}

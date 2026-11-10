@@ -2,7 +2,7 @@
 {% block title %}Games · Zelong’s agent{% endblock %}
 {% block body %}
 <h1>Minesweeper</h1>
-<p class="sub">Tap to open · hold (or right-click) to flag · tap a number to open its neighbours once the flags match · drag to scroll a big board</p>
+<p class="sub">Tap to open, hold to flag.</p>
 <section class="ms" id="minesweeper">
   <div class="ms-bar">
     <select id="ms-level" aria-label="Difficulty">
@@ -30,6 +30,7 @@
   <div class="ms-wrap" id="ms-wrap"><div class="ms-grid" id="ms-grid" data-noswipe></div></div>
   <p class="small muted" id="ms-msg"></p>
 </section>
+<p class="stats">Tap a cell to open it; hold it (or right-click) to flag a mine. Tap a number to open its neighbours once its flags match. Drag to scroll a big board.</p>
 {% endblock %}
 {% block footer %}Runs in your browser; best times are kept on this device · built {{ built_at }}{% endblock %}
 {% block scripts %}<script src="{{ root }}minesweeper.js" defer></script>{% endblock %}
