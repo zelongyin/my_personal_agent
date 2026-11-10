@@ -5,7 +5,7 @@
   var root = document.body.dataset.root || "";
   var headline = document.getElementById("brief-headline"), text = document.getElementById("brief-text");
   var dayEl = document.getElementById("brief-day"), btn = document.getElementById("brief-listen"), note = document.getElementById("brief-note");
-  var brief = null, utter = null;
+  var brief = null, utter = null, brand = document.querySelector(".brand");
   var canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
   function pickVoice() {
@@ -32,12 +32,12 @@
     headline.textContent = b.headline; text.textContent = b.text;
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
+    if (brand) { brand.title = "Tap to hear today’s briefing"; brand.setAttribute("aria-label", "Zelong’s agent. Tap to hear today’s briefing"); }
   }
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (b) { if (b && b.text) show(b); }).catch(function () {});
   btn.addEventListener("click", speak);
   // Tapping the agent's name on Home shows the briefing and reads it (elsewhere the tap still refreshes the page).
-  var brand = document.querySelector(".brand");
   if (brand) brand.addEventListener("click", function (e) {
     if (!brief) return;
     e.preventDefault(); e.stopImmediatePropagation();
