@@ -131,6 +131,9 @@ details.note ul{margin:.4rem 0 0;padding-left:1.1rem}
 footer{color:var(--muted);font:400 .8125rem/1.5 var(--ui);margin-top:2.5rem}
 .stats{margin-top:2.25rem;font:400 .8125rem/1.5 var(--ui);color:var(--muted)}
 .stats p{margin:0 0 .35rem}
+/* the briefing's follow-up thread (apps/briefing/pages/_brief.html): its foot line stays small and its links read as links */
+section.brief .bq-foot{font-size:.8125rem;line-height:1.4}
+section.brief .bq-foot a{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:.2em}
 
 /* feedback tab: drop box + timeline */
 .drop{display:flex;flex-direction:column;gap:.5rem;margin:0 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}

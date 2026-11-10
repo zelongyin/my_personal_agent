@@ -83,3 +83,9 @@ footer{font-style:italic;font-family:var(--font)}
 section.brief{margin:0 0 1.25rem;padding:.4rem 0 0;border:0;border-top:1px solid var(--fg);border-radius:0;background:none}
 section.brief .bd{font-style:italic;font-family:var(--font)}
 section.brief h2{font:600 1.1875rem/1.3 var(--font)}
+/* its follow-up thread: set like an interview, nothing boxed; your questions as italic deks, the answers on a hairline */
+section.brief .bq-log{gap:.6rem}
+section.brief .bq-log li:is(.me,.ai){align-self:stretch;max-width:none;padding:0;border:0;border-radius:0;background:none}
+section.brief .bq-log li.me{font-family:var(--font);font-style:italic;font-weight:500}
+section.brief .bq-log li.ai{padding-left:.8rem;border-left:2px solid var(--line)}
+section.brief .bq-form input{padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}

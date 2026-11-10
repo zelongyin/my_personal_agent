@@ -99,3 +99,10 @@ section.brief{margin:0 0 1.25rem;padding:.55rem 0 0;border:0;border-top:3px soli
 section.brief .bd{font:700 .8125rem/1.3 var(--font);color:var(--fg)}
 section.brief h2{font:800 1.25rem/1.15 var(--font);letter-spacing:-.02em}
 section.brief .ba .toggle{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
+/* its follow-up thread: a flush-left transcript ruled between turns, your questions in bold; an underlined field */
+section.brief .bq{border-top-color:var(--rule)}
+section.brief .bq-log{gap:0}
+section.brief .bq-log li:is(.me,.ai){align-self:stretch;max-width:none;padding:.45rem 0;border:0;border-radius:0;background:none}
+section.brief .bq-log li+li:is(.me,.ai){border-top:1px solid var(--line)}
+section.brief .bq-log li.me{font-weight:700}
+section.brief .bq-form input{padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
