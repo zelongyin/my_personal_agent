@@ -1,0 +1,114 @@
+"""Assemble what the house knows about today into plain text for the briefing writer."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sqlite3
+from zoneinfo import ZoneInfo
+
+from core.config import ROOT, settings
+
+
+def local_day(tz: ZoneInfo) -> str:
+    return dt.datetime.now(tz).date().isoformat()
+
+
+def _since(hours: int) -> str:
+    return (dt.datetime.now(dt.UTC) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def digest_block(conn: sqlite3.Connection, hours: int) -> tuple[str, dict]:
+    rows = conn.execute(
+        "SELECT i.id, i.title, i.source, i.raw, s.score, s.reason FROM scores s JOIN runs r ON r.id = s.run_id JOIN items i ON i.id = s.item_id"
+        " WHERE r.app = 'digest' AND r.started_at >= ? AND s.score >= 5 ORDER BY s.score DESC, s.id DESC LIMIT 25", (_since(hours),)).fetchall()
+    total = conn.execute("SELECT COUNT(*) FROM scores s JOIN runs r ON r.id = s.run_id WHERE r.app='digest' AND r.started_at >= ?", (_since(hours),)).fetchone()[0]
+    lines = [f"{total} new items were scored; the ones worth attention (score 0-10):"] if total else ["No new feed items today."]
+    for r in rows:
+        feed = ""
+        try:
+            feed = ((json.loads(r["raw"] or "{}") or {}).get("extra") or {}).get("feed") or ""
+        except json.JSONDecodeError:
+            pass
+        lines.append(f"- [{r['score']}] {r['title']} ({feed or r['source']}) — {r['reason']}")
+    return "\n".join(lines), {"items_scored": total, "items_listed": [r["id"] for r in rows]}
+
+
+def mail_block(conn: sqlite3.Connection, hours: int) -> tuple[str, dict]:
+    rows = conn.execute(
+        "SELECT m.item_id, m.from_name, m.from_addr, m.priority, m.kind, m.summary, m.needs_reply, m.status, i.title, i.published_at"
+        " FROM mail m JOIN items i ON i.id = m.item_id WHERE i.published_at >= ? AND m.priority IS NOT NULL ORDER BY m.priority DESC LIMIT 40", (_since(hours),)).fetchall()
+    if not rows:
+        return "No new email was triaged today.", {"mail": 0}
+    counts: dict[str, int] = {}
+    for r in rows:
+        counts[r["kind"]] = counts.get(r["kind"], 0) + 1
+    lines = [f"{len(rows)} new emails: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items(), key=lambda x: -x[1])) + ". Those with priority 4 or more:"]
+    for r in rows:
+        if (r["priority"] or 0) < 4:
+            continue
+        flags = (" needs reply" if r["needs_reply"] else "") + (" (already handled)" if r["status"] == "done" else "")
+        lines.append(f"- [{r['priority']}] {r['from_name'] or r['from_addr']}: {r['title']} — {r['summary']}{flags}")
+    return "\n".join(lines), {"mail": len(rows), "mail_listed": [r["item_id"] for r in rows if (r["priority"] or 0) >= 4]}
+
+
+def markets_block(conn: sqlite3.Connection) -> tuple[str, dict]:
+    try:
+        from apps.markets import store
+        from apps.markets.indicators import figures, ma_read
+    except ImportError:
+        return "", {}
+    lines, syms = [], []
+    for w in store.watchlist():
+        dates, closes = store.series(conn, w["symbol"])
+        if len(closes) < 2:
+            continue
+        f = figures(dates, closes)
+        syms.append(w["symbol"])
+        parts = [f"{w['symbol']} {f['last']:.2f}", f"{f['chg_1d']:+.1f}% on the day" if f.get("chg_1d") is not None else ""]
+        if f.get("chg_1w") is not None:
+            parts.append(f"{f['chg_1w']:+.1f}% on the week")
+        lines.append("- " + ", ".join(p for p in parts if p) + f" (as of {f['date']}). " + ma_read(dates, closes))
+    if not lines:
+        return "", {}
+    return "Watchlist, daily closes:\n" + "\n".join(lines), {"markets": syms}
+
+
+def feedback_block(conn: sqlite3.Connection, days: int = 7) -> str:
+    votes = conn.execute(
+        "SELECT f.verdict, f.note, i.title, i.app FROM feedback f JOIN items i ON i.id = f.item_id WHERE f.created_at >= ? ORDER BY f.created_at DESC LIMIT 20",
+        (_since(days * 24),)).fetchall()
+    notes = conn.execute("SELECT kind, text, url FROM notes WHERE deleted_at IS NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 10", (_since(days * 24),)).fetchall()
+    lines = []
+    if votes:
+        lines.append("Their votes this week (what they found useful or not):")
+        lines += [f"- {'useful' if v['verdict'] > 0 else 'not useful' if v['verdict'] < 0 else 'note'}: {v['title']}" + (f" — \"{v['note']}\"" if v["note"] else "") + (" (email)" if v["app"] == "mailbox" else "") for v in votes]
+    if notes:
+        lines.append("Notes they dropped this week:")
+        lines += [f"- {n['text'] or n['url'] or n['kind']}" for n in notes]
+    return "\n".join(lines) if lines else "No votes or notes this week."
+
+
+def previous_briefing(conn: sqlite3.Connection, day: str) -> str:
+    r = conn.execute("SELECT day, text FROM briefings WHERE day < ? ORDER BY day DESC LIMIT 1", (day,)).fetchone()
+    return f"Yesterday's briefing ({r['day']}): {r['text']}" if r else "No earlier briefing."
+
+
+def assemble(conn: sqlite3.Connection, hours: int = 24) -> tuple[str, dict]:
+    """(data text for the <data> block, trace dict). Profile is passed separately as part of the system prompt."""
+    s = settings()
+    tz = ZoneInfo(s.tz)
+    day = local_day(tz)
+    now = dt.datetime.now(tz)
+    d_text, d_meta = digest_block(conn, hours)
+    m_text, m_meta = mail_block(conn, hours)
+    k_text, k_meta = markets_block(conn)
+    parts = [f"Today is {now.strftime('%A, %B %-d, %Y')}, {now.strftime('%H:%M')} local time.",
+             "## Research and news", d_text, "## Email", m_text]
+    if k_text:
+        parts += ["## Markets", k_text]
+    parts += ["## Their recent feedback", feedback_block(conn), "## Continuity", previous_briefing(conn, day)]
+    return "\n\n".join(parts), {"day": day, **d_meta, **m_meta, **k_meta}
+
+
+def profile_text() -> str:
+    return (ROOT / "profile.md").read_text(encoding="utf-8").strip()

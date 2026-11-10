@@ -1,0 +1,9 @@
+[Unit]
+Description=pa briefing at 06:20 America/Los_Angeles (apps/briefing/app.yaml: schedule)
+
+[Timer]
+OnCalendar=*-*-* 06:20:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target

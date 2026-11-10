@@ -32,7 +32,7 @@ BANDS = [  # (key, label, lo, hi) — inclusive score ranges
 
 
 def env() -> Environment:
-    e = Environment(loader=FileSystemLoader([str(DIGEST_PAGES), str(SHELL_DIR)]),
+    e = Environment(loader=FileSystemLoader([str(DIGEST_PAGES), str(SHELL_DIR), str(ROOT / "apps" / "briefing" / "pages")]),
                     autoescape=select_autoescape(["html"]), trim_blocks=True, lstrip_blocks=True)
     e.filters["authors"] = lambda a, n=3: ", ".join(a[:n]) + (" et al." if len(a) > n else "")
     e.filters["short"] = lambda t, n=300: (t[: n - 1].rsplit(" ", 1)[0] + "…") if t and len(t) > n else (t or "")
@@ -171,7 +171,7 @@ ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp
 SCENES = SHELL_DIR / "scenes"  # Home scenes, one versioned folder each (scenes/README.md)
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
-FURNITURE_BUILDERS = ("apps.games.build",)
+FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build")
 
 
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:

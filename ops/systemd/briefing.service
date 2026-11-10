@@ -1,0 +1,13 @@
+[Unit]
+Description=pa briefing: write the morning paragraph for Home
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.briefing.run
+TimeoutStartSec=900
+Nice=10

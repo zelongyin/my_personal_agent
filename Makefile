@@ -43,5 +43,5 @@ update-check:     ## list upgradable deps/skills; do nothing
 install-units:    ## copy ops/systemd/*.{service,timer} into /etc/systemd/system (owner approval required)
 	sudo cp ops/systemd/*.service ops/systemd/*.timer /etc/systemd/system/
 	sudo systemctl daemon-reload
-	sudo systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer
-	systemctl list-timers digest.timer markets.timer mailbox.timer --no-pager
+	sudo systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer briefing.timer
+	systemctl list-timers digest.timer markets.timer mailbox.timer briefing.timer --no-pager

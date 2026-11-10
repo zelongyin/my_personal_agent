@@ -1,0 +1,11 @@
+name: briefing
+title: Briefing
+schedule: "06:20"               # after the digest (06:01) and the half-hourly mail check (ops/systemd/briefing.timer)
+entry: apps.briefing.run
+pages: []                        # rendered into Home (apps/digest/pages/home.html includes pages/_brief.html); private only
+model: claude-sonnet-5-5         # reasoning over the whole day's context; a few cents per briefing
+effort: medium
+max_words: 140
+lookback_hours: 24
+budgets:
+  run_cost_cap_usd: 0.25

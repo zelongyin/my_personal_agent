@@ -224,3 +224,16 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   last_ok_at  TEXT,
   failures    INTEGER NOT NULL DEFAULT 0
 );
+
+-- Morning briefing (apps/briefing): one paragraph per local day, written by a stronger model from everything
+-- the house knows. Private only (it draws on mail).
+CREATE TABLE IF NOT EXISTS briefings (
+  day          TEXT PRIMARY KEY,              -- local date YYYY-MM-DD
+  headline     TEXT NOT NULL,
+  text         TEXT NOT NULL,
+  model        TEXT,
+  prompt_version TEXT,
+  cost_usd     REAL NOT NULL DEFAULT 0,
+  context      TEXT,                          -- JSON: what it was built from (counts + ids), for traceability
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

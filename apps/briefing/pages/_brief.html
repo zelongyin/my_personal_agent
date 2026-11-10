@@ -1,0 +1,17 @@
+{# Morning briefing card (apps/briefing). Filled by briefing.js from briefing.json; hidden until there is one. #}
+<section class="brief" id="brief" hidden aria-live="polite">
+  <style>
+  .brief{margin:0 0 1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+  .brief .bh{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+  .brief .bd{font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
+  .brief h2{margin:.1rem 0 .35rem;font:700 1.0625rem/1.25 var(--font)}
+  .brief p{margin:0;font-size:.9375rem;line-height:1.5}
+  .brief .ba{display:flex;gap:.25rem;margin-top:.5rem;align-items:center}
+  .brief .ba .toggle{min-height:2.25rem}
+  .brief.speaking h2{color:var(--accent)}
+  </style>
+  <div class="bh"><span class="bd" id="brief-day">Briefing</span></div>
+  <h2 id="brief-headline"></h2>
+  <p id="brief-text"></p>
+  <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><span class="small muted" id="brief-note"></span></div>
+</section>

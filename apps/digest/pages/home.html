@@ -3,6 +3,7 @@
 {% block head %}<link rel="stylesheet" href="{{ root }}scenes/gallery-v1/scene.css">{% endblock %}
 {% block body %}
 {% include "scenes/gallery-v1/scene.html" %}
+{% if not public %}{% include "_brief.html" %}{% endif %}
 <section class="hero">
   <h1>{{ date }}</h1>
   <p class="sub">{{ n_picks }} worth reading out of {{ n_items }} new</p>
@@ -38,5 +39,5 @@
   {% if errors %}<details class="note"><summary>{{ errors|length }} source{{ 's' if errors|length > 1 }} failed today</summary><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></details>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ root }}scenes/gallery-v1/scene.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ root }}scenes/gallery-v1/scene.js" defer></script>{% if not public %}<script src="{{ root }}briefing.js" defer></script>{% endif %}{% endblock %}
 {% block footer %}{{ tokens_in }} tokens in, {{ tokens_out }} out. ${{ '%.3f'|format(cost_usd) }}. Built at {{ built_at }}.{% endblock %}

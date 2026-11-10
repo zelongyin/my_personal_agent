@@ -141,3 +141,8 @@ One entry per completed numbered task (BRIEF §11).
 - First real mailbox run: 69 messages, triaged for $0.01, 34 newsletter links queued for News.
 - Markets: Twelve Data is now the daily provider too (8 credits/min pacing; Alpha Vantage kept as an option). Full history pulled: 20 years for SPY/QQQ/NVDA/GOOGL/IBM, since listing for IONQ/CEG/SPCX.
 - Band headers that hold a control and a hint (Mailbox's "Turn on notifications"): the control stays on one line and the hint wraps below it (Pixel-tech squeezed both onto two lines), and small text in a band keeps a regular weight (Swiss's heavy, tight heading weight made "Only high-priority mail" run together).
+
+### briefing: fifth furniture (apps/briefing)
+- Every morning (06:20 PT, `briefing.timer`) Sonnet 5.5 writes a headline and one paragraph from everything the house knows: today's scored items with reasons, triaged mail, the watchlist with moving-average reads, the week's votes and notes, profile.md and yesterday's briefing (continuity). Structured output validated with pydantic; stored in `briefings`; published as private `briefing.json` + `briefing.js` by the site build (FURNITURE_BUILDERS).
+- Home shows the card at the top (private only). "Listen" reads it with the phone's speech synthesis; on Home, tapping the agent's name shows and reads it (elsewhere the tap still refreshes).
+- First briefing: 147 words, $0.012.
