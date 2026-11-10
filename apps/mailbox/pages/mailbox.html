@@ -30,7 +30,7 @@
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
 <h1>Mailbox</h1>
-<p class="sub">Gmail, fetched every half hour and triaged by the Reader. <span class="small muted">{% if last_run %}Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}</span></p>
+<p class="sub">Gmail, fetched every half hour and triaged by the Reader.</p>
 
 <div class="band">Priority <span class="small muted">({{ threshold }}+)</span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
@@ -42,7 +42,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
   <section id="ml-done">{% for m in done %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing completed yet.</p>{% endfor %}</section>
 </details>
-<p class="stats">{{ priority|length + inbox|length }} open, {{ done|length }} completed. Votes here are kept in the email category and will tune the mail triage.</p>
+<p class="stats">{{ priority|length + inbox|length }} open, {{ done|length }} completed.{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}{% if last_run %} Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %} Votes here are kept in the email category and will tune the mail triage.</p>
 {% endblock %}
 {% block footer %}Private. Read-only access to Gmail; nothing here is ever published. Built {{ built_at }}.{% endblock %}
 {% block scripts %}

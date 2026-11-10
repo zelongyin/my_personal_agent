@@ -4,7 +4,7 @@
 {% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
 {% block body %}
 <style>
-.mk{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a}
+.mk{--s1:#2a78d6;--s2:#c4501f;--s3:#138a60}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}}
 :root[data-theme=dark] .mk{--s1:#3987e5;--s2:#d95926;--s3:#199e70}
 .mk-row[aria-current=true]{background:var(--soft)}
