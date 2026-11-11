@@ -53,17 +53,21 @@ def fetch(conn: sqlite3.Connection, c: dict, account: str, password: str, log=lo
 def alert(conn: sqlite3.Connection, c: dict, dry: bool, log=log) -> int:
     """Newly triaged messages at or above alert_threshold: push to the installed app (and email only if alert_email)."""
     thr = int(c.get("alert_threshold", 8))
-    rows = conn.execute("SELECT m.item_id, m.from_name, m.from_addr, m.summary, m.priority, i.title, i.url FROM mail m JOIN items i ON i.id=m.item_id"
+    rows = conn.execute("SELECT m.item_id, m.from_name, m.from_addr, m.summary, m.priority, i.title, i.url, i.published_at FROM mail m JOIN items i ON i.id=m.item_id"
                         " WHERE m.status='open' AND m.alerted_at IS NULL AND m.priority >= ? ORDER BY m.priority DESC", (thr,)).fetchall()
     if not rows:
         return 0
-    lines = [f"[{r['priority']}] {r['from_name'] or r['from_addr']} — {r['title']}\n    {r['summary']}\n    {r['url']}" for r in rows]
+    all_ids = [r["item_id"] for r in rows]
+    rows = store.collapse([dict(r) for r in rows])  # four identical "Security alert" mails → one line, one push
+    lines = [f"[{r['priority']}] {r['from_name'] or r['from_addr']} — {r['title']}" + (f" (×{r['copies']})" if r["copies"] > 1 else "")
+             + f"\n    {r['summary']}\n    {r['url']}" for r in rows]
     text = f"{len(rows)} key message(s) in Gmail:\n\n" + "\n\n".join(lines) + "\n\nMailbox tab: see the private site."
     if not dry:
         from core.notify import push
 
         for r in rows:
-            ok, failed = push.send(conn, f"⚡ {r['from_name'] or r['from_addr']}: {r['title'][:80]}", (r["summary"] or "")[:180],
+            copies = f" (×{r['copies']})" if r["copies"] > 1 else ""
+            ok, failed = push.send(conn, f"⚡ {r['from_name'] or r['from_addr']}: {r['title'][:80]}{copies}", (r["summary"] or "")[:180],
                                    url=f"mailbox.html#m{r['item_id']}", tag=f"mail-{r['item_id']}", log=log)
             if ok or failed:
                 log(f"  push: {r['title'][:40]!r} → {ok} delivered, {failed} failed")
@@ -75,8 +79,8 @@ def alert(conn: sqlite3.Connection, c: dict, dry: bool, log=log) -> int:
         except Exception as e:  # noqa: BLE001
             log(f"  alert failed: {e}")
             return 0
-    conn.execute(f"UPDATE mail SET alerted_at=? WHERE item_id IN ({','.join('?' * len(rows))})",
-                 (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), *[r["item_id"] for r in rows]))
+    conn.execute(f"UPDATE mail SET alerted_at=? WHERE item_id IN ({','.join('?' * len(all_ids))})",
+                 (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), *all_ids))
     conn.commit()
     return len(rows)
 

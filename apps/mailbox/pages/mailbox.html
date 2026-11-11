@@ -5,7 +5,7 @@
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
   <div class="head"><div class="lead">
     <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %} <span class="when">{{ m.when }}</span></div>
-    <h3 class="title"><a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title }}</a></h3>
+    <h3 class="title"><a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title }}</a>{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
   </div></div>
   {% if m.summary %}<div class="sumrow"><p class="reason">{{ m.summary }}</p>
     {% if m.body %}<label class="abs-toggle" for="abs-{{ m.item_id }}">Message <span class="chev" aria-hidden="true">▸</span></label>{% endif %}</div>{% endif %}
@@ -23,6 +23,7 @@
 <style>
 .ml .outlet .kind{margin-left:.35rem;cursor:default}.ml .outlet .kind.reply{color:var(--bad);border-color:var(--bad)}
 .ml .outlet .when{float:right;color:var(--muted);font-weight:400}
+.ml .title .copies{font:600 .75rem/1 var(--ui);color:var(--muted);border:1px solid var(--line, currentColor);border-radius:.6rem;padding:.1rem .4rem;vertical-align:middle;margin-left:.3rem;white-space:nowrap}
 .ml .mailbody{white-space:pre-wrap;max-height:60vh;overflow:auto;font-size:.875rem;line-height:1.45}
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}

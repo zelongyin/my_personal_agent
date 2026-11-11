@@ -53,7 +53,7 @@ def conn(tmp_path):
 
 
 def test_store_triage_status(conn):
-    mails = [imap.parse_message(message(mid="<a@x>"), 1, 9), imap.parse_message(message(mid="<b@x>", list_id="<l.x>", html=HTML), 2, 9)]
+    mails = [imap.parse_message(message(mid="<a@x>"), 1, 9), imap.parse_message(message(mid="<b@x>", subject="This week", list_id="<l.x>", html=HTML), 2, 9)]
     ids = store.save(conn, "me@gmail.com", "INBOX", mails)
     assert len(ids) == 2 and store.save(conn, "me@gmail.com", "INBOX", mails) == []  # idempotent
     assert store.last_uid(conn, "me@gmail.com", "INBOX", 9) == 2
@@ -65,6 +65,37 @@ def test_store_triage_status(conn):
     assert rows[ids[1]]["kind"] == "newsletter" and rows[ids[0]]["priority"] == 6 and store.untriaged_ids(conn) == []
     assert store.set_status(conn, ids[0], True)["status"] == "done"
     assert store.set_status(conn, ids[0], False)["done_at"] is None
+
+
+def test_identical_copies_fold_into_one(conn):
+    """Four identical 'Security alert' mails (same sender, same subject) show as one card; Done covers all of them."""
+    alerts = [imap.parse_message(message(mid=f"<g{i}@x>", frm="Google <no-reply@accounts.google.com>", subject="Security alert"), 10 + i, 9) for i in range(4)]
+    other = [imap.parse_message(message(mid="<h@x>", frm="Google <no-reply@accounts.google.com>", subject="Re: Security alert"), 20, 9),
+             imap.parse_message(message(mid="<k@x>", frm="Ada <ada@example.com>", subject="Security alert"), 21, 9)]
+    ids = store.save(conn, "me@gmail.com", "INBOX", alerts + other)
+    conn.execute("UPDATE mail SET priority=9, kind='alert', summary='New sign-in.'")
+    conn.commit()
+    rows = store.listing(conn)
+    assert len(rows) == 2  # Google's five (one with a Re:) → one; Ada's own → one
+    g = next(r for r in rows if r["from_addr"] == "no-reply@accounts.google.com")
+    assert g["copies"] == 5 and len(g["copy_ids"]) == 4 and g["item_id"] not in g["copy_ids"]
+    assert next(r for r in rows if r["from_addr"] == "ada@example.com")["copies"] == 1
+    assert store.dupe_key("A@X", " Fwd: RE:  Hello   there ") == ("a@x", "hello there")
+    # the same subject a week apart (a weekly newsletter) is not a copy
+    week = [{"item_id": 1, "from_addr": "n@x", "title": "This week", "status": "open", "published_at": "2026-11-09T10:00:00Z"},
+            {"item_id": 2, "from_addr": "n@x", "title": "This week", "status": "open", "published_at": "2026-11-02T10:00:00Z"}]
+    assert [r["copies"] for r in store.collapse(week)] == [1, 1]
+    assert store.set_status(conn, g["item_id"], True)["status"] == "done"
+    assert conn.execute("SELECT COUNT(*) FROM mail WHERE status='done'").fetchone()[0] == 5  # Ada's stays open
+    rows = store.listing(conn)
+    assert [r["status"] for r in rows] == ["open", "done"] and rows[1]["copies"] == 5
+    assert store.set_status(conn, ids[0], False, with_copies=False)["status"] == "open"
+    assert conn.execute("SELECT COUNT(*) FROM mail WHERE status='done'").fetchone()[0] == 4
+    # the alert goes out once per group (Google's reopened one, Ada's) and marks every open copy alerted
+    conn.execute("UPDATE mail SET status='open'")
+    conn.commit()
+    assert mrun.alert(conn, {"alert_threshold": 8}, dry=True, log=lambda *_: None) == 2
+    assert conn.execute("SELECT COUNT(*) FROM mail WHERE alerted_at IS NULL").fetchone()[0] == 0
 
 
 def test_triage_parse_drops_invalid():

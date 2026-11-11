@@ -41,14 +41,20 @@ def mail_block(conn: sqlite3.Connection, hours: int) -> tuple[str, dict]:
         " FROM mail m JOIN items i ON i.id = m.item_id WHERE i.published_at >= ? AND m.priority IS NOT NULL ORDER BY m.priority DESC LIMIT 40", (_since(hours),)).fetchall()
     if not rows:
         return "No new email was triaged today.", {"mail": 0}
+    from apps.mailbox.store import collapse
+
+    n_all = len(rows)
+    rows = collapse([dict(r) for r in rows])  # identical copies (same sender and subject) count once
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["kind"]] = counts.get(r["kind"], 0) + 1
-    lines = [f"{len(rows)} new emails: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items(), key=lambda x: -x[1])) + ". Those with priority 4 or more:"]
+    head = f"{len(rows)} new emails" + (f" ({n_all} messages; identical copies counted once)" if n_all > len(rows) else "")
+    lines = [head + ": " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items(), key=lambda x: -x[1])) + ". Those with priority 4 or more:"]
     for r in rows:
         if (r["priority"] or 0) < 4:
             continue
-        flags = (" needs reply" if r["needs_reply"] else "") + (" (already handled)" if r["status"] == "done" else "")
+        flags = ((f" (×{r['copies']} identical copies)" if r["copies"] > 1 else "") + (" needs reply" if r["needs_reply"] else "")
+                 + (" (already handled)" if r["status"] == "done" else ""))
         lines.append(f"- [{r['priority']}] {r['from_name'] or r['from_addr']}: {r['title']} — {r['summary']}{flags}")
     return "\n".join(lines), {"mail": len(rows), "mail_listed": [r["item_id"] for r in rows if (r["priority"] or 0) >= 4]}
 

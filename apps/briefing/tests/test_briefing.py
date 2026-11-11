@@ -33,6 +33,21 @@ def test_context_assembles_all_blocks(tmp_path):
     assert trace["items_scored"] == 2 and trace["mail"] == 1 and trace["items_listed"] == [1]
 
 
+def test_identical_mails_count_once_in_the_briefing(tmp_path):
+    conn = db.connect(tmp_path / "b.sqlite")
+    db.init(conn)
+    seed(conn)
+    for i in range(4):
+        conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash, published_at) VALUES ('mailbox','gmail',?,?,'Security alert',?, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+                     (f"<g{i}>", f"u{10 + i}", f"mail:1:{10 + i}"))
+        conn.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_name, from_addr, priority, kind, summary) VALUES (?,'me','INBOX',1,?,'Google','no-reply@accounts.google.com',6,'alert','A new sign-in.')",
+                     (4 + i, 10 + i))
+    conn.commit()
+    text, meta = context.mail_block(conn, 24)
+    assert meta["mail"] == 2 and "2 new emails (5 messages; identical copies counted once)" in text
+    assert text.count("Security alert") == 1 and "(×4 identical copies)" in text
+
+
 def test_briefing_validation_trims():
     b = write.Briefing(headline="One two three four five six seven eight nine ten eleven twelve.", text="**Bold** " + "word " * 300)
     assert len(b.headline.split()) == 10 and not b.headline.endswith(".")
