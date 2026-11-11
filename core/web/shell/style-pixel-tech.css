@@ -183,5 +183,5 @@ section.brief .bq-foot{margin-top:.6rem;font-family:var(--pixel);letter-spacing:
 .rx-view button{margin:var(--px);border-radius:0;font-family:var(--pixel)}
 .rx-view button[aria-pressed=true]{background:var(--card);box-shadow:var(--pb)}
 .rx-grid thead th{font-family:var(--pixel);letter-spacing:.02em}
-[data-tab=recipes] main>h1:first-child::before,[data-tab=notes] main>h1:first-child::before,[data-tab=wiki] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
+[data-tab=recipes] main>h1:first-child::before,[data-tab=notes] main>h1:first-child::before,[data-tab=diary] main>h1:first-child::before,[data-tab=wiki] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
 .prose pre{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}

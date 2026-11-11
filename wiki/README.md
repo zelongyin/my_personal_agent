@@ -7,6 +7,7 @@ private site's Wiki section (bottom bar → Wiki). Each sub-folder is a tab; a t
 |---|---|---|---|
 | `recipes/` | Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
 | `notes/` | Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title |
+| `diary/` | Diary | `<YYYY-MM-DD>.md` | one Markdown entry per day, newest first; written each evening by `apps/diary` (edit or delete freely) |
 
 Private only: nothing here is copied into the public site. Edit by hand or by asking the agent; `make site` rebuilds.
 
