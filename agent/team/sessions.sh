@@ -11,6 +11,10 @@ declare -A IDS=(
   [wiki]=133ff409-ee35-5e4f-ad14-2ba5ac85e91b         # "261110 wiki manager"
 )
 tmux has-session -t "$TMUX_SESSION" 2>/dev/null || tmux new-session -d -s "$TMUX_SESSION" -c "$PWD"
+# the Remote Control bridge: makes this node an environment on claude.ai/code, so new sessions can be spawned from the
+# phone and live here in tmux instead of in whatever terminal happened to be open
+if tmux list-windows -t "$TMUX_SESSION" -F '#W' | grep -qx rc; then echo "rc: bridge already running"; else
+  tmux new-window -d -t "$TMUX_SESSION" -n rc -c "$PWD" 'claude remote-control --name "pa-node-1"'; echo "rc: bridge started"; fi
 for role in "${!IDS[@]}"; do
   if tmux list-windows -t "$TMUX_SESSION" -F '#W' | grep -qx "$role"; then echo "$role: already running"; continue; fi
   tmux new-window -d -t "$TMUX_SESSION" -n "$role" -c "$PWD" "claude --resume ${IDS[$role]}"

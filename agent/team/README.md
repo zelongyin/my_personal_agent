@@ -44,7 +44,8 @@ Each role's interactive session runs on the node inside tmux session `pa`, one w
 on, so the phone or claude.ai/code reaches it and a sleeping laptop does not kill it. A session started from an SSH
 terminal dies with that terminal; one started in tmux on the node survives. After a reboot or a lost session, run
 `bash agent/team/sessions.sh` on the node: it resumes each role's transcript (ids in the script), turns Remote
-Control on and prints the links. `tmux attach -t pa` shows them; `Ctrl-b n` cycles windows.
+Control on and prints the links, and starts the Remote Control bridge (window `rc`) that lets the owner spawn new
+sessions on this node from the phone. `tmux attach -t pa` shows them; `Ctrl-b n` cycles windows.
 
 ## Rules
 - Distill, do not dump: no transcripts, no diffs. The summary that survives a session is what goes here.
