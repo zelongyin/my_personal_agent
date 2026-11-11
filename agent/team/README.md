@@ -12,6 +12,7 @@ agent/team/
   <role>/memory.md         the role's index: one line per fact, newest knowledge folded in, kept under ~60 lines
   <role>/notes/*.md        longer facts the index points to, one per file (frontmatter: name, description, type)
   <role>/log.md            handoffs, appended at the end of every task, newest last
+  roles.yaml               path prefixes → role; the round runner uses it to pick whose memory a brief carries and whose log.md must gain a handoff
 ```
 
 Roles today: `backend` (pipelines, API, data, ops), `frontend` (shell, styles, scenes), `wiki` (wiki section,
@@ -52,5 +53,7 @@ sessions come back when the app next opens them. `tmux attach -t pa` shows the b
   pages). The read/do wall of CLAUDE.md applies here too.
 - No secrets, keys, tokens or passwords, ever. No owner email addresses beyond what `config/settings.yaml` holds.
 - Keep each `memory.md` under about sixty lines; when it grows, merge, move detail to a note, or delete.
-- The round runner may refuse a round that changed code but wrote no handoff; `make doctor` shows each role's last
-  handoff date.
+- Construction rounds read this folder first: the brief carries `shared/memory.md`, the handoff format, and for each
+  role tagged on the batch (or every role when none is) its charter, memory and last three handoffs. A round that
+  changed code (anything outside `exempt` in `roles.yaml`) without appending a `## ` handoff to each touched role's
+  `log.md` fails and cannot be deployed. `make doctor` shows each role's last handoff date.

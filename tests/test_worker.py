@@ -169,6 +169,53 @@ def test_worker_recovers_interrupted_jobs_and_declines_unknown_kinds(house):
 
 
 def test_prompt_and_builder_shape():
-    txt = rc.prompt_for("# brief", 7)
+    txt = rc.prompt_for("# brief", 7, team=Path("/nonexistent"))
     assert txt.startswith("# brief") and "build/7" in txt and "core/doors/" in txt and "make test && make lint" in txt
     assert rc._needs_api_restart(["apps/digest/pages/home.html"]) is False and rc._needs_api_restart(["core/web/api.py"]) is True
+
+
+def test_round_must_leave_a_handoff_when_the_house_has_a_team(house, monkeypatch):
+    """With agent/team/roles.yaml in the repo, code changes need a `## ` handoff in each touched role's log.md."""
+    c, repo = house["conn"], house["repo"]
+    team = repo / "agent" / "team"
+    (team / "shared").mkdir(parents=True)
+    (team / "shared" / "memory.md").write_text("- shared fact\n")
+    (team / "README.md").write_text("## Handoff format\n```\n## DATE · role\n```\n")
+    (team / "backend").mkdir()
+    (team / "backend" / "charter.md").write_text("# Back end\n")
+    (team / "backend" / "memory.md").write_text("- api fact\n")
+    (team / "backend" / "log.md").write_text("# log\n\n## 2026-11-10 · backend\n**Did:** earlier\n")
+    (team / "roles.yaml").write_text("roles:\n  backend: [core/]\nexempt: [agent/team/, README.md]\n")
+    git(["add", "-A"], repo)
+    git(["commit", "-q", "-m", "team"], repo)
+    seen = {}
+
+    def builder(files):
+        inner = builder_that_edits(files)
+
+        def build(tree, prompt, budget, timeout):
+            seen["prompt"] = prompt
+            return inner(tree, prompt, budget, timeout)
+        return build
+
+    # 1. code changed, no handoff → failed, not deployable, push says so
+    monkeypatch.setattr(rc, "BUILDER", builder({"core/web/api.py": "v2\n"}))
+    out = worker.run_one(c, worker.claim_next(c))
+    assert out["status"] == "failed" and "agent/team/backend/log.md" in out["error"]
+    assert seen["prompt"].startswith("# Team memory") and "- api fact" in seen["prompt"] and "- shared fact" in seen["prompt"]
+    assert "**Did:** earlier" in seen["prompt"] and "none tagged" in seen["prompt"]
+    assert house["sent"][-1]["title"].endswith("failed") and not rc.rounds(c)[0]["can_deploy"]
+    # 2. same change plus an appended handoff → ready; the round records which logs gained one
+    con.file_request(c, "owner", "Add a README line", role="backend")
+    con.queue(c, workdir=house["jobs"])
+    log = (team / "backend" / "log.md").read_text() + "\n## 2026-11-11 · backend (round)\n**Did:** api v2\n"
+    monkeypatch.setattr(rc, "BUILDER", builder({"core/web/api.py": "v2\n", "agent/team/backend/log.md": log}))
+    out = worker.run_one(c, worker.claim_next(c))
+    assert out["status"] == "awaiting_approval" and rc.rounds(c)[0]["can_deploy"]
+    assert "act as the role(s) tagged on this round (backend)" in seen["prompt"]
+    assert json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (out["job_id"],)).fetchone()["payload"])["handoffs"] == ["backend"]
+    # 3. only exempt files changed → no handoff needed
+    con.file_request(c, "owner", "Add a README line")
+    con.queue(c, workdir=house["jobs"])
+    monkeypatch.setattr(rc, "BUILDER", builder({"README.md": "docs only\n"}))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "awaiting_approval"

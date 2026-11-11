@@ -168,3 +168,8 @@ One entry per completed numbered task (BRIEF §11).
 ## 2026-11-11 — Construction round #1
 - Mailbox: identical copies of one message (same sender, same subject ignoring Re:/Fwd:, sent within 48 h) fold into one card with a ×N badge; **Done** carries the copies along; the push alert goes out once per group. The briefing's email block counts copies once and says so. Prompted by Google's four identical "Security alert" mails.
 - Not changed: the Shtetl-Optimized feed stays paused in `config/feeds.yaml` — scottaaronson.blog answered 403 to plain feed readers when last checked, and the round could not reach the network to re-test.
+
+### construction: rounds read and write the team memory
+- The round's prompt now opens with a memory pack from `agent/team/`: `shared/memory.md`, the README's handoff format, and for each role tagged on the batch (every role when none is tagged) its `charter.md`, `memory.md` and last three handoffs from `log.md`. Read at build time, not at queue time, so it is fresh.
+- `agent/team/roles.yaml` maps path prefixes to roles (longest prefix wins) and lists exempt paths (team memory, changelog, Board, Ideas). A round that changed code without appending a `## ` handoff to each touched role's `log.md` fails and cannot be deployed; unclaimed paths fall to the tagged roles, or to any one role when nothing is tagged. A house without `roles.yaml` has no rule.
+- Requests can be tagged at intake: `file_request(..., role="frontend")`, stored as `role` in the build_request attachment, shown in the brief, collected into `payload.batch.roles`.

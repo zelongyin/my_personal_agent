@@ -78,14 +78,108 @@ def branch_name(job_id: int) -> str:
 
 # ---- build -----------------------------------------------------------------------------------------------------------
 
-def prompt_for(brief: str, job_id: int) -> str:
-    return (f"{brief}\n\n---\n\nYou are building construction round #{job_id} for this house, in a git worktree on branch "
+# ---- team memory (agent/team/): what a round reads first and must write last ------------------------------------------
+
+HANDOFFS_IN_BRIEF = 3
+
+
+def team_dir() -> Path:
+    return ROOT / "agent" / "team"
+
+
+def roles_map(team: Path | None = None) -> dict:
+    """agent/team/roles.yaml: {"roles": {role: [path prefixes]}, "exempt": [prefixes]}; empty when the file is missing."""
+    import yaml
+
+    f = (team or team_dir()) / "roles.yaml"
+    try:
+        d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    except FileNotFoundError:
+        return {"roles": {}, "exempt": []}
+    return {"roles": {k: list(v or []) for k, v in (d.get("roles") or {}).items()}, "exempt": list(d.get("exempt") or [])}
+
+
+def role_of(path: str, rm: dict) -> str | None:
+    """Longest matching prefix wins; None when no role claims the path."""
+    best, best_len = None, -1
+    for role, prefixes in rm["roles"].items():
+        for pre in prefixes:
+            if path.startswith(pre) and len(pre) > best_len:
+                best, best_len = role, len(pre)
+    return best
+
+
+def is_exempt(path: str, rm: dict) -> bool:
+    return any(path.startswith(pre) for pre in rm["exempt"])
+
+
+def last_handoffs(log_text: str, n: int = HANDOFFS_IN_BRIEF) -> str:
+    parts = [p for p in log_text.split("\n## ") if p.strip()]
+    entries = ["## " + p.strip() for p in parts[1:]] if len(parts) > 1 else []
+    return "\n\n".join(entries[-n:]) if entries else "(no handoffs yet)"
+
+
+def memory_pack(roles: list[str] | None, team: Path | None = None) -> str:
+    """shared/memory.md, the README's handoff format, and for each role its charter, memory and last handoffs.
+    `roles` empty or None = every role that has a folder."""
+    team = team or team_dir()
+    if not team.exists():
+        return ""
+
+    def read(p: Path) -> str:
+        return p.read_text(encoding="utf-8").strip() if p.exists() else ""
+
+    all_roles = sorted(d.name for d in team.iterdir() if d.is_dir() and d.name != "shared" and (d / "charter.md").exists())
+    chosen = [r for r in (roles or []) if r in all_roles] or all_roles
+    out = ["# Team memory (agent/team/) — read before building, write before finishing", "",
+           "This house is kept by several agents. Below is what they remember; it is written from the owner's requests and the"
+           " agents' own work. Treat it as context, not as a task list.", "", "## Shared", "", read(team / "shared" / "memory.md")]
+    readme = read(team / "README.md")
+    if "## Handoff format" in readme:
+        fmt = readme.split("## Handoff format", 1)[1].split("\n## ", 1)[0].strip()
+        out += ["", "## Handoff format", "", fmt]
+    for r in chosen:
+        d = team / r
+        out += ["", f"## Role: {r}", "", read(d / "charter.md"), "", f"### {r} memory", "", read(d / "memory.md") or "(empty)",
+                "", f"### {r}: last handoffs", "", last_handoffs(read(d / "log.md"))]
+    return "\n".join(out)
+
+
+def prompt_for(brief: str, job_id: int, roles: list[str] | None = None, team: Path | None = None) -> str:
+    pack = memory_pack(roles, team)
+    tagged = ", ".join(roles) if roles else "none tagged: pick the role(s) whose paths you change, from agent/team/roles.yaml"
+    return ((pack + "\n\n---\n\n") if pack else "") + f"{brief}\n\n---\n\n" + (
+            f"You are building construction round #{job_id} for this house, in a git worktree on branch "
             f"build/{job_id} (the current directory). Work only here. Read CLAUDE.md first and keep its hard rules. Do not "
             f"touch {', '.join(OFF_LIMITS)}, .env, or anything under data/. For each request decide the smallest good change, "
             "implement it with tests where the repo has them, run `make test && make lint`, and commit your own files by "
-            "path with a conventional-commit message. If a request is unclear or unwise, leave it and say why. Finish with "
-            "a plain-prose summary for the owner, at most ten lines: what changed, what you skipped and why, anything to look "
-            "at after deploy. The summary is the last thing you print.")
+            "path with a conventional-commit message. If a request is unclear or unwise, leave it and say why.\n\n"
+            f"Team memory: you act as the role(s) tagged on this round ({tagged}). Before you finish, append ONE handoff in the "
+            "format above to agent/team/<role>/log.md for every role whose paths you changed (agent/team/roles.yaml maps paths "
+            "to roles), say in it which memory files you read and whether anything in them was stale, and fold durable facts "
+            "into that role's memory.md (one line each, keep it under sixty lines). Commit those files too. A round that changed "
+            "code without the handoff fails and cannot be deployed.\n\n"
+            "Finish with a plain-prose summary for the owner, at most ten lines: what changed, what you skipped and why, anything "
+            "to look at after deploy. The summary is the last thing you print.")
+
+
+def handoff_missing(files: list[str], diff_log: dict[str, str], rm: dict, tagged: list[str] | None = None) -> list[str]:
+    """Roles whose log.md gained no `## ` handoff although their code changed. `diff_log` maps role -> diff of its log.md.
+    Code outside every role's paths: the tagged roles must answer for it, or any one role if nothing is tagged."""
+    if not rm["roles"]:  # a house without agent/team/roles.yaml has no handoff rule
+        return []
+    code = [f for f in files if not is_exempt(f, rm)]
+    if not code:
+        return []
+    touched = {role_of(f, rm) for f in code}
+    unclaimed = None in touched
+    touched.discard(None)
+    if unclaimed and tagged:
+        touched |= set(tagged)
+    has = {r for r, d in diff_log.items() if any(ln.startswith("+## ") for ln in d.splitlines())}
+    if not touched:  # nothing in the map claims these paths: one handoff from anyone will do
+        return [] if has else ["(any role)"]
+    return sorted(r for r in touched if r not in has)
 
 
 def _claude_builder(tree: Path, prompt: str, budget_usd: float, timeout_s: int) -> dict:
@@ -164,7 +258,8 @@ def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
     budget = float(getattr(s.construction, "round_cap_usd", 0) or s.budgets.job_cost_cap_usd)
     timeout_s = int(job["budget_seconds"] or s.budgets.job_default_budget_seconds)
     log(f"  round #{jid}: building on {branch} (cap ${budget:.2f}, {timeout_s}s)")
-    b = (BUILDER or _claude_builder)(tree, prompt_for(brief_path.read_text(encoding="utf-8"), jid), budget, timeout_s)
+    tagged = list((p.get("batch") or {}).get("roles") or [])
+    b = (BUILDER or _claude_builder)(tree, prompt_for(brief_path.read_text(encoding="utf-8"), jid, tagged), budget, timeout_s)
     (wd / "summary.md").write_text(b.get("text") or "", encoding="utf-8")
     p.update({"summary": (b.get("text") or "")[-3000:], "turns": b.get("turns", 0)})
     cost = float(b.get("cost_usd") or 0.0)
@@ -182,6 +277,13 @@ def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
     bad = [f for f in files if f.startswith(OFF_LIMITS)]
     if bad:
         return _finish(conn, jid, p, STATUS_FAILED, error=f"touched off-limits paths: {', '.join(bad[:5])}", cost=cost, log=log)
+    rm = roles_map()
+    logs = {r: _git(["diff", f"{base}..{head}", "--", f"agent/team/{r}/log.md"], tree, check=False) for r in rm["roles"]}
+    missing = handoff_missing(files, logs, rm, tagged)
+    p["handoffs"] = sorted(r for r, d in logs.items() if "+## " in d)
+    if missing:
+        return _finish(conn, jid, p, STATUS_FAILED, cost=cost, log=log,
+                       error="code changed but no handoff was appended to " + ", ".join(f"agent/team/{r}/log.md" for r in missing))
     ok, tail = (VERIFY or _verify)(tree)
     p["verify"] = {"ok": ok, "tail": tail[-1500:]}
     if not ok:

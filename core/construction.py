@@ -55,7 +55,7 @@ def pending(conn: sqlite3.Connection) -> dict:
         a = _att(r)
         requests.append({"id": r["id"], "door": r["door"], "text": r["text"], "created_at": r["created_at"],
                          "source": a.get("source", r["door"]), "summary": a.get("summary"), "day": a.get("day"),
-                         "headline": a.get("headline"), "thread": a.get("thread") or []})
+                         "headline": a.get("headline"), "thread": a.get("thread") or [], "role": a.get("role")})
     votes = [dict(r) for r in conn.execute(
         "SELECT f.id, f.verdict, f.note, f.created_at, i.title, i.app, i.url FROM feedback f JOIN items i ON i.id = f.item_id"
         " WHERE f.note IS NOT NULL AND f.note != '' AND f.created_at > ? ORDER BY f.created_at", (since,))]
@@ -66,12 +66,16 @@ def pending(conn: sqlite3.Connection) -> dict:
             "count": len(requests) + len(votes) + len(notes)}
 
 
-def file_request(conn: sqlite3.Connection, login: str, text: str, source: str = "feedback-tab", context: dict | None = None) -> int:
-    """One request from the owner, with whatever context the door had. Returns the inbox id."""
+def file_request(conn: sqlite3.Connection, login: str, text: str, source: str = "feedback-tab", context: dict | None = None,
+                 role: str | None = None) -> int:
+    """One request from the owner, with whatever context the door had. `role` (backend, frontend, wiki, construction,
+    games) tags whose team memory the round's brief carries; untagged requests get every role's. Returns the inbox id."""
     text = text.strip()
     if not text:
         raise ConstructionError("say what you want changed")
     att = {"type": "build_request", "source": source, **(context or {})}
+    if role:
+        att["role"] = role
     return inbox.append(conn, door="web", door_user_id=login, text=text, attachments=[att])
 
 
@@ -100,7 +104,7 @@ def brief(conn: sqlite3.Connection, p: dict | None = None) -> str:
         out += ["## Requests", ""]
         for r in p["requests"]:
             when = r["created_at"][:16].replace("T", " ")
-            out.append(f"### #{r['id']} · {r['source']} · {when}")
+            out.append(f"### #{r['id']} · {r['source']} · {when}" + (f" · role: {r['role']}" if r.get("role") else ""))
             if r.get("summary"):
                 out.append(f"Agent's summary: {r['summary']}")
             out.append("")
@@ -136,7 +140,8 @@ def queue(conn: sqlite3.Connection, login: str = "", workdir: Path | None = None
     s = settings()
     text = brief(conn, p)
     payload = {"batch": {"inbox_ids": [r["id"] for r in p["requests"]], "feedback_ids": [v["id"] for v in p["votes"]],
-                         "note_ids": [n["id"] for n in p["notes"]], "since": p["since"]},
+                         "note_ids": [n["id"] for n in p["notes"]], "since": p["since"],
+                         "roles": sorted({r["role"] for r in p["requests"] if r.get("role")})},
                "requested_by": login, "public": False}
     cur = conn.execute(
         "INSERT INTO jobs(kind, app, payload, budget_tokens, budget_seconds) VALUES (?, 'construction', ?, ?, ?)",

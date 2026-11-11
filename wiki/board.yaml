@@ -14,11 +14,6 @@ items:
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
   who: agent
   since: 2026-11-10
-- id: team-memory-worker
-  text: Construction is building memory-in-rounds — the round brief carries each tagged role's charter, memory and handoffs, and a round that changed code without a handoff fails.
-  who: agent
-  since: 2026-11-11
-  note: Owner said go 2026-11-11; inbox request #2 is its first test.
 - id: systemd-templates
   text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
   who: agent

@@ -1,0 +1,12 @@
+# Which paths belong to which role. The construction round runner (core/jobs/kinds/repo_change) uses this to decide
+# whose team memory a round's brief carries and whose log.md must gain a handoff before the round can be deployed.
+# Longest matching prefix wins (core/web/shell/ is front end although core/ is back end). A changed file that
+# matches no role: the builder picks a role itself and still leaves a handoff. Edit freely; keep the charters in step.
+# `exempt` paths never count as a code change (team memory, changelog, the Board and Ideas files).
+roles:
+  backend: [apps/, core/, config/, tests/, Makefile, pyproject.toml, uv.lock, ops/, agent/PLAN_]
+  frontend: [core/web/shell/, core/web/build.py, core/web/filters.py]
+  wiki: [apps/wiki/, wiki/]
+  construction: [core/construction.py, core/jobs/, core/web/shell/construction.js, apps/briefing/chat.py, apps/briefing/prompts/chat.]
+  games: [apps/games/, config/games.yaml]
+exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
