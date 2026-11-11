@@ -14,7 +14,7 @@ self.addEventListener("fetch", (e) => {
 // Web Push (core/notify/push.py): payload {title, body, url, tag}. Tapping opens the page (mailbox.html#m<id>).
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Zelong’s agent",
+  e.waitUntil(self.registration.showNotification(d.title || "Your agent",
     { body: d.body || "", tag: d.tag || undefined, data: { url: d.url || "index.html" }, icon: "icons/icon-192.png", badge: "icons/icon-192.png" }));
 });
 self.addEventListener("notificationclick", (e) => {

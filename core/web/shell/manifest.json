@@ -1,5 +1,5 @@
 {
- "name": "Zelong’s agent",
+ "name": {{ agent_name|tojson }},
  "short_name": "Agent",
  "start_url": "index.html",
  "scope": "./",

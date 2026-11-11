@@ -139,7 +139,7 @@ def png(grid: list[list[str]], scale: int) -> bytes:
 def svg(grid: list[list[str]]) -> str:
     """One rect per horizontal run of a colour; crisp at any size."""
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {N} {N}" shape-rendering="crispEdges">',
-           "<title>Zelong’s agent: an Xmon qubit in pixel art</title>"]
+           "<title>An Xmon qubit in pixel art</title>"]
     for y, row in enumerate(grid):
         x = 0
         while x < N:

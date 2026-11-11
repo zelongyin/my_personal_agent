@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<title>Zelong’s agent: an Xmon qubit cut into a gold ground plane, its readout resonator meandering in and the Josephson junction glowing</title>
+<title>An Xmon qubit cut into a gold ground plane, its readout resonator meandering in and the Josephson junction glowing</title>
 <defs>
   <linearGradient id="plane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".35" stop-color="#e2b257"/><stop offset=".7" stop-color="#b57d27"/><stop offset="1" stop-color="#7f5313"/></linearGradient>
   <linearGradient id="island" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#e8bb5e"/><stop offset="1" stop-color="#a26c1c"/></linearGradient>

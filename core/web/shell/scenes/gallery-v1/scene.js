@@ -8,6 +8,7 @@
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bubble = scene.querySelector(".g1-bubble");
   const crest = scene.querySelector('.g1-frame[data-k="agent"]');
+  const who = (crest && crest.dataset.name) || "Your agent";  // config owner.agent_name, via scene.html
   const canTalk = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let hide, caption = false;  // caption: the bubble is showing the briefing being read
@@ -44,9 +45,9 @@
       // briefing.js has already started or stopped the reading: its listener runs first, in the capture phase
       play(f, "spin", 900);
       const pb = window.paBriefing, b = pb && pb.get();
-      if (!b) say(f, "Zelong’s agent", "Reading the arXiv so you don’t have to.");
+      if (!b) say(f, who, "Reading the arXiv so you don’t have to.");
       else if (pb.speaking()) { say(f, "Today’s briefing", b.headline, { hint: "Tap me again to stop." }); caption = true; }
-      else if (canTalk) say(f, "Zelong’s agent", "Okay, I’ll stop there.");
+      else if (canTalk) say(f, who, "Okay, I’ll stop there.");
       else say(f, "Today’s briefing", b.headline, { href: "#brief" });  // this browser cannot read aloud: point at the card
       return;
     }

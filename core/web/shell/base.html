@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>{% block title %}Zelong’s agent{% endblock %}</title>
+<title>{% block title %}{{ agent_name }}{% endblock %}</title>
 <link rel="stylesheet" href="{{ root }}app.css">
 <script>/* Appearance: the site default is on <html>; this device's choice (Settings tab) overrides it before first paint. */
 (function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus|pixel-tech)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/,icon:/^(xmon|pixel)?$/,font:/^(grotesk|serif|legible|phone)?$/,scene:/^(off)?$/},
@@ -21,7 +21,7 @@ document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+
 </head>
 <body data-build="{{ build_id }}" data-root="{{ root }}" data-tab="{{ tab }}">
 <header class="top">
-  <a class="brand" href="{{ root }}index.html" title="Tap to refresh">Zelong’s agent</a>
+  <a class="brand" href="{{ root }}index.html" title="Tap to refresh">{{ agent_name }}</a>
   {% if not public %}<a class="gear" href="{{ root }}settings.html" aria-label="Settings"{% if tab == 'settings' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.00 10.21 L22.51 10.63 L22.51 13.37 L20.00 13.79 L18.92 16.39 L20.40 18.46 L18.46 20.40 L16.39 18.92 L13.79 20.00 L13.37 22.51 L10.63 22.51 L10.21 20.00 L7.61 18.92 L5.54 20.40 L3.60 18.46 L5.08 16.39 L4.00 13.79 L1.49 13.37 L1.49 10.63 L4.00 10.21 L5.08 7.61 L3.60 5.54 L5.54 3.60 L7.61 5.08 L10.21 4.00 L10.63 1.49 L13.37 1.49 L13.79 4.00 L16.39 5.08 L18.46 3.60 L20.40 5.54 L18.92 7.61 Z M15.4 12a3.4 3.4 0 1 0-6.8 0a3.4 3.4 0 1 0 6.8 0Z"/></svg></a>{% endif %}
   {% set section = section|default('agent') %}
   <nav class="tabs" aria-label="{{ 'Wiki pages' if section == 'wiki' else 'Tabs' }}" data-noswipe>
