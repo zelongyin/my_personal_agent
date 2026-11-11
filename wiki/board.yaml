@@ -2,10 +2,6 @@
 # Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. Owner reads only, for now.
 # Fields: id (stable slug), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
 items:
-- id: google-alerts-done
-  text: Mark the Google security alert Done in Mailbox — once round #1 is deployed the four copies show as one card and one Done covers them all.
-  who: owner
-  since: 2026-11-10
 - id: stanford-mail
   text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
   who: owner
