@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ r.title }} · Wiki · Zelong’s agent{% endblock %}
+{% block title %}{{ r.title }} · Wiki · {{ agent_name }}{% endblock %}
 {% macro vals(pairs, block=False) %}{% for l, v in pairs %}<span class="pv">{% if v %}<span class="pl">{{ l }}</span> <b>{{ v }}</b>{% else %}<b>{{ l }}</b>{% endif %}</span>{% endfor %}{% endmacro %}
 {% macro dur(s) %}{% if s.time %}{{ s.time }}{% elif s.stabilise %}stabilise {{ s.stabilise.min }} – {{ s.stabilise.max }}{% endif %}{% endmacro %}
 {% block body %}
