@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ n.title }} · {{ m.title }} · Team · {{ agent_name }}{% endblock %}
+{% block body %}
+{% with up = "../" %}{% include "_team_head.html" %}{% endwith %}
+<h2 class="rx-h2">{{ n.title }}</h2>
+{% if n.description %}<p class="sub">{{ n.description }}</p>{% endif %}
+<div class="prose">{{ n.markdown|md|safe }}</div>
+{% endblock %}
+{% block footer %}agent/team/{{ m.slug }}/notes/{{ n.slug }}.md · built {{ built_at }}{% endblock %}

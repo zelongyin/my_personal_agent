@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Memory · {{ m.title }} · Team · {{ agent_name }}{% endblock %}
+{% block body %}
+{% with up = "" %}{% include "_team_head.html" %}{% endwith %}
+<h2 class="rx-h2">Memory <span class="muted" style="font-weight:400">· {{ m.memory_lines }} facts</span></h2>
+{% if m.memory %}<div class="prose tm-mem">{{ m.memory|md|safe }}</div>{% else %}<p class="muted">Empty so far.</p>{% endif %}
+{% endblock %}
+{% block footer %}agent/team/{{ m.slug }}/memory.md · built {{ built_at }}{% endblock %}

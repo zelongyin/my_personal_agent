@@ -1,0 +1,14 @@
+{# a member's header and sub-navigation; `m` is the member, `page` the current subpage, `up` the path to the member's folder #}
+<div class="tm-member" style="--h:{{ m.hue }}">
+  <span class="tm-av" aria-hidden="true">{{ m.initial }}</span>
+  <div class="tm-id">
+    <h1>{{ m.title }}</h1>
+    <p class="sub"><a href="{{ up }}../index.html">Team</a>{% if m.owns %} · {{ m.owns|md|striptags }}{% endif %}</p>
+  </div>
+</div>
+<nav class="tm-nav" aria-label="{{ m.title }} pages" data-noswipe>
+  <a href="{{ up }}index.html"{% if page == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{{ up }}memory.html"{% if page == 'memory' %} aria-current="page"{% endif %}>Memory <span class="n">{{ m.memory_lines }}</span></a>
+  {% if m.handoffs %}<a href="{{ up }}handoffs.html"{% if page == 'handoffs' %} aria-current="page"{% endif %}>Handoffs <span class="n">{{ m.handoffs|length }}</span></a>{% endif %}
+  {% if m.notes %}<a href="{{ up }}index.html#notes"{% if page == 'notes' %} aria-current="page"{% endif %}>Notes <span class="n">{{ m.notes|length }}</span></a>{% endif %}
+</nav>

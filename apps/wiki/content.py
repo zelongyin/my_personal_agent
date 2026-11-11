@@ -78,6 +78,8 @@ def first_paragraph(md: str) -> str:
 # --- the team's memory (agent/team/), shown on the Wiki's Team tab; written by agents, read by the owner ---
 TEAM_DIR = ROOT / "agent" / "team"
 TEAM_FILES = (("charter", "Charter", "charter.md"), ("memory", "Memory", "memory.md"))
+TEAM_TITLES = {"backend": "Back end", "frontend": "Front end", "shared": "Shared"}  # others: folder name, capitalised
+TEAM_HUES = {"shared": 215, "backend": 28, "frontend": 280, "wiki": 160, "construction": 45, "games": 345}  # avatar tints
 
 
 def team_roles(team_dir: Path = TEAM_DIR) -> list[dict]:
@@ -86,18 +88,44 @@ def team_roles(team_dir: Path = TEAM_DIR) -> list[dict]:
     if not team_dir.is_dir():
         return roles
     for d in sorted(p for p in team_dir.iterdir() if p.is_dir() and p.name != "shared" and (p / "charter.md").exists()):
-        role = {"slug": d.name, "title": d.name.replace("-", " ").capitalize(), "notes": _notes(d / "notes")}
+        role = _member(d)
+        role["notes"] = _notes(d / "notes")
         for key, _, fname in TEAM_FILES:
             role[key] = _body(d / fname)
+        role["owns"], role["invoked"] = _charter_line(role["charter"], "Owns"), _charter_line(role["charter"], "Usually invoked as")
         role["handoffs"] = handoffs(d / "log.md")
         role["last"] = role["handoffs"][0]["head"] if role["handoffs"] else ""
+        role["last_date"] = role["handoffs"][0]["date"] if role["handoffs"] else ""
+        role["memory_lines"] = sum(1 for ln in role["memory"].splitlines() if ln.lstrip().startswith(("-", "*")))
         roles.append(role)
     return roles
 
 
 def team_shared(team_dir: Path = TEAM_DIR) -> dict:
     d = team_dir / "shared"
-    return {"memory": _body(d / "memory.md"), "notes": _notes(d / "notes")}
+    m = _body(d / "memory.md")
+    return {**_member(d), "memory": m, "notes": _notes(d / "notes"), "charter": "", "owns": "Facts every role reads first.",
+            "invoked": "", "handoffs": [], "last": "", "last_date": "",
+            "memory_lines": sum(1 for ln in m.splitlines() if ln.lstrip().startswith(("-", "*")))}
+
+
+def _member(d: Path) -> dict:
+    slug = d.name
+    title = TEAM_TITLES.get(slug, slug.replace("-", " ").replace("_", " ").capitalize())
+    return {"slug": slug, "title": title, "initial": title[0].upper(), "hue": TEAM_HUES.get(slug, sum(map(ord, slug)) % 360)}
+
+
+def _charter_line(charter: str, label: str) -> str:
+    """The paragraph after `**Label:**` in a charter, as one line of Markdown (empty when the charter lacks it)."""
+    m = re.search(r"\*\*" + re.escape(label) + r":\*\*\s*(.+?)(?:\n\s*\n|\Z)", charter, re.S)
+    return " ".join(m.group(1).split()) if m else ""
+
+
+def team_feed(roles: list[dict], n: int = 6) -> list[dict]:
+    """The newest handoffs across roles: [{role, slug, head, date, summary}], newest first (ties keep role order)."""
+    feed = [{"role": r["title"], "slug": r["slug"], **h} for r in roles for h in r["handoffs"]]
+    feed.sort(key=lambda h: h["date"], reverse=True)
+    return feed[:n]
 
 
 def handoffs(log: Path) -> list[dict]:
@@ -108,13 +136,27 @@ def handoffs(log: Path) -> list[dict]:
     for line in log.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             if head is not None:
-                out.append({"head": head, "body": "\n".join(buf).strip()})
+                out.append({"head": head, "body": _paras("\n".join(buf))})
             head, buf = line[3:].strip(), []
         elif head is not None:
             buf.append(line)
     if head is not None:
-        out.append({"head": head, "body": "\n".join(buf).strip()})
+        out.append({"head": head, "body": _paras("\n".join(buf))})
+    for i, h in enumerate(out):
+        m = re.match(r"(\d{4}-\d{2}-\d{2})", h["head"])
+        h["date"] = m.group(1) if m else ""
+        h["who"] = re.sub(r"^\d{4}-\d{2}-\d{2}\s*[·\-–]?\s*", "", h["head"]).strip()  # the head without its date
+        h["id"] = f"h{i + 1}"  # stable anchor: first entry in the file is h1
+        did = re.search(r"\*\*Did:\*\*\s*(.+?)(?:\n|\Z)", h["body"], re.S)
+        text = " ".join((did.group(1) if did else h["body"]).split())
+        text = re.sub(r"`([^`]*)`", r"\1", re.sub(r"\*\*(.+?)\*\*", r"\1", text))
+        h["summary"] = (text[:157].rsplit(" ", 1)[0] + "…") if len(text) > 160 else text
     return out[::-1]
+
+
+def _paras(body: str) -> str:
+    """A handoff's **Did:** / **Why:** / **Open:** lines are written one per line; give each its own paragraph."""
+    return re.sub(r"\n(?=\*\*[^*\n]+:\*\*)", "\n\n", body.strip())
 
 
 def _body(path: Path) -> str:

@@ -1,22 +1,25 @@
 {% extends "base.html" %}
-{% block title %}{{ role.title }} · Team · {{ agent_name }}{% endblock %}
+{% block title %}{{ m.title }} · Team · {{ agent_name }}{% endblock %}
 {% block body %}
-<h1>{{ role.title }}</h1>
-<p class="sub"><a href="index.html">Team</a> · agent/team/{{ role.slug }}/</p>
-{% if role.charter %}<h2 class="rx-h2">Charter</h2><div class="prose">{{ role.charter|md|safe }}</div>{% endif %}
-<h2 class="rx-h2">Memory</h2>
-{% if role.memory %}<div class="prose tm-mem">{{ role.memory|md|safe }}</div>{% else %}<p class="muted">Empty so far.</p>{% endif %}
-{% if role.notes %}
-<h2 class="rx-h2">Notes</h2>
-{% for n in role.notes %}
-<details class="tm-note"><summary><b>{{ n.title }}</b>{% if n.description %} <span class="small muted">{{ n.description }}</span>{% endif %}</summary><div class="prose">{{ n.markdown|md|safe }}</div></details>
-{% endfor %}
+{% with up = "" %}{% include "_team_head.html" %}{% endwith %}
+{% if m.charter %}
+<h2 class="rx-h2">Charter</h2>
+<div class="prose">{{ m.charter|md|safe }}</div>
 {% endif %}
-<h2 class="rx-h2">Handoffs <span class="muted" style="font-weight:400">· newest first</span></h2>
-{% if role.handoffs %}
-<ol class="rx-steps tm-log">
-  {% for h in role.handoffs %}<li class="rx-step tm-hand"><div class="rx-head"><h2>{{ h.head }}</h2></div><div class="prose">{{ h.body|md|safe }}</div></li>{% endfor %}
-</ol>
-{% else %}<p class="muted">No handoffs yet.</p>{% endif %}
+{% if m.slug == 'shared' %}
+<h2 class="rx-h2">Memory</h2>
+<div class="prose tm-mem">{{ m.memory|md|safe }}</div>
+{% elif m.handoffs %}
+<h2 class="rx-h2">Latest handoff</h2>
+{% set h = m.handoffs[0] %}
+<article class="rx-step tm-hand"><div class="rx-head"><h2>{{ h.date|mdate if h.date else h.head }}</h2><span class="rx-dur">{{ h.who }}</span></div><div class="prose">{{ h.body|md|safe }}</div></article>
+{% if m.handoffs|length > 1 %}<p class="small"><a href="handoffs.html">All {{ m.handoffs|length }} handoffs</a></p>{% endif %}
+{% endif %}
+{% if m.notes %}
+<h2 class="rx-h2" id="notes">Notes</h2>
+<div class="wk-list">
+  {% for n in m.notes %}<a class="wk-item" href="notes/{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.description %}<span class="small muted">{{ n.description }}</span>{% endif %}</a>{% endfor %}
+</div>
+{% endif %}
 {% endblock %}
-{% block footer %}agent/team/{{ role.slug }}/ · built {{ built_at }}{% endblock %}
+{% block footer %}agent/team/{{ m.slug }}/ · built {{ built_at }}{% endblock %}

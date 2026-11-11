@@ -57,25 +57,47 @@ def test_public_pages_have_no_section_bar():
     assert "apps.wiki.build" in web_build.FURNITURE_BUILDERS
 
 
-def test_team_tab_renders_roles_and_handoffs(tmp_path):
+def test_team_tab_is_a_directory_with_subpages(tmp_path):
     team = tmp_path / "team"
-    (team / "shared").mkdir(parents=True)
-    (team / "shared" / "memory.md").write_text("# Shared memory\n\n- Owner reads on a phone.\n")
-    (team / "wiki").mkdir()
-    (team / "wiki" / "charter.md").write_text("# Wiki\n\n**Owns:** the Wiki section.\n")
+    (team / "shared" / "notes").mkdir(parents=True)
+    (team / "shared" / "memory.md").write_text("# Shared memory\n\n- Owner reads on a phone.\n- Work on main.\n")
+    (team / "shared" / "notes" / "s.md").write_text("---\nname: shared-note\ndescription: d\n---\n\nShared body.\n")
+    (team / "wiki" / "notes").mkdir(parents=True)
+    (team / "wiki" / "charter.md").write_text("# Wiki\n\n**Owns:** the Wiki section (`apps/wiki/`).\n\n**Usually invoked as:** a session.\n")
     (team / "wiki" / "memory.md").write_text("# Wiki memory\n\n- Shipped 2026-11-10.\n")
-    (team / "wiki" / "log.md").write_text("# Wiki handoffs\n\n## 2026-11-10 · wiki\n**Did:** first.\n\n## 2026-11-11 · wiki\n**Did:** second.\n")
-    (team / "wiki" / "notes").mkdir()
+    (team / "wiki" / "log.md").write_text("# Wiki handoffs\n\n## 2026-11-10 · wiki (first session)\n**Did:** first thing (`abc`).\n\n## 2026-11-11 · wiki\n**Did:** second thing.\n**Why:** reasons.\n")
     (team / "wiki" / "notes" / "a.md").write_text("---\nname: a-note\ndescription: why\n---\n\nBody here.\n")
-    assert content.handoffs(team / "wiki" / "log.md")[0]["head"] == "2026-11-11 · wiki"  # newest first
-    wiki = tmp_path / "wiki"
-    (wiki / "recipes").mkdir(parents=True)
-    assert [t["key"] for t in content.tabs(wiki, team)] == ["team"]
-    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=team)
-    names = {str(p.relative_to(tmp_path / "site" / "private")) for p in out}
-    assert {"wiki/team/index.html", "wiki/team/wiki.html"} <= names
-    index = (tmp_path / "site" / "private" / "wiki" / "team" / "index.html").read_text()
-    assert "Owner reads on a phone" in index and "Last handoff: 2026-11-11 · wiki" in index and "the Wiki section." in index
-    role = (tmp_path / "site" / "private" / "wiki" / "team" / "wiki.html").read_text()
-    assert role.index("second.") < role.index("first.") and "<strong>Did:</strong>" in role and "a-note" in role and "Body here." in role
-    assert 'class="on">Team' in role
+    roles = content.team_roles(team)
+    assert [r["slug"] for r in roles] == ["wiki"]
+    wiki = roles[0]
+    assert wiki["owns"] == "the Wiki section (`apps/wiki/`)." and wiki["invoked"] == "a session." and wiki["memory_lines"] == 1
+    assert [h["date"] for h in wiki["handoffs"]] == ["2026-11-11", "2026-11-10"]  # newest first
+    assert wiki["handoffs"][1]["who"] == "wiki (first session)" and wiki["handoffs"][1]["summary"] == "first thing (abc)."
+    assert wiki["handoffs"][1]["id"] == "h1" and wiki["handoffs"][0]["id"] == "h2"  # anchors follow file order
+    assert content.team_feed(roles)[0]["role"] == "Wiki" and content.team_feed(roles)[0]["date"] == "2026-11-11"
+    shared = content.team_shared(team)
+    assert shared["title"] == "Shared" and shared["memory_lines"] == 2 and shared["notes"][0]["title"] == "shared-note"
+    wiki_dir = tmp_path / "wiki"
+    (wiki_dir / "recipes").mkdir(parents=True)
+    assert [t["key"] for t in content.tabs(wiki_dir, team)] == ["team"]
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki_dir, team_dir=team)
+    priv = tmp_path / "site" / "private"
+    names = {str(p.relative_to(priv)) for p in out}
+    assert names == {"wiki/index.html", "wiki/team/index.html",
+                     "wiki/team/shared/index.html", "wiki/team/shared/memory.html", "wiki/team/shared/notes/s.html",
+                     "wiki/team/wiki/index.html", "wiki/team/wiki/memory.html", "wiki/team/wiki/handoffs.html", "wiki/team/wiki/notes/a.html"}
+    index = (priv / "wiki" / "team" / "index.html").read_text()
+    assert 'href="../../app.css"' in index
+    assert "Shared memory" in index and "2 facts" in index and 'href="wiki/index.html"' in index  # member cards
+    assert "Latest handoffs" in index and "second thing." in index and 'href="wiki/handoffs.html#h2"' in index
+    assert "Owner reads on a phone" not in index  # the shared memory lives on its own page now
+    role = (priv / "wiki" / "team" / "wiki" / "index.html").read_text()
+    assert 'class="on">Team' in role and 'href="../../../app.css"' in role
+    assert "Charter" in role and "Latest handoff" in role and "second thing." in role and "first thing" not in role
+    assert 'href="notes/a.html"' in role and 'href="memory.html"' in role and 'aria-current="page">Overview' in role
+    hands = (priv / "wiki" / "team" / "wiki" / "handoffs.html").read_text()
+    assert hands.index("second thing.") < hands.index("first thing") and 'id="h2"' in hands and "<strong>Why:</strong>" in hands
+    note = (priv / "wiki" / "team" / "wiki" / "notes" / "a.html").read_text()
+    assert "Body here." in note and 'href="../../../../app.css"' in note and 'href="../index.html"' in note
+    shared_page = (priv / "wiki" / "team" / "shared" / "index.html").read_text()
+    assert "Owner reads on a phone." in shared_page and "Handoffs" not in shared_page and 'href="notes/s.html"' in shared_page

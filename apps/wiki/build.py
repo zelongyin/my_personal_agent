@@ -32,6 +32,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     e.filters["md"] = md
+    e.filters["mdate"] = lambda d: dt.date.fromisoformat(d).strftime("%b %-d")  # 2026-11-11 -> Nov 11
     tabs = content.tabs(wiki_dir, team_dir)
     e.globals["wiki_tabs"] = tabs
     now = dt.datetime.now(ZoneInfo(s.tz))
@@ -62,11 +63,21 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)
-        out.append(web_build.write(priv / "wiki" / "team" / "index.html",
-                                   e.get_template("wiki_team.html").render(**base, tab="team", root="../../", roles=roles, shared=shared)))
-        for role in roles:
-            out.append(web_build.write(priv / "wiki" / "team" / f"{role['slug']}.html",
-                                       e.get_template("wiki_team_role.html").render(**base, tab="team", root="../../", role=role)))
+        team = priv / "wiki" / "team"
+        tm = {**base, "tab": "team"}
+        out.append(web_build.write(team / "index.html", e.get_template("wiki_team.html").render(
+            **tm, root="../../", roles=roles, shared=shared, feed=content.team_feed(roles))))
+        # one folder per member: index (overview), memory, handoffs, notes/<slug>; the shared folder has no charter or handoffs
+        for m in [shared, *roles]:
+            d = team / m["slug"]
+            r3 = "../../../"
+            out.append(web_build.write(d / "index.html", e.get_template("wiki_team_role.html").render(**tm, root=r3, m=m, page="overview")))
+            out.append(web_build.write(d / "memory.html", e.get_template("wiki_team_memory.html").render(**tm, root=r3, m=m, page="memory")))
+            if m["handoffs"]:
+                out.append(web_build.write(d / "handoffs.html", e.get_template("wiki_team_handoffs.html").render(**tm, root=r3, m=m, page="handoffs")))
+            for n in m["notes"]:
+                out.append(web_build.write(d / "notes" / f"{n['slug']}.html",
+                                           e.get_template("wiki_team_note.html").render(**tm, root="../../../../", m=m, n=n, page="notes")))
     # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
     out.append(web_build.write(priv / "wiki" / "index.html",
                                e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))

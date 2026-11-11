@@ -337,8 +337,35 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .prose img{border-radius:.5rem}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
 /* glyph mines other than the bomb emoji render small; roughly double them */
 .ms[data-mine=star] .ms-cell.mine,.ms[data-mine=skull] .ms-cell.mine,.ms[data-mine=atom] .ms-cell.mine{font-size:calc(var(--cell)*.95);line-height:1;font-weight:400}
-/* wiki: the Team tab renders agent/team/ (memory lists, folded notes, handoff cards) */
-.tm-mem ul{padding-left:1.1rem}.tm-mem li{margin:.25rem 0}
-.tm-note{margin:.5rem 0;padding:.6rem .9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
-.tm-note summary{padding:.2rem 0;font-family:var(--ui)}.tm-note .prose{margin-top:.5rem;font-size:.9375rem}
-.tm-log{margin-top:.6rem}.tm-hand{margin-top:.4rem;font-size:.9375rem}.tm-hand p{margin:.35rem 0}
+/* wiki › Team: a directory of the agents (agent/team/). Member cards with a tinted avatar (--h is the member's hue),
+   a feed of the latest handoffs, and per member a header with a sub-nav over Overview / Memory / Handoffs / Notes. */
+.tm-av{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;font:700 1.125rem/1 var(--ui);
+  background:oklch(88% .07 var(--h));color:oklch(32% .11 var(--h))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tm-av{background:oklch(34% .07 var(--h));color:oklch(88% .09 var(--h))}}
+:root[data-theme=dark] .tm-av{background:oklch(34% .07 var(--h));color:oklch(88% .09 var(--h))}
+.tm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:1rem}
+.tm-card{display:flex;flex-direction:column;gap:.6rem;min-width:0;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card);color:var(--fg);text-decoration:none}
+.tm-card:hover{text-decoration:none}
+.tm-wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:.9rem}
+.tm-body{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.tm-card b{font-size:1.0625rem;line-height:1.25}
+.tm-owns{font-size:.8125rem;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tm-stats{font:500 .75rem/1.3 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.tm-feed{list-style:none;margin:0;padding:0}
+.tm-feed li{border-bottom:1px solid var(--line)}
+.tm-feed a{display:flex;flex-direction:column;gap:.15rem;padding:.65rem 0;color:var(--fg);text-decoration:none}
+.tm-feed-head{display:flex;justify-content:space-between;gap:.75rem;font:600 .875rem/1.3 var(--ui)}
+.tm-feed-head .muted{font-weight:400;white-space:nowrap}
+.tm-feed-sum{font-size:.875rem;line-height:1.4;color:var(--muted)}
+.tm-member{display:flex;align-items:center;gap:.9rem;margin-top:calc(1rem * var(--d))}
+.tm-member .tm-av{width:3.5rem;height:3.5rem;font-size:1.5rem}
+.tm-member h1{margin:0}.tm-member .sub{margin-top:.15rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tm-id{min-width:0}
+.tm-nav{display:flex;gap:.35rem;margin:1rem 0 .25rem;overflow-x:auto;scrollbar-width:none;font-family:var(--ui)}
+.tm-nav::-webkit-scrollbar{display:none}
+.tm-nav a{flex:none;display:inline-flex;align-items:center;gap:.3rem;min-height:2.1rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:600 .8125rem/1 var(--ui);text-decoration:none;white-space:nowrap}
+.tm-nav a .n{font-weight:400;font-variant-numeric:tabular-nums;opacity:.85}
+.tm-nav a[aria-current=page]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.tm-mem ul{padding-left:1.1rem}.tm-mem li{margin:.35rem 0}
+.tm-log{margin-top:.6rem}.tm-hand{margin-top:.4rem;font-size:.9375rem;scroll-margin-top:1rem}.tm-hand .prose p{margin:.35rem 0}
+.tm-hand .rx-head{align-items:baseline}.tm-hand .rx-dur{white-space:normal}

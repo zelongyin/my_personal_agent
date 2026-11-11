@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Handoffs · {{ m.title }} · Team · {{ agent_name }}{% endblock %}
+{% block body %}
+{% with up = "" %}{% include "_team_head.html" %}{% endwith %}
+<h2 class="rx-h2">Handoffs <span class="muted" style="font-weight:400">· newest first</span></h2>
+<ol class="rx-steps tm-log">
+  {% for h in m.handoffs %}
+  <li class="rx-step tm-hand" id="{{ h.id }}"><div class="rx-head"><h2>{{ h.date|mdate if h.date else h.head }}</h2><span class="rx-dur">{{ h.who }}</span></div><div class="prose">{{ h.body|md|safe }}</div></li>
+  {% endfor %}
+</ol>
+{% endblock %}
+{% block footer %}agent/team/{{ m.slug }}/log.md · built {{ built_at }}{% endblock %}
