@@ -417,11 +417,36 @@ class ReminderIn(BaseModel):
 
 @app.get("/api/construction")
 def construction_state(login: str = Depends(owner_login), c=Depends(conn)):
-    """What the next build round would contain, the brief as it stands, the last round, the reminder settings."""
+    """What the next build round would contain, the brief as it stands, recent rounds, the reminder settings."""
     from core import construction as con
+    from core.jobs.kinds import repo_change as rc
 
     p = con.pending(c)
-    return {**p, "brief": con.brief(c, p), "reminder": con.reminder_settings()}
+    return {**p, "brief": con.brief(c, p), "reminder": con.reminder_settings(), "rounds": rc.rounds(c)}
+
+
+@app.get("/api/construction/rounds/{job_id}/diff")
+def construction_diff(job_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    from core.jobs.kinds import repo_change as rc
+
+    try:
+        return {"job_id": job_id, "diff": rc.diff_text(c, job_id)}
+    except rc.RoundError as e:
+        raise HTTPException(404, str(e)) from e
+
+
+@app.post("/api/construction/rounds/{job_id}/{action}")
+def construction_round_action(job_id: int, action: str, login: str = Depends(owner_login), c=Depends(conn)):
+    """Deploy (fast-forward main, rebuild, restart the API if its code changed), discard, or undo (git revert) a round."""
+    from core.jobs.kinds import repo_change as rc
+
+    fn = {"deploy": rc.deploy, "discard": rc.discard, "undo": rc.undo}.get(action)
+    if fn is None:
+        raise HTTPException(404, "action must be deploy, discard or undo")
+    try:
+        return {"ok": True, **fn(c, job_id)}
+    except rc.RoundError as e:
+        raise HTTPException(409, str(e)) from e
 
 
 @app.post("/api/construction/request")

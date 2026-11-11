@@ -46,6 +46,10 @@ construction:                    # the feedback inbox batched into build rounds 
   reminder_day: sun              # weekly only: mon … sun
   reminder_time: "18:00"         # local time; construction.timer checks every hour
   min_pending: 1                 # stay quiet below this many waiting items
+  builder_auth: login            # who pays for build rounds: login (Claude Code login, as Remote Control) | api_key (.env)
+  builder_model: ""              # "" = Claude Code's default model
+  builder_effort: ""             # "" = default; low | medium | high
+  round_cap_usd: 10.0            # stop a round past this (nominal under login auth: one turn here is ~$0.25, a round is dozens)
 
 doors:
   slack_owner_ids: []

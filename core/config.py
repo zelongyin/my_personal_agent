@@ -42,6 +42,10 @@ class Construction(_Section):
     reminder_day: str = "sun"     # weekly only: mon tue wed thu fri sat sun
     reminder_time: str = "18:00"  # local time, HH:MM
     min_pending: int = 1          # stay quiet below this many waiting items
+    builder_auth: str = "login"   # login (the Claude Code login, as Remote Control) | api_key (ANTHROPIC_API_KEY from .env)
+    builder_model: str = ""       # "" = Claude Code's default
+    builder_effort: str = ""      # "" = default; low | medium | high
+    round_cap_usd: float = 10.0   # --max-budget-usd for one round (nominal under login auth; ~$0.25 per turn in this repo)
 
 
 class Settings(_Section):

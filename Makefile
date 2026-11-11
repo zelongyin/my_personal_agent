@@ -33,8 +33,8 @@ lint:
 report:           ## last 7 runs: counts, tokens, cost
 	$(PY) -m core.db report
 
-worker:           ## run jobs worker in foreground (dev)
-	$(PY) -m core.jobs.worker
+worker:           ## run the jobs worker in the foreground (dev; ONCE=1 runs at most one job)
+	$(PY) -m core.jobs.worker $(if $(ONCE),--once,)
 
 backup:           ## restic now
 	bash ops/backup.sh
@@ -46,5 +46,5 @@ update-check:     ## list upgradable deps/skills; do nothing
 install-units:    ## copy ops/systemd/*.{service,timer} into /etc/systemd/system (owner approval required)
 	sudo cp ops/systemd/*.service ops/systemd/*.timer /etc/systemd/system/
 	sudo systemctl daemon-reload
-	sudo systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer briefing.timer construction.timer
+	sudo systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer briefing.timer construction.timer worker.service
 	systemctl list-timers digest.timer markets.timer mailbox.timer briefing.timer construction.timer --no-pager

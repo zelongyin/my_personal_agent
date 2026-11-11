@@ -46,11 +46,64 @@
       list.innerHTML = html;
       build.disabled = !n;
       brief.textContent = j.brief || "";
-      var lj = j.last_job, foot = [];
-      if (lj) foot.push("Last round #" + lj.id + " " + lj.status + ", " + when(lj.created_at));
-      foot.push(reminderText(j.reminder) + ' <a href="' + root + 'settings.html#con-reminder">change</a>');
-      status.innerHTML = foot.join(" · ");
+      status.innerHTML = reminderText(j.reminder) + ' <a href="' + root + 'settings.html#con-reminder">change</a>';
+      renderRounds(j.rounds || []);
     }
+    // Rounds: what the builder did with each queued batch, and the owner's say on it (deploy, discard, undo).
+    var roundsBox = document.getElementById("con-rounds"), roundsList = document.getElementById("con-rounds-list");
+    var LABEL = { queued: "queued", running: "building…", awaiting_approval: "ready to review", done: "deployed", failed: "failed", discarded: "discarded", undone: "undone" };
+    function renderRounds(rs) {
+      roundsBox.hidden = !rs.length;
+      var html = "";
+      rs.forEach(function (r) {
+        var cls = r.status === "awaiting_approval" ? "ready" : r.status === "done" && r.deploy ? "done" : r.status === "failed" ? "failed" : "";
+        var label = LABEL[r.status] || r.status;
+        if (r.status === "done" && !r.deploy) label = r.note || "no changes";
+        html += '<div class="rd" data-id="' + r.id + '"><div class="rh"><b>Build #' + r.id + "</b><span class=\"st " + cls + '">' + esc(label) + "</span>" +
+          "<span>" + esc(when(r.created_at)) + (r.cost_usd ? " · $" + Number(r.cost_usd).toFixed(2) : "") + (r.files && r.files.length ? " · " + r.files.length + " file" + (r.files.length === 1 ? "" : "s") : "") + "</span></div>";
+        if (r.summary) html += '<p class="sum">' + esc(r.summary) + "</p>";
+        if (r.error) html += '<p class="err">' + esc(r.error) + "</p>";
+        if (r.deploy) html += '<p class="small muted" style="margin:.3rem 0 0">Deployed ' + esc(when(r.deploy.at)) + (r.deploy.api_restarted ? ", API restarted" : "") + "</p>";
+        if (r.undo) html += '<p class="small muted" style="margin:.3rem 0 0">Undone ' + esc(when(r.undo.at)) + "</p>";
+        if (r.diffstat) html += '<details><summary>Changes</summary><pre>' + esc(r.diffstat) + '</pre><p><a href="#" data-act="diff">Show the full diff</a></p><pre class="full" hidden></pre></details>';
+        if (r.verify && !r.verify.ok) html += '<details><summary>Test output</summary><pre>' + esc(r.verify.tail) + "</pre></details>";
+        var acts = "";
+        if (r.can_deploy) acts += '<button type="button" class="go" data-act="deploy">Deploy</button>';
+        if (r.can_discard) acts += '<button type="button" data-act="discard">Discard</button>';
+        if (r.can_undo) acts += '<button type="button" data-act="undo">Undo</button>';
+        if (acts) html += '<div class="ra">' + acts + '<span class="small muted rmsg" aria-live="polite"></span></div>';
+        html += "</div>";
+      });
+      roundsList.innerHTML = html;
+    }
+    var CONFIRM = {
+      deploy: "Deploy this build to the live house? main moves forward, the site is rebuilt, and the API restarts if its code changed.",
+      discard: "Discard this build? The branch is deleted; the diff stays on disk.",
+      undo: "Undo this deployed build? Its commits are reverted on main and the site rebuilt."
+    };
+    roundsList.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-act]"); if (!a) return;
+      var rd = a.closest(".rd"), id = rd.dataset.id, act = a.dataset.act;
+      e.preventDefault();
+      if (act === "diff") {
+        var full = rd.querySelector("pre.full");
+        fetch(api + "construction/rounds/" + id + "/diff").then(function (r) { return r.json(); })
+          .then(function (j) { full.textContent = j.diff || "(empty)"; full.hidden = false; a.hidden = true; });
+        return;
+      }
+      if (!confirm(CONFIRM[act])) return;
+      var msg = rd.querySelector(".rmsg");
+      rd.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      if (msg) msg.textContent = act === "deploy" ? "Deploying…" : act === "undo" ? "Reverting…" : "Discarding…";
+      fetch(api + "construction/rounds/" + id + "/" + act, { method: "POST" })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          if (x.j.api_restarted) { if (msg) msg.textContent = "Deployed. The API is restarting; reloading in a moment…"; setTimeout(load, 4000); }
+          else load();
+        })
+        .catch(function (e) { if (msg) msg.textContent = "Could not " + act + ": " + e.message; rd.querySelectorAll("button").forEach(function (b) { b.disabled = false; }); });
+    });
     function load() {
       fetch(api + "construction", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(render).catch(function (e) { count.textContent = "Could not load (" + e.message + ")"; });

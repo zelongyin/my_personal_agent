@@ -1,0 +1,18 @@
+[Unit]
+Description=pa jobs worker: runs queued construction rounds one at a time (core/jobs/worker.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+Environment=HOME=/home/zelong
+Environment=PATH=/home/zelong/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/zelong/.local/bin/uv run python -m core.jobs.worker
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

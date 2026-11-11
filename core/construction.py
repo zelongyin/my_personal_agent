@@ -165,6 +165,12 @@ def reminder_settings() -> dict:
     return {"reminder": c.reminder, "reminder_day": c.reminder_day, "reminder_time": c.reminder_time, "min_pending": int(c.min_pending)}
 
 
+def builder_settings() -> dict:
+    c = settings().construction
+    return {"builder_auth": getattr(c, "builder_auth", "login"), "builder_model": getattr(c, "builder_model", ""),
+            "builder_effort": getattr(c, "builder_effort", ""), "round_cap_usd": float(getattr(c, "round_cap_usd", 10.0))}
+
+
 def validate_reminder(d: dict) -> dict:
     cur = reminder_settings()
     out = {**cur, **{k: v for k, v in d.items() if k in cur}}
@@ -186,7 +192,7 @@ def save_reminder(d: dict, path: Path | None = None) -> dict:
     out = validate_reminder(d)
     path = path or cfg.SETTINGS_FILE
     block = "construction:                    # the feedback inbox batched into build rounds (core/construction.py); editable on Settings\n" + "".join(
-        f"  {k}: {json.dumps(v) if isinstance(v, str) else v}\n" for k, v in out.items())
+        f"  {k}: {json.dumps(v) if isinstance(v, str) else v}\n" for k, v in {**out, **builder_settings()}.items())
     text = path.read_text(encoding="utf-8")
     # the header line, then every following line that is indented or blank (the block and its trailing gap)
     m = re.search(r"^construction:[^\n]*\n(?:(?:[ \t][^\n]*)?\n)*", text, flags=re.M)
