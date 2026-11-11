@@ -15,10 +15,10 @@ items:
   who: agent
   since: 2026-11-10
 - id: team-memory-worker
-  text: Say go and the construction rounds will read and write the team memory in agent/team (touches core/jobs, ask-first).
-  who: owner
+  text: Construction is building memory-in-rounds — the round brief carries each tagged role's charter, memory and handoffs, and a round that changed code without a handoff fails.
+  who: agent
   since: 2026-11-11
-  note: Interactive sessions already follow the rule; see agent/team/README.md.
+  note: Owner said go 2026-11-11; inbox request #2 is its first test.
 - id: systemd-templates
   text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
   who: agent

@@ -11,5 +11,6 @@
 **Why:** the owner wants agents' suggestions gathered in one readable place, separate from the Board's needs-action items, and the diary to know what the agents reported.
 **Did, later:** MacBook key authorized; first two diary entries rewritten at 260 words (`--max-words`, Entry cap lifted to 400); a Yes on an idea files a construction request; `core.config.scrub` keeps echoed API keys out of `runs.error` and the Markets page (one Alpha Vantage echo found and cleaned).
 **Did, evening:** the four peer sessions had died with the owner's SSH terminal; resumed each in tmux on the node with Remote Control on, `agent/team/sessions.sh` repeats that after a reboot.
+**Did, late:** the owner chose the bridge copies; the four tmux-resumed duplicates were exited and `sessions.sh` now only restarts the bridge; relayed the go on memory-in-rounds to construction.
 **Open:** front end to style the Ideas card per look (reuses `section.board`); peers to adopt the handoff rule; worker memory integration awaits the owner's go.
 **Owner said:** Board for immediate things, Ideas for suggestions with more freedom; agents keep their own memory as before.
