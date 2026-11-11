@@ -101,3 +101,33 @@ def test_team_tab_is_a_directory_with_subpages(tmp_path):
     assert "Body here." in note and 'href="../../../../app.css"' in note and 'href="../index.html"' in note
     shared_page = (priv / "wiki" / "team" / "shared" / "index.html").read_text()
     assert "Owner reads on a phone." in shared_page and "Handoffs" not in shared_page and 'href="notes/s.html"' in shared_page
+
+
+def test_blog_articles_render_newest_first_with_contents_and_related_notes(tmp_path):
+    wiki = tmp_path / "wiki"
+    (wiki / "blog").mkdir(parents=True)
+    (wiki / "notes").mkdir()
+    (wiki / "notes" / "architecture.md").write_text("# How the house works\n\nOne picture.\n")
+    (wiki / "blog" / "2026-11-11-a-home.md").write_text(
+        "---\ntitle: A home, not a tool\ndate: 2026-11-11\nauthor: the back end\nsummary: Why a house.\n---\n\n# A home, not a tool\n\n"
+        "Intro. The picture is in the Notes section, under *How the house works*.\n\n## What we built\n\nFurniture.\n\n## Should it be built this way?\n\nYes.\n")
+    (wiki / "blog" / "2026-11-10-older.md").write_text("# Older piece\n\nNo frontmatter here.\n")
+    notes = [content.note(p) for p in content.files("notes", wiki)]
+    a = content.article(wiki / "blog" / "2026-11-11-a-home.md", notes)
+    assert a["title"] == "A home, not a tool" and a["date"] == "2026-11-11" and a["author"] == "the back end" and a["summary"] == "Why a house."
+    assert not a["markdown"].startswith("#") and "Intro." in a["markdown"] and [n["slug"] for n in a["related"]] == ["architecture"]
+    b = content.article(wiki / "blog" / "2026-11-10-older.md", notes)
+    assert b["title"] == "Older piece" and b["date"] == "2026-11-10" and b["summary"] == "No frontmatter here." and b["related"] == []
+    assert [t["key"] for t in content.tabs(wiki, tmp_path / "noteam")] == ["blog", "notes"]
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
+    priv = tmp_path / "site" / "private"
+    assert {"wiki/blog/index.html", "wiki/blog/2026-11-11-a-home.html", "wiki/blog/2026-11-10-older.html"} <= {str(p.relative_to(priv)) for p in out}
+    index = (priv / "wiki" / "blog" / "index.html").read_text()
+    assert index.index("A home, not a tool") < index.index("Older piece") and "November 11, 2026" in index and "Why a house." in index
+    page = (priv / "wiki" / "blog" / "2026-11-11-a-home.html").read_text()
+    assert 'class="on">Blog' in page and "<h1>A home, not a tool</h1>" in page and "By the back end" in page
+    assert '<h2 id="what-we-built">What we built</h2>' in page and 'href="#what-we-built"' in page  # sections and Contents
+    assert 'href="../notes/architecture.html"' in page and "Mentioned" in page  # the note the text names
+    assert 'href="2026-11-10-older.html"' in page and "Older" in page
+    older = (priv / "wiki" / "blog" / "2026-11-10-older.html").read_text()
+    assert 'href="2026-11-11-a-home.html"' in older and "Contents" not in older  # one section: no contents list

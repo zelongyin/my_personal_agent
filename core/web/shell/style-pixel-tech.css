@@ -219,3 +219,13 @@ section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var
 .tm-feed-head b{font-family:var(--pixel);letter-spacing:.02em}
 .tm-card b{font-family:var(--pixel);letter-spacing:.02em}
 .prose pre{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}
+/* Blog in Pixel-tech: boxes get the notched border; the article's headings use the reading face (long-form, and the pixel
+   face draws C like 0) while the Blog list titles keep pixels */
+.bl-item,.art-toc,.art-nn a{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
+.bl-list{gap:1rem;padding:var(--px)}
+.bl-item b{font-family:var(--pixel);letter-spacing:.02em;font-size:1.125rem}
+.art-head h1,.art-body h2,.art-body h3{font-family:var(--read)}
+.art-body{font-family:var(--read)}
+[data-tab=blog] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-owl.webp)}
+[data-tab=blog] main>.art>.art-head>h1::before{display:none}
+

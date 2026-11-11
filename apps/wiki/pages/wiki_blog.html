@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Blog · Wiki · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Blog</h1>
+<p class="sub">Longer pieces from the house, newest first.</p>
+<div class="bl-list">
+  {% for a in posts %}
+  <a class="bl-item" href="{{ a.slug }}.html">
+    <span class="bl-meta">{% if a.date %}{{ a.date|ldate }}{% endif %}{% if a.author %} · {{ a.author }}{% endif %}</span>
+    <b>{{ a.title }}</b>
+    {% if a.summary %}<span class="bl-sum">{{ a.summary }}</span>{% endif %}
+    <span class="bl-meta">{{ (a.words / 220)|round(0, 'ceil')|int }} min read</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}From wiki/blog/ · built {{ built_at }}{% endblock %}

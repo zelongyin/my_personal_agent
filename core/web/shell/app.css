@@ -369,3 +369,36 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .tm-mem ul{padding-left:1.1rem}.tm-mem li{margin:.35rem 0}
 .tm-log{margin-top:.6rem}.tm-hand{margin-top:.4rem;font-size:.9375rem;scroll-margin-top:1rem}.tm-hand .prose p{margin:.35rem 0}
 .tm-hand .rx-head{align-items:baseline}.tm-hand .rx-dur{white-space:normal}
+
+/* wiki › Blog: a list of articles and a reading page. The article runs narrower than the shell's measure, with a larger,
+   looser reading face; the shell's --font is the style's own, so each look keeps its voice. */
+.bl-list{display:grid;gap:.75rem;margin-top:1rem}
+.bl-item{display:grid;gap:.3rem;padding:1rem 1.05rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card);color:var(--fg);text-decoration:none}
+.bl-item:hover{text-decoration:none}
+.bl-item b{font-size:1.1875rem;line-height:1.3;text-wrap:balance}
+.bl-sum{font-size:.9375rem;line-height:1.45;color:var(--muted)}
+.bl-meta{font:500 .8125rem/1.4 var(--ui);color:var(--muted)}
+.art{max-width:34rem;margin-inline:auto}
+.art-head{margin-top:calc(1rem * var(--d))}
+.art-head .bl-meta{margin:0 0 .4rem}
+.art-head h1{margin:0;font-size:1.875rem;line-height:1.15;text-wrap:balance}
+.art-by{margin:.5rem 0 0;font:500 .9375rem/1.4 var(--ui);color:var(--muted)}
+.art-sum{margin:.9rem 0 0;font-size:1.0625rem;line-height:1.5;color:var(--muted)}
+.art-toc{margin:1.25rem 0 0;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card);font-family:var(--ui)}
+.art-toc ol{margin:0;padding-left:1.25rem;font-size:.9375rem;line-height:1.7}
+.art-toc a{color:var(--fg)}
+.art-body,.art-head h1,.art-sum{font-family:var(--font)}  /* the style's reading face (serif in Contents) */
+.art-body{margin-top:1.75rem;font-size:1.0625rem;line-height:1.7;hyphens:auto;overflow-wrap:break-word}
+.art-body p{margin:0 0 1.15rem}
+.art-body h2{margin:2.25rem 0 .75rem;font-size:1.3125rem;line-height:1.3;text-wrap:balance;scroll-margin-top:1rem}
+.art-body h3{margin:1.75rem 0 .5rem;font-size:1.0625rem}
+.art-body ul,.art-body ol{margin:0 0 1.15rem;padding-left:1.4rem}.art-body li{margin:.3rem 0}
+.art-body blockquote{margin:1.25rem 0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted);font-style:italic}
+.art-body code{font-size:.875em}
+.art-rel{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+.art-rel h2{margin:0 0 .25rem;font:600 .875rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.art-nn{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:2rem}
+.art-nn a{display:grid;gap:.15rem;padding:.8rem .9rem;border:1px solid var(--line);border-radius:.75rem;color:var(--fg);text-decoration:none}
+.art-nn a b{font-size:.9375rem;line-height:1.3}
+.art-nn .nxt{grid-column:2;text-align:right}
+

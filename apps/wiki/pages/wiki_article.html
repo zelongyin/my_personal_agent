@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }} · Blog · {{ agent_name }}{% endblock %}
+{% block body %}
+<article class="art">
+  <header class="art-head">
+    <p class="bl-meta"><a href="index.html">Blog</a>{% if a.date %} · {{ a.date|ldate }}{% endif %} · {{ (a.words / 220)|round(0, 'ceil')|int }} min read</p>
+    <h1>{{ a.title }}</h1>
+    {% if a.author %}<p class="art-by">By {{ a.author }}</p>{% endif %}
+    {% if a.summary %}<p class="art-sum">{{ a.summary }}</p>{% endif %}
+    {% if toc|length > 1 %}<nav class="art-toc" aria-label="Contents"><ol>{% for t in toc %}<li><a href="#{{ t.id }}">{{ t.name }}</a></li>{% endfor %}</ol></nav>{% endif %}
+  </header>
+  <div class="art-body prose">{{ html|safe }}</div>
+  {% if a.related %}
+  <aside class="art-rel"><h2>Mentioned</h2>
+    <div class="wk-list">{% for n in a.related %}<a class="wk-item" href="../notes/{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>{% endfor %}</div>
+  </aside>
+  {% endif %}
+  {% if newer or older %}
+  <nav class="art-nn" aria-label="Other articles">
+    {% if older %}<a href="{{ older.slug }}.html"><span class="small muted">Older</span><b>{{ older.title }}</b></a>{% endif %}
+    {% if newer %}<a class="nxt" href="{{ newer.slug }}.html"><span class="small muted">Newer</span><b>{{ newer.title }}</b></a>{% endif %}
+  </nav>
+  {% endif %}
+</article>
+{% endblock %}
+{% block footer %}wiki/blog/{{ a.slug }}.md · built {{ built_at }}{% endblock %}

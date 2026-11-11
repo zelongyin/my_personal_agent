@@ -17,12 +17,19 @@ from core.web import build as web_build
 from . import content
 
 PAGES_DIR = Path(__file__).with_name("pages")
-MD = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "smarty"], output_format="html")
+MD = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "smarty", "toc"], output_format="html",
+                       extension_configs={"toc": {"toc_depth": "2-3"}})
 
 
 def md(text: str) -> str:
     MD.reset()
     return MD.convert(text or "")
+
+
+def md_toc(text: str) -> tuple[str, list[dict]]:
+    """Markdown to HTML plus its H2 outline [{id, name}] (the article page lists it as Contents)."""
+    html = md(text)
+    return html, [{"id": t["id"], "name": t["name"]} for t in MD.toc_tokens]
 
 
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
@@ -33,6 +40,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     e.filters["md"] = md
     e.filters["mdate"] = lambda d: dt.date.fromisoformat(d).strftime("%b %-d")  # 2026-11-11 -> Nov 11
+    e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
     e.globals["wiki_tabs"] = tabs
     now = dt.datetime.now(ZoneInfo(s.tz))
@@ -47,6 +55,16 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for r in recipes:
             out.append(web_build.write(priv / "wiki" / "recipes" / f"{r['slug']}.html",
                                        e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))
+    posts = sorted((content.article(p, notes) for p in content.files("blog", wiki_dir)), key=lambda a: (a["date"], a["slug"]), reverse=True)
+    if posts:
+        out.append(web_build.write(priv / "wiki" / "blog" / "index.html",
+                                   e.get_template("wiki_blog.html").render(**base, tab="blog", root="../../", posts=posts)))
+        for i, a in enumerate(posts):
+            html, toc = md_toc(a["markdown"])
+            out.append(web_build.write(priv / "wiki" / "blog" / f"{a['slug']}.html",
+                                       e.get_template("wiki_article.html").render(**base, tab="blog", root="../../", a=a, html=html, toc=toc,
+                                                                                  newer=posts[i - 1] if i > 0 else None,
+                                                                                  older=posts[i + 1] if i + 1 < len(posts) else None)))
     if notes:
         out.append(web_build.write(priv / "wiki" / "notes" / "index.html",
                                    e.get_template("wiki_notes.html").render(**base, tab="notes", root="../../", notes=notes)))
@@ -81,7 +99,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
     out.append(web_build.write(priv / "wiki" / "index.html",
                                e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
-    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes, {len(diary)} diary days, {len(roles)} team roles")
+    log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(roles)} team roles")
     return out
 
 

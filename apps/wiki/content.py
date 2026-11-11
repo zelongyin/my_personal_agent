@@ -10,7 +10,7 @@ from core.config import ROOT
 
 WIKI_DIR = ROOT / "wiki"
 # (folder, tab label, file glob) — a tab exists once its folder holds a matching file; order = tab order
-KINDS = (("recipes", "Recipes", "*.yaml"), ("notes", "Notes", "*.md"), ("diary", "Diary", "*.md"))  # diary: apps/diary writes <day>.md
+KINDS = (("recipes", "Recipes", "*.yaml"), ("blog", "Blog", "*.md"), ("notes", "Notes", "*.md"), ("diary", "Diary", "*.md"))  # diary: apps/diary writes <day>.md
 
 
 def files(kind: str, wiki_dir: Path = WIKI_DIR) -> list[Path]:
@@ -65,6 +65,26 @@ def note(path: Path) -> dict:
     title = m.group(1) if m else path.stem.replace("-", " ")
     body = text[: m.start()] + text[m.end():] if m else text
     return {"slug": path.stem, "title": title, "markdown": body.strip(), "summary": first_paragraph(body)}
+
+
+def article(path: Path, notes: list[dict] | None = None) -> dict:
+    """A blog article: YAML frontmatter (title, date, author, summary) and a Markdown body whose single H1 is dropped
+    (the page sets it). `date` falls back to a YYYY-MM-DD prefix of the file name. `related` = notes the body mentions by title."""
+    text = path.read_text(encoding="utf-8")
+    meta: dict = {}
+    fm = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
+    if fm:
+        meta = yaml.safe_load(fm.group(1)) or {}
+        text = text[fm.end():]
+    m = re.match(r"\s*#\s+(.+?)\s*\n", text)
+    body = (text[m.end():] if m else text).strip()
+    dm = re.match(r"(\d{4}-\d{2}-\d{2})", path.stem)
+    date = str(meta.get("date") or (dm.group(1) if dm else ""))
+    title = str(meta.get("title") or (m.group(1) if m else path.stem))
+    related = [n for n in (notes or []) if n["title"] and n["title"].lower() in body.lower()]
+    return {"slug": path.stem, "title": title, "date": date, "author": str(meta.get("author") or ""),
+            "summary": str(meta.get("summary") or first_paragraph(body)), "markdown": body,
+            "words": len(body.split()), "related": related}
 
 
 def first_paragraph(md: str) -> str:

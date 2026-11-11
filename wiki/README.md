@@ -6,6 +6,7 @@ private site's Wiki section (bottom bar → Wiki). Each sub-folder is a tab; a t
 | folder | tab | file | renders as |
 |---|---|---|---|
 | `recipes/` | Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
+| `blog/` | Blog | `<YYYY-MM-DD>-<slug>.md` | an article: YAML frontmatter `title`, `date`, `author`, `summary`, then one `# H1` and `##` sections; the index lists newest first; the page links Notes the text mentions by title |
 | `notes/` | Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title |
 | `diary/` | Diary | `<YYYY-MM-DD>.md` | one Markdown entry per day, newest first; written each evening by `apps/diary` (edit or delete freely) |
 
