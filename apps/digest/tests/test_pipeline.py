@@ -107,6 +107,7 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     home = (priv / "index.html").read_text()
     assert 'class="hist"' in home and 'aria-current="page"' in home and 'data-style="' in home
     assert 'class="c1"' in home and 'scenes/cryolab-v1/scene.js' in home and 'name="scene"' in settings_html
+    assert 'data-k="notebook"' in home and 'data-title="Research" data-sum="' in home  # a room's object carries its card's summary
     assert '<template id="scene-gallery-v1"><section class="g1"' in home and 'name="scene" value="gallery-v1"' in settings_html  # archived, restorable
     pub_home = (pub / "index.html").read_text()
     assert 'data-k="notebook" href="research.html"' in pub_home and 'href="markets.html"' not in pub_home.split('class="c1"')[1].split("</section>")[0]

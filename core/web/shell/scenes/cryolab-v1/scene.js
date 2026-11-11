@@ -1,23 +1,23 @@
-// Cryo lab, scene v1 (Pixel-tech only). Tap a room's object: it zooms toward you, then the room opens (the door swings
-// open onto the Wiki). The rest do tricks: the owl reads the morning briefing, or shows today's top pick; the fridge
-// reports its temperature; the crest, sphere, crystals, coins and mug have their own small moves. The reading itself
-// is apps/briefing/static/briefing.js (window.paBriefing); here the owl only captions it and talks along.
+// Cryo lab, scene v1 (Pixel-tech only). Tap a room's object for a card with a short summary; tap the card, or the
+// object again, to go in (the door swings open onto the Wiki). The rest do tricks: the owl reads the morning briefing,
+// or shows today's top pick; the fridge reports its temperature; the crest, sphere, crystals, coins and mug have their
+// own small moves. The reading itself is apps/briefing/static/briefing.js (window.paBriefing); the owl captions it.
 (function () {
   const scene = document.querySelector(".c1");
   if (!scene) return;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shown = () => scene.offsetParent !== null;  // the scene is display:none outside Pixel-tech or when switched off
+  const root = document.body.dataset.root || "";
   const bubble = scene.querySelector(".c1-bubble");
   const owl = scene.querySelector('[data-k="owl"]');
   const crest = scene.querySelector('[data-k="z"]');
   const who = (crest && crest.dataset.name) || "Your agent";  // config owner.agent_name, via scene.html
   const canTalk = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   let hide, caption = false;  // caption: the bubble is showing the briefing being read
 
-  function say(el, title, body, { href, hint } = {}) {
-    bubble.innerHTML = `<b>${esc(title)}</b>` + (href ? `<a href="${esc(href)}">${esc(body)}</a>` : esc(body)) + (hint ? `<small>${esc(hint)}</small>` : "");
-    caption = false;
+  function place(el) {
     bubble.hidden = false;
     const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
     const left = r.left - s.left + r.width / 2 - bubble.offsetWidth / 2;
@@ -25,12 +25,56 @@
     const above = r.top - s.top - bubble.offsetHeight - 10;
     bubble.style.top = (above >= 8 ? above : Math.min(s.height - bubble.offsetHeight - 8, r.bottom - s.top + 10)) + "px";  // below if no room above
     clearTimeout(hide);
-    hide = setTimeout(() => (bubble.hidden = true), 8000);
+    hide = setTimeout(() => { bubble.hidden = true; delete bubble.dataset.for; }, 8000);
+  }
+  function say(el, title, body, { href, hint } = {}) {
+    bubble.innerHTML = `<b>${esc(title)}</b>` + (href ? `<a href="${esc(href)}">${esc(body)}</a>` : esc(body)) + (hint ? `<small>${esc(hint)}</small>` : "");
+    caption = false;
+    delete bubble.dataset.for;
+    place(el);
+  }
+  // a room's card: title, summary, an optional second line, and the way in
+  function card(f) {
+    const d = f.dataset;
+    bubble.innerHTML = `<a class="c1-go" href="${esc(f.href)}"><b>${esc(d.title)}</b><span class="c1-sum">${esc(d.sum)}</span>` +
+      (d.more ? `<small>${esc(d.more)}</small>` : "") + `<span class="c1-cta">Open ${esc(d.title)} ›</span></a>`;
+    caption = false;
+    bubble.dataset.for = d.k;
+    place(f);
+    const live = LIVE[d.k];
+    if (live) Promise.resolve(live()).then((t) => {  // fill in today's numbers when there are any
+      const sum = bubble.dataset.for === d.k && bubble.querySelector(".c1-sum");
+      if (t && sum) sum.textContent = t;
+    }).catch(() => {});
   }
   function play(el, cls, ms) {
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
     setTimeout(() => el.classList.remove(cls), ms);
   }
+  function go(f) {
+    if (f.dataset.k === "door" && !still()) {  // the door swings open, then the Wiki
+      f.classList.add("open");
+      setTimeout(() => { location.href = f.href; }, 520);
+    } else location.href = f.href;
+  }
+
+  const api = (path) => fetch(root + "api/" + path, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+  const LIVE = {
+    monitor: () => api("markets/watchlist").then((w) => {
+      if (!w || !w.length) return null;
+      const syms = w.map((x) => x.symbol), more = syms.length > 4 ? ` +${syms.length - 4} more` : "";
+      return `Watching ${syms.slice(0, 4).join(", ")}${more}.`;
+    }),
+    board: () => api("feedback").then((fb) => {
+      const n = fb ? Object.keys(fb).length : 0;
+      return n ? `${n} item${n === 1 ? "" : "s"} rated so far. Votes and notes teach the agent.` : null;
+    }),
+    arcade: () => {
+      const level = stored("pa.minesweeper.level") || "beginner", t = stored("pa.minesweeper.best." + level);
+      if (typeof t !== "number" || t <= 0) return null;
+      return `Minesweeper. Your best on ${level}: ${t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` : t + "s"}.`;
+    },
+  };
 
   const TRICKS = {
     fridge: (f) => { play(f, "frost", 1600); say(f, "Mixing chamber: 9 mK", "All qubits nice and cold."); },
@@ -55,35 +99,33 @@
   };
 
   scene.addEventListener("click", (e) => {
-    if (e.target.closest(".c1-bubble a")) return;  // a link inside the bubble just navigates
-    const f = e.target.closest("button.c1-obj, a.c1-obj");
-    if (!f) { bubble.hidden = true; return; }
-    const trick = TRICKS[f.dataset.k];
-    if (trick) { trick(f); return; }
-    if (still() || e.metaKey || e.ctrlKey || e.shiftKey || !f.href) return;  // plain navigation
-    e.preventDefault();
-    bubble.hidden = true;
-    if (f.dataset.k === "door") {  // the door swings open, then the Wiki
-      f.classList.add("open");
-      setTimeout(() => { location.href = f.href; }, 520);
+    const goLink = e.target.closest(".c1-go");
+    if (goLink) {  // the card: in we go
+      const f = scene.querySelector(`a.c1-obj[data-k="${bubble.dataset.for}"]`);
+      if (f && f.dataset.k === "door" && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); go(f); }
       return;
     }
-    const r = f.getBoundingClientRect();
-    const s = Math.min(innerWidth / r.width, innerHeight / r.height) * 0.85;
-    f.style.setProperty("--zoom", `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${s})`);
-    scene.classList.add("leaving");
-    f.classList.add("chosen");
-    setTimeout(() => { location.href = f.href; }, 440);
+    if (e.target.closest(".c1-bubble a")) return;  // any other link inside the bubble just navigates
+    const f = e.target.closest("button.c1-obj, a.c1-obj");
+    if (!f) { bubble.hidden = true; delete bubble.dataset.for; return; }
+    const trick = TRICKS[f.dataset.k];
+    if (trick) { trick(f); return; }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !f.href) return;  // a new tab: plain navigation
+    e.preventDefault();
+    if (!bubble.hidden && bubble.dataset.for === f.dataset.k) { go(f); return; }  // its card is open: a second tap goes in
+    play(f, "poke", 450);
+    card(f);
+    if (e.detail === 0) { const a = bubble.querySelector(".c1-go"); if (a) a.focus({ preventScroll: true }); }  // keyboard: on to the card
   });
 
   // the owl talks whenever the briefing is being read, whoever started it (owl, Listen button or brand);
   // briefing.js marks the card with .speaking for as long as it reads
-  const card = document.getElementById("brief");
-  if (card && owl) new MutationObserver(() => {
-    const on = card.classList.contains("speaking");
+  const brief = document.getElementById("brief");
+  if (brief && owl) new MutationObserver(() => {
+    const on = brief.classList.contains("speaking");
     owl.classList.toggle("talking", on);
     if (!on && caption) bubble.hidden = true;
-  }).observe(card, { attributes: true, attributeFilter: ["class"] });
+  }).observe(brief, { attributes: true, attributeFilter: ["class"] });
 
   // and blinks now and then
   (function blink() {
@@ -98,18 +140,17 @@
 
   // the arcade's attract screen: your best Minesweeper time at the level you last played (apps/games, localStorage)
   const best = scene.querySelector(".c1-best");
-  if (best) try {
-    const get = (k) => JSON.parse(localStorage.getItem("pa.minesweeper." + k));
-    const level = get("level") || "beginner", t = get("best." + level);
+  if (best) {
+    const level = stored("pa.minesweeper.level") || "beginner", t = stored("pa.minesweeper.best." + level);
     if (typeof t === "number" && t > 0) {
       best.textContent = "BEST " + (t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` : t + "s");
       best.hidden = false;
     }
-  } catch (e) { /* no storage: the arcade just shows its board */ }
+  }
 
-  // coming back with the Back button shows the lab again, not the zoomed object or the open door
+  // coming back with the Back button shows the lab again, with the door shut and no card open
   addEventListener("pageshow", () => {
-    scene.classList.remove("leaving");
-    scene.querySelectorAll(".chosen, .open").forEach((f) => f.classList.remove("chosen", "open"));
+    scene.querySelectorAll(".open").forEach((f) => f.classList.remove("open"));
+    bubble.hidden = true; delete bubble.dataset.for;
   });
 })();

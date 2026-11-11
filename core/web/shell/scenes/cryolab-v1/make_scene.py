@@ -48,6 +48,10 @@ DOOR = (477, 112, 609, 280)  # the door leaf, cut from the plates so it can swin
 # the owl's frames take only these parts from their edits (the generator also redrew the body a little,
 # which would flicker as the frames swap): the eyes for the blink, the beak for talking
 FRAMES = {"owl-shut": ("owl-shut", (486, 324, 554, 364)), "owl-talk": ("owl-talk", (504, 352, 540, 386))}
+# the art's news stand held blank sheets; print a newspaper on the front one (its corners, and the rack's front
+# crossbar that hides part of it): masthead, rule, headline, a photo and two columns of type
+NEWS_SHEET = [(143, 1106), (202, 1094), (214, 1192), (152, 1196)]
+NEWS_BAR = [(140, 1140), (245, 1114), (245, 1138), (140, 1166)]
 
 
 def load(name: str) -> np.ndarray:
@@ -74,6 +78,55 @@ def boxed(m: np.ndarray, box: tuple[int, int, int, int]) -> np.ndarray:
     out = np.zeros_like(m)
     out[y0:y1, x0:x1] = m[y0:y1, x0:x1]
     return out
+
+
+def inside(poly: list[tuple[int, int]], xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+    """Which points lie inside the polygon (even-odd rule)."""
+    res = np.zeros(xs.shape, bool)
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=True):
+        res ^= ((y1 > ys) != (y2 > ys)) & (xs < (x2 - x1) * (ys - y1) / (y2 - y1 + 1e-9) + x1)
+    return res
+
+
+def print_newspaper(day: np.ndarray, night: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Ink a newspaper onto the news stand's front sheet, in the sheet's own tilt, for both lights."""
+    ys, xs = np.mgrid[0:H, 0:W]
+    sheet = inside(NEWS_SHEET, xs, ys) & ~inside(NEWS_BAR, xs, ys)
+    paper = np.median(day[sheet], axis=0)
+    sheet &= np.abs(day - paper).max(axis=2) < 60  # only where the paper shows, not the rack's wood
+    (x0, y0), (x1, y1) = NEWS_SHEET[0], NEWS_SHEET[1]
+    length = float(np.hypot(x1 - x0, y1 - y0))
+    c, s = (x1 - x0) / length, (y1 - y0) / length
+    u, v = (xs - x0) * c + (ys - y0) * s, -(xs - x0) * s + (ys - y0) * c  # along and down the sheet
+    ink = np.zeros((H, W), np.float32)
+    rng = np.random.default_rng(7)
+
+    def band(v0: float, v1: float, u0: float, u1: float, k: float) -> None:
+        sel = (v >= v0) & (v < v1) & (u >= u0) & (u < u1)
+        ink[sel] = np.maximum(ink[sel], k)
+
+    m, col = 5, length / 2
+    u_ = m
+    while u_ < length - m - 2:  # the masthead's letters
+        w = rng.integers(3, 6)
+        band(4, 10, u_, min(u_ + w, length - m), 0.72)
+        u_ += w + 1
+    band(12, 13.5, m, length - m, 0.45)  # rule under the masthead
+    band(16, 20, m, length * 0.78, 0.6)  # headline
+    band(24, 39, col + 2, length - m, 0.28)  # photo, with a frame
+    for f in ((24, 25.5, col + 2, length - m), (37.5, 39, col + 2, length - m), (24, 39, col + 2, col + 3.5), (24, 39, length - m - 1.5, length - m)):
+        band(*f, 0.5)
+    for row in np.arange(24, 92, 5):  # two columns of type, ragged words
+        for a0, a1 in ((m, col - 2), (col + 2, length - m)):
+            if a0 > col and row < 42:
+                continue
+            u_ = a0
+            while u_ < a1 - 2:
+                w = rng.integers(4, 11)
+                band(row, row + 2, u_, min(u_ + w, a1), 0.42)
+                u_ += w + 2
+    k = (ink * sheet)[..., None]
+    return tuple((img * (1 - k) + img * 0.18 * k).round().astype(np.int16) for img in (day, night))
 
 
 def sprite(rgb: np.ndarray, mask: np.ndarray, bbox: tuple[int, int, int, int], alpha: np.ndarray | None = None) -> Image.Image:
@@ -147,8 +200,9 @@ def main() -> None:
         claimed |= mn
         masks[key] = (m, mn)
         bb = bbox_of(mn)
-        save(sprite(day, m, bb), key, quality=92, alpha_quality=100)
-        save(sprite(night, mn, bb), f"{key}-night", quality=92, alpha_quality=100)
+        d_img, n_img = print_newspaper(day, night) if key == "news" else (day, night)
+        save(sprite(d_img, m, bb), key, quality=92, alpha_quality=100)
+        save(sprite(n_img, mn, bb), f"{key}-night", quality=92, alpha_quality=100)
         place(key, bb)
         if key == "owl":
             light = fit_light(day, night, m)

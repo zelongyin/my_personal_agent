@@ -7,7 +7,7 @@ folder (`<name>-v<N>/`) holding everything it needs: `scene.html` (a Jinja parti
 
 | folder | style | status | what it is |
 |---|---|---|---|
-| `cryolab-v1/` | Pixel-tech | current (2026-11-10) | the owner's pixel lab, at dawn or at night in dark mode. Each object opens its room (notebook: Research, newspaper stand: News, monitor: Markets, mailbox: Mailbox, arcade: Games, cork board: Feedback, laptop: Settings, door: Wiki). The owl reads the morning briefing or shows the top pick; the fridge, crest, sphere, crystals, coins and mug do small tricks. `make_scene.py` cuts the layers from the owner's art in `src/` |
+| `cryolab-v1/` | Pixel-tech | current (2026-11-10) | the owner's pixel lab, at dawn or at night in dark mode. Tapping a room's object opens a card with a short summary, and the card (or a second tap) goes in: notebook Research, newspaper stand News, monitor Markets, mailbox Mailbox, arcade Games, cork board Feedback, laptop Settings, door Wiki. The owl reads the morning briefing or shows the top pick; the fridge, crest, sphere, crystals, coins and mug do small tricks. `make_scene.py` cuts the layers from the owner's art in `src/` |
 | `gallery-v1/` | Pixel-tech | archived (2026-11-10) | a pixel gallery: each room hangs from the picture rail as its framed logo; the owl, lab and crest on the ledge do small tricks |
 
 Settings → **Home scene** turns the current scene on or off per device, and its **Archived designs** disclosure brings back

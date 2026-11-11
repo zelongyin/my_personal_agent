@@ -1,31 +1,37 @@
 {# Cryo lab, scene v1 (Pixel-tech only): the owner's pixel lab, at dawn, or at night in dark mode. Every object is its own
-   layer, cut from the owner's art by make_scene.py (sprites.css places them). Tap an object to go to its room, or for a
-   small trick; the owl reads the morning briefing. Frozen once retired: see scenes/README.md. #}
+   layer, cut from the owner's art by make_scene.py (sprites.css places them). Tap a room's object for a card with a
+   short summary, then the card (or the object again) to go in; the rest do small tricks, and the owl reads the morning
+   briefing. Frozen once retired: see scenes/README.md. #}
 {% set top0 = top[0] if top else none %}
 {% set dayp = ('days/' ~ day.day ~ '/') if archived else '' %}
 {% set wiki = wiki_tabs[0].href if wiki_tabs else 'wiki/index.html' %}
+{% set rs, ns = sections.research, sections.news %}
+{% set r0 = (rs.entries|sort(attribute='score', reverse=True)|first) if rs.entries else none %}
+{% set n0 = (ns.entries|sort(attribute='score', reverse=True)|first) if ns.entries else none %}
+{% set rn, nn = rs.entries|length, ns.entries|length %}
 <section class="c1" aria-label="The lab. Tap something to go there">
   <div class="c1-plate" aria-hidden="true"></div>
   <div class="c1-air" aria-hidden="true">{% for i in range(7) %}<i class="c1-mote" style="--i:{{ i }}"></i>{% endfor %}{% for x, y, t in [(14, 24.5, 0), (24, 27, 1.7), (17.5, 31, 3.1), (28.5, 33.5, 0.9), (12.5, 37, 2.4)] %}<i class="c1-star" style="--x:{{ x }};--y:{{ y }};--t:{{ t }}s"></i>{% endfor %}</div>
-  {# rooms: key, label, page; on the public site only Research and News exist, the rest are scenery #}
-  {% macro room(key, label, page) %}{% if not public or key in ("notebook", "news") %}<a class="c1-obj c1-room" data-k="{{ key }}" href="{{ root }}{{ page }}">{{ caller() }}<i class="c1-img"></i><span class="vh">{{ label }}</span></a>{% else %}<span class="c1-obj" data-k="{{ key }}" aria-hidden="true">{{ caller() }}<i class="c1-img"></i></span>{% endif %}{% endmacro %}
-  {% call room("door", "Wiki", wiki) %}<i class="c1-way"></i>{% endcall %}
+  {# rooms: key, label, page, a one-line summary and an optional second line for its card; on the public site only
+     Research and News exist, the rest are scenery #}
+  {% macro room(key, label, page, sum, more="") %}{% if not public or key in ("notebook", "news") %}<a class="c1-obj c1-room" data-k="{{ key }}" href="{{ root }}{{ page }}" data-title="{{ label }}" data-sum="{{ sum }}"{% if more %} data-more="{{ more }}"{% endif %}>{{ caller() }}<i class="c1-img"></i><span class="vh">{{ label }}</span></a>{% else %}<span class="c1-obj" data-k="{{ key }}" aria-hidden="true">{{ caller() }}<i class="c1-img"></i></span>{% endif %}{% endmacro %}
+  {% call room("door", "Wiki", wiki, "Your own pages: " ~ (wiki_tabs|map(attribute="label")|join(", ") if wiki_tabs else "recipes and notes") ~ ".") %}<i class="c1-way"></i>{% endcall %}
   <button type="button" class="c1-obj" data-k="z" data-name="{{ agent_name }}"><i class="c1-img"></i><span class="vh">{{ agent_name }}</span></button>
-  {% call room("mailbox", "Mailbox", "mailbox.html") %}{% endcall %}
+  {% call room("mailbox", "Mailbox", "mailbox.html", "Your inbox, triaged: what needs you comes first.") %}{% endcall %}
   <button type="button" class="c1-obj" data-k="sphere"><i class="c1-img"></i><span class="vh">Armillary sphere</span></button>
   <button type="button" class="c1-obj" data-k="crystals"><i class="c1-img"></i><span class="vh">Entangled crystals</span></button>
-  {% call room("monitor", "Markets", "markets.html") %}{% endcall %}
+  {% call room("monitor", "Markets", "markets.html", "Your watchlist, charted.") %}{% endcall %}
   <button type="button" class="c1-obj" data-k="coins"><i class="c1-img"></i><span class="vh">Coins</span></button>
-  {% call room("board", "Feedback", "feedback.html") %}{% endcall %}
+  {% call room("board", "Feedback", "feedback.html", "Votes and notes teach the agent what you like.") %}{% endcall %}
   <span class="c1-obj" data-k="glow" aria-hidden="true"><i class="c1-img"></i></span>
   <button type="button" class="c1-obj" data-k="fridge"><i class="c1-img"></i><span class="vh">Dilution refrigerator</span></button>
   <button type="button" class="c1-obj" data-k="owl"{% if top0 %} data-title="{{ top0.title|tex(top0.source)|striptags }}" data-href="{{ root }}{{ dayp }}{{ 'research.html' if top0 in sections.research.entries else 'news.html' }}#i{{ top0.id }}"{% endif %}><i class="c1-img"></i><i class="c1-shut"></i><i class="c1-talk"></i><span class="vh">Owl: today’s briefing and top pick</span></button>
   {% for i in range(1, 5) %}<span class="c1-obj c1-spark" data-k="spark{{ i }}" style="--t:{{ [0, 1.3, 2.2, 0.6][i - 1] }}s" aria-hidden="true"><i class="c1-img"></i></span>{% endfor %}
-  {% call room("laptop", "Settings", "settings.html") %}{% endcall %}
-  {% call room("notebook", "Research", dayp ~ "research.html") %}{% endcall %}
+  {% call room("laptop", "Settings", "settings.html", "Style, text size, light or dark, and this scene.") %}{% endcall %}
+  {% call room("notebook", "Research", dayp ~ "research.html", ((rn ~ " new paper" ~ ("s" if rn != 1 else "") ~ " · " ~ rs.n_picks ~ " worth reading") if rn else "Nothing new yet today."), ("Top: " ~ (r0.title|tex(r0.source)|striptags)) if r0 else "") %}{% endcall %}
   <button type="button" class="c1-obj" data-k="mug"><i class="c1-img"></i><span class="vh">Coffee</span></button>
   <span class="c1-obj" data-k="steam" aria-hidden="true"><i class="c1-img"></i></span>
-  {% call room("arcade", "Games", "games.html") %}<i class="c1-best" hidden></i>{% endcall %}
-  {% call room("news", "News", dayp ~ "news.html") %}{% endcall %}
+  {% call room("arcade", "Games", "games.html", "Minesweeper: defuse a board.") %}<i class="c1-best" hidden></i>{% endcall %}
+  {% call room("news", "News", dayp ~ "news.html", ((nn ~ " new stor" ~ ("ies" if nn != 1 else "y") ~ " · " ~ ns.n_picks ~ " worth reading") if nn else "Nothing new yet today."), ("Top: " ~ (n0.title|tex(n0.source)|striptags)) if n0 else "") %}{% endcall %}
   <p class="c1-bubble" role="status" aria-live="polite" hidden></p>
 </section>
