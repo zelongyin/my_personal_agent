@@ -13,6 +13,7 @@
 - Feeds behind a browser check: use the hosting platform's official API, never spoof. `RssFetcher` accepts a WordPress.com `/sites/<site>/posts/` URL and maps the JSON to items (guid = RSS guid, dedup holds). Shtetl-Optimized is on this way since 2026-11-11.
 - Schema changes go in `MIGRATIONS` in `core/db/__init__.py`; per-app tables are fine (`briefing_chat`).
 - Provider errors can echo API keys: pass anything stored, shown or sent to a model through `core.config.scrub`.
+- Construction reminder is daily at 18:00 since 2026-11-11 (was weekly); the owner queues the round from the Feedback tab.
 - A Yes on an Ideas item files a request in the construction inbox; the next queued round builds it. Nothing runs immediately.
 - Model prices come from `settings.llm.prices_usd_per_mtok`; every call records cost.
 - Template track: owner config in `settings.yaml owner:`, Jinja globals `agent_name`/`owner_name`, `make doctor`, `/setup` skill. Not publishing yet; fresh git history at publication. See [[pa-template-direction]].
