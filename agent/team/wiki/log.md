@@ -20,3 +20,10 @@
 **Why:** the owner: "Teams page on wiki currently looks kinda sketchy… make it look more like a normal teams page… put content of each role/item in subpages."
 **Open:** the old flat pages `wiki/team/<role>.html` are gone from the build; nothing else. Recipe check at the ICP300 still waits on the owner (Board).
 **Owner said:** "use the original rc sessions" (this one keeps the wiki role; the tmux copies were exited).
+
+## 2026-11-11 · wiki (Remote Control session pa-c7)
+**Read at start:** agent/team/wiki/memory.md and the handoffs above; the back end's request message; wiki/blog/ and wiki/notes/architecture.md.
+**Did:** Blog kind (`8648c80`): `wiki/blog/<YYYY-MM-DD>-<slug>.md` with YAML frontmatter (title, date, author, summary; date falls back to the file-name prefix), `content.article()`; `wiki/blog/index.html` newest first with date, author, summary and a reading time; the article page runs at a 34 rem measure in the style's reading face with a Contents list from the H2s (markdown `toc` extension, `md_toc()`), a "Mentioned" box linking any Notes page whose title appears in the text (the first article → How the house works), and older/newer links. Tab order is now Recipes · Blog · Notes · Diary · Team. Pixel-tech: owl logo on Blog, article headings in the reading face. README documents the kind.
+**Why:** the owner asked (through the back end) for a Blog section; the first article is the back end's "A home, not a tool".
+**Open:** nothing on the Blog. Recipe check at the ICP300 still waits on the owner (Board).
+**Owner said:** (relayed) long-form typography matters on the phone; the wiki stays private.

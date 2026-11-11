@@ -10,3 +10,4 @@
 - The Ox-gen etch was read from photos: the recipe name after "(from" and whether Pump-out is a step are unverified until the owner checks at the ICP300 (Board item recipe-check).
 - 2026-11-11 the owner chose the original Remote Control sessions as the role owners; the tmux "wiki manager" copy of this transcript stood down. Before touching wiki files, still check ListAgents and `git status apps/wiki` for a second copy.
 - Team tab (2026-11-11, a84614e): `wiki/team/index.html` directory + `wiki/team/<role>/{index,memory,handoffs}.html` and `notes/<slug>.html`; handoff anchors `h<n>` count from the file's first entry; a handoff's `**Label:**` lines render as separate paragraphs, so keep one label per line.
+- Blog (2026-11-11, 8648c80): `wiki/blog/<date>-<slug>.md`, frontmatter title/date/author/summary, one H1 then `##` sections; the page shows a Contents list and links Notes whose title the text mentions, so name notes by their exact title in articles.
