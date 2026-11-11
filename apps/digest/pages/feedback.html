@@ -33,19 +33,29 @@
   </style>
   <div class="ch"><h2 id="con-h">Construction</h2><span class="cn" id="con-count">Loading…</span></div>
   <p class="small muted" style="margin:.3rem 0 0">Changes you ask for, here or under the briefing, wait here until you queue a build round for the coding agent.</p>
-  <form class="req" id="con-form" autocomplete="off">
-    <input type="text" id="con-text" maxlength="8000" placeholder="Ask for a change…" aria-label="Ask for a change" enterkeyhint="send">
-    <button type="submit">File</button>
-  </form>
-  <div id="con-list"></div>
-  <div class="cf">
-    <button type="button" class="build" id="con-build" disabled>Queue a build</button>
-    <span class="small muted" id="con-status" aria-live="polite"></span>
-  </div>
-  <details><summary>The brief the agent will get</summary><pre id="con-brief"></pre></details>
   <style>
-  .con .rounds{margin-top:.9rem;padding-top:.7rem;border-top:1px solid var(--line)}
-  .con .rounds h3{margin:0 0 .3rem;font:600 .9375rem/1.2 var(--ui)}
+  .con .cp{margin-top:.6rem;border-top:1px solid var(--line)}
+  .con .cp>summary{display:flex;align-items:baseline;gap:.5rem;list-style:none;padding:.65rem 0 .3rem;cursor:pointer;font:600 .9375rem/1.2 var(--ui);color:var(--fg)}
+  .con .cp>summary::-webkit-details-marker{display:none}
+  .con .cp>summary::before{content:"▸";display:inline-block;width:1em;color:var(--muted);transition:transform .15s}
+  .con .cp[open]>summary::before{transform:rotate(90deg)}
+  .con .cp>summary .cp-s{font-weight:400;color:var(--muted);font-size:.8125rem}
+  .con .cp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:.3rem}
+  </style>
+  <details class="cp" id="con-queue" open data-panel="queue">
+    <summary><span>Queued</span><span class="cp-s" id="con-queue-sub"></span></summary>
+    <form class="req" id="con-form" autocomplete="off">
+      <input type="text" id="con-text" maxlength="8000" placeholder="Ask for a change…" aria-label="Ask for a change" enterkeyhint="send">
+      <button type="submit">File</button>
+    </form>
+    <div id="con-list"></div>
+    <div class="cf">
+      <button type="button" class="build" id="con-build" disabled>Queue a build</button>
+      <span class="small muted" id="con-status" aria-live="polite"></span>
+    </div>
+    <details><summary>The brief the agent will get</summary><pre id="con-brief"></pre></details>
+  </details>
+  <style>
   .con .rd{padding:.6rem 0;border-bottom:1px solid var(--line)}
   .con .rd .rh{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;font:400 .8125rem var(--ui);color:var(--muted)}
   .con .rd .rh b{color:var(--fg)}
@@ -61,7 +71,10 @@
   .con .rd .ra button[disabled]{opacity:.5;cursor:default}
   .con .rd details{margin-top:.4rem}
   </style>
-  <div class="rounds" id="con-rounds" hidden><h3>Rounds</h3><div id="con-rounds-list"></div></div>
+  <details class="cp" id="con-built" open data-panel="rounds">
+    <summary><span>Rounds</span><span class="cp-s" id="con-rounds-sub"></span></summary>
+    <div id="con-rounds-list"><p class="small muted">No rounds yet.</p></div>
+  </details>
 </section>
 <div id="timeline"><p class="muted small">Loading…</p></div>
 <p class="stats">Everything here and every vote is kept with its time, and feeds future ranking.</p>

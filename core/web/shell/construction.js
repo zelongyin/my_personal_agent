@@ -17,6 +17,7 @@
   if (sec) {
     var list = document.getElementById("con-list"), count = document.getElementById("con-count"), brief = document.getElementById("con-brief");
     var form = document.getElementById("con-form"), text = document.getElementById("con-text"), build = document.getElementById("con-build"), status = document.getElementById("con-status");
+    var qsub = document.getElementById("con-queue-sub"), rsub = document.getElementById("con-rounds-sub");
     var state = null;
 
     function when(ts) {
@@ -29,7 +30,8 @@
       if (j.requests.length) parts.push(j.requests.length + " request" + (j.requests.length === 1 ? "" : "s"));
       if (j.votes.length) parts.push(j.votes.length + " vote" + (j.votes.length === 1 ? "" : "s") + " with notes");
       if (j.notes.length) parts.push(j.notes.length + " note" + (j.notes.length === 1 ? "" : "s"));
-      count.textContent = n ? parts.join(" · ") + " waiting" : "Nothing waiting";
+      count.textContent = n ? n + " waiting" : "Nothing waiting";
+      if (qsub) qsub.textContent = n ? parts.join(" · ") : "nothing waiting";
       var html = "";
       j.requests.forEach(function (r) {
         html += '<div class="tl" data-id="' + r.id + '"><span class="t"><b>' + esc(SRC[r.source] || r.source) + "</b>, " + esc(when(r.created_at)) + "</span>" +
@@ -50,10 +52,13 @@
       renderRounds(j.rounds || []);
     }
     // Rounds: what the builder did with each queued batch, and the owner's say on it (deploy, discard, undo).
-    var roundsBox = document.getElementById("con-rounds"), roundsList = document.getElementById("con-rounds-list");
+    var roundsList = document.getElementById("con-rounds-list");
     var LABEL = { queued: "queued", running: "building…", awaiting_approval: "ready to review", done: "deployed", failed: "failed", discarded: "discarded", undone: "undone" };
     function renderRounds(rs) {
-      roundsBox.hidden = !rs.length;
+      var ready = rs.filter(function (r) { return r.status === "awaiting_approval"; }).length;
+      var building = rs.filter(function (r) { return r.status === "running" || r.status === "queued"; }).length;
+      if (rsub) rsub.textContent = !rs.length ? "none yet" : rs.length + " round" + (rs.length === 1 ? "" : "s") + (ready ? " · " + ready + " ready to review" : "") + (building ? " · " + building + " building" : "");
+      if (!rs.length) { roundsList.innerHTML = '<p class="small muted">No rounds yet.</p>'; return; }
       var html = "";
       rs.forEach(function (r) {
         var cls = r.status === "awaiting_approval" ? "ready" : r.status === "done" && r.deploy ? "done" : r.status === "failed" ? "failed" : "";
@@ -135,6 +140,16 @@
           load();
         })
         .catch(function (e) { status.textContent = "Could not queue (" + e.message + ")"; build.disabled = false; });
+    });
+    // The two panels (Queued, Rounds) fold; the fold is remembered on this device, like the other shell toggles.
+    var PKEY = "pa.construction.panels";
+    function panels() { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { return {}; } }
+    sec.querySelectorAll("details.cp").forEach(function (d) {
+      if (panels()[d.dataset.panel] === false) d.open = false;
+      d.addEventListener("toggle", function () {
+        var s = panels(); s[d.dataset.panel] = d.open;
+        try { localStorage.setItem(PKEY, JSON.stringify(s)); } catch (e) {}
+      });
     });
     load();
     if (location.hash === "#construction") sec.scrollIntoView({ block: "start" });
