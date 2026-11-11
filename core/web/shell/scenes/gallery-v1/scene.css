@@ -1,11 +1,11 @@
 /* Gallery wall, scene v1 (Pixel-tech only). Home opens in a small pixel gallery: each room hangs from the picture rail as
    its framed logo, swaying a little and catching the light; three pieces stand on the ledge and do small tricks.
-   Off with Settings → Home scene, or in any other style. Frozen once retired (scenes/README.md). */
+   Retired 2026-11-10: shown only when Settings → Home scene → Archived designs picks it (data-scene=gallery-v1). */
 .g1{display:none}
-:root[data-style=pixel-tech]:not([data-scene=off]) .g1{display:block}
-:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] .hero>h1:first-child::before{display:none}  /* the scene is the logo */
-:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] h2.band:has(+ .rooms),
-:root[data-style=pixel-tech]:not([data-scene=off]) [data-tab=home] .rooms{display:none}  /* the frames are the rooms */
+:root[data-style=pixel-tech][data-scene=gallery-v1] .g1{display:block}
+:root[data-style=pixel-tech][data-scene=gallery-v1] [data-tab=home] .hero>h1:first-child::before{display:none}  /* the scene is the logo */
+:root[data-style=pixel-tech][data-scene=gallery-v1] [data-tab=home] h2.band:has(+ .rooms),
+:root[data-style=pixel-tech][data-scene=gallery-v1] [data-tab=home] .rooms{display:none}  /* the frames are the rooms */
 
 .g1{position:relative;isolation:isolate;aspect-ratio:6/7;max-width:34rem;margin:.35rem auto .6rem;overflow:hidden;
   box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge)}

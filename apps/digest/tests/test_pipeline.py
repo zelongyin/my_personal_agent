@@ -99,10 +99,16 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
         assert not (root / "logos" / "pixel-tech" / "sheet.webp").exists()
         assert all((root / "scenes" / "gallery-v1" / n).exists() for n in ("scene.css", "scene.js", "room.png"))
         assert not (root / "scenes" / "gallery-v1" / "make_room.py").exists()
+        lab = root / "scenes" / "cryolab-v1"  # the current scene: plates, a sprite per object (dawn and night), its CSS and JS
+        assert all((lab / n).exists() for n in ("scene.css", "sprites.css", "scene.js", "plate.webp", "plate-night.webp", "owl-talk-night.webp", "door.webp"))
+        assert not (lab / "make_scene.py").exists() and not (lab / "src").exists()  # the cutting script and the owner's source art stay in the repo
         assert (root / "fonts" / "literata.woff2").stat().st_size > 10_000
         assert (root / "icons" / "apple-touch-icon.png").read_bytes()[:4] == b"\x89PNG" and (root / "icons" / "icon.svg").exists()
     home = (priv / "index.html").read_text()
     assert 'class="hist"' in home and 'aria-current="page"' in home and 'data-style="' in home
-    assert 'class="g1"' in home and 'scenes/gallery-v1/scene.js' in home and 'name="scene"' in settings_html
+    assert 'class="c1"' in home and 'scenes/cryolab-v1/scene.js' in home and 'name="scene"' in settings_html
+    assert '<template id="scene-gallery-v1"><section class="g1"' in home and 'name="scene" value="gallery-v1"' in settings_html  # archived, restorable
+    pub_home = (pub / "index.html").read_text()
+    assert 'data-k="notebook" href="research.html"' in pub_home and 'href="markets.html"' not in pub_home.split('class="c1"')[1].split("</section>")[0]
     assert all(f'value="{s}"' in settings_html for s in ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"))
     assert 'name="icon" value="pixel"' in settings_html and 'name="font" value="grotesk"' in settings_html and "make_pixel_icon" not in " ".join(p.name for p in (priv / "icons").iterdir())

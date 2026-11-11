@@ -32,6 +32,7 @@ def test_appearance_defaults_and_validation():
     assert appearance({"style": "neon", "accent": "pink", "size": 3})["style"] == "triage"
     assert appearance({"style": "swiss"})["style"] == "swiss"
     assert appearance({"accent": "pink"})["accent"] == ""
+    assert appearance({"scene": "gallery-v1"})["scene"] == "gallery-v1" and appearance({"scene": "nope"})["scene"] == ""  # archived scenes stay choosable
 
 
 def test_shorttags_fit_beside_the_authors():

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ agent_name }} · {{ date_short }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ root }}scenes/gallery-v1/scene.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}scenes/cryolab-v1/scene.css"><link rel="stylesheet" href="{{ root }}scenes/cryolab-v1/sprites.css"><link rel="stylesheet" href="{{ root }}scenes/gallery-v1/scene.css">{% endblock %}
 {% block body %}
-{% include "scenes/gallery-v1/scene.html" %}
+{% include "scenes/cryolab-v1/scene.html" %}
+{# archived scenes (scenes/README.md): only built into the page when this device chose one in Settings #}
+<template id="scene-gallery-v1">{% include "scenes/gallery-v1/scene.html" %}</template>
+<script>(function(){var t=document.getElementById("scene-gallery-v1");if(t&&document.documentElement.dataset.scene==="gallery-v1")t.replaceWith(t.content.cloneNode(true));})();</script>
 {% if not public %}{% include "_brief.html" %}{% endif %}
 <section class="hero">
   <h1>{{ date }}</h1>
@@ -39,5 +42,5 @@
   {% if errors %}<details class="note"><summary>{{ errors|length }} source{{ 's' if errors|length > 1 }} failed today</summary><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></details>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ root }}scenes/gallery-v1/scene.js" defer></script>{% if not public %}<script src="{{ root }}briefing.js" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ root }}scenes/cryolab-v1/scene.js" defer></script><script src="{{ root }}scenes/gallery-v1/scene.js" defer></script>{% if not public %}<script src="{{ root }}briefing.js" defer></script>{% endif %}{% endblock %}
 {% block footer %}{{ tokens_in }} tokens in, {{ tokens_out }} out. ${{ '%.3f'|format(cost_usd) }}. Built at {{ built_at }}.{% endblock %}

@@ -7,7 +7,7 @@
 <title>{% block title %}{{ agent_name }}{% endblock %}</title>
 <link rel="stylesheet" href="{{ root }}app.css">
 <script>/* Appearance: the site default is on <html>; this device's choice (Settings tab) overrides it before first paint. */
-(function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus|pixel-tech)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/,icon:/^(xmon|pixel)?$/,font:/^(grotesk|serif|legible|phone)?$/,scene:/^(off)?$/},
+(function(){var d=document.documentElement,a={},ok={style:/^(triage|contents|classic|instrument|swiss|focus|pixel-tech)$/,accent:/^(sapphire|teal|plum|amber|graphite)?$/,size:/^(s|m|l|xl)$/,density:/^(compact|regular|airy)$/,theme:/^(auto|light|dark)$/,icon:/^(xmon|pixel)?$/,font:/^(grotesk|serif|legible|phone)?$/,scene:/^(off|gallery-v1)?$/},
 off={accent:"",size:"m",density:"regular",theme:"auto",icon:"",font:"",scene:""},bg={triage:["#fbfbfc","#13161a"],contents:["#f7f8fa","#0f141d"],classic:["#fafaf9","#0c0a09"],instrument:["#f4f6f8","#0d1116"],swiss:["#ffffff","#000000"],focus:["#f3f5f1","#111613"],"pixel-tech":["#efe4c8","#0f2227"]};
 try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}

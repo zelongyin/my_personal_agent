@@ -163,6 +163,12 @@ section.brief .bq-foot a{text-decoration:underline;text-decoration-color:color-m
 .src .act button{min-height:2.5rem;border:1px solid var(--line);border-radius:.5rem;padding:0 .7rem;background:transparent;font-size:.875rem;cursor:pointer}
 .src.off .nm,.src.off .url{opacity:.55}
 .kind{border:1px solid var(--line);border-radius:999px;padding:.15rem .55rem;background:transparent;color:var(--accent);font:600 .75rem/1.2 var(--ui);vertical-align:middle;cursor:pointer}
+/* Settings → Home scene → Archived designs: a quiet disclosure with a chevron, opened when an archived scene is in use */
+.settings details.archived{margin-top:.6rem}
+.settings details.archived>summary{display:inline-flex;align-items:center;gap:.35rem;min-height:2.25rem;color:var(--muted);font:600 .875rem/1.2 var(--ui)}
+.settings details.archived>summary::after{content:"";width:.4rem;height:.4rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.settings details.archived[open]>summary::after{transform:rotate(45deg) translate(-2px,-2px)}
+.settings details.archived .choices{margin-top:.25rem}
 .help{margin:.75rem 0;font-family:var(--ui)}.help summary{padding:.5rem 0}.help ul{padding-left:1.1rem;margin:.25rem 0}.help code{font-size:.8125rem;overflow-wrap:anywhere}
 .sg-group{font:600 .875rem var(--ui);margin:1rem 0 .25rem}
 

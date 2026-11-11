@@ -314,6 +314,7 @@
   }
   function paint(a) {
     for (const [k, v] of Object.entries(a)) { const el = form.querySelector(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true; }
+    form.querySelectorAll("details").forEach((dt) => { if (dt.querySelector("input:checked")) dt.open = true; });  // an archived scene in use shows
     labels();
   }
   function labels() {  // the chosen style's one-line description, and the names behind the swatches and "A"s

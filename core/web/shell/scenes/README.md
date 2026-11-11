@@ -2,20 +2,23 @@
 
 A scene is an illustrated, animated launcher at the top of Home, drawn for one style. Each lives in its own versioned
 folder (`<name>-v<N>/`) holding everything it needs: `scene.html` (a Jinja partial included by `apps/digest/pages/home.html`),
-`scene.css`, `scene.js`, its art, and the scripts that draw the art. The site build publishes the folder's `.css`, `.js`,
-`.png` and `.webp` files to `scenes/<folder>/`.
+`scene.css`, `scene.js`, its art, and the scripts that make the art. The site build publishes the folder's `.css`, `.js`,
+`.png` and `.webp` files to `scenes/<folder>/` (not subfolders, so a scene's `src/` stays private to the repo).
 
 | folder | style | status | what it is |
 |---|---|---|---|
-| `gallery-v1/` | Pixel-tech | current (2026-11-10) | a pixel gallery: each room hangs from the picture rail as its framed logo; tap a frame to zoom into the room; the owl and lab on the ledge do small tricks, and the crest reads the morning briefing aloud (talking along whenever it is read) |
+| `cryolab-v1/` | Pixel-tech | current (2026-11-10) | the owner's pixel lab, at dawn or at night in dark mode. Each object opens its room (notebook: Research, newspaper stand: News, monitor: Markets, mailbox: Mailbox, arcade: Games, cork board: Feedback, laptop: Settings, door: Wiki). The owl reads the morning briefing or shows the top pick; the fridge, crest, sphere, crystals, coins and mug do small tricks. `make_scene.py` cuts the layers from the owner's art in `src/` |
+| `gallery-v1/` | Pixel-tech | archived (2026-11-10) | a pixel gallery: each room hangs from the picture rail as its framed logo; the owl, lab and crest on the ledge do small tricks |
 
-Settings → **Home scene** turns the current scene on or off per device (`data-scene` on `<html>`; `pa.appearance.scene`).
+Settings → **Home scene** turns the current scene on or off per device, and its **Archived designs** disclosure brings back
+an earlier one (`data-scene` on `<html>`, `pa.appearance.scene`: empty for the current scene, `off`, or an archived folder's name).
+An archived scene's markup sits in a `<template>` on Home and is only built into the page when chosen.
 
 ## Retiring a scene
 
-When a new scene replaces this one, keep `gallery-v1/` exactly as it is (no more work on it) and:
+When a new scene replaces the current one, keep the old folder exactly as it is (no more work on it) and:
 
 1. give the new scene its own folder and make it the one shown when `data-scene` is unset;
-2. change `gallery-v1/scene.css` so its show rule needs `[data-scene=gallery-v1]` instead of "not off";
-3. add `gallery-v1` to `APPEARANCE["scene"]` in `core/web/filters.py` and the head script's regex in `base.html`;
-4. list it on the Settings tab under an "Archived designs" disclosure, so it can still be restored.
+2. change the old `scene.css` so its show rules need `[data-scene=<old folder>]` instead of an unset `data-scene`;
+3. add the old folder's name to `APPEARANCE["scene"]` in `core/web/filters.py` and to the head script's regex in `base.html`;
+4. list it under Settings → Home scene → Archived designs, and wrap its include in home.html in a `<template>` like gallery-v1's.
