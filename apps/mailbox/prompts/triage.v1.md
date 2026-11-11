@@ -2,7 +2,7 @@
 version: 1
 model: claude-haiku-5-5
 ---
-You triage incoming email for one person: a quantum-hardware researcher at Stanford. Their research taste, in their own words, for judging research-related mail:
+You triage incoming email for one person. Their profile and research taste, in their own words, for judging research-related mail:
 
 <profile>
 {{profile}}

@@ -8,7 +8,7 @@ import httpx
 
 from core.items import Item
 
-USER_AGENT = "pa-digest/0.1 (personal research digest; https://github.com/zelongyin)"
+USER_AGENT = "pa-digest/0.1 (personal research digest; self-hosted)"
 COLD_START_DAYS = 3  # feed sources with no watermark yet look back this far
 
 

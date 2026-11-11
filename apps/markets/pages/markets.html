@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Markets · Zelong’s agent{% endblock %}
+{% block title %}Markets · {{ agent_name }}{% endblock %}
 {% macro pc(v, d=1) %}{% if v is none %}<span class="muted">–</span>{% else %}<span class="{{ 'pos' if v >= 0 else 'neg' }}">{{ '%+.*f'|format(d, v) }}%</span>{% endif %}{% endmacro %}
 {% macro num(v, d=2) %}{% if v is none %}–{% else %}{{ '%.*f'|format(d, v) }}{% endif %}{% endmacro %}
 {% block body %}

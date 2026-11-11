@@ -3,7 +3,7 @@ UV ?= uv
 PY  = $(UV) run python
 DB  = data/pa.sqlite
 
-.PHONY: setup run site serve test report worker backup update-check lint
+.PHONY: setup doctor run site serve test report worker backup update-check lint install-units
 
 setup:            ## uv sync, create DB, diff .env against .env.example
 	$(UV) sync
@@ -11,6 +11,9 @@ setup:            ## uv sync, create DB, diff .env against .env.example
 	$(PY) -m core.db init
 	@test -f .env || echo "!! .env missing: cp config/.env.example .env && chmod 600 .env"
 	@test -f .env && $(PY) -m core.config check || true
+
+doctor:           ## what is configured, what is missing, what ran last (read-only)
+	$(PY) -m core.doctor
 
 run:              ## digest pipeline: fetch → rank → build → notify   (DRY=1: no LLM, mocks)
 	$(PY) -m apps.digest.run $(if $(DRY),--dry,)

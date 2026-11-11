@@ -35,7 +35,7 @@
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
     loadChat();
-    if (brand) { brand.title = "Tap to hear today’s briefing"; brand.setAttribute("aria-label", "Zelong’s agent. Tap to hear today’s briefing"); }
+    if (brand) { brand.title = "Tap to hear today’s briefing"; brand.setAttribute("aria-label", (brand.textContent || "").trim() + ". Tap to hear today’s briefing"); }
   }
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (b) { if (b && b.text) show(b); }).catch(function () {});

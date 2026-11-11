@@ -30,9 +30,15 @@ class _Section(BaseModel):
         raise AttributeError(name)
 
 
+class Owner(_Section):
+    name: str = "Owner"
+    agent_name: str = "Personal agent"
+
+
 class Settings(_Section):
     tz: str = "America/Los_Angeles"
     owner_login: str = ""
+    owner: Owner = Owner()
 
 
 def _resolve_paths(data: dict[str, Any]) -> dict[str, Any]:

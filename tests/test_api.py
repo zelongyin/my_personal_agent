@@ -25,6 +25,10 @@ def client(tmp_path, monkeypatch):
 class _S:
     owner_login = "owner@example.com"
 
+    class owner:
+        name = "Owner"
+        agent_name = "Test agent"
+
     class budgets:
         job_default_budget_tokens = 1000
         job_default_budget_seconds = 60

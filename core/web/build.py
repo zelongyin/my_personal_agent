@@ -42,6 +42,8 @@ def env() -> Environment:
     e.filters["dayshort"] = filters.dayshort
     e.globals["hist"] = filters.hist
     e.globals["ap"] = appearance()  # every page (furniture too) gets the site's default look
+    o = settings().owner  # config/settings.yaml owner: — the house's name on every page, the manifest and push titles
+    e.globals["agent_name"], e.globals["owner_name"] = o.agent_name, o.name
     e.globals["wiki_tabs"] = importlib.import_module("apps.wiki.content").tabs()  # the bottom bar's Wiki button and the Wiki section's tab row
     return e
 
@@ -207,7 +209,10 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
         for name in ASSETS:
             src = SHELL_DIR / name
             if src.exists():
-                out.append(write(root_dir / name, src.read_text(encoding="utf-8")))
+                text = src.read_text(encoding="utf-8")
+                if name == "manifest.json":  # the only asset with the house's name in it; plain JSON, safe to template
+                    text = e.from_string(text).render()
+                out.append(write(root_dir / name, text))
         for src_dir, pattern in ((FONTS, "*.woff2"), (ICONS, "*.png"), (ICONS, "*.svg")):  # binary assets, copied as is
             for f in sorted(src_dir.glob(pattern)):
                 dst = root_dir / src_dir.name / f.name

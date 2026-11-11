@@ -350,7 +350,7 @@ def push_devices(login: str = Depends(owner_login), c=Depends(conn)):
 def push_test(login: str = Depends(owner_login), c=Depends(conn)):
     from core.notify import push
 
-    ok, failed = push.send(c, "Zelong’s agent", "Notifications are on. Only high-priority mail will come through.", url="mailbox.html", tag="test", log=lambda *_: None)
+    ok, failed = push.send(c, settings().owner.agent_name, "Notifications are on. Only high-priority mail will come through.", url="mailbox.html", tag="test", log=lambda *_: None)
     return {"ok": ok > 0, "delivered": ok, "failed": failed}
 
 

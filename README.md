@@ -17,10 +17,15 @@
 
 Rules: nothing listens on 0.0.0.0 except Caddy; everything else binds 127.0.0.1 and is exposed with `tailscale serve`. No new ufw ports without the owner. Secrets live only in `.env` (chmod 600, never committed).
 
+## Moving in
+
+On a fresh fork, open Claude Code in the repo and run `/setup`: it interviews you, writes `config/settings.yaml` (your name, the agent's name, timezone), `profile.md`, your feeds and, with your permission, `.env`, then runs the first digest. By hand: `cp profile.example.md profile.md`, edit `config/settings.yaml` → `owner:`, `cp config/.env.example .env && chmod 600 .env`, then `make setup && make doctor`.
+
 ## Common commands
 
 ```
 make setup         # uv sync, create DB, diff .env against .env.example
+make doctor        # what is configured, what is missing, what ran last (read-only)
 make run           # digest pipeline: fetch → rank → build → notify
 make run DRY=1     # no LLM calls; mocks; whole path exercised
 make site          # rebuild private + public static sites only

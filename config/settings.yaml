@@ -1,6 +1,9 @@
 # pa settings. No secrets here; secrets live in .env (see config/.env.example).
 tz: America/Los_Angeles
 owner_login: zelongy2000@gmail.com   # Tailscale login that may use the private API
+owner:
+  name: Zelong                       # how the agent addresses you
+  agent_name: "Zelong’s agent"       # the house's own name: browser tab, brand, app icon, push notifications
 paths:
   db: data/pa.sqlite
   site_private: data/site/private

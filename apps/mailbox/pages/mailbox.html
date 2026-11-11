@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Mailbox · Zelong’s agent{% endblock %}
+{% block title %}Mailbox · {{ agent_name }}{% endblock %}
 {% macro card(m) %}
 <article class="card ml{{ ' is-done' if m.status == 'done' }}" data-id="{{ m.item_id }}" data-priority="{{ m.priority if m.priority is not none else '' }}" id="m{{ m.item_id }}">
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}

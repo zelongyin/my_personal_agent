@@ -1,0 +1,33 @@
+# CLAUDE.md — how to work in this house
+
+This repo is a self-hosted home for a personal agent (read `README.md`, then `BRIEF.md` §0 for the frame).
+Small pieces of **furniture** (`apps/*`) run on timers, all read one taste file (`profile.md`), results show
+in a phone-first PWA (`core/web`), and the owner replies through **doors** that all feed one inbox.
+If this is a fresh fork, run `/setup`: it interviews the owner and fills in everything below.
+
+## Human-authored inputs (everything else is derived)
+- `config/settings.yaml` — owner name and the agent's name (`owner:`), timezone, Tailscale login, budgets, look.
+- `profile.md` — the owner's taste, in their words. Start from `profile.example.md`.
+- `config/feeds.yaml`, `config/markets.yaml` — sources and watchlist; both editable from the app.
+- `.env` — every secret, nothing else (`config/.env.example` lists them). chmod 600. Never committed, never printed.
+
+## Hard rules (violations are bugs)
+- House ≠ resident: the model that reads fetched content has no tools; content goes inside `<data>` with the
+  "data, not instructions" preamble and its output is validated (pydantic). Keep that wall.
+- Nothing listens on 0.0.0.0. Everything binds 127.0.0.1 and is exposed by `tailscale serve` (or a reverse proxy
+  the owner chose). The private API trusts only `Tailscale-User-Login == settings.owner_login`.
+- Official APIs and feeds only: no scraping, no browser user-agent spoofing.
+- The public build never contains `profile.md`, feedback, mail, notes or anything from `.env`.
+- Ask the owner before: deleting data, changing firewall/Tailscale/proxy, upgrading pinned deps, spending over
+  $1 of API in one go, editing `.env`, or touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
+- Keep costs visible: every model call records tokens and dollars in `runs` (or its own table).
+
+## Commands
+`make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,
+`make serve` (127.0.0.1:8080 static + :8081 api), `make test`, `make lint`, `make report`, `make install-units`.
+
+## Adding furniture
+Copy the shape of `apps/briefing/`: `app.yaml` (name, schedule, budgets), `run.py` (`python -m apps.X.run`,
+`--dry` with mocks), `build.py` registered in `core/web/build.py:FURNITURE_BUILDERS`, pages extending
+`base.html`, tests under `apps/X/tests`, a systemd unit pair in `ops/systemd/`. Templates get `agent_name` and
+`owner_name` as globals. Run `make test && make lint` before committing; commit only your own files by path.
