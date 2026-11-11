@@ -10,3 +10,4 @@ __pycache__/
 .ruff_cache/
 # editor
 .DS_Store
+wiki/suggestions.lock
