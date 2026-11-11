@@ -107,3 +107,5 @@ section.brief .bq-log li:is(.me,.ai),section.brief .bq-form input{border-radius:
 section.board{border-radius:.35rem;border-left:3px solid var(--accent)}
 section.board .bd{font:600 .8125rem/1.3 var(--font);font-stretch:80%}
 section.board .who,nav.bb-switch button{border-radius:.3rem}
+section.board .rv button,section.board .rv input,section.board .verdict{border-radius:.3rem}
+section.board .rv button,section.board .rv input,section.board .verdict{border-radius:.3rem}

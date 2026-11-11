@@ -181,6 +181,18 @@ section.board li{font:400 .9375rem/1.45 var(--read)}
 section.board .who{--px:2px;margin:.25rem 2px 0;padding:.1rem .4rem;border:0;border-radius:0;box-shadow:var(--pb);font:600 .6875rem/1.3 var(--pixel);letter-spacing:.03em}
 section.board .who.owner{--edge:var(--accent);color:var(--accent)}
 section.board .who.agent{--edge:var(--teal);color:var(--teal)}
+/* the Ideas card's answers: Yes / No set like Listen, a pixel field, the verdict as a pixel tag */
+section.board .rv{gap:.7rem;padding:var(--px) var(--px) calc(var(--px) * 2)}
+section.board .rv button{border:0;border-radius:0;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
+section.board .rv input{border:0;border-radius:0;background:var(--bg);box-shadow:var(--pb);font-family:var(--read)}
+section.board .verdict{--px:2px;margin:0 2px;border:0;border-radius:0;box-shadow:var(--pb);font-family:var(--pixel)}
+section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var(--bad)}
+/* the Ideas card's answers: pixel buttons, a pixel field, verdicts as pixel tags */
+section.board .rv{gap:.6rem;padding:var(--px) var(--px) calc(var(--px) * 2)}
+section.board .rv button{border:0;border-radius:0;background:var(--bg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
+section.board .rv input{border:0;border-radius:0;background:var(--bg);box-shadow:var(--pb);font-family:var(--read)}
+section.board .verdict{--px:2px;margin:0 2px;border:0;border-radius:0;box-shadow:var(--pb);font-family:var(--pixel)}
+section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var(--bad)}
 
 /* sections bar and the Wiki in pixels: card boxes with the notched border, pixel type on labels and headings */
 .sections{border-top:0;background:var(--card);box-shadow:0 calc(var(--px) * -1) 0 0 var(--edge);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -196,4 +208,6 @@ section.board .who.agent{--edge:var(--teal);color:var(--teal)}
 .rx-view button[aria-pressed=true]{background:var(--card);box-shadow:var(--pb)}
 .rx-grid thead th{font-family:var(--pixel);letter-spacing:.02em}
 [data-tab=recipes] main>h1:first-child::before,[data-tab=notes] main>h1:first-child::before,[data-tab=diary] main>h1:first-child::before,[data-tab=wiki] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
+[data-tab=team] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/agent.webp)}
+.tm-note{border:0;border-radius:0;margin:var(--px) var(--px) .7rem;box-shadow:var(--pb)}
 .prose pre{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}
