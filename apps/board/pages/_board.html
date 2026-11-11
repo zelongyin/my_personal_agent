@@ -1,0 +1,28 @@
+{# Home: the card slot's switch (Briefing | Board) and the bulletin board (apps/board). board.js fills both; private only. #}
+<nav class="bb-switch" id="bb-switch" hidden aria-label="Home card">
+  <style>
+  .bb-switch{display:flex;gap:.25rem;margin:0 0 .5rem}
+  .bb-switch button{min-height:2rem;padding:0 .75rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font:500 .8125rem/1 var(--ui);cursor:pointer}
+  .bb-switch button[aria-pressed="true"]{color:var(--fg);border-color:var(--fg)}
+  .bb-switch button .n{opacity:.7}
+  .board{margin:0 0 1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+  .board .bd{font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
+  .board h2{margin:.1rem 0 .5rem;font:700 1.0625rem/1.25 var(--font)}
+  .board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+  .board li{display:grid;grid-template-columns:auto 1fr;gap:.5rem;align-items:start;font-size:.9375rem;line-height:1.45}
+  .board .who{margin-top:.2rem;padding:.05rem .45rem;border-radius:999px;font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted)}
+  .board .who.owner{color:var(--accent);border-color:var(--accent)}
+  .board .since{color:var(--muted);font-size:.8125rem;margin-left:.35rem;white-space:nowrap}
+  .board .note{display:block;color:var(--muted);font-size:.875rem;margin-top:.1rem}
+  .board .empty{margin:0;color:var(--muted)}
+  .board code{font-size:.875em}
+  </style>
+  <button type="button" data-card="brief" aria-pressed="true">Briefing</button>
+  <button type="button" data-card="board" aria-pressed="false">Board <span class="n" id="bb-count"></span></button>
+</nav>
+<section class="board" id="board" hidden>
+  <div class="bd">Bulletin board</div>
+  <h2>Open items</h2>
+  <ol id="board-list"></ol>
+  <p class="empty" id="board-empty" hidden>Nothing open. The agents post here at the end of each task.</p>
+</section>

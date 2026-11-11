@@ -22,6 +22,12 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
   $1 of API in one go, editing `.env`, or touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
 - Keep costs visible: every model call records tokens and dollars in `runs` (or its own table).
 
+## The bulletin board (wiki/board.yaml)
+Home shows a Board card with the house's open items. At the end of every task, add, update or remove items
+there: one sentence each, `who: owner` when the owner has to act (a key to paste, a command to run, a decision),
+`who: agent` for work waiting on something, `since` the date it was posted, an optional one-line `note`. Remove an
+item the moment it is done, keep the list under ten, then run `make site`. Owners read it; only agents write it.
+
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,
 `make serve` (127.0.0.1:8080 static + :8081 api), `make test`, `make lint`, `make report`, `make install-units`.

@@ -32,14 +32,22 @@
     var d = new Date(b.day + "T12:00:00");
     dayEl.textContent = "Briefing · " + d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
+    box.dataset.day = b.day;
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
     loadChat();
+    document.dispatchEvent(new CustomEvent("pa:brief", { detail: { day: b.day } }));  // board.js decides which card shows
     if (brand) { brand.title = "Tap to hear today’s briefing"; brand.setAttribute("aria-label", (brand.textContent || "").trim() + ". Tap to hear today’s briefing"); }
   }
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (b) { if (b && b.text) show(b); }).catch(function () {});
   btn.addEventListener("click", speak);
+  var clearBtn = document.getElementById("brief-clear");
+  if (clearBtn) clearBtn.addEventListener("click", function () {   // hide today's briefing on this device; the Board takes its place
+    stop();
+    try { localStorage.setItem("brief-cleared", brief ? brief.day : ""); } catch (e) {}
+    document.dispatchEvent(new CustomEvent("pa:brief-clear"));
+  });
   // Tapping the agent's name on Home shows the briefing and reads it (elsewhere the tap still refreshes the page).
   if (brand) brand.addEventListener("click", function (e) {
     if (!brief) return;

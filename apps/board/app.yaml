@@ -1,0 +1,8 @@
+name: board
+title: Board
+schedule: null                  # no runs; wiki/board.yaml is edited by the agents and published with every site build
+entry: null
+content: wiki/board.yaml
+pages: []                        # rendered into Home (apps/digest/pages/home.html includes pages/_board.html); private only
+budgets:
+  run_cost_cap_usd: 0

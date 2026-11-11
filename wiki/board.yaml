@@ -1,0 +1,34 @@
+# The house's bulletin board: open items, kept by the agents, shown on Home beside the briefing.
+# Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. Owner reads only, for now.
+# Fields: id (stable slug), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
+items:
+- id: ssh-macbook
+  text: Add the MacBook to pa-node-1 — paste the Mac's ed25519 public key to the back-end session.
+  who: owner
+  since: 2026-11-10
+  note: Only the home key is authorized; password login and Tailscale SSH are off.
+- id: install-units-diary
+  text: Run `make install-units` once more from a PC so the 23:30 diary timer is enabled.
+  who: owner
+  since: 2026-11-10
+- id: google-alerts-done
+  text: Mark the four Google security alerts Done in Mailbox so the briefing stops reading them as a takeover.
+  who: owner
+  since: 2026-11-10
+- id: stanford-mail
+  text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
+  who: owner
+  since: 2026-11-10
+- id: phase1-acceptance
+  text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
+  who: agent
+  since: 2026-11-10
+- id: systemd-templates
+  text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
+  who: agent
+  since: 2026-11-10
+- id: template-next
+  text: Template track next — tier-0 test on a clean clone, settings.example.yaml, fresh-history public repo when publishing.
+  who: agent
+  since: 2026-11-10
+  note: Plan in agent/PLAN_template_2026-11-10.md.
