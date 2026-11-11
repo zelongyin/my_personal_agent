@@ -169,6 +169,18 @@ section.brief .bq-form input{border:0;border-radius:0;background:var(--bg);box-s
 section.brief .bq-form .toggle{padding:0 .7rem;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
 section.brief .bq-foot{margin-top:.6rem;font-family:var(--pixel);letter-spacing:.02em}
 @keyframes pt-caret{50%{opacity:0}}
+/* the bulletin board (apps/board) shares the briefing's slot: the same pixel panel, owner and agent as pixel tags
+   (copper for the owner, teal for the agents); the Briefing | Board switch is set like the tabs */
+nav.bb-switch{gap:.35rem;margin:0 var(--px) .6rem;padding:var(--px) 0}
+nav.bb-switch button{min-height:2rem;padding:0 .55rem;border:0;border-radius:0;background:none;color:var(--muted);font:500 .8125rem/1 var(--pixel);letter-spacing:.02em}
+nav.bb-switch button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:var(--pb)}
+section.board{margin:var(--px) var(--px) 1.1rem;padding:.85rem .95rem .8rem;border:0;border-radius:0;background:var(--card);box-shadow:var(--pb)}
+section.board .bd{font:500 .8125rem/1.3 var(--pixel);letter-spacing:.02em;color:var(--teal)}
+section.board h2{margin:.25rem 0 .6rem;font:700 1.125rem/1.3 var(--pixel);letter-spacing:.02em}
+section.board li{font:400 .9375rem/1.45 var(--read)}
+section.board .who{--px:2px;margin:.25rem 2px 0;padding:.1rem .4rem;border:0;border-radius:0;box-shadow:var(--pb);font:600 .6875rem/1.3 var(--pixel);letter-spacing:.03em}
+section.board .who.owner{--edge:var(--accent);color:var(--accent)}
+section.board .who.agent{--edge:var(--teal);color:var(--teal)}
 
 /* sections bar and the Wiki in pixels: card boxes with the notched border, pixel type on labels and headings */
 .sections{border-top:0;background:var(--card);box-shadow:0 calc(var(--px) * -1) 0 0 var(--edge);-webkit-backdrop-filter:none;backdrop-filter:none}

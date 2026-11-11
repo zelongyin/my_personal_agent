@@ -103,3 +103,7 @@ footer{font-stretch:85%}
 section.brief{border-radius:.35rem;border-left:3px solid var(--accent)}
 section.brief .bd{font:600 .8125rem/1.3 var(--font);font-stretch:80%}
 section.brief .bq-log li:is(.me,.ai),section.brief .bq-form input{border-radius:.35rem}  /* the follow-up thread keeps the panel's corners */
+/* the bulletin board shares the briefing's slot: the same panel with the trace colour on its edge */
+section.board{border-radius:.35rem;border-left:3px solid var(--accent)}
+section.board .bd{font:600 .8125rem/1.3 var(--font);font-stretch:80%}
+section.board .who,nav.bb-switch button{border-radius:.3rem}
