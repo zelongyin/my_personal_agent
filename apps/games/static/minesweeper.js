@@ -5,8 +5,7 @@
 
   const THEMES = ["plain", "classic", "blue"];
   const MINES = { classic: "", bomb: "💣", star: "✸", skull: "☠", atom: "⚛" };  // classic is drawn by CSS
-  const DEFAULTS = { theme: "classic", zoom: "10", mine: "classic" };
-  const SETTINGS_V = 2;  // bump when defaults change so stored older choices are reset once
+  const BUILTIN = { level: "beginner", theme: "classic", zoom: "10", mine: "classic" };
   const PRESETS = {
     beginner: { w: 9, h: 9, mines: 10 },
     intermediate: { w: 16, h: 16, mines: 40 },
@@ -24,6 +23,7 @@
       this.flag = new Uint8Array(n);  // 1 = flagged
       this.adj = new Uint8Array(n);   // mines around
       this.state = "ready";           // ready | playing | won | lost
+      this.placed = false;            // mines go down on the first reveal, even if flags came first
       this.opened = 0; this.flags = 0; this.boom = -1;
     }
     idx(x, y) { return y * this.w + x; }
@@ -52,13 +52,13 @@
         this.mine[pool[k]] = 1;
       }
       for (let i = 0; i < n; i++) if (!this.mine[i]) this.adj[i] = this.neighbors(i).reduce((a, j) => a + this.mine[j], 0);
-      this.state = "playing";
+      this.placed = true; this.state = "playing";
     }
 
     // Reveal a cell (flood-fills zeros). Returns the indices that became open.
     reveal(i) {
       if (this.done || this.open[i] || this.flag[i]) return [];
-      if (this.state === "ready") this.place(i);
+      if (!this.placed) this.place(i);
       if (this.mine[i]) { this.state = "lost"; this.boom = i; this.open[i] = 1; return [i]; }
       const out = [], stack = [i];
       while (stack.length) {
@@ -102,6 +102,11 @@
       set: (k, v) => { try { localStorage.setItem("pa.minesweeper." + k, JSON.stringify(v)); } catch (e) {} },
     };
     let board, cells = [], flagMode = !!store.get("flagmode", false), timer = null, t0 = 0, seconds = 0;
+    // Defaults come from config/games.yaml via data-defaults; when they change, stored choices reset once.
+    let cfg = {}; try { cfg = JSON.parse(rootEl.dataset.defaults || "{}"); } catch (e) {}
+    const DEFAULTS = { ...BUILTIN, level: cfg.level || BUILTIN.level, theme: cfg.style || BUILTIN.theme,
+      zoom: cfg.cells_across || BUILTIN.zoom, mine: cfg.mine || BUILTIN.mine };
+    const SETTINGS_V = JSON.stringify(DEFAULTS);
 
     function best(name) { return store.get("best." + name, null); }
     function fmt(s) { return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s); }
@@ -235,10 +240,10 @@
 
     flagBtn.addEventListener("click", () => { flagMode = !flagMode; flagBtn.classList.toggle("on", flagMode); flagBtn.setAttribute("aria-pressed", String(flagMode)); store.set("flagmode", flagMode); });
     flagBtn.classList.toggle("on", flagMode); flagBtn.setAttribute("aria-pressed", String(flagMode));
-    level.value = store.get("level", "beginner"); if (!PRESETS[level.value]) level.value = "beginner";
+    level.value = store.get("level", DEFAULTS.level); if (!PRESETS[level.value]) level.value = "beginner";
     level.addEventListener("change", newGame);
     newBtn.addEventListener("click", newGame);
-    if (store.get("v", 1) < SETTINGS_V) { for (const k in DEFAULTS) store.set(k, DEFAULTS[k]); store.set("v", SETTINGS_V); }
+    if (store.get("v", null) !== SETTINGS_V) { for (const k in DEFAULTS) store.set(k, DEFAULTS[k]); store.set("v", SETTINGS_V); }
     themeSel.value = store.get("theme", DEFAULTS.theme); applyTheme();
     themeSel.addEventListener("change", () => { applyTheme(); layout(); });
     mineSel.value = store.get("mine", DEFAULTS.mine); applyMine();

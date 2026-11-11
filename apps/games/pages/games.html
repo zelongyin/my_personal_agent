@@ -3,7 +3,7 @@
 {% block body %}
 <h1>Minesweeper</h1>
 <p class="sub">Tap to open, hold to flag.</p>
-<section class="ms" id="minesweeper">
+<section class="ms" id="minesweeper" data-noswipe data-defaults='{{ ms_defaults }}'>
   <div class="ms-bar">
     <select id="ms-level" aria-label="Difficulty">
       <option value="beginner">Beginner</option>
@@ -28,8 +28,8 @@
       <option value="skull">Skull ☠</option>
       <option value="atom">Atom ⚛</option>
     </select></label>
-    <label>Cells across <select id="ms-zoom">
-      <option value="fit">fit width</option>
+    <label>Cells <select id="ms-zoom" aria-label="Cells across">
+      <option value="fit">fit</option>
       <option value="5">5</option><option value="6">6</option><option value="8">8</option><option value="10">10</option>
       <option value="12">12</option><option value="16">16</option><option value="20">20</option><option value="30">30</option>
     </select></label>

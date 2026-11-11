@@ -5,16 +5,33 @@ Called from core/web/build.build_all on every site build, so the page is always 
 from __future__ import annotations
 
 import datetime as dt
+import json
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from core.config import settings
+import yaml
+
+from core.config import ROOT, settings
 from core.web import build as web_build
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
 ASSETS = ("minesweeper.js",)
+CFG = ROOT / "config" / "games.yaml"
+MINESWEEPER_DEFAULTS = {"level": "beginner", "style": "classic", "mine": "classic", "cells_across": "10"}
+
+
+def load_cfg(path: Path | None = None) -> dict:
+    path = path or CFG
+    return (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
+
+
+def minesweeper_defaults(cfg: dict | None = None) -> dict:
+    """Config values over built-in defaults, all as strings (they fill <select> values)."""
+    out = dict(MINESWEEPER_DEFAULTS)
+    out.update({k: str(v) for k, v in ((cfg if cfg is not None else load_cfg()).get("minesweeper") or {}).items()})
+    return out
 
 
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print) -> list[Path]:
@@ -26,6 +43,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     ctx = {
         "public": False, "tab": "games", "root": "", "archived": False, "sections": None, "day": None,
         "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M"),
+        "ms_defaults": json.dumps(minesweeper_defaults(), sort_keys=True),
     }
     out = [web_build.write(priv / "games.html", e.get_template("games.html").render(**ctx))]
     for name in ASSETS:

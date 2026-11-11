@@ -15,5 +15,11 @@ def _protect_real_config(monkeypatch, tmp_path):
         monkeypatch.setattr(store, "CFG", tmp_path / "unused-markets.yaml")
     except ImportError:
         pass
+    try:
+        from apps.games import build as gbuild
+
+        monkeypatch.setattr(gbuild, "CFG", tmp_path / "unused-games.yaml")
+    except ImportError:
+        pass
     yield
     assert "b.example" not in (ROOT / "config" / "feeds.yaml").read_text()

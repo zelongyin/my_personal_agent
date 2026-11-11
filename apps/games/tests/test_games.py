@@ -51,6 +51,10 @@ assert.equal(b.state, "won");
 b = new Board(3, 3, 1, () => 0.999); b.reveal(4); b.toggleFlag(0); b.chord(4);
 assert.equal(b.state, "lost");
 
+// flagging (and unflagging) before the first reveal must not skip mine placement
+b = new Board(9, 9, 10, rng); b.toggleFlag(3); b.toggleFlag(3); b.reveal(40);
+assert.equal(Array.from(b.mine).reduce((a, x) => a + x, 0), 10); assert.ok(b.opened < 81 && b.state === "playing");
+
 for (const p of Object.values(PRESETS)) new Board(p.w, p.h, p.mines, rng).reveal(0);
 console.log("ok");
 """
@@ -66,6 +70,17 @@ def test_build_writes_page_and_script(tmp_path):
     assert page.index('value="classic">Classic') < page.index('value="plain">Plain')  # classic listed first
     assert (tmp_path / "private" / "minesweeper.js").read_text() == JS.read_text()
     assert not (tmp_path / "public").exists()  # private only
+
+
+def test_defaults_come_from_config(tmp_path, monkeypatch):
+    assert gbuild.minesweeper_defaults({}) == gbuild.MINESWEEPER_DEFAULTS
+    d = gbuild.minesweeper_defaults({"minesweeper": {"style": "blue", "cells_across": 8}})
+    assert d["style"] == "blue" and d["cells_across"] == "8" and d["mine"] == "classic"
+    monkeypatch.setattr(gbuild, "CFG", tmp_path / "games.yaml")
+    (tmp_path / "games.yaml").write_text("minesweeper:\n  mine: skull\n")
+    gbuild.build(None, site_root=tmp_path, log=lambda *_: None)
+    page = (tmp_path / "private" / "games.html").read_text()
+    assert "data-defaults=" in page and "&#34;mine&#34;: &#34;skull&#34;" in page or '"mine": "skull"' in page
 
 
 def test_site_build_includes_games():

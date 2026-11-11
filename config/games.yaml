@@ -1,0 +1,7 @@
+# Games furniture (apps/games). Defaults for a device that has not chosen yet; changing a value here
+# resets every device's choices to the new defaults once (the page compares against the stored set).
+minesweeper:
+  level: beginner           # beginner | intermediate | expert
+  style: classic            # classic | plain | blue
+  mine: classic             # classic | bomb | star | skull | atom
+  cells_across: 10          # fit | 5 | 6 | 8 | 10 | 12 | 16 | 20 | 30
