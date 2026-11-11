@@ -233,3 +233,18 @@ def test_construction_routes(client, tmp_path, monkeypatch):
     r = client.post("/api/construction/reminder/test", headers=OWNER).json()
     assert r["delivered"] == 0 and r["ok"] is False  # no device subscribed in the test DB
     cfg.settings.cache_clear()
+
+
+def test_suggestions_round_trip(client, tmp_path, monkeypatch):
+    from apps.board import suggestions as sg
+    f = tmp_path / "suggestions.yaml"
+    f.write_text("# header kept\nitems:\n- id: a\n  text: Try it\n  who: backend\n  since: 2026-11-11\n  status: open\n  reply: ''\n")
+    monkeypatch.setattr(sg, "FILE", f)
+    assert client.get("/api/suggestions").status_code == 403
+    assert client.get("/api/suggestions", headers=OWNER).json()["items"][0]["status"] == "open"
+    r = client.post("/api/suggestions/a", json={"status": "yes", "reply": "do it  next week"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["status"] == "yes" and r.json()["reply"] == "do it next week" and r.json()["replied"]
+    assert f.read_text().startswith("# header kept\n") and "status: 'yes'" in f.read_text()  # yes is a YAML boolean, so it is quoted
+    assert client.post("/api/suggestions/zzz", json={"status": "no"}, headers=OWNER).status_code == 404
+    assert client.post("/api/suggestions/a", json={"status": "maybe"}, headers=OWNER).status_code == 422
+    assert client.post("/api/suggestions/a", json={"status": "open"}, headers=OWNER).json()["replied"] == ""

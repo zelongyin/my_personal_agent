@@ -41,3 +41,18 @@ def test_dry_run_writes_entry_and_wiki_tab(tmp_path):
     wiki_build(c, site_root=site, wiki_dir=tmp_path / "wiki", log=lambda *_: None)
     assert "Mock diary entry" in (site / "private" / "wiki" / "diary" / "2026-01-05.html").read_text()
     assert "Monday, January 5" in (site / "private" / "wiki" / "diary" / "index.html").read_text()
+
+
+def test_handoffs_for_the_day_feed_the_writer(tmp_path):
+    team = tmp_path / "team"
+    (team / "backend").mkdir(parents=True)
+    (team / "backend" / "log.md").write_text(
+        "# log\n\n## 2026-01-04 · back end\n**Did:** old thing.\n**Why:** reasons.\n\n"
+        "## 2026-01-05 · back end\n**Did:** added the diary (`c69e9ff`).\n**Why:** the owner wanted a readable day.\n**Open:** nothing.\n")
+    hs = collect.handoffs("2026-01-05", team)
+    assert hs == [("backend", "added the diary (`c69e9ff`). Why: the owner wanted a readable day.")]
+    assert collect.handoffs("2026-01-06", team) == []
+    conn = db.connect(tmp_path / "d.sqlite")
+    db.init(conn)
+    data, _, trace = collect.collect(conn, "2026-01-05", team)
+    assert "agents reported" in data and "backend: added the diary" in data and trace["handoffs"] == 1

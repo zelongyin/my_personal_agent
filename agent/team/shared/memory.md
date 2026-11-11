@@ -8,5 +8,5 @@
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
 - `.env` is 600, holds every secret, is never printed; the Console API key powers the pipeline, the Claude Code login powers the builder.
 - Costs are visible: every model call records tokens and dollars in `runs` or its own table. Budgets live in `config/settings.yaml`.
-- The Board (`wiki/board.yaml`) is updated at the end of every task, under ten items, then `make site`.
+- The Board (`wiki/board.yaml`) is updated at the end of every task, under ten items, then `make site`. Suggestions for the owner go on the Ideas card (`wiki/suggestions.yaml`); the owner's yes/no/feedback is written back there, read it at task start.
 - Dates in memory are absolute (YYYY-MM-DD). The owner's timezone is America/Los_Angeles.

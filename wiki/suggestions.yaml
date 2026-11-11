@@ -1,0 +1,19 @@
+# Agents' suggestions for the owner: ideas that want a yes, a no or a line of feedback, not action today.
+# Shown on Home as the Ideas card beside the Board; the owner answers there and the answer is written back here.
+# Agents: add an item when you have an idea worth the owner's eyes; read the answers for your role at task start,
+# fold them into your memory, then remove the item. Things that need action now go on the Board instead.
+# Fields: id, text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
+items:
+- id: team-wiki-tab
+  text: Show the team's memory on the Wiki, a Team tab rendering each role's charter, memory and handoffs, private only, so you can read what the agents remember without opening the repo.
+  who: backend
+  since: 2026-11-11
+  status: open
+  reply: ""
+- id: diary-weekly
+  text: On Sundays, let the diary write a slightly longer entry that looks back over the week's handoffs and spend, instead of the day alone.
+  who: backend
+  since: 2026-11-11
+  note: Same writer, one extra prompt variant, roughly $0.03 a week.
+  status: open
+  reply: ""

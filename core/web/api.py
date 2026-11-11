@@ -7,6 +7,7 @@
   GET  /api/me         who Tailscale says you are
   GET/POST/DELETE /api/brief/chat   follow-up thread under the morning briefing (apps/briefing/chat.py)
   /api/construction/*  the feedback inbox and build rounds (core/construction.py)
+  GET /api/suggestions, POST /api/suggestions/{id}   the agents' ideas and the owner's answers (apps/board/suggestions.py)
 """
 from __future__ import annotations
 
@@ -223,6 +224,28 @@ def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
 def delete_source(url: str, login: str = Depends(owner_login)):
     sources_cfg.remove_feed(url)
     return {"ok": True}
+
+
+class SuggestionReview(BaseModel):
+    status: str = Field(pattern=r"^(open|yes|no)$")
+    reply: str = Field(default="", max_length=2000)
+
+
+@app.get("/api/suggestions")
+def suggestions(login: str = Depends(owner_login)):
+    """The agents' ideas (wiki/suggestions.yaml) with the owner's answers so far."""
+    from apps.board import suggestions as sg
+    return {"items": sg.load()}
+
+
+@app.post("/api/suggestions/{sid}")
+def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_login)):
+    """The owner answers an idea: yes, no, or reopen, with an optional line of feedback. Written back to the YAML."""
+    from apps.board import suggestions as sg
+    try:
+        return sg.review(sid, r.status, r.reply)
+    except KeyError:
+        raise HTTPException(404, "no such suggestion") from None
 
 
 class SymbolIn(BaseModel):

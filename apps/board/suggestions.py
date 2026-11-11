@@ -1,0 +1,75 @@
+"""Agents' suggestions for the owner: wiki/suggestions.yaml ↔ the Ideas card on Home (apps/board).
+
+Agents append items; the owner answers in the app (yes / no / a line of feedback) and the answer is written back to the
+same file, so the agents read it where they wrote. Items needing action today belong on the Board, not here."""
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+from pathlib import Path
+
+import yaml
+
+from core.config import ROOT
+
+FILE = ROOT / "wiki" / "suggestions.yaml"
+FIELDS = ("id", "text", "who", "since", "note", "status", "reply", "replied")
+STATUSES = ("open", "yes", "no")
+
+
+def load(path: Path | None = None) -> list[dict]:
+    path = path or FILE
+    if not path.exists():
+        return []
+    raw = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("items") or []
+    out = []
+    for n, it in enumerate(raw):
+        if not isinstance(it, dict) or not str(it.get("text") or "").strip():
+            continue
+        d = {k: str(it.get(k) or "").strip() for k in FIELDS}
+        if isinstance(it.get("status"), bool):  # an unquoted `status: yes` is a YAML boolean
+            d["status"] = "yes" if it["status"] else "no"
+        d["id"] = d["id"] or f"idea-{n + 1}"
+        d["who"] = d["who"] or "agent"
+        d["status"] = d["status"] if d["status"] in STATUSES else "open"
+        out.append(d)
+    return out
+
+
+def _header(path: Path) -> str:
+    """Keep the file's own comment header (the lines before `items:`) across writes."""
+    if not path.exists():
+        return ""
+    head = []
+    for ln in path.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("items:"):
+            break
+        head.append(ln)
+    return "\n".join(head) + ("\n" if head else "")
+
+
+def save(items: list[dict], path: Path | None = None) -> None:
+    path = path or FILE
+    rows = [{k: v for k, v in it.items() if k in FIELDS and (v or k in ("text", "status", "reply"))} for it in items]
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+    tmp.replace(path)
+
+
+def review(sid: str, status: str, reply: str = "", path: Path | None = None, today: str | None = None) -> dict:
+    """The owner's answer. status: yes | no | open (reopen). Raises KeyError for an unknown id."""
+    path = path or FILE
+    if status not in STATUSES:
+        raise ValueError(status)
+    lock = path.with_suffix(".lock")
+    with open(lock, "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        items = load(path)
+        for it in items:
+            if it["id"] == sid:
+                it["status"] = status
+                it["reply"] = " ".join(reply.split())[:2000]
+                it["replied"] = (today or dt.date.today().isoformat()) if status != "open" else ""
+                save(items, path)
+                return it
+    raise KeyError(sid)

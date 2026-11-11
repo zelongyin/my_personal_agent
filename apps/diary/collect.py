@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import sqlite3
 import subprocess
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from core.config import ROOT, settings
@@ -31,7 +33,26 @@ def commits(day: str) -> list[str]:
     return [ln.strip() for ln in out.splitlines() if ln.strip()]
 
 
-def collect(conn: sqlite3.Connection, day: str) -> tuple[str, str, dict]:
+def handoffs(day: str, team: Path | None = None) -> list[tuple[str, str]]:
+    """(role, 'Did … Why …') for every team handoff dated `day` in agent/team/<role>/log.md (CLAUDE.md, team memory)."""
+    team = team or ROOT / "agent" / "team"
+    out = []
+    for log in sorted(team.glob("*/log.md")):
+        text = log.read_text(encoding="utf-8")
+        for m in re.finditer(r"^## (\d{4}-\d{2}-\d{2})[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S):
+            if m.group(1) != day:
+                continue
+            bits = []
+            for key in ("Did", "Why"):
+                k = re.search(rf"\*\*{key}:\*\*\s*(.+)", m.group(2))
+                if k:
+                    bits.append((f"{key}: " if key != "Did" else "") + " ".join(k.group(1).split())[:400])
+            if bits:
+                out.append((log.parent.name, " ".join(bits)))
+    return out
+
+
+def collect(conn: sqlite3.Connection, day: str, team: Path | None = None) -> tuple[str, str, dict]:
     """(data text for the writer, facts footer in Markdown, trace)."""
     s = settings()
     tz = ZoneInfo(s.tz)
@@ -68,7 +89,10 @@ def collect(conn: sqlite3.Connection, day: str) -> tuple[str, str, dict]:
         parts.append(f"Built today ({len(cs)} commits): " + " | ".join(c[:110] for c in cs[:40]))
     else:
         parts.append("No code changes today.")
+    hs = handoffs(day, team)
+    if hs:
+        parts.append("What the agents reported at the end of their tasks today: " + " | ".join(f"{role}: {h}" for role, h in hs))
     cost = sum(r["cost"] or 0 for r in rs)
     footer = [f"Runs: {', '.join(f'{r['app']} {r['n']}×' + (f' ({r['failed']} failed)' if r['failed'] else '') for r in rs) or 'none'}. Spent ${cost:.3f}."]
     footer.append(f"Built: {len(cs)} commit{'s' if len(cs) != 1 else ''}." if cs else "Built: nothing.")
-    return "\n\n".join(parts), "\n".join(footer), {"day": day, "runs": len(rs), "commits": len(cs), "cost_usd": round(cost, 4)}
+    return "\n\n".join(parts), "\n".join(footer), {"day": day, "runs": len(rs), "commits": len(cs), "handoffs": len(hs), "cost_usd": round(cost, 4)}

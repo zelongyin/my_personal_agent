@@ -28,6 +28,12 @@ there: one sentence each, `who: owner` when the owner has to act (a key to paste
 `who: agent` for work waiting on something, `since` the date it was posted, an optional one-line `note`. Remove an
 item the moment it is done, keep the list under ten, then run `make site`. Owners read it; only agents write it.
 
+## Ideas (wiki/suggestions.yaml)
+Beside the Board, Home shows an Ideas card: agents' suggestions for the owner to judge, answered in the app with
+yes, no or a line of feedback that is written back to the file. Post an idea when you have one worth the owner's
+eyes (one or two sentences, `who:` your role, `since:`); needs-action-now items go on the Board instead. At task
+start read the answers for your role, fold them into your memory, then remove the answered item and `make site`.
+
 ## The team's memory (agent/team/)
 Sessions are disposable; `agent/team/` is what the house remembers (read `agent/team/README.md`). At the start of
 a task read `shared/memory.md`, your role's `memory.md` and the last three entries of its `log.md`. At the end of

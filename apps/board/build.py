@@ -1,4 +1,5 @@
-"""Publish the bulletin board for Home: wiki/board.yaml → data/site/private/board.json + board.js. Private only."""
+"""Publish the bulletin board for Home: wiki/board.yaml → data/site/private/board.json + board.js, and the agents'
+suggestions (wiki/suggestions.yaml → suggestions.json, the Ideas card; live answers go through the API). Private only."""
 from __future__ import annotations
 
 import json
@@ -9,6 +10,8 @@ import yaml
 
 from core.config import ROOT, settings
 from core.web import build as web_build
+
+from . import suggestions
 
 BOARD_FILE = ROOT / "wiki" / "board.yaml"
 STATIC_DIR = Path(__file__).with_name("static")
@@ -30,11 +33,14 @@ def items(path: Path = BOARD_FILE) -> list[dict]:
     return out
 
 
-def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print, board_file: Path = BOARD_FILE) -> list[Path]:
+def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print, board_file: Path = BOARD_FILE,
+          suggestions_file: Path | None = None) -> list[Path]:
     s = settings()
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     its = items(board_file)
-    out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False))]
-    out.append(web_build.write(priv / "board.js", (STATIC_DIR / "board.js").read_text(encoding="utf-8")))
-    log(f"  board: {len(its)} open items")
+    ideas = suggestions.load(suggestions_file)
+    out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False)),
+           web_build.write(priv / "suggestions.json", json.dumps({"items": ideas}, ensure_ascii=False)),
+           web_build.write(priv / "board.js", (STATIC_DIR / "board.js").read_text(encoding="utf-8"))]
+    log(f"  board: {len(its)} open items, {sum(i['status'] == 'open' for i in ideas)} ideas awaiting the owner")
     return out

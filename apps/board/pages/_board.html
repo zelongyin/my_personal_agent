@@ -1,4 +1,4 @@
-{# Home: the card slot's switch (Briefing | Board) and the bulletin board (apps/board). board.js fills both; private only. #}
+{# Home: the card slot's switch (Briefing | Board | Ideas), the bulletin board and the agents' suggestions (apps/board). board.js fills them; private only. #}
 <nav class="bb-switch" id="bb-switch" hidden aria-label="Home card">
   <style>
   .bb-switch{display:flex;gap:.25rem;margin:0 0 .5rem}
@@ -16,13 +16,28 @@
   .board .note{display:block;color:var(--muted);font-size:.875rem;margin-top:.1rem}
   .board .empty{margin:0;color:var(--muted)}
   .board code{font-size:.875em}
+  .board .rv{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem}
+  .board .rv button{min-height:1.9rem;padding:0 .75rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+  .board .rv input{flex:1 1 9rem;min-width:0;min-height:1.9rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:.875rem var(--ui)}
+  .board .verdict{padding:.05rem .45rem;border-radius:999px;border:1px solid;font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;text-transform:uppercase}
+  .board .verdict.yes{color:var(--ok);border-color:var(--ok)}
+  .board .verdict.no{color:var(--bad);border-color:var(--bad)}
+  .board .reply{color:var(--muted);font-size:.875rem;font-style:italic}
+  .board .lnk{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;font:.8125rem var(--ui);cursor:pointer}
   </style>
   <button type="button" data-card="brief" aria-pressed="true">Briefing</button>
   <button type="button" data-card="board" aria-pressed="false">Board <span class="n" id="bb-count"></span></button>
+  <button type="button" data-card="ideas" aria-pressed="false">Ideas <span class="n" id="ideas-count"></span></button>
 </nav>
 <section class="board" id="board" hidden>
   <div class="bd">Bulletin board</div>
   <h2>Open items</h2>
   <ol id="board-list"></ol>
   <p class="empty" id="board-empty" hidden>Nothing open. The agents post here at the end of each task.</p>
+</section>
+<section class="board ideas" id="ideas" hidden>
+  <div class="bd">Agents’ suggestions</div>
+  <h2>Ideas for you to judge</h2>
+  <ol id="ideas-list"></ol>
+  <p class="empty" id="ideas-empty" hidden>No suggestions right now. Agents post ideas here; you answer yes, no or a line of feedback.</p>
 </section>
