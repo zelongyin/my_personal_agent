@@ -35,10 +35,20 @@ class Owner(_Section):
     agent_name: str = "Personal agent"
 
 
+class Construction(_Section):
+    """The feedback inbox batched into build rounds (core/construction.py); the reminder goes to the phone."""
+
+    reminder: str = "weekly"      # off | daily | weekly
+    reminder_day: str = "sun"     # weekly only: mon tue wed thu fri sat sun
+    reminder_time: str = "18:00"  # local time, HH:MM
+    min_pending: int = 1          # stay quiet below this many waiting items
+
+
 class Settings(_Section):
     tz: str = "America/Los_Angeles"
     owner_login: str = ""
     owner: Owner = Owner()
+    construction: Construction = Construction()
 
 
 def _resolve_paths(data: dict[str, Any]) -> dict[str, Any]:

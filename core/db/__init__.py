@@ -45,6 +45,17 @@ def init(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def kv_get(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
+    r = conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+    return r["value"] if r else default
+
+
+def kv_set(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute("INSERT INTO kv(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value,"
+                 " updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')", (key, value))
+    conn.commit()
+
+
 def report(conn: sqlite3.Connection, n: int = 7) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT id, app, kind, started_at, status, n_items, n_new, tokens_in, tokens_out, cost_usd, error "

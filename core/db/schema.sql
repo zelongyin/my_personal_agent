@@ -253,3 +253,10 @@ CREATE TABLE IF NOT EXISTS briefing_chat (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS briefing_chat_day ON briefing_chat(day, id);
+
+-- Small state the house keeps between runs (e.g. when the construction reminder last fired).
+CREATE TABLE IF NOT EXISTS kv (
+  key         TEXT PRIMARY KEY,
+  value       TEXT,
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

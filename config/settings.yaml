@@ -41,6 +41,12 @@ notify:
   ntfy_topic: ""
   events_door: slack             # where run-failed / job-done / approval-waiting go (Phase 2)
 
+construction:                    # the feedback inbox batched into build rounds (core/construction.py); editable on Settings
+  reminder: weekly               # off | daily | weekly: a push to the phone when requests are waiting
+  reminder_day: sun              # weekly only: mon … sun
+  reminder_time: "18:00"         # local time; construction.timer checks every hour
+  min_pending: 1                 # stay quiet below this many waiting items
+
 doors:
   slack_owner_ids: []
   telegram_owner_ids: []

@@ -12,7 +12,40 @@
   </div>
   <div class="small muted" id="drop-status" aria-live="polite"></div>
 </form>
+<section class="con" id="construction" aria-labelledby="con-h">
+  <style>
+  .con{margin:1.25rem 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+  .con h2{margin:0;font:700 1.0625rem/1.25 var(--font)}
+  .con .ch{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+  .con .cn{font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
+  .con .req{display:flex;gap:.4rem;margin:.7rem 0 .4rem}
+  .con .req input{flex:1;min-width:0;min-height:2.5rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+  .con .req button{min-height:2.5rem;border:0;border-radius:.5rem;padding:0 .9rem;background:var(--fg);color:var(--bg);font:600 .9375rem/1 var(--ui);cursor:pointer}
+  .con .tl{padding:.55rem 0}
+  .con .tl .t b{color:var(--fg);font-weight:600}
+  .con .tl .sum{color:var(--muted);font-size:.875rem}
+  .con .cf{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
+  .con .build{min-height:var(--tap);border:0;border-radius:.5rem;padding:0 1rem;background:var(--accent);color:var(--on-acc);font:600 1rem/1 var(--ui);cursor:pointer}
+  .con .build[disabled]{opacity:.5;cursor:default}
+  .con details{margin-top:.6rem}
+  .con summary{cursor:pointer;font:500 .8125rem var(--ui);color:var(--muted)}
+  .con pre{margin:.4rem 0 0;padding:.6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);font-size:.75rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
+  </style>
+  <div class="ch"><h2 id="con-h">Construction</h2><span class="cn" id="con-count">Loading…</span></div>
+  <p class="small muted" style="margin:.3rem 0 0">Changes you ask for, here or under the briefing, wait here until you queue a build round for the coding agent.</p>
+  <form class="req" id="con-form" autocomplete="off">
+    <input type="text" id="con-text" maxlength="8000" placeholder="Ask for a change…" aria-label="Ask for a change" enterkeyhint="send">
+    <button type="submit">File</button>
+  </form>
+  <div id="con-list"></div>
+  <div class="cf">
+    <button type="button" class="build" id="con-build" disabled>Queue a build</button>
+    <span class="small muted" id="con-status" aria-live="polite"></span>
+  </div>
+  <details><summary>The brief the agent will get</summary><pre id="con-brief"></pre></details>
+</section>
 <div id="timeline"><p class="muted small">Loading…</p></div>
 <p class="stats">Everything here and every vote is kept with its time, and feeds future ranking.</p>
 {% endblock %}
 {% block footer %}Private. Nothing on this tab is ever published.{% endblock %}
+{% block scripts %}<script src="{{ root }}construction.js" defer></script>{% endblock %}

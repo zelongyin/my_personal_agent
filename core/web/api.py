@@ -6,6 +6,7 @@
   GET  /api/health     last run time + status (no auth: tailnet-only anyway, nothing sensitive)
   GET  /api/me         who Tailscale says you are
   GET/POST/DELETE /api/brief/chat   follow-up thread under the morning briefing (apps/briefing/chat.py)
+  /api/construction/*  the feedback inbox and build rounds (core/construction.py)
 """
 from __future__ import annotations
 
@@ -386,7 +387,7 @@ def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.briefing import chat as bchat
 
     try:
-        return bchat.ask(c, _chat_day(c, m.day), m.text)
+        return bchat.ask(c, _chat_day(c, m.day), m.text, login=login)
     except bchat.ChatError as e:
         raise HTTPException(422, str(e)) from e
     except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the thread intact)
@@ -399,6 +400,82 @@ def brief_clear(day: str | None = None, login: str = Depends(owner_login), c=Dep
 
     d = _chat_day(c, day)
     return {"ok": True, "removed": bchat.clear(c, d) if d else 0}
+
+
+# ---- construction: the feedback inbox, batched into build rounds (core/construction.py) ----------------------------
+
+class RequestIn(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
+class ReminderIn(BaseModel):
+    reminder: str | None = Field(default=None, pattern="^(off|daily|weekly)$")
+    reminder_day: str | None = Field(default=None, pattern="^(mon|tue|wed|thu|fri|sat|sun)$")
+    reminder_time: str | None = Field(default=None, pattern=r"^([01]?\d|2[0-3]):[0-5]\d$")
+    min_pending: int | None = Field(default=None, ge=1, le=99)
+
+
+@app.get("/api/construction")
+def construction_state(login: str = Depends(owner_login), c=Depends(conn)):
+    """What the next build round would contain, the brief as it stands, the last round, the reminder settings."""
+    from core import construction as con
+
+    p = con.pending(c)
+    return {**p, "brief": con.brief(c, p), "reminder": con.reminder_settings()}
+
+
+@app.post("/api/construction/request")
+def construction_request(m: RequestIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """A change request typed on the Feedback tab (the briefing chat files its own, with the thread as context)."""
+    from core import construction as con
+
+    try:
+        return {"ok": True, "inbox_id": con.file_request(c, login, m.text, source="feedback-tab")}
+    except con.ConstructionError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.delete("/api/construction/request/{inbox_id}")
+def construction_dismiss(inbox_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    from core import construction as con
+
+    if not con.dismiss(c, inbox_id):
+        raise HTTPException(404, "no such waiting request")
+    return {"ok": True}
+
+
+@app.post("/api/construction/build")
+def construction_build(login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner confirms a build round: everything waiting becomes one repo-change job with its brief on disk."""
+    from core import construction as con
+
+    try:
+        return {"ok": True, **con.queue(c, login=login)}
+    except con.ConstructionError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.put("/api/construction/reminder")
+def construction_reminder(m: ReminderIn, login: str = Depends(owner_login)):
+    """Reminder cadence, written into config/settings.yaml (construction:) for every device."""
+    from core import construction as con
+
+    try:
+        return {"ok": True, "reminder": con.save_reminder(m.model_dump(exclude_none=True))}
+    except con.ConstructionError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.post("/api/construction/reminder/test")
+def construction_reminder_test(login: str = Depends(owner_login), c=Depends(conn)):
+    """Push the reminder now, whatever the schedule, so the owner can see it arrive."""
+    from core import construction as con
+    from core.notify import push
+
+    p = con.pending(c)
+    ok, failed = push.send(c, "🔧 Construction reminder (test)", f"{p['count']} waiting. Open Feedback to queue a build.",
+                           url="feedback.html#construction", tag="construction")
+    return {"ok": ok > 0, "delivered": ok, "failed": failed}
 
 def _note_row(r) -> dict:
     d = dict(r)

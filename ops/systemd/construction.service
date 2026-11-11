@@ -1,0 +1,13 @@
+[Unit]
+Description=pa construction reminder: push to the phone when change requests are waiting (core/construction.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m core.construction remind
+TimeoutStartSec=120
+Nice=10

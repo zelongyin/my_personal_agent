@@ -20,7 +20,7 @@ import yaml
 from core.config import ENV_FILE, ROOT, env, settings
 
 APPS = ("digest", "mailbox", "markets", "briefing")
-UNITS = ("pa-static.service", "pa-api.service", "digest.timer", "mailbox.timer", "markets.timer", "briefing.timer")
+UNITS = ("pa-static.service", "pa-api.service", "digest.timer", "mailbox.timer", "markets.timer", "briefing.timer", "construction.timer")
 # Which secrets each piece of furniture needs. Only the first group is required for the house to run at all.
 NEEDS = [
     ("core (digest, briefing, web)", ["ANTHROPIC_API_KEY"], True),

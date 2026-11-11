@@ -58,3 +58,42 @@ def test_material_falls_back_when_data_missing(tmp_path):
     day = chat.latest_day(conn)
     conn.execute("UPDATE briefings SET data = NULL WHERE day = ?", (day,))
     assert "Fluxonium readout" in chat.material(conn, conn.execute("SELECT * FROM briefings WHERE day = ?", (day,)).fetchone(), 24)
+
+
+def test_ask_for_a_change_files_a_build_request_with_context(tmp_path):
+    from core import construction as con
+
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    chat.ask(conn, day, "What did Ada want?", dry=True)
+    out = chat.ask(conn, day, "Can you add a button that clears today's brief?", dry=True, login="owner@example.com")
+    assert out["reply"] == "Filed for the next build round." and isinstance(out["request_filed"], int)
+    assert len(out["turns"]) == 4  # the exchange is still part of the thread
+    p = con.pending(conn)
+    assert len(p["requests"]) == 1  # (the seed's own votes and notes also wait for a first round)
+    r = p["requests"][0]
+    assert r["id"] == out["request_filed"] and r["text"] == "Can you add a button that clears today's brief?"
+    assert r["source"] == "briefing-chat" and r["day"] == day and r["headline"] and r["summary"].startswith("Owner asks:")
+    assert [t["role"] for t in r["thread"]] == ["owner", "agent"] and r["thread"][0]["text"] == "What did Ada want?"
+    row = conn.execute("SELECT door, door_user_id FROM inbox WHERE id = ?", (r["id"],)).fetchone()
+    assert row["door"] == "web" and row["door_user_id"] == "owner@example.com"
+    assert "> Can you add a button" in con.brief(conn)
+    # clearing the thread does not lose the filed request
+    chat.clear(conn, day)
+    assert len(con.pending(conn)["requests"]) == 1
+    # a plain question files nothing
+    out = chat.ask(conn, day, "And the readout paper?", dry=True)
+    assert out["request_filed"] is None and len(con.pending(conn)["requests"]) == 1
+
+
+def test_parse_reads_a_tool_call():
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class R:
+        content = [B(type="text", text="Sure."), B(type="tool_use", name="file_build_request", input={"summary": "An archive button for the brief.", "reply": "Filed it."})]
+
+    assert chat._parse(R()) == ("Sure. Filed it.", "An archive button for the brief.")
+    R.content = [B(type="text", text="Just an answer.")]
+    assert chat._parse(R()) == ("Just an answer.", None)

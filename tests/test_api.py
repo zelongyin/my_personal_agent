@@ -178,3 +178,58 @@ def test_brief_chat_routes(client, monkeypatch):
     assert len(client.get("/api/brief/chat?day=2026-01-02", headers=OWNER).json()["turns"]) == 2
     assert client.get("/api/brief/chat?day=nope", headers=OWNER).status_code == 422
     assert client.delete("/api/brief/chat?day=2026-01-02", headers=OWNER).json()["removed"] == 2
+
+
+def test_construction_routes(client, tmp_path, monkeypatch):
+    from core import config as cfg
+    from core import construction as con
+
+    class S:
+        tz = "America/Los_Angeles"
+
+        class owner:
+            name = "Owner"
+            agent_name = "Test agent"
+
+        class budgets:
+            job_default_budget_tokens = 1000
+            job_default_budget_seconds = 60
+
+        class paths:
+            jobs_workdir = str(tmp_path / "jobs")
+
+        class construction:
+            reminder, reminder_day, reminder_time, min_pending = "weekly", "sun", "18:00", 1
+
+    monkeypatch.setattr(con, "settings", lambda: S())
+    f = tmp_path / "settings.yaml"
+    f.write_text("tz: UTC\n")
+    monkeypatch.setattr(cfg, "SETTINGS_FILE", f)
+
+    assert client.get("/api/construction").status_code == 403
+    j = client.get("/api/construction", headers=OWNER).json()
+    assert j["count"] == 0 and "Nothing is waiting" in j["brief"] and j["reminder"]["reminder"] == "weekly"
+    assert client.post("/api/construction/build", headers=OWNER).status_code == 422
+
+    r = client.post("/api/construction/request", json={"text": "Add an archive button"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["inbox_id"]
+    assert client.post("/api/feedback", json={"item_id": 1, "verdict": -1, "note": "dupes"}, headers=OWNER).status_code == 200
+    j = client.get("/api/construction", headers=OWNER).json()
+    assert j["count"] == 2 and j["requests"][0]["source"] == "feedback-tab" and j["votes"][0]["note"] == "dupes"
+
+    r = client.post("/api/construction/build", headers=OWNER).json()
+    assert r["ok"] and r["n_requests"] == 1 and r["n_votes"] == 1 and (tmp_path / "jobs" / str(r["job_id"]) / "brief.md").exists()
+    j = client.get("/api/construction", headers=OWNER).json()
+    assert j["count"] == 0 and j["last_job"]["id"] == r["job_id"] and j["last_job"]["status"] == "queued"
+
+    iid = client.post("/api/construction/request", json={"text": "Make the news tab quieter"}, headers=OWNER).json()["inbox_id"]
+    assert client.delete(f"/api/construction/request/{iid}", headers=OWNER).status_code == 200
+    assert client.delete(f"/api/construction/request/{iid}", headers=OWNER).status_code == 404
+    assert client.get("/api/construction", headers=OWNER).json()["count"] == 0
+
+    assert client.put("/api/construction/reminder", json={"reminder": "hourly"}, headers=OWNER).status_code == 422
+    r = client.put("/api/construction/reminder", json={"reminder": "daily", "reminder_time": "8:15"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["reminder"]["reminder_time"] == "08:15" and 'reminder: "daily"' in f.read_text()
+    r = client.post("/api/construction/reminder/test", headers=OWNER).json()
+    assert r["delivered"] == 0 and r["ok"] is False  # no device subscribed in the test DB
+    cfg.settings.cache_clear()

@@ -74,6 +74,30 @@
   </fieldset>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>
+<form class="settings" id="con-reminder" style="margin-top:1.5rem">
+  <fieldset><legend>Construction reminder <span class="val" id="rem-val"></span></legend>
+    <div class="choices">
+      <label><input type="radio" name="reminder" value="off"><span>Off</span></label>
+      <label><input type="radio" name="reminder" value="daily"><span>Daily</span></label>
+      <label><input type="radio" name="reminder" value="weekly"><span>Weekly</span></label>
+    </div>
+    <div class="choices" id="rem-days" style="margin-top:.45rem">
+      <label><input type="radio" name="reminder_day" value="mon"><span>Mon</span></label>
+      <label><input type="radio" name="reminder_day" value="tue"><span>Tue</span></label>
+      <label><input type="radio" name="reminder_day" value="wed"><span>Wed</span></label>
+      <label><input type="radio" name="reminder_day" value="thu"><span>Thu</span></label>
+      <label><input type="radio" name="reminder_day" value="fri"><span>Fri</span></label>
+      <label><input type="radio" name="reminder_day" value="sat"><span>Sat</span></label>
+      <label><input type="radio" name="reminder_day" value="sun"><span>Sun</span></label>
+    </div>
+    <div class="choices" style="margin-top:.45rem;align-items:center">
+      <label style="display:flex;align-items:center;gap:.4rem;font:500 .9375rem var(--ui)">at <input type="time" name="reminder_time" style="position:static;opacity:1;min-height:2.5rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)"></label>
+      <label style="display:flex;align-items:center;gap:.4rem;font:500 .9375rem var(--ui)">when at least <input type="number" name="min_pending" min="1" max="99" style="position:static;opacity:1;width:3.5rem;min-height:2.5rem;padding:0 .5rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)"> waiting</label>
+    </div>
+    <p class="small muted">A push to this phone when changes you asked for are waiting; you confirm the build round on the Feedback tab. Saved for every device, in config/settings.yaml.</p>
+    <div class="settings-foot"><button type="button" id="rem-test">Send a test push</button><span class="small muted" id="rem-status" aria-live="polite"></span></div>
+  </fieldset>
+</form>
 {% set sample = top[0] if top else (items[0] if items else none) %}
 {% if sample %}
 <p class="preview-note">Preview: today’s top item</p>
@@ -82,3 +106,4 @@
 <p class="stats">Changes apply right away and are saved on this device only.</p>
 {% endblock %}
 {% block footer %}New devices start with {{ ap.style|capitalize }}. The default lives in config/settings.yaml (web.appearance).{% endblock %}
+{% block scripts %}<script src="{{ root }}construction.js" defer></script>{% endblock %}
