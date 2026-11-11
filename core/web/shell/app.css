@@ -335,3 +335,5 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .prose code{font-size:.9em}
 .prose table{border-collapse:collapse;font-size:.875rem}.prose th,.prose td{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left}
 .prose img{border-radius:.5rem}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
+/* glyph mines other than the bomb emoji render small; roughly double them */
+.ms[data-mine=star] .ms-cell.mine,.ms[data-mine=skull] .ms-cell.mine,.ms[data-mine=atom] .ms-cell.mine{font-size:calc(var(--cell)*.95);line-height:1;font-weight:400}
