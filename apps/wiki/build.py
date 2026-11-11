@@ -52,10 +52,17 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for n in notes:
             out.append(web_build.write(priv / "wiki" / "notes" / f"{n['slug']}.html",
                                        e.get_template("wiki_note.html").render(**base, tab="notes", root="../../", n=n)))
+    diary = [content.note(p) for p in reversed(content.files("diary", wiki_dir))]  # newest day first
+    if diary:
+        out.append(web_build.write(priv / "wiki" / "diary" / "index.html",
+                                   e.get_template("wiki_diary.html").render(**base, tab="diary", root="../../", entries=diary)))
+        for d in diary:
+            out.append(web_build.write(priv / "wiki" / "diary" / f"{d['slug']}.html",
+                                       e.get_template("wiki_diary_entry.html").render(**base, tab="diary", root="../../", n=d)))
     # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
     out.append(web_build.write(priv / "wiki" / "index.html",
                                e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
-    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes")
+    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes, {len(diary)} diary days")
     return out
 
 

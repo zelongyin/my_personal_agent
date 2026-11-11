@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ n.title }} · Diary · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>{{ n.title }}</h1>
+<p class="sub"><a href="index.html">Diary</a> · {{ n.slug }}</p>
+<div class="prose">{{ n.markdown|md|safe }}</div>
+{% endblock %}
+{% block footer %}wiki/diary/{{ n.slug }}.md · built {{ built_at }}{% endblock %}

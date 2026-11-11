@@ -10,5 +10,8 @@ pages:
   - route: /wiki/notes/          # private only: index.html + one page per Markdown note
     template: pages/wiki_notes.html
     private_only: true
+  - route: /wiki/diary/          # private only: one page per day, written by apps/diary at 23:30
+    template: pages/wiki_diary.html
+    private_only: true
 budgets:
   run_cost_cap_usd: 0            # no LLM calls

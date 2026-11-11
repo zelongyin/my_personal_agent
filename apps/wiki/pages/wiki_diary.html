@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Diary · Wiki · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Diary</h1>
+<p class="sub">What happened in the house, one short entry a day.</p>
+<div class="wk-list">
+  {% for n in entries %}
+  <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}From wiki/diary/, written each evening by apps/diary · built {{ built_at }}{% endblock %}

@@ -1,0 +1,10 @@
+name: diary
+title: Diary
+schedule: "23:30"               # end of the local day (ops/systemd/diary.timer)
+entry: apps.diary.run
+pages: []                        # entries are Markdown in wiki/diary/<day>.md, rendered by apps/wiki as the Diary tab
+model: claude-sonnet-5-5         # one short paragraph in the house's voice
+effort: low
+max_words: 150
+budgets:
+  run_cost_cap_usd: 0.10

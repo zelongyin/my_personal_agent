@@ -10,7 +10,7 @@ from core.config import ROOT
 
 WIKI_DIR = ROOT / "wiki"
 # (folder, tab label, file glob) — a tab exists once its folder holds a matching file; order = tab order
-KINDS = (("recipes", "Recipes", "*.yaml"), ("notes", "Notes", "*.md"))
+KINDS = (("recipes", "Recipes", "*.yaml"), ("notes", "Notes", "*.md"), ("diary", "Diary", "*.md"))  # diary: apps/diary writes <day>.md
 
 
 def files(kind: str, wiki_dir: Path = WIKI_DIR) -> list[Path]:
