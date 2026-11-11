@@ -60,7 +60,7 @@
         var label = LABEL[r.status] || r.status;
         if (r.status === "done" && !r.deploy) label = r.note || "no changes";
         html += '<div class="rd" data-id="' + r.id + '"><div class="rh"><b>Build #' + r.id + "</b><span class=\"st " + cls + '">' + esc(label) + "</span>" +
-          "<span>" + esc(when(r.created_at)) + (r.cost_usd ? " · $" + Number(r.cost_usd).toFixed(2) : "") + (r.files && r.files.length ? " · " + r.files.length + " file" + (r.files.length === 1 ? "" : "s") : "") + "</span></div>";
+          "<span>" + esc(when(r.created_at)) + (r.cost_label ? " · " + esc(r.cost_label) : r.cost_usd ? " · $" + Number(r.cost_usd).toFixed(2) : "") + (r.files && r.files.length ? " · " + r.files.length + " file" + (r.files.length === 1 ? "" : "s") : "") + "</span></div>";
         if (r.summary) html += '<p class="sum">' + esc(r.summary) + "</p>";
         if (r.error) html += '<p class="err">' + esc(r.error) + "</p>";
         if (r.deploy) html += '<p class="small muted" style="margin:.3rem 0 0">Deployed ' + esc(when(r.deploy.at)) + (r.deploy.api_restarted ? ", API restarted" : "") + "</p>";

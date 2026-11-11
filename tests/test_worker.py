@@ -80,6 +80,8 @@ def test_round_builds_in_a_worktree_and_waits_for_approval(house, monkeypatch):
     assert house["sent"][-1]["title"] == f"🔧 Build #{jid} ready to review" and house["sent"][-1]["url"] == "feedback.html#construction"
     r = rc.rounds(c)[0]
     assert r["can_deploy"] and r["can_discard"] and not r["can_undo"] and rc.diff_text(c, jid).startswith("diff --git")
+    assert rc.cost_label(0.42, login=True) == "~$0.42 at API prices, on your Claude login" and rc.cost_label(0.42, login=False) == "$0.42"
+    assert rc.cost_label(0, login=True) == "" and r["cost_label"].endswith("on your Claude login")  # settings.yaml: builder_auth login
     assert worker.claim_next(c) is None
 
 

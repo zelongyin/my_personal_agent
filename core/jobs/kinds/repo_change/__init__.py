@@ -291,13 +291,22 @@ def undo(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     return {"job_id": job_id, "status": STATUS_UNDONE, **p["undo"]}
 
 
+def cost_label(cost: float | None, login: bool) -> str:
+    """Under builder_auth=login the figure is Claude Code's list-price estimate charged to the subscription, not a bill."""
+    if not cost:
+        return ""
+    return f"~${cost:.2f} at API prices, on your Claude login" if login else f"${cost:.2f}"
+
+
 def rounds(conn: sqlite3.Connection, limit: int = 8) -> list[dict]:
     """Recent rounds for the app: status, summary, diffstat, cost, what happened to them."""
     out = []
+    login = getattr(settings().construction, "builder_auth", "login") == "login"
     for r in conn.execute("SELECT * FROM jobs WHERE kind = 'repo-change' ORDER BY id DESC LIMIT ?", (limit,)):
         p = payload(r)
         out.append({"id": r["id"], "status": r["status"], "created_at": r["created_at"], "started_at": r["started_at"],
-                    "finished_at": r["finished_at"], "cost_usd": r["cost_usd"], "error": r["error"],
+                    "finished_at": r["finished_at"], "cost_usd": r["cost_usd"], "cost_label": cost_label(r["cost_usd"], login),
+                    "error": r["error"],
                     "summary": p.get("summary", ""), "diffstat": p.get("diffstat", ""), "files": p.get("files", []),
                     "note": p.get("note"), "verify": p.get("verify"), "deploy": p.get("deploy"), "undo": p.get("undo"),
                     "batch": p.get("batch", {}), "can_deploy": r["status"] == STATUS_READY,
