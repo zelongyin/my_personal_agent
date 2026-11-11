@@ -246,6 +246,10 @@ def test_suggestions_round_trip(client, tmp_path, monkeypatch):
     assert r.status_code == 200 and r.json()["status"] == "yes" and r.json()["reply"] == "do it next week" and r.json()["replied"]
     assert f.read_text().startswith("# header kept\n") and "status: 'yes'" in f.read_text()  # yes is a YAML boolean, so it is quoted
     assert r.json()["inbox_id"] and "Approved idea “a”" in client.get("/api/construction", headers=OWNER).json()["requests"][-1]["text"]
+    import json as _json
+    from core import db as _db
+    att = _json.loads(_db.connect().execute("SELECT attachments FROM inbox WHERE id = ?", (r.json()["inbox_id"],)).fetchone()[0])
+    assert att[0]["role"] == "backend" and att[0]["source"] == "ideas"  # the posting role's memory rides on the round
     assert client.post("/api/suggestions/zzz", json={"status": "no"}, headers=OWNER).status_code == 404
     assert client.post("/api/suggestions/a", json={"status": "maybe"}, headers=OWNER).status_code == 422
     assert client.post("/api/suggestions/a", json={"status": "open"}, headers=OWNER).json()["replied"] == ""

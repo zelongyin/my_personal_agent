@@ -252,7 +252,8 @@ def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_
         text = f"Approved idea “{it['id']}” (posted by the {it['who']} role): {it['text']}"
         if it["reply"]:
             text += f" Owner's note: {it['reply']}"
-        it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]})
+        role = it["who"] if it["who"] in ("backend", "frontend", "wiki", "construction", "games") else None
+        it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]}, role=role)
     return it
 
 
