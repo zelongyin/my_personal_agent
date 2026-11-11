@@ -68,6 +68,7 @@
     .catch(function () { render(); sw.hidden = false; pick(); });
   // the live list (answers included) comes from the API; the build's suggestions.json is the fallback
   fetch(api + "suggestions", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })
     .catch(function () { return fetch(root + "suggestions.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); })
     .then(function (j) { sugg = j.items || []; renderIdeas(); }).catch(function () { renderIdeas(); });
   if (window.paBriefing && window.paBriefing.get()) { hasBrief = true; pick(); }
