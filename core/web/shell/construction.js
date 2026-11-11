@@ -3,7 +3,7 @@
 (function () {
   var root = document.body.dataset.root || "", api = root + "api/";
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
-  var SRC = { "briefing-chat": "briefing", "feedback-tab": "feedback", web: "web", slack: "Slack", telegram: "Telegram" };
+  var SRC = { "briefing-chat": "briefing", "feedback-tab": "feedback", "owner-chat": "chat", ideas: "ideas", web: "web", slack: "Slack", telegram: "Telegram" };
   var DAYS = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
 
   function reminderText(r) {

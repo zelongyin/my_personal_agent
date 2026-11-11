@@ -188,7 +188,9 @@ def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
         return _finish(conn, jid, p, STATUS_FAILED, error="tests or lint failed in the worktree", cost=cost, log=log)
     out = _finish(conn, jid, p, STATUS_READY, cost=cost, log=log)
     n = len(files)
-    push.send(conn, f"🔧 Build #{jid} ready to review", f"{n} file{'s' if n != 1 else ''} changed. {(b.get('text') or '')[:120]}",
+    login = getattr(s.construction, "builder_auth", "login") == "login"
+    push.send(conn, f"🔧 Build #{jid} ready to review",
+              f"{n} file{'s' if n != 1 else ''} changed, {cost_label(cost, login) or '$0.00'}. {(b.get('text') or '')[:110]}",
               url="feedback.html#construction", tag=f"build-{jid}", log=log)
     return out
 
