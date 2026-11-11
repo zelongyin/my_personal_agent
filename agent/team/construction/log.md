@@ -13,3 +13,10 @@
 **Why:** Owner's go on 2026-11-11 (relayed by the back end): sessions are disposable, the folder is what the house remembers, and rounds built by `claude -p` must take part.
 **Open:** Inbox request #2 (memory check) is the first round under the rule: check its handoff names the memory files it read. If the back end tags requests at intake, the shape is `role` inside the build_request attachment, one of backend | frontend | wiki | construction | games. The chat door does not tag yet; it could ask the model for a role in `file_build_request` later.
 **Owner said:** go on memory-in-rounds; the bridge copies of the sessions stay, the tmux duplicates were exited; inbox #2 stays as the first test.
+
+## 2026-11-11 · construction (Remote Control session) — two panels
+**Read first:** `construction/memory.md` and the two entries above; nothing stale.
+**Did:** The Construction section of the Feedback tab is two foldable panels, Queued (request field, waiting items, Queue a build, the brief) and Rounds (status chip, summary, diff, Deploy / Discard / Undo), both open by default, the fold kept per device in localStorage `pa.construction.panels`; each header carries a one-line subtitle (`638aea8`). Verified with `node --check`, a tag-balance check of the built page and the suite; no browser automation on the node.
+**Why:** Owner request relayed by the back end: separate what is queued from what was built.
+**Open:** A look on the phone in each style is the real check (Pixel-tech especially: the `▸` marker and the summary row). Round #2 (inbox #1 numbered-list briefing, #2 memory check) is still waiting to be queued; it will be the first round under the handoff rule.
+**Owner said:** (via the back end) two panels, foldable, both expanded by default, fold remembered per device.
