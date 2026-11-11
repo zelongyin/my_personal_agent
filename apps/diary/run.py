@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db", default=None)
     ap.add_argument("--site", default=None)
     ap.add_argument("--out", default=None, help="diary folder (default wiki/diary)")
+    ap.add_argument("--max-words", type=int, default=None, help="override app.yaml max_words (a busy day deserves more)")
     args = ap.parse_args(argv)
     conn = db.connect(args.db or ("data/pa-dry.sqlite" if args.dry else None))
     db.init(conn)
@@ -61,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     run_id = cur.lastrowid
     try:
         data, footer, trace = collect.collect(conn, day)
-        system, _version = write.system_prompt(int(c.get("max_words", 150)))
+        system, _version = write.system_prompt(int(args.max_words or c.get("max_words", 150)))
         res = write.make_writer(args.dry, c.get("model", "claude-sonnet-5-5"), c.get("effort", "low")).write(system, data)
         if res.briefing is None:
             raise RuntimeError(res.error or "writer returned nothing")

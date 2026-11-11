@@ -86,7 +86,7 @@ def collect(conn: sqlite3.Connection, day: str, team: Path | None = None) -> tup
         parts.append("Top scored items: " + "; ".join(f"[{t['score']}] {t['title'][:80]}" for t in top) + ".")
     cs = commits(day)
     if cs:
-        parts.append(f"Built today ({len(cs)} commits): " + " | ".join(c[:110] for c in cs[:40]))
+        parts.append(f"Built today ({len(cs)} commits): " + " | ".join(c[:110] for c in cs[:60]))
     else:
         parts.append("No code changes today.")
     hs = handoffs(day, team)

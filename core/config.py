@@ -97,6 +97,16 @@ def secret(name: str, required: bool = False) -> str:
     return v
 
 
+def scrub(text: str) -> str:
+    """Replace every secret value from .env that appears in `text` with <secret>. Providers echo keys in error
+    messages and URLs; anything stored in `runs.error`, shown on a page or handed to a model goes through here."""
+    out = str(text or "")
+    for v in env().values():
+        if v and len(v) >= 8 and v in out:
+            out = out.replace(v, "<secret>")
+    return out
+
+
 def check() -> int:
     expected = set(_parse_env_file(ENV_EXAMPLE))
     have = env()

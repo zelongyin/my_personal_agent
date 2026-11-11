@@ -239,13 +239,21 @@ def suggestions(login: str = Depends(owner_login)):
 
 
 @app.post("/api/suggestions/{sid}")
-def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_login)):
-    """The owner answers an idea: yes, no, or reopen, with an optional line of feedback. Written back to the YAML."""
+def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner answers an idea: yes, no, or reopen, with an optional line of feedback. Written back to the YAML;
+    a yes also files a request in the construction inbox, so the next build round picks it up."""
     from apps.board import suggestions as sg
+    from core import construction
     try:
-        return sg.review(sid, r.status, r.reply)
+        it = sg.review(sid, r.status, r.reply)
     except KeyError:
         raise HTTPException(404, "no such suggestion") from None
+    if r.status == "yes":
+        text = f"Approved idea “{it['id']}” (posted by the {it['who']} role): {it['text']}"
+        if it["reply"]:
+            text += f" Owner's note: {it['reply']}"
+        it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]})
+    return it
 
 
 class SymbolIn(BaseModel):

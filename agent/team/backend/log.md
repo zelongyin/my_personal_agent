@@ -9,5 +9,6 @@
 ## 2026-11-11 · back end (same session, afternoon)
 **Did:** the diary's material now includes the day's team handoffs (`apps/diary/collect.py handoffs`); an Ideas card on Home beside the Board (`wiki/suggestions.yaml`, `apps/board/suggestions.py`, `GET/POST /api/suggestions`), the owner's yes/no/feedback written back to the YAML; two first ideas posted (Team tab on the Wiki, weekly diary entry).
 **Why:** the owner wants agents' suggestions gathered in one readable place, separate from the Board's needs-action items, and the diary to know what the agents reported.
+**Did, later:** MacBook key authorized; first two diary entries rewritten at 260 words (`--max-words`, Entry cap lifted to 400); a Yes on an idea files a construction request; `core.config.scrub` keeps echoed API keys out of `runs.error` and the Markets page (one Alpha Vantage echo found and cleaned).
 **Open:** front end to style the Ideas card per look (reuses `section.board`); peers to adopt the handoff rule; worker memory integration awaits the owner's go.
 **Owner said:** Board for immediate things, Ideas for suggestions with more freedom; agents keep their own memory as before.

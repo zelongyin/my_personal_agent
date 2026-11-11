@@ -21,7 +21,7 @@ class Entry(BaseModel):
     @field_validator("text", mode="before")
     @classmethod
     def _t(cls, v: Any) -> str:
-        return " ".join(clean(str(v or "")).replace("**", "").replace("#", "").split()[:220])
+        return " ".join(clean(str(v or "")).replace("**", "").replace("#", "").split()[:400])  # the prompt sets the length; this only stops runaway output
 
 
 def system_prompt(max_words: int) -> tuple[str, str]:

@@ -17,7 +17,7 @@ import sys
 import time
 
 from core import db
-from core.config import secret
+from core.config import scrub, secret
 from core.items import get_watermark, set_watermark, utcnow
 
 from . import store
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         elif cfg.get("history_provider"):
             log(f"  history backfill skipped: {KEY_ENV.get(cfg['history_provider'], '?')} not set")
         n2, errors2 = refresh(conn, symbols, provider)
-        n, errors = n + n2, errors + errors2
+        n, errors = n + n2, [scrub(e) for e in errors + errors2]  # provider messages can echo the API key
         from pathlib import Path
 
         build(conn, site_root=Path(args.site) if args.site else None, log=log)
@@ -127,9 +127,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if status != "failed" else 1
     except Exception as e:  # noqa: BLE001
         conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), f"{type(e).__name__}: {e}", run_id))
+                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), scrub(f"{type(e).__name__}: {e}"), run_id))
         conn.commit()
-        log(f"markets run {run_id} FAILED: {e}")
+        log(f"markets run {run_id} FAILED: {scrub(str(e))}")
         return 1
 
 
