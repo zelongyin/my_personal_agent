@@ -7,10 +7,11 @@ items:
   who: owner
   since: 2026-11-10
   note: Only the home key is authorized; password login and Tailscale SSH are off.
-- id: install-units-diary
-  text: Run `make install-units` once more from a PC so the 23:30 diary timer is enabled.
+- id: sudoers-install-units
+  text: Install the updated sudo whitelist, then the agent can run `make install-units` itself (diary timer is still pending).
   who: owner
   since: 2026-11-10
+  note: "sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c"
 - id: google-alerts-done
   text: Mark the four Google security alerts Done in Mailbox so the briefing stops reading them as a takeover.
   who: owner
