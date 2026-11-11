@@ -337,3 +337,8 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .prose img{border-radius:.5rem}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
 /* glyph mines other than the bomb emoji render small; roughly double them */
 .ms[data-mine=star] .ms-cell.mine,.ms[data-mine=skull] .ms-cell.mine,.ms[data-mine=atom] .ms-cell.mine{font-size:calc(var(--cell)*.95);line-height:1;font-weight:400}
+/* wiki: the Team tab renders agent/team/ (memory lists, folded notes, handoff cards) */
+.tm-mem ul{padding-left:1.1rem}.tm-mem li{margin:.25rem 0}
+.tm-note{margin:.5rem 0;padding:.6rem .9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+.tm-note summary{padding:.2rem 0;font-family:var(--ui)}.tm-note .prose{margin-top:.5rem;font-size:.9375rem}
+.tm-log{margin-top:.6rem}.tm-hand{margin-top:.4rem;font-size:.9375rem}.tm-hand p{margin:.35rem 0}

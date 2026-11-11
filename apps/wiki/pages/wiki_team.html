@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Team · Wiki · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Team</h1>
+<p class="sub">What the agents remember, from <code>agent/team/</code>. Agents write it; read it here.</p>
+<h2 class="rx-h2">Shared</h2>
+{% if shared.memory %}<div class="prose tm-mem">{{ shared.memory|md|safe }}</div>{% else %}<p class="muted">Empty so far.</p>{% endif %}
+{% for n in shared.notes %}
+<details class="tm-note"><summary><b>{{ n.title }}</b>{% if n.description %} <span class="small muted">{{ n.description }}</span>{% endif %}</summary><div class="prose">{{ n.markdown|md|safe }}</div></details>
+{% endfor %}
+<h2 class="rx-h2">Roles</h2>
+<div class="wk-list">
+  {% for role in roles %}
+  <a class="wk-item" href="{{ role.slug }}.html">
+    <b>{{ role.title }}</b>
+    {% if role.charter %}<span class="small muted">{{ role.charter|md|striptags|truncate(160) }}</span>{% endif %}
+    <span class="small muted">{% if role.last %}Last handoff: {{ role.last }}{% else %}No handoffs yet{% endif %}{% if role.notes %} · {{ role.notes|length }} note{{ 's' if role.notes|length != 1 }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}agent/team/ · built {{ built_at }}{% endblock %}

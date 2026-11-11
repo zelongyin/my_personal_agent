@@ -26,13 +26,13 @@ def md(text: str) -> str:
 
 
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
-          wiki_dir: Path = content.WIKI_DIR) -> list[Path]:
+          wiki_dir: Path = content.WIKI_DIR, team_dir: Path = content.TEAM_DIR) -> list[Path]:
     s = settings()
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     e.filters["md"] = md
-    tabs = content.tabs(wiki_dir)
+    tabs = content.tabs(wiki_dir, team_dir)
     e.globals["wiki_tabs"] = tabs
     now = dt.datetime.now(ZoneInfo(s.tz))
     base = {"public": False, "section": "wiki", "archived": False, "sections": None, "day": None,
@@ -59,10 +59,18 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for d in diary:
             out.append(web_build.write(priv / "wiki" / "diary" / f"{d['slug']}.html",
                                        e.get_template("wiki_diary_entry.html").render(**base, tab="diary", root="../../", n=d)))
+    roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
+    if roles:
+        shared = content.team_shared(team_dir)
+        out.append(web_build.write(priv / "wiki" / "team" / "index.html",
+                                   e.get_template("wiki_team.html").render(**base, tab="team", root="../../", roles=roles, shared=shared)))
+        for role in roles:
+            out.append(web_build.write(priv / "wiki" / "team" / f"{role['slug']}.html",
+                                       e.get_template("wiki_team_role.html").render(**base, tab="team", root="../../", role=role)))
     # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
     out.append(web_build.write(priv / "wiki" / "index.html",
                                e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
-    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes, {len(diary)} diary days")
+    log(f"  wiki: {len(recipes)} recipes, {len(notes)} notes, {len(diary)} diary days, {len(roles)} team roles")
     return out
 
 

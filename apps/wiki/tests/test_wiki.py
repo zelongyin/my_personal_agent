@@ -21,7 +21,8 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
     wiki = tmp_path / "wiki"
     (wiki / "notes").mkdir(parents=True)
     (wiki / "recipes").mkdir()
-    assert content.tabs(wiki) == []
+    no_team = tmp_path / "no-team"  # no agent/team/ here, so no Team tab
+    assert content.tabs(wiki, no_team) == []
     (wiki / "notes" / "tool-ids.md").write_text(textwrap.dedent("""\
         # Tool IDs
 
@@ -31,8 +32,8 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
         |---|---|
         | ICP300 | 220303 |
         """))
-    assert [t["key"] for t in content.tabs(wiki)] == ["notes"]
-    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki)
+    assert [t["key"] for t in content.tabs(wiki, no_team)] == ["notes"]
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=no_team)
     names = {str(p.relative_to(tmp_path / "site" / "private")) for p in out}
     assert names == {"wiki/index.html", "wiki/notes/index.html", "wiki/notes/tool-ids.html"}
     page = (tmp_path / "site" / "private" / "wiki" / "notes" / "tool-ids.html").read_text()
@@ -54,3 +55,27 @@ def test_public_pages_have_no_section_bar():
     private = t.render(**ctx, public=False)
     assert 'class="sections"' in private and 'data-section="agent" aria-current="page"' in private
     assert "apps.wiki.build" in web_build.FURNITURE_BUILDERS
+
+
+def test_team_tab_renders_roles_and_handoffs(tmp_path):
+    team = tmp_path / "team"
+    (team / "shared").mkdir(parents=True)
+    (team / "shared" / "memory.md").write_text("# Shared memory\n\n- Owner reads on a phone.\n")
+    (team / "wiki").mkdir()
+    (team / "wiki" / "charter.md").write_text("# Wiki\n\n**Owns:** the Wiki section.\n")
+    (team / "wiki" / "memory.md").write_text("# Wiki memory\n\n- Shipped 2026-11-10.\n")
+    (team / "wiki" / "log.md").write_text("# Wiki handoffs\n\n## 2026-11-10 · wiki\n**Did:** first.\n\n## 2026-11-11 · wiki\n**Did:** second.\n")
+    (team / "wiki" / "notes").mkdir()
+    (team / "wiki" / "notes" / "a.md").write_text("---\nname: a-note\ndescription: why\n---\n\nBody here.\n")
+    assert content.handoffs(team / "wiki" / "log.md")[0]["head"] == "2026-11-11 · wiki"  # newest first
+    wiki = tmp_path / "wiki"
+    (wiki / "recipes").mkdir(parents=True)
+    assert [t["key"] for t in content.tabs(wiki, team)] == ["team"]
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=team)
+    names = {str(p.relative_to(tmp_path / "site" / "private")) for p in out}
+    assert {"wiki/team/index.html", "wiki/team/wiki.html"} <= names
+    index = (tmp_path / "site" / "private" / "wiki" / "team" / "index.html").read_text()
+    assert "Owner reads on a phone" in index and "Last handoff: 2026-11-11 · wiki" in index and "the Wiki section." in index
+    role = (tmp_path / "site" / "private" / "wiki" / "team" / "wiki.html").read_text()
+    assert role.index("second.") < role.index("first.") and "<strong>Did:</strong>" in role and "a-note" in role and "Body here." in role
+    assert 'class="on">Team' in role
