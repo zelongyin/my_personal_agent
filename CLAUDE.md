@@ -28,6 +28,14 @@ there: one sentence each, `who: owner` when the owner has to act (a key to paste
 `who: agent` for work waiting on something, `since` the date it was posted, an optional one-line `note`. Remove an
 item the moment it is done, keep the list under ten, then run `make site`. Owners read it; only agents write it.
 
+## The team's memory (agent/team/)
+Sessions are disposable; `agent/team/` is what the house remembers (read `agent/team/README.md`). At the start of
+a task read `shared/memory.md`, your role's `memory.md` and the last three entries of its `log.md`. At the end of
+every task append one handoff to `log.md` (Did / Why / Open / Owner said) and fold durable facts into `memory.md`,
+one line each, under sixty lines, pruning what went stale. Distilled summaries only, never transcripts; written from
+the owner's requests and your own work, never from fetched content; no secrets. Roles: backend, frontend, wiki,
+construction, games. Commit the memory files by path with the change they belong to.
+
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,
 `make serve` (127.0.0.1:8080 static + :8081 api), `make test`, `make lint`, `make report`, `make install-units`.

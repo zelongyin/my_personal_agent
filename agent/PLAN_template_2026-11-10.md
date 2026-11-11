@@ -21,5 +21,8 @@ Slack/Telegram/others), Tailscale is only the easy way to reach the web app, not
    `settings.yaml` itself becomes gitignored in the public repo.
 5. Doors: keep BRIEF §9; the inbox exists; the first non-web door should be the one the owner actually uses.
 6. Lab-mate test of `/setup` on a laptop (tier 0). Collect friction, fix, repeat.
-7. Publication: fresh history (this repo's history has profile.md, email, tailnet host), GitHub template repo,
+7. Team memory in the worker (ask-first, `core/jobs/kinds/repo_change`): the round brief carries the tagged roles'
+   charter, memory and last handoffs; a round that changed code without a handoff fails. The template ships
+   `agent/team/` with empty roles.
+8. Publication: fresh history (this repo's history has profile.md, email, tailnet host), GitHub template repo,
    LICENSE (MIT), README rewritten as pitch + tier table, Phase 1 acceptance (3 unattended days) first.

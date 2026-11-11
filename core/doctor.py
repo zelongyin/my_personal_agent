@@ -8,6 +8,7 @@ Levels: OK = fine, -- = optional piece not set up (the furniture that needs it s
 from __future__ import annotations
 
 import datetime as dt
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -137,6 +138,20 @@ def check_data() -> None:
         say("--", "site", "not built: make run (or make run DRY=1)")
 
 
+def check_team() -> None:
+    """Each role's last handoff in agent/team/<role>/log.md (CLAUDE.md: a task ends with a handoff)."""
+    head("Team memory")
+    team = ROOT / "agent" / "team"
+    roles = sorted(p for p in team.iterdir() if p.is_dir() and p.name != "shared") if team.exists() else []
+    if not roles:
+        say("--", "agent/team", "no roles yet (see agent/team/README.md)")
+        return
+    for role in roles:
+        log_file = role / "log.md"
+        dates = re.findall(r"^## (\d{4}-\d{2}-\d{2})", log_file.read_text(encoding="utf-8"), re.M) if log_file.exists() else []
+        say("OK" if dates else "--", role.name, f"last handoff {max(dates)}" if dates else "no handoff yet")
+
+
 def run(cmd: list[str]) -> str | None:
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip()
@@ -174,6 +189,7 @@ def main(argv: list[str]) -> int:
     check_anthropic(net="--no-net" not in argv)
     check_data()
     check_services()
+    check_team()
     print(f"\n{'all required pieces fine' if not bad else str(bad) + ' required problem(s) marked !!'}")
     return 1 if bad else 0
 

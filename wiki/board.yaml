@@ -19,6 +19,11 @@ items:
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
   who: agent
   since: 2026-11-10
+- id: team-memory-worker
+  text: Say go and the construction rounds will read and write the team memory in agent/team (touches core/jobs, ask-first).
+  who: owner
+  since: 2026-11-11
+  note: Interactive sessions already follow the rule; see agent/team/README.md.
 - id: systemd-templates
   text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
   who: agent

@@ -1,0 +1,16 @@
+# Back end memory
+
+## State of the house (2026-11-11)
+- Furniture live: digest (06:00), briefing (06:20, Sonnet, follow-up chat under the card capped $0.30/day, ~$0.01 a turn after the first), mailbox (every 30 min, Gmail IMAP read-only, Haiku triage, push for priority ≥ 8), markets (14:30, Twelve Data primary; Alpha Vantage is rate-limited and only a fallback), diary (23:30, Sonnet, ~$0.015 an entry, writes `wiki/diary/<day>.md`), board (static, from `wiki/board.yaml`). See [[pa-phase1-status-2026-11-09]].
+- All nine systemd units are enabled; the sudoers whitelist `ops/deploy/sudoers-pa` was installed 2026-11-11, so `make install-units`, service restarts and `journalctl -u` run without a password.
+- Phase 1 acceptance: three unattended days starting 2026-11-11.
+- SSH to pa-node-1 accepts only the `zelong-home` key; password auth and Tailscale SSH are off; the owner's MacBook key is still pending.
+- Stanford mail: Office 365 tenant blocks IMAP and app registrations; the owner has not decided on forwarding. Gmail is read over IMAP with an app password.
+- A claude.ai subscription cannot power the app (no API); the pipeline uses the Console key, the construction builder uses the Claude Code login.
+
+## How things are done here
+- Feeds behind a browser check: use the hosting platform's official API, never spoof. `RssFetcher` accepts a WordPress.com `/sites/<site>/posts/` URL and maps the JSON to items (guid = RSS guid, dedup holds). Shtetl-Optimized is on this way since 2026-11-11.
+- Schema changes go in `MIGRATIONS` in `core/db/__init__.py`; per-app tables are fine (`briefing_chat`).
+- Model prices come from `settings.llm.prices_usd_per_mtok`; every call records cost.
+- Template track: owner config in `settings.yaml owner:`, Jinja globals `agent_name`/`owner_name`, `make doctor`, `/setup` skill. Not publishing yet; fresh git history at publication. See [[pa-template-direction]].
+- Systemd unit templating (`ops/systemd/*.in`) is designed but waits for the owner's go-ahead.

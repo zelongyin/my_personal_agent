@@ -1,0 +1,12 @@
+# Shared memory (every role reads this)
+
+- Owner: Zelong, experimental physicist (superconducting qubits), reads mostly on a phone through Claude Code Remote Control in tmux. Keep replies short and scannable; for visual choices show concrete options. See [[user-mobile-visual-choices]].
+- Work on `main`, which is the live tree: pa-static and pa-api serve from it; several sessions commit in parallel. Commit promptly, by explicit path, never `git add -A`. See [[pa-live-tree-parallel-sessions]].
+- Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
+- The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
+- Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
+- Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
+- `.env` is 600, holds every secret, is never printed; the Console API key powers the pipeline, the Claude Code login powers the builder.
+- Costs are visible: every model call records tokens and dollars in `runs` or its own table. Budgets live in `config/settings.yaml`.
+- The Board (`wiki/board.yaml`) is updated at the end of every task, under ten items, then `make site`.
+- Dates in memory are absolute (YYYY-MM-DD). The owner's timezone is America/Los_Angeles.
