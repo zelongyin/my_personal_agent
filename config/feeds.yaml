@@ -1,6 +1,6 @@
 # RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.
 # Fields: name, url, kind (research|news; default news), enabled (default true).
-# Feeds must be fetchable by a plain client (no browser spoofing).
+# Feeds must be fetchable by a plain client (no browser spoofing). A WordPress.com API posts URL also works.
 rss:
 - name: Quanta Magazine · Physics
   url: https://www.quantamagazine.org/physics/feed/
@@ -29,8 +29,8 @@ rss:
   enabled: false
   kind: news
 - name: Shtetl-Optimized (Scott Aaronson)
-  url: https://scottaaronson.blog/?feed=rss2
-  enabled: false
+  # the blog's RSS sits behind a WordPress.com browser check; its official public API is open
+  url: https://public-api.wordpress.com/rest/v1.1/sites/scottaaronson.blog/posts/?number=20&fields=ID,guid,date,title,URL,excerpt,author,featured_image
   kind: news
 - name: PRX Quantum
   url: http://feeds.aps.org/rss/recent/prxquantum.xml

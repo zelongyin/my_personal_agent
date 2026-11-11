@@ -1,3 +1,5 @@
+import datetime as dt
+
 from apps.digest.sources.github import GithubReleasesFetcher, GithubSearchFetcher
 from apps.digest.sources.hn import HNFetcher
 from apps.digest.sources.rss import RssFetcher
@@ -25,6 +27,19 @@ def test_rss_cold_start_filters_old_entries(fixture_transport):
     f = RssFetcher([{"name": "Quanta", "url": "https://www.quantamagazine.org/physics/feed/"}], log=quiet)
     f.transport = fixture_transport
     assert f.fetch(None, NOW).items == [] or all(i.published_at >= NOW.replace(day=6) for i in f.fetch(None, NOW).items)
+
+
+def test_rss_accepts_wordpress_com_api(fixture_transport):
+    url = "https://public-api.wordpress.com/rest/v1.1/sites/scottaaronson.blog/posts/?number=3"
+    f = RssFetcher([{"name": "Shtetl", "url": url}], log=quiet)
+    f.transport = fixture_transport
+    res = f.fetch(LONG_AGO, dt.datetime(2026, 11, 12, tzinfo=dt.UTC))
+    assert len(res.items) == 3 and res.error is None
+    it = res.items[0]
+    assert it.source == "rss" and it.external_id.startswith("https://scottaaronson.blog/?p=") and it.url == it.external_id
+    assert "&#8217;" not in it.title and "<" not in it.abstract and it.authors == ["Scott"]
+    assert it.published_at.tzinfo and it.extra["feed"] == "Shtetl" and it.extra["kind"] == "news"
+    assert f.fetch(dt.datetime(2030, 1, 1, tzinfo=dt.UTC), dt.datetime(2030, 1, 2, tzinfo=dt.UTC)).items == []
 
 
 def test_github_releases(fixture_transport):

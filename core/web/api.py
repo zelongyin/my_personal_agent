@@ -158,11 +158,13 @@ class FeedToggle(BaseModel):
 
 
 def _probe_feed(url: str) -> tuple[str, int]:
-    """Fetch and parse a feed with the same plain client the pipeline uses. Returns (title, n_entries)."""
+    """Fetch and parse a feed (RSS/Atom or a WordPress.com API posts URL) with the pipeline's plain client.
+    Returns (title, n_entries)."""
     import feedparser
     import httpx
 
     from apps.digest.sources.base import USER_AGENT
+    from apps.digest.sources.rss import is_json
 
     try:
         r = httpx.get(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"}, follow_redirects=True, timeout=15)
@@ -170,6 +172,11 @@ def _probe_feed(url: str) -> tuple[str, int]:
         raise HTTPException(422, f"could not fetch: {type(e).__name__}") from e
     if r.status_code != 200:
         raise HTTPException(422, f"feed returned HTTP {r.status_code} (some sites block non-browser clients)")
+    if is_json(r):  # WordPress.com public API posts endpoint, see apps/digest/sources/rss.py
+        posts = (r.json() or {}).get("posts") if isinstance(r.json(), dict) else None
+        if not posts:
+            raise HTTPException(422, "no posts found: is this a WordPress.com /sites/<site>/posts/ URL?")
+        return httpx.URL(url).path.split("/sites/")[-1].split("/")[0], len(posts)
     parsed = feedparser.parse(r.content)
     if not parsed.entries:
         raise HTTPException(422, "no entries found: is this really an RSS/Atom URL?")

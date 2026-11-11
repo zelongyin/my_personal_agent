@@ -24,6 +24,9 @@ def fixture_transport():
             if "page=0" in url:
                 return httpx.Response(200, content=(FIX / "hn.json").read_bytes())
             return httpx.Response(200, json={"hits": [], "nbPages": 1})
+        if "public-api.wordpress.com" in url:
+            return httpx.Response(200, content=(FIX / "wpcom.json").read_bytes(),
+                                  headers={"content-type": "application/json"})
         if "dead.example" in url:
             return httpx.Response(403)
         return httpx.Response(404)

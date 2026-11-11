@@ -11,11 +11,6 @@ items:
   text: Mark the Google security alert Done in Mailbox — once round #1 is deployed the four copies show as one card and one Done covers them all.
   who: owner
   since: 2026-11-10
-- id: aaronson-feed
-  text: Shtetl-Optimized (Scott Aaronson) is listed but paused because the blog returned 403 to plain feed readers; say if you want it on and the agent will re-test and enable it.
-  who: owner
-  since: 2026-11-11
-  note: Official feeds only — no browser spoofing to get around the block.
 - id: stanford-mail
   text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
   who: owner

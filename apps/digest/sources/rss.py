@@ -1,4 +1,8 @@
-"""RSS/Atom fetcher (feedparser). Also used for GitHub releases.atom."""
+"""RSS/Atom fetcher (feedparser). Also used for GitHub releases.atom.
+
+A feed URL may also be a WordPress.com public API posts endpoint
+(https://public-api.wordpress.com/rest/v1.1/sites/<site>/posts/?...): some blogs hosted there put a browser check
+in front of their RSS, while the official API is open to plain clients. The JSON is mapped to the same Items."""
 from __future__ import annotations
 
 import datetime as dt
@@ -60,6 +64,40 @@ def entries_to_items(parsed, source: str, feed_name: str, since: dt.datetime, no
     return items
 
 
+def is_json(response) -> bool:
+    return "json" in (response.headers.get("content-type") or "")
+
+
+def wpcom_posts_to_items(data: dict, source: str, feed_name: str, since: dt.datetime,
+                         extra: dict | None = None) -> list[Item]:
+    """WordPress.com REST v1.1 `posts` payload -> Items. External id is the post guid, the same as the RSS guid."""
+    items: list[Item] = []
+    for p in data.get("posts") or []:
+        try:
+            published = dt.datetime.fromisoformat(p["date"])
+        except (KeyError, ValueError):
+            continue
+        if published.tzinfo is None:
+            published = published.replace(tzinfo=dt.UTC)
+        if published < since or not (p.get("URL") or p.get("guid")):
+            continue
+        author = (p.get("author") or {}).get("name")
+        items.append(
+            Item(
+                source=source,
+                external_id=p.get("guid") or p["URL"],
+                url=p.get("URL") or p["guid"],
+                title=strip_html(p.get("title")) or "(untitled)",
+                abstract=strip_html(p.get("content") or p.get("excerpt"))[:3000],
+                authors=[author] if author else [],
+                published_at=published,
+                raw={k: p.get(k) for k in ("ID", "guid", "URL", "date", "title") if k in p},
+                extra={"feed": feed_name, "image": p.get("featured_image") or None, **(extra or {})},
+            )
+        )
+    return items
+
+
 class RssFetcher(Fetcher):
     name = "rss"
 
@@ -76,9 +114,11 @@ class RssFetcher(Fetcher):
                 try:
                     r = client.get(f["url"])
                     r.raise_for_status()
-                    parsed = feedparser.parse(r.content)
-                    got = entries_to_items(parsed, self.name, f["name"], since, until,
-                                           extra={"kind": f.get("kind", "news")})
+                    extra = {"kind": f.get("kind", "news")}
+                    if is_json(r):
+                        got = wpcom_posts_to_items(r.json(), self.name, f["name"], since, extra=extra)
+                    else:
+                        got = entries_to_items(feedparser.parse(r.content), self.name, f["name"], since, until, extra=extra)
                     res.items += got
                     self.log(f"  rss: {f['name']}: {len(got)} new")
                 except Exception as e:  # one dead feed never fails the source

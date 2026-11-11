@@ -1,0 +1,47 @@
+{
+ "found": 1111,
+ "posts": [
+  {
+   "ID": 10318,
+   "author": {
+    "name": "Scott"
+   },
+   "date": "2026-11-10T14:27:28-06:00",
+   "title": "Dana&#8217;s talk on OpenAI&#8217;s proof of the Unique Games Conjecture, now on YouTube!",
+   "URL": "https://scottaaronson.blog/?p=10318",
+   "excerpt": "<p>Enjoy all three hours of this! Dana covers what the Unique Games problem is and why people cared about it, the structure of a proof of its NP-hardness, exactly where the previous attempts to complete the proof (based on the Long Code and the Hadamard Code) got stuck, the new tree-based code that the AI [&hellip;]</p>\n",
+   "guid": "https://scottaaronson.blog/?p=10318",
+   "featured_image": ""
+  },
+  {
+   "ID": 10295,
+   "author": {
+    "name": "Scott"
+   },
+   "date": "2026-11-08T15:44:31-06:00",
+   "title": "Aaronson-Ambainis Conjecture proved!  (By AI, of course)",
+   "URL": "https://scottaaronson.blog/?p=10295",
+   "excerpt": "<p>The &#8220;For Dummies&#8221; Version (apologies for not including this earlier): We now, of course, live in age where longstanding open problems in quantum computing theory (and all theoretical computer science, and all math) are dropping like flies, to the extent that there&#8217;s no way I could possibly do a post on each and every bombshell. [&hellip;]</p>\n",
+   "guid": "https://scottaaronson.blog/?p=10295",
+   "featured_image": ""
+  },
+  {
+   "ID": 10283,
+   "author": {
+    "name": "Scott"
+   },
+   "date": "2026-11-05T11:48:44-06:00",
+   "title": "Thoughts on a historic week",
+   "URL": "https://scottaaronson.blog/?p=10283",
+   "excerpt": "<p>As everyone knows, this week was a (an?) historic one for the State of Texas and for the United States as a whole&#8212;because this is the week when my wife Dana finally gave a 3-hour public lecture on OpenAI&#8217;s recent proof of the Unique Games Conjecture! Thanks so much to the nearly 200 people who [&hellip;]</p>\n",
+   "guid": "https://scottaaronson.blog/?p=10283",
+   "featured_image": ""
+  }
+ ],
+ "meta": {
+  "links": {
+   "counts": "https://public-api.wordpress.com/rest/v1.1/sites/129520580/post-counts/post"
+  },
+  "next_page": "value=2026-11-05T11%3A48%3A44-06%3A00&id=10283"
+ }
+}
