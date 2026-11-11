@@ -8,4 +8,4 @@
 - Pixel-tech's pixel face draws C like 0 (Cl2 → 0l2), so recipe step headings use `--read` there; Wiki headings get `logos/pixel-tech/quantum-lab.webp`, Team gets `agent.webp`.
 - Shell conventions relied on: `section` template var (agent|wiki), `wiki_tabs` global set in `core/web/build.env()`, pages under `wiki/<kind>/` use `root="../../"`, templates get `agent_name`.
 - The Ox-gen etch was read from photos: the recipe name after "(from" and whether Pump-out is a step are unverified until the owner checks at the ICP300 (Board item recipe-check).
-- Two wiki-role sessions ran in the same tree on 2026-11-11 (a tmux resume and a Remote Control bridge copy of the same transcript) and overwrote each other's untracked templates; check ListAgents and `git status apps/wiki` before writing wiki files.
+- 2026-11-11 the owner chose the original Remote Control sessions as the role owners; the tmux "wiki manager" copy of this transcript stood down. Before touching wiki files, still check ListAgents and `git status apps/wiki` for a second copy.
