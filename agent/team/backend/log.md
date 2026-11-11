@@ -14,3 +14,9 @@
 **Did, late:** the owner chose the bridge copies; the four tmux-resumed duplicates were exited and `sessions.sh` now only restarts the bridge; relayed the go on memory-in-rounds to construction.
 **Open:** front end to style the Ideas card per look (reuses `section.board`); peers to adopt the handoff rule; worker memory integration awaits the owner's go.
 **Owner said:** Board for immediate things, Ideas for suggestions with more freedom; agents keep their own memory as before.
+
+## 2026-11-11 · back end (evening)
+**Did:** architecture note `wiki/notes/architecture.md` (phone-width SVG + reading guide, `7135de6`); blog article `wiki/blog/2026-11-11-a-home-not-a-tool.md` summarising the week's high-level discussion (frameworks vs the house, utilities vs home, should agents be built this way); handed the Blog kind's layout to the wiki role.
+**Why:** the owner asked for one picture of the whole system and for the discussion to be kept as a readable article in the Wiki.
+**Open:** wiki role adds the `blog` kind (frontmatter title/date/author/summary, newest first) and renders it; the Board and Ideas carry nothing new from this.
+**Owner said:** frameworks like Hermes are utilities, the house is the home; integrate them as doors later, never move the record out; this week is about extending what the house can do.
