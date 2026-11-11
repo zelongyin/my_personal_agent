@@ -13,3 +13,10 @@
 **Why:** the owner wants to check tool recipes from the phone; the wiki is a section because more tabs will come; the Team tab lets them read what agents remember without opening the repo.
 **Open:** owner to confirm two recipe details at the ICP300 (full name after "(from", whether Pump-out is a step or a Toolbox entry); Diary could get a timeline look if asked; two copies of this session ran at once on 2026-11-11 14:16–14:30 (tmux resume + Remote Control bridge) and collided on the Team templates, owner to decide which copy stays; Team tab pages are a plain render, no search yet.
 **Owner said:** "mark private later on if go online" (the wiki is private); the wiki "might be a big tab", so it is a section with a bottom bar; Yes to the Team tab on the Ideas card.
+
+## 2026-11-11 · wiki (Remote Control session pa-c7, now the role's only session)
+**Read at start:** agent/team/wiki/memory.md and the two handoffs above, shared/memory.md (from the morning's read).
+**Did:** the Team tab became a directory (`a84614e`): the index shows a Shared card, a member card per role (tinted initial, Owns line, facts · handoffs · last date) and a Latest-handoffs feed across roles; each member has a folder `wiki/team/<role>/` with Overview (charter, latest handoff, notes list), `memory.html`, `handoffs.html` (newest first, anchors h1… in file order) and `notes/<slug>.html`. `content.team_roles` now adds owns/invoked/last_date/memory_lines/hue, `handoffs()` adds date/who/id/summary and splits **Did/Why/Open** lines into paragraphs, `team_feed()` merges roles' handoffs. Pixel-tech rules for the cards, avatars and sub-nav.
+**Why:** the owner: "Teams page on wiki currently looks kinda sketchy… make it look more like a normal teams page… put content of each role/item in subpages."
+**Open:** the old flat pages `wiki/team/<role>.html` are gone from the build; nothing else. Recipe check at the ICP300 still waits on the owner (Board).
+**Owner said:** "use the original rc sessions" (this one keeps the wiki role; the tmux copies were exited).

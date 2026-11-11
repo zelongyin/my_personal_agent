@@ -9,3 +9,4 @@
 - Shell conventions relied on: `section` template var (agent|wiki), `wiki_tabs` global set in `core/web/build.env()`, pages under `wiki/<kind>/` use `root="../../"`, templates get `agent_name`.
 - The Ox-gen etch was read from photos: the recipe name after "(from" and whether Pump-out is a step are unverified until the owner checks at the ICP300 (Board item recipe-check).
 - 2026-11-11 the owner chose the original Remote Control sessions as the role owners; the tmux "wiki manager" copy of this transcript stood down. Before touching wiki files, still check ListAgents and `git status apps/wiki` for a second copy.
+- Team tab (2026-11-11, a84614e): `wiki/team/index.html` directory + `wiki/team/<role>/{index,memory,handoffs}.html` and `notes/<slug>.html`; handoff anchors `h<n>` count from the file's first entry; a handoff's `**Label:**` lines render as separate paragraphs, so keep one label per line.
