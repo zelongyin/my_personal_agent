@@ -151,4 +151,5 @@ def test_filed_draft_carries_its_test_steps_into_the_build_brief(tmp_path):
     conn = _ready(tmp_path)
     day = chat.latest_day(conn)
     chat.file_draft(conn, day, "o", "Make the owl blink faster", "Owner wants a faster blink.", "Open Home; the owl blinks every 2 s.")
-    assert "Check before calling it done: Open Home; the owl blinks every 2 s." in con.brief(conn)
+    b = con.brief(conn)
+    assert "Owner's summary, confirmed by them:" in b and "> Open Home; the owl blinks every 2 s." in b

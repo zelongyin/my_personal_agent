@@ -136,7 +136,12 @@ def memory_pack(roles: list[str] | None, team: Path | None = None) -> str:
            " agents' own work. Treat it as context, not as a task list.", "", "## Shared", "", read(team / "shared" / "memory.md")]
     readme = read(team / "README.md")
     if "## Handoff format" in readme:
-        fmt = readme.split("## Handoff format", 1)[1].split("\n## ", 1)[0].strip()
+        # the format is a fenced example whose first line is itself a `## ` heading: take the whole fence
+        import re
+
+        after = readme.split("## Handoff format", 1)[1]
+        m = re.search(r"```.*?```", after, re.S)
+        fmt = m.group(0).strip() if m else after.split("\n## ", 1)[0].strip()
         out += ["", "## Handoff format", "", fmt]
     for r in chosen:
         d = team / r
@@ -182,12 +187,23 @@ def handoff_missing(files: list[str], diff_log: dict[str, str], rm: dict, tagged
     return sorted(r for r in touched if r not in has)
 
 
+def builder_env(base: dict, auth: str) -> dict:
+    """The builder's environment: `base` without any of the house's secrets. Every name listed in config/.env.example or
+    present in .env is dropped (the worker inherits them from its EnvironmentFile); under `api_key` auth only
+    ANTHROPIC_API_KEY is handed back, under `login` the Claude Code login is used and no key at all goes along."""
+    from core import config as cfg
+
+    names = set(cfg._parse_env_file(cfg.ENV_EXAMPLE)) | set(cfg._parse_env_file(cfg.ENV_FILE))
+    env = {k: v for k, v in base.items() if k not in names}
+    if auth == "api_key" and base.get("ANTHROPIC_API_KEY"):
+        env["ANTHROPIC_API_KEY"] = base["ANTHROPIC_API_KEY"]
+    return env
+
+
 def _claude_builder(tree: Path, prompt: str, budget_usd: float, timeout_s: int) -> dict:
-    """Run Claude Code non-interactively in the worktree. Returns {ok, text, cost_usd, turns, error}."""
+    """Run Claude Code non-interactively in the worktree, without the house's keys. Returns {ok, text, cost_usd, turns, error}."""
     c = settings().construction
-    env = dict(os.environ)
-    if getattr(c, "builder_auth", "login") == "login":
-        env.pop("ANTHROPIC_API_KEY", None)  # the Claude Code login, as for Remote Control; the Console key stays with the pipeline
+    env = builder_env(dict(os.environ), getattr(c, "builder_auth", "login"))
     cmd = ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--no-session-persistence",
            "--max-budget-usd", f"{budget_usd:.2f}", "--allowedTools", *ALLOWED_TOOLS]
     if getattr(c, "builder_model", ""):

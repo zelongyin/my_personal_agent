@@ -427,7 +427,8 @@ def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, su
         raise ChatError("there is no briefing for that day")
     thread = [{"role": t["role"], "text": t["text"]} for t in turns(conn, day)[-THREAD_IN_CONTEXT:]]
     filed = construction.file_request(conn, login, question, source="briefing-chat",
-                                      context={"day": day, "headline": row["headline"], "summary": summary, "test_steps": test_steps, "thread": thread})
+                                      context={"day": day, "headline": row["headline"], "summary": summary, "test_steps": test_steps,
+                                               "confirmed": True, "thread": thread})  # the owner tapped File it on this summary
     conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
                  (day, f"Filed for the next build round (request #{filed})."))
     conn.commit()

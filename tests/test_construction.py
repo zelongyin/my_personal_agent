@@ -41,8 +41,12 @@ def test_pending_brief_queue_and_dismiss(conn, tmp_path):
     assert [r["id"] for r in p["requests"]] == [a, b] and p["requests"][0]["source"] == "briefing-chat"
     assert p["requests"][1]["source"] == "feedback-tab" and len(p["votes"]) == 1 and len(p["notes"]) == 1 and p["count"] == 4
     text = con.brief(conn, p)
-    assert "> Add a button" in text and "Owner wants an archive button" in text and "“Check your Google account”" in text
-    assert "- owner: hi" in text and "too many duplicates" in text and "liked the Mpemba" in text and "core/doors/" in text
+    assert "> Add a button" in text and "Check your Google account" in text and "too many duplicates" in text and "liked the Mpemba" in text and "core/doors/" in text
+    # provenance: the unconfirmed summary, the headline and the thread are fenced as data; the owner's note is quoted, the fetched title fenced
+    fenced = text.split("\n```data\n")[1:]
+    assert len(fenced) == 2 and "Agent's unconfirmed summary: Owner wants an archive button" in fenced[0] and "- owner: hi" in fenced[0]
+    assert "1. not useful — “too many duplicates”" in text and fenced[1].startswith("1. Fluxonium readout\n```")
+    assert text.index("too many duplicates") < text.index("\n```data\n", text.index("## Votes"))
     assert con.dismiss(conn, b) and not con.dismiss(conn, b)
     assert con.pending(conn)["count"] == 3
     with pytest.raises(con.ConstructionError):
