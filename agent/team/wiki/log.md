@@ -47,3 +47,9 @@
 **Why:** the owner: "there's no back arrows (one layer up) for articles in the wiki/dev".
 **Open:** nothing new. Recipe check at the ICP300 still waits on the owner.
 **Owner said:** wants one-level-up navigation on article pages.
+
+## 2026-11-11 · wiki (Remote Control session pa-c7)
+**Did:** the owner's "the wiki page didn't open": the bottom bar's per-section memory (`pa.section.*`) had kept a page that moved to dev/, so the Wiki button opened a 404. Fix (`git log -1 -- core/web/shell/app.js`): new key `pa.sect.*`, a remembered page must sit in its section's folder (wiki/ or dev/; agent = elsewhere), old keys removed; and `apps/wiki/build.py` writes a redirect stub at `wiki/<rest>` for every page built under `dev/<rest>`, so every old address lands on the new one.
+**Why:** moving kinds between sections must not strand bookmarks or a phone's remembered page.
+**Open:** nothing new. Recipe check at the ICP300 waits on the owner. Note to self: `git commit -- <paths>`, never a bare `git commit` after `git add`, since the shared index may hold other sessions' staged files (345df88 swept in the front end's calendar rename).
+**Owner said:** "The wiki page didn't open now."
