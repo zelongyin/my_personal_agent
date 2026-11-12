@@ -24,5 +24,5 @@
 - Owner said yes to a longer Sunday diary (week in review); built in round 2 (diary prompt v2). Idea removed from the card.
 - Stanford feed times are right (owner confirmed); Outlook on the web displayed them in Hawaii time. calendar.timer enabled by the owner 2026-11-11 23:30.
 - Since round #2 (2026-11-11): the briefing is a numbered list (brief.v3, `write.numbered_lines` keeps lines); the digest reader runs score.v2 with the owner's last 30 votes as `<votes>` examples and mail triage runs triage.v2 with the last 30 Done marks and mail votes as `<examples>`; the diary writes a week-in-review on Sundays (diary.v2, `collect.week`, `weekly_max_words`, `--weekly`/`--daily`).
-- To-do: `apps/todo`, one owner file `data/todo.md` (gitignored), line-by-line edits over `/api/todo`; `tests/conftest.py` only guards tests under `tests/`, so app tests patch `todo.FILE` themselves.
+- To-do: `apps/todo`, one owner file `data/todo.md` (gitignored, 600; bootstrapped 2026-11-12 from the owner's note + Reminders screenshots), line-by-line edits over `/api/todo` (tokens: @date[Ttime], @yearly/@every N, !, (added …)); `tests/conftest.py` only guards tests under `tests/`, so app tests patch `todo.FILE` themselves.
 - iCloud Reminders/Notes: no API (CloudKit only); CalDAV shows just Apple's stub list; shared icloud.com links need sign-in. Don't retry.
