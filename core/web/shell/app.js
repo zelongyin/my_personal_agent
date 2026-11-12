@@ -278,35 +278,61 @@
   addEventListener("pageshow", () => { page.style.transform = ""; page.style.opacity = ""; page.classList.remove("swiping"); });  // back button: the page as it was
 })();
 
-// Markets tab: watchlist add/remove.
+// Markets tab: Edit mode on the stocks table. Each row gets ↑ ↓ (reorder) and ✕ (remove), the last line adds a ticker,
+// and Done saves the order (PUT api/markets/watchlist/order) and reloads if anything changed.
 (function () {
-  const list = document.getElementById("wl-list"); if (!list) return;
-  const root = document.body.dataset.root || "", api = root + "api/";
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const form = document.getElementById("wl-add"), status = document.getElementById("wl-status");
-  async function load() {
-    try {
-      const r = await fetch(api + "markets/watchlist", { cache: "no-store" }); if (!r.ok) throw new Error(r.status);
-      const d = await r.json();
-      list.innerHTML = d.map((w) => `<div class="src" data-sym="${esc(w.symbol)}"><div class="nm"><b>${esc(w.symbol)}</b> ${esc(w.name)}</div>` +
-        `<div class="cnt">${w.latest ? "to " + esc(w.latest) : "no data"}</div><div class="act"><button data-act="rm">remove</button></div></div>`).join("") || '<p class="muted small">Empty.</p>';
-    } catch (e) { list.innerHTML = `<p class="muted small">Could not load (${esc(e.message)}).</p>`; }
+  const table = document.getElementById("mk-table"), btn = document.getElementById("mk-edit"); if (!table || !btn) return;
+  const api = (document.body.dataset.root || "") + "api/";
+  const form = document.getElementById("wl-add"), note = document.getElementById("mk-note"), status = document.getElementById("wl-status");
+  const rows = () => Array.from(table.querySelectorAll(".mk-row[data-sym]"));
+  let start = [], changed = false;
+  function editing(on) {
+    table.classList.toggle("editing", on); btn.textContent = on ? "Done" : "Edit"; btn.setAttribute("aria-pressed", String(on));
+    form.hidden = note.hidden = !on;
+    rows().forEach((r) => {
+      let ed = r.querySelector(".mk-ed");
+      if (on && !ed) r.insertAdjacentHTML("beforeend", '<span class="mk-ed"><button type="button" data-act="up" aria-label="Move up">↑</button>' +
+        '<button type="button" data-act="down" aria-label="Move down">↓</button><button type="button" data-act="rm" aria-label="Remove">✕</button></span>');
+      if (!on && ed) ed.remove();
+    });
+    if (on) { start = rows().map((r) => r.dataset.sym); changed = false; status.textContent = ""; }
   }
-  list.addEventListener("click", async (ev) => {
-    const b = ev.target.closest("button[data-act=rm]"); if (!b) return;
-    const sym = b.closest(".src").dataset.sym; if (!confirm("Remove " + sym + "?")) return;
-    await fetch(api + "markets/watchlist/" + encodeURIComponent(sym), { method: "DELETE" }); location.reload();
+  btn.addEventListener("click", async () => {
+    if (!table.classList.contains("editing")) { editing(true); return; }
+    const order = rows().map((r) => r.dataset.sym);
+    if (order.join() !== start.join()) {
+      btn.disabled = true; status.textContent = "saving the order…";
+      try { const r = await fetch(api + "markets/watchlist/order", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbols: order }) });
+        if (!r.ok) throw new Error(r.status); changed = true; } catch (e) { status.textContent = "order not saved: " + e.message; btn.disabled = false; return; }
+    }
+    if (changed) { location.reload(); return; }
+    editing(false);
   });
+  // while editing, a tap on a row works its buttons instead of opening its chart
+  table.addEventListener("click", async (e) => {
+    if (!table.classList.contains("editing")) return;
+    const row = e.target.closest(".mk-row[data-sym]"); if (!row) return;
+    e.preventDefault(); e.stopPropagation();
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    if (b.dataset.act === "up" && row.previousElementSibling && row.previousElementSibling.dataset.sym) row.parentNode.insertBefore(row, row.previousElementSibling);
+    else if (b.dataset.act === "down" && row.nextElementSibling && row.nextElementSibling.dataset.sym) row.parentNode.insertBefore(row.nextElementSibling, row);
+    else if (b.dataset.act === "rm") {
+      const sym = row.dataset.sym; if (!confirm("Remove " + sym + " from the watchlist?")) return;
+      const r = await fetch(api + "markets/watchlist/" + encodeURIComponent(sym), { method: "DELETE" });
+      if (r.ok) { row.remove(); start = start.filter((s) => s !== sym); changed = true; status.textContent = "removed " + sym; }
+      else status.textContent = "not removed: " + r.status;
+    }
+  }, true);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault(); const fd = new FormData(form); status.textContent = "fetching history…";
     try {
       const r = await fetch(api + "markets/watchlist", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: fd.get("symbol"), name: fd.get("name") || "" }) });
+        body: JSON.stringify({ symbol: String(fd.get("symbol") || "").toUpperCase(), name: fd.get("name") || "" }) });
       const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
-      status.textContent = `added ${d.symbol}: ${d.bars} days to ${d.latest}`; setTimeout(() => location.reload(), 800);
+      status.textContent = `added ${d.symbol}: ${d.bars} days to ${d.latest}. Tap Done to see it.`; form.reset(); changed = true;
     } catch (e) { status.textContent = "not added: " + e.message; }
   });
-  load();
+  if (!rows().length) editing(true);  // nothing yet: open straight on the add line
 })();
 
 // Home: Minesweeper room shows this device's best time for the last-played level.

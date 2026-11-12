@@ -32,8 +32,8 @@
 .mk-grid span.pos{color:var(--ok)}.mk-grid span.neg{color:var(--bad)}
 </style>
 <h1>Markets</h1>
-<p class="sub">Daily closes <button class="toggle" id="mk-refresh">Refresh now</button> <span class="small muted" id="mk-refresh-status" aria-live="polite"></span></p>
-{% if not rows %}<p class="muted">No symbols yet. Add one below.</p>{% endif %}
+<p class="sub">Daily closes <button class="toggle" id="mk-refresh">Refresh now</button> <button class="toggle" id="mk-edit" aria-pressed="false">Edit</button> <span class="small muted" id="mk-refresh-status" aria-live="polite"></span></p>
+{% if not rows %}<p class="muted">No symbols yet. Tap Edit to add one.</p>{% endif %}
 <div class="mk-table" id="mk-table">
   <div class="mk-row mk-head"><span>Symbol</span><span>Last</span><span>1d</span><span>1m</span><span>YTD</span><span>6 mo</span></div>
   {% for r in rows %}
@@ -46,10 +46,16 @@
     <span class="sp">{{ r.spark|safe }}</span>
   </a>
   {% endfor %}
+  <form class="mk-row mk-add" id="wl-add" hidden autocomplete="off">
+    <input type="text" name="symbol" placeholder="Ticker" required aria-label="Ticker, e.g. MSFT">
+    <input type="text" name="name" placeholder="Name (optional)" aria-label="Name (optional)">
+    <button type="submit" class="toggle">Add</button>
+  </form>
 </div>
+<p class="small muted mk-note" id="mk-note" hidden>Use ↑ ↓ to reorder and ✕ to remove, then tap Done. US tickers as on the exchange; a new one is fetched with its full history right away, and a removed one keeps its archived prices. <span id="wl-status" aria-live="polite"></span></p>
 
 {% if rows %}
-<article class="card mk" id="mk-panel" data-noswipe>
+<article class="card mk" id="mk-panel">
   <div class="head"><div class="lead"><div class="outlet" id="p-name"></div>
     <div class="title"><span id="p-sym"></span> <span class="muted" id="p-last"></span> <span id="p-chg"></span></div>
     <div class="authors" id="p-meta"></div></div></div>
@@ -57,7 +63,7 @@
     <button data-n="21">1M</button><button data-n="63">3M</button><button data-n="126">6M</button><button data-n="252">1Y</button><button data-n="504">2Y</button><button data-n="1260">5Y</button>
   </div>
   <figure class="mkfig">
-    <div id="p-chart"></div>
+    <div id="p-chart" data-noswipe></div>
     <figcaption>
       <span class="leg"><i class="k px"></i>close <i class="k ma20"></i>20d <i class="k ma50"></i>50d <i class="k ma200"></i>200d<span class="muted" id="p-200"></span></span>
       <span class="ro" id="p-ro" aria-live="polite"></span>
@@ -69,16 +75,6 @@
 <script type="application/json" id="mk-data">{{ rows|tojson }}</script>
 {% endif %}
 
-<section id="watchlist">
-  <div class="band">Watchlist</div>
-  <div id="wl-list"><p class="muted small">Loading…</p></div>
-  <form class="drop" id="wl-add">
-    <div class="row2"><input type="text" name="symbol" placeholder="Ticker, e.g. MSFT" required style="flex:1;text-transform:uppercase">
-      <input type="text" name="name" placeholder="Name (optional)" style="flex:2"><button type="submit">Add</button></div>
-    <div class="small muted" id="wl-status"></div>
-  </form>
-  <p class="small muted">US tickers as on the exchange. Data: Twelve Data daily closes (free plan, 8 requests a minute, 800 a day), full history on first sight. New symbols are fetched right away; removed symbols keep their archive.</p>
-</section>
 <p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.</p>
 {% endblock %}
 {% block footer %}Figures and moving averages computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}

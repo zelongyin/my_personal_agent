@@ -144,3 +144,12 @@ def test_backfill_runs_once_per_symbol_and_keeps_deleted(tmp_path):
     assert conn.execute("SELECT COUNT(*) FROM prices WHERE symbol='AAA'").fetchone()[0] == 400  # archive kept
     n, _ = mrun.backfill(conn, ["AAA"], hist, force=True, pause=0, log=lambda *_: None)
     assert hist.calls[-1] == ("AAA", True)
+
+
+def test_watchlist_reorder_keeps_unnamed_at_the_end(tmp_path):
+    from apps.markets import store
+    f = tmp_path / "markets.yaml"
+    f.write_text("watchlist:\n- symbol: SPY\n- symbol: QQQ\n  name: Nasdaq\n- symbol: NVDA\n- symbol: IBM\n")
+    wl = store.reorder(["nvda", "SPY"], f)
+    assert [w["symbol"] for w in wl] == ["NVDA", "SPY", "QQQ", "IBM"] and wl[2]["name"] == "Nasdaq"
+    assert [w["symbol"] for w in store.watchlist(f)] == ["NVDA", "SPY", "QQQ", "IBM"]

@@ -259,3 +259,4 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 .cv-switch button[aria-pressed=true]{box-shadow:none;background:var(--bg);color:var(--accent)}
 .cg-ev,.cg-all,.cm-d{border-radius:0}
 .cm-d.today{border:0;box-shadow:var(--pb);--edge:var(--accent)}
+.mk-ed button,.mk-add input{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}

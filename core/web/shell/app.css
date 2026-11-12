@@ -442,3 +442,18 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .subtabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .75rem}
 .subtabs a{display:inline-flex;align-items:center;min-height:2.1rem;padding:0 .85rem;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:600 .8125rem/1 var(--ui);text-decoration:none}
 .subtabs a[aria-current=page]{border-color:var(--fg);color:var(--fg)}
+
+/* Markets: the stocks table's Edit mode (app.js): reorder, remove, and an add line at the bottom */
+.mk-table.editing .mk-row{grid-template-columns:minmax(0,1fr) auto auto}
+.mk-table.editing .mk-row[data-sym]>span:not(.sym):not(.mk-ed):not(:nth-child(2)){display:none}
+.mk-table.editing .mk-head>span:nth-child(n+3){display:none}
+.mk-table.editing .mk-row[data-sym]{cursor:default}
+.mk-ed{display:flex;gap:.25rem}
+.mk-ed button{min-width:2.25rem;min-height:2.25rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:600 .9375rem/1 var(--ui);cursor:pointer}
+.mk-ed button[data-act=rm]{color:var(--bad)}
+.mk-add{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto!important}
+.mk-add[hidden]{display:none}
+.mk-add input{min-width:0;min-height:2.25rem;padding:0 .55rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.mk-add input[name=symbol]{text-transform:uppercase}
+.mk-note{margin:-.4rem 0 1rem}
+.mk-table:not(.editing) .mk-row[data-sym]:has(+ .mk-add){border-bottom:none}

@@ -47,6 +47,16 @@ def remove_symbol(symbol: str, path: Path | None = None) -> list[dict]:
     return cfg["watchlist"]
 
 
+def reorder(symbols: list[str], path: Path | None = None) -> list[dict]:
+    """Put the watchlist in the order given (the Markets tab's Edit mode); symbols not named keep their order at the end."""
+    cfg = load_cfg(path)
+    wl = cfg.get("watchlist", [])
+    rank = {s.upper().strip(): i for i, s in enumerate(symbols)}
+    cfg["watchlist"] = sorted(wl, key=lambda w: (rank.get(w["symbol"], len(rank)), wl.index(w)))
+    save_cfg(cfg, path)
+    return cfg["watchlist"]
+
+
 def upsert_bars(conn: sqlite3.Connection, symbol: str, bars: list[Bar]) -> int:
     before = conn.total_changes
     conn.executemany(

@@ -355,6 +355,21 @@ def markets_refresh(login: str = Depends(owner_login), c=Depends(conn)):
     return {"ok": True, "symbols": len(symbols), "bars": n, "errors": errors}
 
 
+class OrderIn(BaseModel):
+    symbols: list[str] = Field(max_length=200)
+
+
+@app.put("/api/markets/watchlist/order")
+def markets_order(o: OrderIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner reordered the watchlist on the Markets tab (Edit mode): save the order and rebuild the page."""
+    from apps.markets import run as mrun
+    from apps.markets import store as mstore
+
+    wl = mstore.reorder(o.symbols)
+    mrun.build(c, log=lambda *_: None)
+    return {"ok": True, "symbols": [w["symbol"] for w in wl]}
+
+
 @app.delete("/api/markets/watchlist/{symbol}")
 def markets_remove(symbol: str, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.markets import run as mrun
