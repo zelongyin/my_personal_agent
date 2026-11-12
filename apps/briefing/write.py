@@ -12,12 +12,32 @@ from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "brief.v2.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "brief.v3.md"
+MAX_WORDS = 220
+
+
+def numbered_lines(text: str, max_words: int = MAX_WORDS) -> str:
+    """Normalise the briefing body: one numbered item per line ("1. …"), whitespace collapsed inside a line, bold and
+    headings dropped, at most `max_words` words in total. A single paragraph passes through unchanged (one line)."""
+    out, used = [], 0
+    for ln in str(text or "").replace("**", "").replace("#", "").splitlines():
+        words = clean(ln).split()
+        if not words:
+            continue
+        if words[0].rstrip(".):").isdigit() and len(words) > 1:  # "1." "2)" "3:" → "1."
+            words[0] = words[0].rstrip(".):") + "."
+        keep = words[: max(0, max_words - used)]
+        used += len(keep)
+        if keep:
+            out.append(" ".join(keep))
+        if used >= max_words:
+            break
+    return "\n".join(out)
 
 
 class Briefing(BaseModel):
     headline: str = Field(description="At most eight words, no trailing period.")
-    text: str = Field(description="One paragraph, plain prose, no markdown or URLs.")
+    text: str = Field(description="A numbered list, one item per line ('1. …'), plain prose inside each item, no markdown or URLs.")
 
     @field_validator("headline", mode="before")
     @classmethod
@@ -27,8 +47,7 @@ class Briefing(BaseModel):
     @field_validator("text", mode="before")
     @classmethod
     def _t(cls, v: Any) -> str:
-        words = clean(str(v or "")).replace("**", "").replace("#", "").split()
-        return " ".join(words[:220])
+        return numbered_lines(v)
 
 
 @dataclass
@@ -57,7 +76,7 @@ def system_prompt(profile: str, max_words: int) -> tuple[str, str]:
 
 def user_message(data: str) -> str:
     return (DATA_PREAMBLE.replace("to be scored", "to be summarized") + "\n\n<data>\n" + data + "\n</data>\n\n"
-            "Write today's briefing: a headline and one paragraph.")
+            "Write today's briefing: a headline and a numbered list, one item per line.")
 
 
 class ClaudeWriter:
@@ -92,7 +111,8 @@ class MockWriter:
 
     def write(self, system: str, data: str) -> WriteResult:
         n_lines = sum(1 for ln in data.splitlines() if ln.startswith("- "))
-        return WriteResult(Briefing(headline="A quiet start to the day", text=f"Mock briefing built from {n_lines} listed items. Nothing here needs you right now."), self.model)
+        return WriteResult(Briefing(headline="A quiet start to the day",
+                                    text=f"1. Mock briefing built from {n_lines} listed items.\n2. Nothing here needs you right now."), self.model)
 
 
 def make_writer(dry: bool, model: str, effort: str, prices: dict | None):

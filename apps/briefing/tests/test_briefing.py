@@ -54,6 +54,17 @@ def test_briefing_validation_trims():
     assert len(b.text.split()) == 220 and "**" not in b.text
 
 
+def test_briefing_text_is_numbered_lines():
+    raw = "1) Ada wants the review by Friday; say yes.\n\n2. The fluxonium paper matters for your readout chain.\n   \n3: Markets quiet."
+    b = write.Briefing(headline="Three things", text=raw)
+    assert b.text.split("\n") == ["1. Ada wants the review by Friday; say yes.",
+                                  "2. The fluxonium paper matters for your readout chain.", "3. Markets quiet."]
+    assert write.numbered_lines("just one paragraph of prose") == "just one paragraph of prose"
+    long = "\n".join(f"{i}. " + "word " * 100 for i in range(1, 5))
+    assert len(write.numbered_lines(long).split()) == 220 and write.numbered_lines(long).count("\n") == 2  # cut mid-list, lines kept
+    assert "numbered list" in write.user_message("x") and write.system_prompt("p", 150)[1] == "3"
+
+
 def test_dry_run_writes_and_publishes(tmp_path):
     dbp, site = tmp_path / "d.sqlite", tmp_path / "site"
     conn = db.connect(dbp)
