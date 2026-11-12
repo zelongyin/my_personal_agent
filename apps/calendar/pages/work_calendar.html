@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Work · {{ agent_name }}{% endblock %}
+{% block title %}Calendar · Work · {{ agent_name }}{% endblock %}
 {% block body %}
 <style>
 .cal-day{margin:0 0 1rem}
@@ -33,6 +33,7 @@
 {# a calendar's short name for tags and the stats line: "Google · LINQS Meetings Calendar" → "LINQS Meetings" #}
 {% macro cal(c) %}{% set n = c.split(' · ')[-1] %}{{ {'Holidays in United States': 'US holidays'}.get(n, n[:-9] if n.endswith(' Calendar') else n) }}{% endmacro %}
 <h1>Work</h1>
+{% include "_worknav.html" %}
 <p class="sub">Your next {{ ahead }} days.</p>
 {% if n_events == 0 %}
 <p class="cal-empty">Nothing on the calendar{% if not last_run %} yet: the first sync has not run{% elif last_run.status != 'ok' %}. The last sync {{ last_run.status }}{% if last_run.error %}: {{ last_run.error }}{% endif %}{% else %} for the next {{ ahead }} days{% endif %}.</p>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Mailbox · {{ agent_name }}{% endblock %}
+{% block title %}Mail · Work · {{ agent_name }}{% endblock %}
 {% macro card(m) %}
 <article class="card ml{{ ' is-done' if m.status == 'done' }}" data-id="{{ m.item_id }}" data-priority="{{ m.priority if m.priority is not none else '' }}" id="m{{ m.item_id }}">
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
@@ -36,8 +36,9 @@
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
-<h1>Mailbox</h1>
-<p class="sub">Gmail, fetched every half hour and triaged by the Reader. Only priority mail is shown; the rest is folded below.</p>
+<h1>Work</h1>
+{% include "_worknav.html" %}
+<p class="sub">Priority mail first; the rest is folded below.</p>
 
 <div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>

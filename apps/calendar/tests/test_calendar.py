@@ -97,8 +97,11 @@ def test_store_and_page(tmp_path, monkeypatch):
     finally:
         crun.CLIENT = None
         policy.RANKER = None
-    html = (tmp_path / "site" / "private" / "work.html").read_text()
+    html = (tmp_path / "site" / "private" / "work-calendar.html").read_text()  # Work → Calendar
     assert "Group meeting" in html and "Fridge cooldown" in html and "Spilker 232" in html and 'class="on">Work' in html
+    over = (tmp_path / "site" / "private" / "work.html").read_text()  # Work → Overview: the highlights
+    assert 'class="on">Work' in over and "Priority mail" in over and "Checklists" in over and 'href="work-calendar.html" aria-current' not in over
+    assert 'href="mailbox.html">Mail</a>' in over and "Mailbox</a>" not in over
     assert "Reminders" not in conn.execute("SELECT group_concat(DISTINCT calendar) FROM events").fetchone()[0]
     assert conn.execute("SELECT status, n_items FROM runs WHERE app='calendar'").fetchone()[:] == ("ok", 3)
 

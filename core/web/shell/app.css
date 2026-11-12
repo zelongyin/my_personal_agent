@@ -437,3 +437,8 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .back:hover{color:var(--fg);text-decoration:none}
 .back+h1,.back+.art .art-head,.back+.tm-member{margin-top:calc(.6rem * var(--d))}
 
+
+/* a tab's own pages (Work: Overview · Calendar · Mail, _worknav.html), a quiet row under its heading */
+.subtabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .75rem}
+.subtabs a{display:inline-flex;align-items:center;min-height:2.1rem;padding:0 .85rem;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:600 .8125rem/1 var(--ui);text-decoration:none}
+.subtabs a[aria-current=page]{border-color:var(--fg);color:var(--fg)}

@@ -81,7 +81,7 @@
   function foot(j) {
     var parts = [];
     parts.push('<a href="#" data-act="history">History</a>');
-    parts.push('<a href="' + root + 'wiki/history/briefings/index.html">Earlier briefings</a>');
+    parts.push('<a href="' + root + 'dev/history/briefings/index.html">Earlier briefings</a>');
     var q = "Here is my agent’s briefing for " + brief.day + ":\n\n" + brief.headline + "\n\n" + brief.text + "\n\nMy question: ";
     parts.push('<a href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">Continue in Claude</a>');
     if (j.spent_usd) parts.push("$" + Number(j.spent_usd).toFixed(2) + " today");

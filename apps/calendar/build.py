@@ -1,4 +1,5 @@
-"""Render the private Work page: the calendar for today and the days ahead (apps/calendar). Private only."""
+"""Render the private Work pages: the overview (work.html: today's calendar, priority mail, checklists to come) and the
+calendar for today and the days ahead (work-calendar.html). Mail is apps/mailbox's page (mailbox.html). Private only."""
 from __future__ import annotations
 
 import datetime as dt
@@ -61,6 +62,22 @@ def low(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, threshold: int, now:
     return out
 
 
+def overview(conn: sqlite3.Connection, ds: list[dict], tz: ZoneInfo) -> dict:
+    """The Work overview's highlights: today's events, the next one after today, and the priority mail waiting."""
+    nxt = next(({**e, "date": d["date"]} for d in ds[1:] for e in d["events"]), None)
+    mail = []
+    try:  # apps/mailbox's own listing and threshold, so the overview shows what its page shows
+        from apps.mailbox import build as mbuild
+        from apps.mailbox import store as mstore
+        thr = int(mbuild.cfg().get("priority_threshold", 7))
+        for r in mstore.listing(conn):
+            if r["status"] == "open" and (r["priority"] or 0) >= thr:
+                mail.append({**r, "when": mbuild._local(r["published_at"], tz)})
+    except Exception:  # noqa: BLE001  (no mail set up, or a broken row: the card says nothing is waiting)
+        mail = []
+    return {"today": ds[0], "next_event": nxt, "mail_priority": mail}
+
+
 def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) -> list[Path]:
     s = settings()
     cfg = store.load_cfg()
@@ -81,6 +98,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M"),
         "last_run": dict(last_run) if last_run else None, "configured": bool(s.paths) and True,
     }
-    out = [web_build.write(priv / "work.html", e.get_template("work.html").render(**ctx))]
+    out = [web_build.write(priv / "work-calendar.html", e.get_template("work_calendar.html").render(**ctx, sub="calendar")),
+           web_build.write(priv / "work.html", e.get_template("work.html").render(**ctx, **overview(conn, ds, tz), sub="overview"))]
     log(f"  calendar: {ctx['n_events']} events over {ahead + 1} days from {len(ctx['calendars'])} calendars, {len(aside)} set aside by the policy")
     return out

@@ -247,3 +247,9 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 .set-h{font:600 .8125rem/1.2 var(--pixel);letter-spacing:.03em;text-transform:none;color:var(--teal)}
 .rem-when input{border:0;border-radius:0;box-shadow:var(--pb)}
 .back{font:600 .875rem/1 var(--pixel);letter-spacing:.02em}
+.subtabs a{border:0;border-radius:0;padding:0 .6rem;font:500 .8125rem/1 var(--pixel);letter-spacing:.02em}
+.subtabs a[aria-current=page]{background:var(--card);color:var(--accent);box-shadow:var(--pb)}
+.subtabs{padding:var(--px)}
+.wk-card{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
+.wk-card h2{font-family:var(--pixel);letter-spacing:.02em}
+.wk-card.soon{box-shadow:none;border:2px dashed var(--line)}

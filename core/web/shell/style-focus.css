@@ -114,3 +114,5 @@ section.board .rv input{border-radius:1rem}
 section.board .verdict{border:0;background:var(--soft)}
 section.brief .bq-pic{border-radius:1rem}
 .set-card{border:0;border-radius:1.1rem}
+.subtabs a{border:0;background:var(--soft)}
+.subtabs a[aria-current=page]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08)}

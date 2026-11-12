@@ -111,3 +111,5 @@ section.brief .bq-form .toggle{padding:0 .2rem 0 0;border-radius:0;background:no
 section.brief .bq-who b{font-family:var(--font)}
 .set-card{padding:.5rem 0 0;border:0;border-top:1px solid var(--fg);border-radius:0;background:none}
 .set-h{font:italic 500 .9375rem/1.2 var(--font);letter-spacing:0;text-transform:none}
+.subtabs{gap:.9rem}.subtabs a{padding:0;border:0;border-bottom:2px solid transparent;border-radius:0}
+.subtabs a[aria-current=page]{border-bottom-color:var(--fg)}

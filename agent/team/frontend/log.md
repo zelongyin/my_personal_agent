@@ -63,3 +63,9 @@
 - Why: owner approved the three small upgrades (status, confirm-first, test steps).
 - Open: the approved idea brief-owner-words (inbox #5) is now done here; told the back end so the round skips it.
 - Owner said (2026-11-12): yes, add the small upgrades.
+
+## 2026-11-12 Work holds Calendar and Mail; swipe like an app
+- Did: Work is one top tab with its own row (core/web/shell/_worknav.html, set `sub`): Overview (work.html: today's events and the next one, priority mail with the top three, Checklists to come), Calendar (work-calendar.html, the old Work page), Mail (mailbox.html kept for push links; tab "work", sub "mail"). The Mailbox top tab is gone. apps/calendar/build.overview() reads apps/mailbox's listing and threshold. Per-style .subtabs and .wk-card. Earlier briefings now links dev/history/briefings/. Swipe: the page follows the finger and slides (app.js, base.html flag, app.css).
+- Why: owner asked to merge Mailbox into Work with Calendar and Mail as subpages and highlights on the Work home; and an app-like swipe.
+- Open: Checklists are a placeholder. Round 2 re-stacked on main after this commit.
+- Owner said (2026-11-12): merge mailbox and work; calendar and mail subpages; the Work home has highlights (calendar, mailbox priority, checklists later).

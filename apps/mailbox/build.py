@@ -52,7 +52,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         "inbox": [r for r in open_rows if (r["priority"] or 0) < thr],
         "done": [r for r in rows if r["status"] == "done"],
         "untriaged": sum(1 for r in open_rows if r["priority"] is None),
-        "threshold": thr, "public": False, "tab": "mailbox", "root": "", "archived": False, "sections": None, "day": None,
+        "threshold": thr, "public": False, "tab": "work", "sub": "mail", "root": "", "archived": False, "sections": None, "day": None,
         "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"), "built_at": dt.datetime.now(tz).strftime("%H:%M"),
         "last_run": (lambda r: dict(r) if r else None)(conn.execute("SELECT * FROM runs WHERE app='mailbox' ORDER BY started_at DESC LIMIT 1").fetchone()),
         "account": s.notify.model_dump().get("email_to", ""),

@@ -1,0 +1,6 @@
+{# Work's pages (the top row's Work tab): Overview and Calendar from apps/calendar, Mail from apps/mailbox. Set `sub`. #}
+<nav class="subtabs" aria-label="Work pages">
+  <a href="{{ root }}work.html"{% if sub == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{{ root }}work-calendar.html"{% if sub == 'calendar' %} aria-current="page"{% endif %}>Calendar</a>
+  <a href="{{ root }}mailbox.html"{% if sub == 'mail' %} aria-current="page"{% endif %}>Mail</a>
+</nav>
