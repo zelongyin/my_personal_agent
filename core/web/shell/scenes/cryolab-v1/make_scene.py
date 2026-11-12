@@ -177,8 +177,8 @@ def main() -> None:
         claimed |= m
         bb = bbox_of(m)
         key = f"spark{i}"
-        save(sprite(day, m, bb), key, quality=92, alpha_quality=100)
-        save(sprite(night, m, bb), f"{key}-night", quality=92, alpha_quality=100)
+        save(sprite(day, m, bb), key, quality=85, alpha_quality=100)
+        save(sprite(night, m, bb), f"{key}-night", quality=85, alpha_quality=100)
         place(key, bb)
     sparks = len(SPARKS)
 
@@ -189,7 +189,7 @@ def main() -> None:
             bb = box
             for light_img, base, name in ((day, plate, key), (night, plate_n, f"{key}-night")):
                 a = np.clip((diff(light_img, base).astype(np.float32) - 6) / 45, 0, 1) * m
-                save(sprite(light_img, m, bb, nd.gaussian_filter(a, 1.0)), name, quality=92, alpha_quality=100)
+                save(sprite(light_img, m, bb, nd.gaussian_filter(a, 1.0)), name, quality=85, alpha_quality=100)
             claimed |= m
             place(key, bb)
             continue
@@ -201,8 +201,8 @@ def main() -> None:
         masks[key] = (m, mn)
         bb = bbox_of(mn)
         d_img, n_img = print_newspaper(day, night) if key == "news" else (day, night)
-        save(sprite(d_img, m, bb), key, quality=92, alpha_quality=100)
-        save(sprite(n_img, mn, bb), f"{key}-night", quality=92, alpha_quality=100)
+        save(sprite(d_img, m, bb), key, quality=85, alpha_quality=100)
+        save(sprite(n_img, mn, bb), f"{key}-night", quality=85, alpha_quality=100)
         place(key, bb)
         if key == "owl":
             light = fit_light(day, night, m)
@@ -213,19 +213,19 @@ def main() -> None:
                 f_day = (day * (1 - blend) + src * blend).round().astype(np.int16)
                 lit = np.stack([light[c, 0] * src[..., c] + light[c, 1] for c in range(3)], axis=2)
                 f_night = (night * (1 - blend) + lit * blend).round().astype(np.int16)
-                save(sprite(f_day, m, bb), frame, quality=92, alpha_quality=100)
-                save(sprite(f_night, mn, bb), f"{frame}-night", quality=92, alpha_quality=100)
+                save(sprite(f_day, m, bb), frame, quality=85, alpha_quality=100)
+                save(sprite(f_night, mn, bb), f"{frame}-night", quality=85, alpha_quality=100)
 
     # the door leaf, from the plates (it is part of the room, not an object)
     door = np.zeros((H, W), bool)
     x0, y0, x1, y1 = DOOR
     door[y0:y1, x0:x1] = True
-    save(sprite(plate, door, DOOR), "door", quality=92, alpha_quality=100)
-    save(sprite(plate_n, door, DOOR), "door-night", quality=92, alpha_quality=100)
+    save(sprite(plate, door, DOOR), "door", quality=85, alpha_quality=100)
+    save(sprite(plate_n, door, DOOR), "door-night", quality=85, alpha_quality=100)
     place("door", DOOR)
 
-    save(Image.fromarray(np.clip(plate, 0, 255).astype(np.uint8)), "plate", quality=84)
-    save(Image.fromarray(np.clip(plate_n, 0, 255).astype(np.uint8)), "plate-night", quality=84)
+    save(Image.fromarray(np.clip(plate, 0, 255).astype(np.uint8)), "plate", quality=80)
+    save(Image.fromarray(np.clip(plate_n, 0, 255).astype(np.uint8)), "plate-night", quality=80)
 
     frames = {"owl": ("owl-shut", "owl-talk")}
     day_rules, night_rules = [".c1-plate{background-image:url(plate.webp)}"], [".c1-plate{background-image:url(plate-night.webp)}"]

@@ -33,3 +33,9 @@
 - Why: owner asked for a New button that clears the chat but saves the history.
 - Open: nothing.
 - Owner said (2026-11-11): add a "new" button on the agent chatbot panel that clears the chat, keeping history.
+
+## 2026-11-12 Home scene loads fast on every open
+- Did: sw.js now serves art and fonts (images, woff2; not /uploads/) stale-while-revalidate from cache pa-v2 (old caches dropped), and pages/CSS/JS/JSON network-first with a 2.5 s fall back to the cache. Scene layers re-cut at WebP q85 (plates q80): 580 → 516 KB for both themes. Measured on a 150 ms / 1.5 Mbps link: repeat opens draw the scene in ~0.3 s; with 4 s per request ~0.4 s (before: waited on the network for every file); offline works.
+- Why: owner said the Home scene loads slowly every time.
+- Open: first open on a new device is still ~3 s on a slow link (one download of ~260 KB per theme).
+- Owner said (2026-11-12): the scene seems to load slowly every time I open Home.

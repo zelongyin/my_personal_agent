@@ -1,14 +1,35 @@
-// Cache today's page for offline reading (BRIEF §6 Phase 1 step 5). Network first, cache fallback.
-const CACHE = "pa-v1";
+// Offline and speed (BRIEF §6 Phase 1 step 5). Art and fonts (scenes, logos, icons, fonts: images and woff2) are served
+// from the cache at once and refreshed in the background, so Home's scene draws instantly on every open. Pages, data,
+// CSS and JS go to the network first, but fall back to the cached copy after 2.5 s on a slow link instead of waiting.
+const CACHE = "pa-v2";
+const ART = /\.(webp|png|svg|jpe?g|woff2)$/;
 self.addEventListener("install", (e) => { self.skipWaiting(); });
-self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+function save(req, res) { if (res && res.ok) { const c = res.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return res; }
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
-  if (e.request.url.includes("build.json") || e.request.url.includes("/api/")) return;  // always live
-  e.respondWith(
-    fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return r; })
-      .catch(() => caches.match(e.request))
-  );
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin || url.pathname.includes("/api/") || url.pathname.endsWith("build.json")) return;  // always live
+  if (ART.test(url.pathname) && !url.pathname.includes("/uploads/")) {  // stale-while-revalidate
+    e.respondWith(caches.match(req).then((hit) => {
+      const fresh = fetch(req).then((r) => save(req, r));
+      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+      return fresh;
+    }));
+    return;
+  }
+  const net = fetch(req).then((r) => save(req, r));
+  e.waitUntil(net.catch(() => {}));  // a late answer still refreshes the cache
+  e.respondWith(new Promise((resolve, reject) => {
+    let done = false;
+    const fallback = () => caches.match(req).then((hit) => { if (hit && !done) { done = true; resolve(hit); } return hit; });
+    const timer = setTimeout(fallback, 2500);
+    net.then((r) => { clearTimeout(timer); if (!done) { done = true; resolve(r); } })
+      .catch(() => { clearTimeout(timer); fallback().then((hit) => { if (!hit && !done) reject(new Error("offline")); }); });
+  }));
 });
 
 // Web Push (core/notify/push.py): payload {title, body, url, tag}. Tapping opens the page (mailbox.html#m<id>).
