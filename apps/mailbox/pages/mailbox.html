@@ -5,12 +5,10 @@
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
   <div class="head"><div class="lead">
     <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %} <span class="when">{{ m.when }}</span></div>
-    <h3 class="title"><a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title }}</a>{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
+    <h3 class="title"><button type="button" class="open" aria-haspopup="dialog">{{ m.title }}</button>{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
   </div></div>
-  {% if m.summary %}<div class="sumrow"><p class="reason">{{ m.summary }}</p>
-    {% if m.body %}<label class="abs-toggle" for="abs-{{ m.item_id }}">Message <span class="chev" aria-hidden="true">▸</span></label>{% endif %}</div>{% endif %}
-  {% if m.body %}<input type="checkbox" class="abs-cb vh" id="abs-{{ m.item_id }}" aria-controls="abs-text-{{ m.item_id }}">
-  <div class="abstract mailbody" id="abs-text-{{ m.item_id }}">{{ m.body }}</div>{% endif %}
+  {% if m.summary %}<div class="sumrow"><p class="reason">{{ m.summary }}</p></div>{% endif %}
+  <template class="mailbody">{{ m.body or '(no text in this message)' }}</template>
   <div class="actions" role="group" aria-label="Feedback">
     <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Reopen' if m.status == 'done' else 'Done' }}</button>
     <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
@@ -24,7 +22,15 @@
 .ml .outlet .kind{margin-left:.35rem;cursor:default}.ml .outlet .kind.reply{color:var(--bad);border-color:var(--bad)}
 .ml .outlet .when{float:right;color:var(--muted);font-weight:400}
 .ml .title .copies{font:600 .75rem/1 var(--ui);color:var(--muted);border:1px solid var(--line, currentColor);border-radius:.6rem;padding:.1rem .4rem;vertical-align:middle;margin-left:.3rem;white-space:nowrap}
-.ml .mailbody{white-space:pre-wrap;max-height:60vh;overflow:auto;font-size:.875rem;line-height:1.45}
+.ml .title .open{all:unset;cursor:pointer;color:inherit;font:inherit;text-align:left}.ml .title .open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ml-dlg{width:min(100% - 2rem,42rem);max-height:88vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:.75rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
+.ml-dlg::backdrop{background:rgba(0,0,0,.5)}
+.ml-dlg .hd{display:grid;grid-template-columns:1fr auto;gap:.5rem;padding:.9rem 1rem .5rem;border-bottom:1px solid var(--line)}
+.ml-dlg .hd .from{font:600 .8125rem/1.3 var(--ui);color:var(--muted)}.ml-dlg .hd .when{margin-left:.5rem;font-weight:400}
+.ml-dlg .hd h2{margin:.15rem 0 0;font:700 1.0625rem/1.3 var(--font)}
+.ml-dlg .x{all:unset;cursor:pointer;width:2rem;height:2rem;border-radius:999px;text-align:center;font:400 1.375rem/2rem var(--ui);color:var(--muted)}.ml-dlg .x:hover{color:var(--fg);background:var(--soft)}
+.ml-dlg .bd{padding:.75rem 1rem 1rem;max-height:calc(88vh - 5.5rem);overflow:auto;font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere}
+.ml-dlg .bd p{margin:0 0 .75em}.ml-dlg .bd a{color:var(--accent)}.ml-dlg .bd blockquote{margin:0 0 .75em;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
@@ -45,6 +51,10 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
   <section id="ml-done">{% for m in done %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing completed yet.</p>{% endfor %}</section>
 </details>
+<dialog class="ml-dlg" id="ml-dlg" aria-labelledby="ml-dlg-title">
+  <div class="hd"><div><div class="from" id="ml-dlg-from"></div><h2 id="ml-dlg-title"></h2></div><button type="button" class="x" id="ml-dlg-x" aria-label="Close">×</button></div>
+  <div class="bd" id="ml-dlg-body"></div>
+</dialog>
 <p class="stats">{{ priority|length + inbox|length }} open, {{ done|length }} completed.{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}{% if last_run %} Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %} Votes here are kept in the email category and will tune the mail triage.</p>
 {% endblock %}
 {% block footer %}Private. Read-only access to Gmail; nothing here is ever published. Built {{ built_at }}.{% endblock %}
@@ -72,6 +82,30 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
       catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
     });
   });
+  // The message itself: tap the subject and the body opens in a box; X, a tap outside or Esc closes it.
+  var dlg=document.getElementById('ml-dlg');
+  function esc(t){ return t.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function render(text){
+    // light markdown: blank lines make paragraphs, "> " quotes, bare links become links
+    return text.replace(/\r/g,'').split(/\n{2,}/).map(function(para){
+      var lines=para.split('\n'), quote=lines.every(function(l){ return /^\s*>/.test(l) || !l.trim(); });
+      var html=lines.map(function(l){ return esc(quote? l.replace(/^\s*>\s?/,'') : l); }).join('<br>')
+        .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      return html.trim()? (quote?'<blockquote>':'<p>')+html+(quote?'</blockquote>':'</p>') : '';
+    }).join('');
+  }
+  document.querySelectorAll('.card.ml').forEach(function(card){
+    card.querySelector('.title .open').addEventListener('click', function(){
+      var t=card.querySelector('template.mailbody');
+      document.getElementById('ml-dlg-from').innerHTML=esc(card.querySelector('.outlet').firstChild.textContent.trim())+'<span class="when">'+esc(card.querySelector('.when').textContent)+'</span>';
+      document.getElementById('ml-dlg-title').textContent=this.textContent;
+      document.getElementById('ml-dlg-body').innerHTML=render(t? t.content.textContent : '');
+      document.getElementById('ml-dlg-body').scrollTop=0;
+      dlg.showModal();
+    });
+  });
+  document.getElementById('ml-dlg-x').addEventListener('click', function(){ dlg.close(); });
+  dlg.addEventListener('click', function(e){ if(e.target===dlg) dlg.close(); });
   // Notifications: Web Push to this installed app, only for messages at or above the alert threshold.
   (async function(){
     var btn=document.getElementById('ml-push'), note=document.getElementById('ml-push-note');

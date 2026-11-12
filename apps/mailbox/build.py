@@ -45,7 +45,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     for r in rows:
         r["when"] = _local(r["published_at"], tz)
         r["done_when"] = _local(r["done_at"], tz)
-        r["body"] = (r.get("body_text") or "")[:6000]
+        r["body"] = (r.get("body_text") or "")[:20000]
     open_rows = [r for r in rows if r["status"] == "open"]
     ctx = {
         "priority": [r for r in open_rows if (r["priority"] or 0) >= thr],

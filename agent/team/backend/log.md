@@ -32,3 +32,9 @@
 - Why: owner asked "make mailbox only show high priority emails"; folding keeps the rest one tap away rather than hiding triaged mail.
 - Open: nothing. The threshold lives in apps/mailbox/app.yaml priority_threshold.
 - Owner said: "Can you make mailbox only show high priority emails?"
+
+## 2026-11-11 night — mail opens in a box
+- Did: tapping a mail subject opens a <dialog> with sender, time and the message text rendered lightly (paragraphs, quotes, bare links clickable); X, tapping outside or Esc closes it. The Gmail link and the inline "Message" toggle are gone; body cap raised to 20000 chars. Verified in headless Chromium (open, X, outside tap; no JS errors).
+- Why: owner: the Gmail link did not redirect properly; wants the body in a pop-out, not a link. Plain text only, never the HTML (remote images, tracking pixels).
+- Open: nothing.
+- Owner said: "pop out as a box that renders the markdown ... closed if you tap X or outside ... Remove the link."
