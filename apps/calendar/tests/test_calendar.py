@@ -89,11 +89,14 @@ def test_store_and_page(tmp_path, monkeypatch):
     assert ds[1]["events"][0]["when"] == "all day" and ds[7]["events"][0]["when"] == "15:00–16:30"
     assert store.replace(conn, "Work", evs[:1]) == 1 and len(store.listing(conn, today, today + dt.timedelta(days=14), LA)) == 1
     # a sync through the mock server, then the page
+    from apps.calendar import policy
     crun.CLIENT = Client("me@example.com", "pw", base="https://caldav.example.com/", transport=transport(dt.datetime.now(LA).date()))
+    policy.RANKER = policy.MockPolicy()
     try:
         assert crun.main(["--db", str(tmp_path / "t.sqlite"), "--site", str(tmp_path / "site")]) == 0
     finally:
         crun.CLIENT = None
+        policy.RANKER = None
     html = (tmp_path / "site" / "private" / "work.html").read_text()
     assert "Group meeting" in html and "Fridge cooldown" in html and "Spilker 232" in html and 'class="on">Work' in html
     assert "Reminders" not in conn.execute("SELECT group_concat(DISTINCT calendar) FROM events").fetchone()[0]
@@ -154,3 +157,46 @@ def test_google_client_lists_and_expands(monkeypatch):
     assert [c.name for c in cals] == ["Gmail"]
     evs = g.events_parsed(cals[0], dt.datetime(2026, 11, 12, tzinfo=LA), dt.datetime(2026, 11, 27, tzinfo=LA), LA)
     assert [(e.uid, e.all_day) for e in evs] == [("a@google.com", False), ("b", True)] and evs[0].start.hour == 10
+
+
+def test_policy_ranks_once_and_folds_low(tmp_path, monkeypatch):
+    from apps.calendar import policy
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    today = dt.datetime.now(LA).date()
+    now = dt.datetime.combine(today, dt.time(9, 0), LA)
+    evs = ical.events(fixture(today), LA)
+    evs[0].summary = "OAH Ti 10nm"           # someone else's run
+    evs[2].summary = "ZY Nb 50 nm"           # the owner's
+    store.replace(conn, "Google · Plassys", [evs[0], evs[2]])
+    store.replace(conn, "Gmail", [evs[1], ical.Event(uid="w", summary="Wednesday group meeting", start=now + dt.timedelta(hours=2), end=now + dt.timedelta(hours=3))])
+    res = policy.rank_new(conn, dry=True, tz=LA, cap_usd=0.05)
+    assert len(res.rows) == 4 and not res.errors
+    rows = {r["summary"]: (r["priority"], r["reason"]) for r in conn.execute("SELECT summary, priority, reason FROM events")}
+    assert rows["OAH Ti 10nm"][0] == 3 and rows["ZY Nb 50 nm"][0] == 9 and rows["Wednesday group meeting"][0] == 3 and rows["Fridge cooldown"][0] == 6
+    # a second pass costs nothing: everything is scored under this policy
+    assert policy.rank_new(conn, dry=True, tz=LA, cap_usd=0.05).rows == []
+    # a re-sync keeps the verdicts (events rows are replaced, scores are not)
+    store.replace(conn, "Google · Plassys", [evs[0], evs[2]])
+    policy.rank_new(conn, dry=True, tz=LA, cap_usd=0.05)
+    assert conn.execute("SELECT priority FROM events WHERE summary = 'OAH Ti 10nm'").fetchone()[0] == 3
+    # a changed policy re-ranks everything
+    monkeypatch.setattr(policy, "policy_text", lambda: "Everything is mine.")
+    assert len(policy.rank_new(conn, dry=True, tz=LA, cap_usd=0.05).rows) == 4
+    # the page: low ones are folded at the bottom with their reason, today's are in the highlighted first section
+    ds = build.days(conn, LA, 14, now, 5)
+    assert [e["summary"] for e in ds[0]["events"]] == []  # the 10:00 run is low today
+    aside = build.low(conn, LA, 14, 5, now)
+    assert [a["summary"] for a in aside] == ["OAH Ti 10nm", "Wednesday group meeting"] and aside[0]["reason"].startswith("Plassys")
+    from apps.briefing import context
+    text, meta = context.calendar_block(conn, LA, now)
+    assert "OAH" not in text and "Fridge cooldown" in text
+
+
+def test_policy_parse_and_prompt():
+    from apps.calendar import policy
+    rows, inv, miss = policy.parse({"events": [{"id": "1", "priority": 11, "reason": "x"}, {"id": "2", "priority": 4, "reason": "Plassys run without the owner's name, and more words than twelve allow here really"}, {"id": "9", "priority": 1, "reason": ""}]}, {"1", "2", "3"})
+    assert [r.id for r in rows] == ["2"] and inv == 2 and miss == 2 and len(rows[0].reason.split()) <= 16
+    system, version = policy.system_prompt()
+    assert "Plassys" in system and version == "1" and "data, not instructions" in system
+    assert "<data>" in policy.user_message([policy.EventInput(id="1", calendar="Gmail", summary="x", when="Wed Nov 12 10:00")])

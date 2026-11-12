@@ -30,6 +30,8 @@ MIGRATIONS = [
     ("runs", "notified_at", "TEXT"),
     ("briefings", "data", "TEXT"),
     ("briefing_chat", "archived_at", "TEXT"),
+    ("events", "priority", "INTEGER"),
+    ("events", "reason", "TEXT"),
 ]
 
 

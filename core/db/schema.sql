@@ -266,10 +266,26 @@ CREATE TABLE IF NOT EXISTS events (
   start_utc     TEXT NOT NULL,                  -- ISO UTC for timed events, YYYY-MM-DD for all-day
   end_utc       TEXT,                           -- exclusive
   href          TEXT, etag TEXT,
+  priority      INTEGER,                       -- from the calendar policy (apps/calendar/policy.py); NULL = not ranked yet
+  reason        TEXT,
   fetched_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE(calendar, uid, recurrence_id)
 );
 CREATE INDEX IF NOT EXISTS events_start ON events(start_utc);
+
+-- The policy's verdicts, one per (calendar, event, wording) and policy version, so each event costs one Reader call ever.
+CREATE TABLE IF NOT EXISTS event_scores (
+  id           INTEGER PRIMARY KEY,
+  calendar     TEXT NOT NULL,
+  uid          TEXT NOT NULL,
+  summary_hash TEXT NOT NULL,
+  priority     INTEGER NOT NULL,
+  reason       TEXT,
+  policy_hash  TEXT NOT NULL,
+  model        TEXT,
+  scored_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS event_scores_key ON event_scores(calendar, uid, policy_hash);
 
 -- Small state the house keeps between runs (e.g. when the construction reminder last fired).
 CREATE TABLE IF NOT EXISTS kv (

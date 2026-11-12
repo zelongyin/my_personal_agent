@@ -88,7 +88,9 @@ def calendar_block(conn: sqlite3.Connection, tz: ZoneInfo, now: dt.datetime) -> 
     except ImportError:
         return "", {}
     try:
-        days = cal_build.days(conn, tz, 1, now)
+        from apps.calendar import store as cal_store
+        thr = int(cal_store.load_cfg().get("low_threshold", 5))
+        days = cal_build.days(conn, tz, 1, now, thr)  # events the owner's policy set aside stay out of the briefing
     except sqlite3.OperationalError:  # the events table is created by db.init; a very old DB may lack it
         return "", {}
     lines, n = [], 0

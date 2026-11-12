@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from core import db
 from core.config import ROOT, scrub, secret, settings
 
-from . import ical, store
+from . import ical, policy, store
 from .build import build
 from .caldav import CalDAVError, Calendar, Client
 
@@ -148,10 +148,13 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             for c in clients:
                 c.close()
+        pol = policy.rank_new(conn, args.dry, tz, float((cfg.get("budgets") or {}).get("run_cost_cap_usd", 0.05)), log=log)
+        errors += [scrub(e) for e in pol.errors]
         if errors:
             status, err = ("failed" if synced == 0 else "partial"), "; ".join(errors)
-        conn.execute("UPDATE runs SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), status = ?, n_items = ?, error = ? WHERE id = ?",
-                     (status, n, err, run_id))
+        conn.execute("UPDATE runs SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), status = ?, n_items = ?, n_new = ?, tokens_in = ?,"
+                     " tokens_out = ?, cost_usd = ?, error = ? WHERE id = ?",
+                     (status, n, len(pol.rows), pol.tokens_in, pol.tokens_out, pol.cost_usd, err, run_id))
         conn.commit()
         build(conn, site_root=site_root, log=log)
         log(f"calendar run {run_id} {status}: {n} events" + (f" ({err})" if err else ""))

@@ -3,6 +3,17 @@
 {% block body %}
 <style>
 .cal-day{margin:0 0 1rem}
+.cal-day.today{margin:0 0 1.25rem;padding:.75rem .85rem .85rem;border:2px solid var(--accent);border-radius:.85rem;background:var(--card)}
+.cal-day.today .band{margin:0 0 .5rem;color:var(--accent);font-size:1.0625rem}
+.cal-day.today .cal-ev{background:var(--bg)}
+.cal-day.today .cal-empty{margin:0}
+.cal-low{margin:1.25rem 0 0}
+.cal-low>summary{cursor:pointer;margin:0 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
+.cal-low ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.cal-low li{display:grid;grid-template-columns:5.4rem 1fr;gap:.6rem;padding:.4rem .6rem;border:1px dashed var(--line);border-radius:.6rem;font-size:.875rem;line-height:1.35;color:var(--muted)}
+.cal-low li .t{color:var(--fg)}
+.cal-low li .why{display:block;font-size:.8125rem;font-style:italic}
+.cal-low li .d{font:500 .8125rem/1.4 var(--ui);white-space:nowrap}
 .cal-day .band{display:flex;align-items:baseline;gap:.5rem}
 .cal-day .band .date{color:var(--muted);font-weight:400;font-size:.8125rem}
 .cal-day ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem}
@@ -28,7 +39,7 @@
 {% for d in days %}
   {% if d.events or loop.index0 < 2 %}
     {% if ns.quiet %}<p class="cal-quiet">Nothing on {{ ns.quiet|join(', ') }}.</p>{% set ns.quiet = [] %}{% endif %}
-    <section class="cal-day" id="d{{ d.day }}">
+    <section class="cal-day{{ ' today' if loop.index0 == 0 }}" id="d{{ d.day }}">
       <div class="band">{{ d.label }} <span class="date">{{ d.date }}</span></div>
       {% if d.events %}<ol>
       {% for e in d.events %}
@@ -45,7 +56,16 @@
   {% endif %}
 {% endfor %}
 {% if ns.quiet %}<p class="cal-quiet">Nothing on {{ ns.quiet|join(', ') }}.</p>{% endif %}
+{% if low %}
+<details class="cal-low" id="cal-low">
+  <summary>Set aside by your calendar policy ({{ low|length }})</summary>
+  <ol>
+  {% for e in low %}<li><span class="d">{{ e.date }}<br>{{ e.when }}</span><span><span class="t">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ e.calendar.split(' · ')[-1] }}</span>{% endif %}{% if e.reason %}<span class="why">{{ e.reason }}</span>{% endif %}</span></li>
+  {% endfor %}
+  </ol>
+</details>
+{% endif %}
 <aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; adding and changing them from here comes next.</aside>
-<p class="stats">{{ n_events }} events over {{ ahead + 1 }} days.{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
+<p class="stats">{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
 {% endblock %}
 {% block footer %}Private. Read-only access to your calendar account; nothing here is ever published. Built {{ built_at }}.{% endblock %}
