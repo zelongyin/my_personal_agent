@@ -34,6 +34,7 @@
     dayEl.textContent = "Agent · " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
     box.dataset.day = b.day;
+    fold(ls("brief-folded") === b.day);   // New folded it earlier today on this device
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
     loadChat();
@@ -43,6 +44,15 @@
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (b) { if (b && b.text) show(b); }).catch(function () {});
   btn.addEventListener("click", speak);
+  // After New the briefing message folds to a one-line stub, so the chat starts empty; Show unfolds it.
+  var msgEl = document.getElementById("brief-msg");
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function fold(on) { if (msgEl) msgEl.classList.toggle("folded", !!on); if (on) stop(); }
+  if (msgEl) msgEl.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-act=unfold]");
+    if (!a) return;
+    e.preventDefault(); fold(false); ls("brief-folded", "");
+  });
   var clearBtn = document.getElementById("brief-clear");
   if (clearBtn) clearBtn.addEventListener("click", function () {   // hide today's briefing on this device; the Board takes its place
     stop();
@@ -128,7 +138,7 @@
     stop(); newBtn.disabled = true;
     fetch(api + "brief/chat/new?day=" + encodeURIComponent(brief.day), { method: "POST" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { renderChat(j); if (hist && !hist.hidden) showHistory(); qEl.focus({ preventScroll: true }); })
+      .then(function (j) { renderChat(j); fold(true); ls("brief-folded", brief.day); if (hist && !hist.hidden) showHistory(); qEl.focus({ preventScroll: true }); })
       .catch(function () { cnote.textContent = "Couldn’t start a new conversation."; })
       .then(function () { newBtn.disabled = false; });
   });

@@ -38,3 +38,8 @@
 - Why: owner: the Gmail link did not redirect properly; wants the body in a pop-out, not a link. Plain text only, never the HTML (remote images, tracking pixels).
 - Open: nothing.
 - Owner said: "pop out as a box that renders the markdown ... closed if you tap X or outside ... Remove the link."
+
+## 2026-11-11 night — New folds the briefing
+- Did: in the Agent chat, New now also folds the morning briefing to a one-line "Morning briefing · Show" stub (localStorage brief-folded = day, per device), so the chat starts empty; Show unfolds. Clear (hide and show Board) unchanged. Checked in headless Chromium.
+- Why: owner: "The new button in the home agent chat doesn't clear the briefing." The front end's New (adb606c) only archived turns.
+- Open: nothing.
