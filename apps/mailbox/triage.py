@@ -11,19 +11,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from core.config import ROOT, secret, settings
 from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE, chunks
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v2.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v3.md"
 KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
 
 TRIAGE_TOOL = {
     "name": "record_triage",
-    "description": "Record priority, kind, summary and needs_reply for every message in the batch.",
+    "description": "Record priority, kind, summary, needs_reply and, when the message announces one dated event, that event, for every message in the batch.",
     "input_schema": {
         "type": "object",
         "properties": {
@@ -37,8 +37,20 @@ TRIAGE_TOOL = {
                         "kind": {"type": "string", "enum": list(KINDS)},
                         "summary": {"type": "string", "description": "One sentence, at most 25 words."},
                         "needs_reply": {"type": "boolean"},
+                        "event": {
+                            "type": ["object", "null"],
+                            "description": "Only when the message announces one specific event with a definite date the reader might attend or must meet (seminar, talk, meeting, appointment, deadline). Otherwise null.",
+                            "properties": {
+                                "title": {"type": "string", "description": "Short, as a calendar entry: 'AMO seminar: Scarlett Yu (Harvard)'."},
+                                "date": {"type": "string", "description": "YYYY-MM-DD, the event's local date."},
+                                "start": {"type": "string", "description": "HH:MM 24h local, or '' for an all-day event or a deadline without a time."},
+                                "end": {"type": "string", "description": "HH:MM, or '' when unknown."},
+                                "location": {"type": "string"},
+                            },
+                            "required": ["title", "date", "start", "end", "location"],
+                        },
                     },
-                    "required": ["id", "priority", "kind", "summary", "needs_reply"],
+                    "required": ["id", "priority", "kind", "summary", "needs_reply", "event"],
                 },
             }
         },
@@ -57,12 +69,39 @@ class MailInput(BaseModel):
     text: str = ""
 
 
+class MailEvent(BaseModel):
+    """One dated event a message announces; apps/mailbox/events.py copies it to the owner's "From mail" calendar."""
+
+    title: str = Field(min_length=1, max_length=200)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
+    end: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
+    location: str = Field(default="", max_length=200)
+
+    @field_validator("title", "location", mode="before")
+    @classmethod
+    def _clean(cls, v: Any) -> str:
+        return " ".join(clean(str(v or "")).split())[:200]
+
+
 class Triage(BaseModel):
     id: str
     priority: int = Field(ge=0, le=10)
     kind: Literal["personal", "work", "action", "newsletter", "notification", "promotion", "other"] = "other"
     summary: str = ""
     needs_reply: bool = False
+    event: MailEvent | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _event_or_none(cls, data: Any) -> Any:
+        """A malformed event never costs the message its triage: it is dropped, the rest kept."""
+        if isinstance(data, dict) and data.get("event") is not None:
+            try:
+                MailEvent.model_validate(data["event"])
+            except ValidationError:
+                data = {**data, "event": None}
+        return data
 
     @field_validator("summary", mode="before")
     @classmethod
@@ -203,7 +242,12 @@ class MockTriage:
     def triage(self, mails: list[MailInput]) -> TriageResult:
         res = TriageResult(model=self.model)
         for m in mails:
-            if m.list_name:
+            if "seminar" in m.subject.lower():  # a dated talk: the mock proposes an event (apps/mailbox/events.py copies it to the calendar)
+                import datetime as dt
+                day = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+                res.rows.append(Triage(id=m.id, priority=6, kind="notification", summary="Seminar announcement.", needs_reply=False,
+                                       event=MailEvent(title=m.subject[:120], date=day, start="13:00", end="14:00", location="")))
+            elif m.list_name:
                 res.rows.append(Triage(id=m.id, priority=3, kind="newsletter", summary=f"Newsletter from {m.list_name}.", needs_reply=False))
             elif "noreply" in m.from_ or "no-reply" in m.from_:
                 res.rows.append(Triage(id=m.id, priority=2, kind="notification", summary="Automated notification.", needs_reply=False))

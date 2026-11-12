@@ -18,7 +18,7 @@ from core import db
 from core.config import secret
 from core.items import utcnow
 
-from . import imap, news, store, triage
+from . import events, imap, news, store, triage
 from .build import build, cfg
 
 APP = "mailbox"
@@ -123,6 +123,14 @@ def main(argv: list[str] | None = None) -> int:
             cost = res.cost_usd
             log(f"  triage: {len(res.rows)} of {len(ids)} with {res.model}, ${cost:.4f}" + (f"; {res.n_invalid} invalid, {res.n_missing} missing" if res.n_invalid or res.n_missing else ""))
             errors += [f"triage: {e}" for e in res.errors]
+        try:  # dated events the triage found in mail → the owner's "From mail" calendar
+            n_ev, ev_errors = events.to_calendar(conn, c, args.dry, site_root=site, log=log)
+            errors += ev_errors
+            if n_ev:
+                log(f"  events: {n_ev} added to the calendar")
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"events: {type(e).__name__}: {e}")
+            log(f"  events FAILED: {e}")
         if c.get("news_from_newsletters", True):
             with httpx.Client(headers={"User-Agent": "pa-mailbox/0.1 (+newsletter links)"}) as client:
                 n_news = news.export(conn, int(c.get("news_max_links", 20)), client=None if args.dry else client, log=log)

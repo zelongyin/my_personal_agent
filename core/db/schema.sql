@@ -305,3 +305,14 @@ CREATE TABLE IF NOT EXISTS kv (
   value       TEXT,
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- Events the house copied from mail into the owner's "From mail" Google calendar (apps/mailbox/events.py): one row per
+-- message handled, so a message is never written twice. google_id '' = nothing written (a past date, or a duplicate).
+CREATE TABLE IF NOT EXISTS mail_events (
+  item_id     INTEGER PRIMARY KEY REFERENCES mail(item_id),
+  calendar    TEXT NOT NULL,
+  google_id   TEXT NOT NULL DEFAULT '',
+  event       TEXT NOT NULL,              -- the draft as written (JSON)
+  note        TEXT,                       -- why nothing was written, when google_id is ''
+  at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

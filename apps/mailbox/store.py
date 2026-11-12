@@ -99,8 +99,9 @@ def untriaged_ids(conn: sqlite3.Connection, limit: int = 300) -> list[int]:
 
 def apply_triage(conn: sqlite3.Connection, run_id: int, rows, model: str, prompt_version: str) -> None:
     for t in rows:
-        conn.execute("UPDATE mail SET priority=?, kind=?, summary=?, needs_reply=? WHERE item_id=?",
-                     (t.priority, t.kind, t.summary, 1 if t.needs_reply else 0, int(t.id)))
+        conn.execute("UPDATE mail SET priority=?, kind=?, summary=?, needs_reply=?, event=? WHERE item_id=?",
+                     (t.priority, t.kind, t.summary, 1 if t.needs_reply else 0,
+                      json.dumps(t.event.model_dump(), ensure_ascii=False) if getattr(t, "event", None) else None, int(t.id)))
         conn.execute("INSERT OR IGNORE INTO scores(item_id, run_id, score, reason, tags, forced, model, prompt_version)"
                      " VALUES (?,?,?,?,?,0,?,?)", (int(t.id), run_id, t.priority, t.summary, json.dumps([t.kind]), model, prompt_version))
     conn.commit()

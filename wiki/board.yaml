@@ -71,3 +71,10 @@ items:
   role: backend
   since: 2026-11-12
   note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers.
+- id: from-mail-calendar
+  title: Create a “From mail” calendar in Google Calendar
+  text: In Google Calendar, Other calendars → + → Create new calendar, named exactly “From mail”; the house then copies seminars and deadlines it finds in your mail into it (it may write events but cannot create a calendar with its current sign-in).
+  who: owner
+  role: backend
+  since: 2026-11-12
+  note: Until it exists, found events wait; each half-hour mailbox run tries again.

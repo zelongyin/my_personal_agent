@@ -45,7 +45,7 @@ def writable(client) -> dict[str, str]:
 def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
     """A clean draft or WriteError. Fields: action add|edit|delete, ref (events.id for edit and delete), calendar, title,
     date YYYY-MM-DD, start/end HH:MM (empty for all day), all_day, location. A delete needs only its ref."""
-    d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "start", "end", "location")}
+    d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "start", "end", "location", "description")}
     d["all_day"], d["ref"] = bool(draft.get("all_day")), int(draft.get("ref") or 0)
     if d["action"] not in ("add", "edit", "delete"):
         raise WriteError("the draft must add, edit or delete an event")
@@ -71,6 +71,10 @@ def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
     else:
         d["start"] = d["end"] = ""
     d["title"], d["location"] = d["title"][:200], d["location"][:200]
+    if d["description"]:  # only mail-sourced adds carry one; the owl's drafts stay as they were
+        d["description"] = d["description"][:2000]
+    else:
+        d.pop("description")
     return d
 
 
@@ -86,6 +90,8 @@ def _body(d: dict, tz: ZoneInfo) -> dict:
         body["summary"] = d["title"]
     if d["location"]:
         body["location"] = d["location"]
+    if d.get("description"):
+        body["description"] = d["description"]
     return body
 
 
@@ -158,8 +164,8 @@ def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:
             sets["location"] = d["location"]
         conn.execute(f"UPDATE events SET {', '.join(k + ' = ?' for k in sets)} WHERE id = ?", (*sets.values(), d["ref"]))
     else:
-        conn.execute("INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, all_day, start_utc, end_utc, href, etag)"
-                     " VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?)",
-                     (cal, res.get("iCalUID") or res.get("id") or f"pa-{start}", d["title"], d["location"] or None, int(d["all_day"]),
-                      start, end, res.get("id", ""), res.get("etag", "")))
+        conn.execute("INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, description, all_day, start_utc, end_utc, href, etag)"
+                     " VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (cal, res.get("iCalUID") or res.get("id") or f"pa-{start}", d["title"], d["location"] or None, d.get("description") or None,
+                      int(d["all_day"]), start, end, res.get("id", ""), res.get("etag", "")))
     conn.commit()

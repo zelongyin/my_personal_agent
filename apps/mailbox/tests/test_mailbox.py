@@ -169,4 +169,72 @@ def test_done_marks_and_votes_become_triage_examples(conn):
     assert len(lines) == 2 and any(ln.startswith("- done (given 6, personal):") for ln in lines)
     assert any(ln.startswith("- not useful (given 3):") and "This week" in ln and 'they wrote: "never need these"' in ln for ln in lines)
     system, version = triage.system_prompt(conn)
-    assert version == "2" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
+    assert version == "3" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
+
+
+def test_triage_event_is_optional_and_malformed_events_are_dropped():
+    from apps.mailbox import triage as tri
+    rows, inv, miss = tri.parse({"messages": [
+        {"id": "1", "priority": 6, "kind": "notification", "summary": "Seminar.", "needs_reply": False,
+         "event": {"title": " AMO seminar:  Scarlett Yu ", "date": "2026-11-12", "start": "13:00", "end": "14:00", "location": "Varian 355"}},
+        {"id": "2", "priority": 2, "kind": "promotion", "summary": "Ad.", "needs_reply": False, "event": None},
+        {"id": "3", "priority": 5, "kind": "work", "summary": "Bad date.", "needs_reply": False,
+         "event": {"title": "x", "date": "Nov 12", "start": "1pm", "end": "", "location": ""}},
+    ]}, {"1", "2", "3"})
+    assert inv == 0 and miss == 0 and len(rows) == 3
+    assert rows[0].event.title == "AMO seminar: Scarlett Yu" and rows[0].event.location == "Varian 355"
+    assert rows[1].event is None and rows[2].event is None and rows[2].priority == 5  # the message keeps its triage
+
+
+def test_mail_events_go_to_the_from_mail_calendar_once(conn, monkeypatch):
+    import datetime as dt
+    import json
+
+    from apps.calendar import write
+    from apps.calendar.tests.test_write import FakeGoogle
+    from apps.mailbox import events
+
+    class Fake(FakeGoogle):
+        def _get(self, path, **params):
+            j = super()._get(path, **params)
+            j["items"].append({"id": "frommail-id", "accessRole": "owner", "summary": "From mail"})
+            return j
+
+    write.CLIENT = Fake()
+    try:
+        day = (dt.date.today() + dt.timedelta(days=3)).isoformat()
+        ev = {"title": "AMO seminar: Scarlett Yu", "date": day, "start": "13:00", "end": "14:00", "location": "Varian 355"}
+        for item_id, subject, e in ((1, "[amo-seminars] Seminar Announcement", ev), (2, "[amo-seminars] Reminder - Seminar", ev),
+                                    (3, "Old talk", {**ev, "date": "2026-01-05", "title": "Old talk"})):
+            conn.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (?, 'mailbox', 'gmail', ?, 'u', ?, ?)", (item_id, f"x{item_id}", subject, f"h{item_id}"))
+            conn.execute("INSERT INTO mail(item_id, account, uidvalidity, uid, from_addr, event) VALUES (?, 'me@example.com', 1, ?, 'amo-seminars@lists.stanford.edu', ?)",
+                         (item_id, item_id, json.dumps(e)))
+        conn.commit()
+        import apps.calendar.build as cbuild
+        import apps.calendar.policy as policy
+        monkeypatch.setattr(cbuild, "build", lambda *a, **k: [])
+        policy.RANKER = policy.MockPolicy()
+        try:
+            n, errors = events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None)
+        finally:
+            policy.RANKER = None
+        assert (n, errors) == (1, [])
+        method, path, body = write.CLIENT.calls[-1]
+        assert method == "POST" and path == "/calendars/frommail-id/events" and body["summary"] == "AMO seminar: Scarlett Yu"
+        assert body["location"] == "Varian 355" and body["description"].startswith("From mail: [amo-seminars] Seminar Announcement")
+        rows = {r["item_id"]: dict(r) for r in conn.execute("SELECT * FROM mail_events")}
+        assert rows[1]["google_id"] == "new-ev" and rows[2]["note"] == "already on a calendar" and rows[3]["note"] == "past"
+        assert conn.execute("SELECT calendar, summary FROM events").fetchone()[:] == ("Google · From mail", "AMO seminar: Scarlett Yu")
+        assert conn.execute("SELECT by_login FROM event_writes").fetchone()[0] == "mailbox"
+        # nothing pending any more; a second pass writes nothing
+        assert events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None) == (0, [])
+        # the calendar does not exist yet: a clear error, the message stays pending for the next run
+        write.CLIENT = FakeGoogle()
+        conn.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (4, 'mailbox', 'gmail', 'x4', 'u', 'Talk', 'h4')")
+        conn.execute("INSERT INTO mail(item_id, account, uidvalidity, uid, from_addr, event) VALUES (4, 'me@example.com', 1, 4, 'a@b', ?)",
+                     (json.dumps({**ev, "title": "Another talk"}),))
+        conn.commit()
+        n, errors = events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None)
+        assert n == 0 and "create it once in Google Calendar" in errors[0] and len(events.pending(conn)) == 1
+    finally:
+        write.CLIENT = None
