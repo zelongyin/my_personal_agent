@@ -33,7 +33,7 @@ titles; the sentence is the detail). The owner opens items and replies; replies 
 ## Ideas (wiki/suggestions.yaml)
 Beside the Board, Home shows an Ideas card: agents' suggestions for the owner to judge, answered in the app with
 yes, no or a line of feedback that is written back to the file. Post an idea when you have one worth the owner's
-eyes (one or two sentences, `who:` your role, `since:`); needs-action-now items go on the Board instead. At task
+eyes (a short `title`, one or two sentences of `text`, `who:` your role, `since:`); needs-action-now items go on the Board instead. At task
 start read the answers for your role, fold them into your memory, then remove the answered item and `make site`.
 
 ## The team's memory (agent/team/)

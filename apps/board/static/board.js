@@ -74,6 +74,7 @@
       })
       .catch(function () { form.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); msg.textContent = "Couldn’t save. Try again."; });
   });
+  // each idea shows as its title with the answer controls beside it; opened, the full text and note
   function renderIdeas() {
     ilist.innerHTML = sugg.map(function (it) {
       var rv = it.status === "open"
@@ -82,8 +83,10 @@
         : '<div class="rv"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span>' +
           (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : "") +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
-      return '<li data-id="' + esc(it.id) + '"><span class="who">' + esc(it.who) + '</span><span>' + (it.status === "open" ? dot("ideas", it.id) : "") + code(it.text) + since(it.since) +
-        (it.note ? '<span class="note">' + code(it.note) + '</span>' : "") + rv + '</span></li>';
+      return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who">' + esc(it.who) + '</span>' +
+        '<span class="bi-title">' + (it.status === "open" ? dot("ideas", it.id) : "") + code(it.title || it.text) + '</span></summary>' +
+        '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
+        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") + '</div></details>' + rv + '</li>';
     }).join("");
     iempty.hidden = sugg.length > 0;
     var open = sugg.filter(function (s) { return s.status === "open"; }).length;

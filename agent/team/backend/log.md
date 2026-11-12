@@ -48,3 +48,8 @@
 - Did: Board and Ideas items that are new or changed since this device last had the card open now carry an accent dot (board.js compares the stored pa.seen.* signature with each item's id:title:replies). The star on the pill was already correct; the board file changed 13 times today, so stars were real.
 - Why: owner: the Board pill "often got a new star (no new content refreshed)"; nothing showed which item changed.
 - Open: nothing. First visit on a device shows no dots.
+
+## 2026-11-11 night — Ideas look like Board items
+- Did: ideas gain an optional `title` (derived from the text when absent, like the Board); the Ideas card shows each idea as a collapsible title with the full text and note inside, while the Yes/No buttons or the verdict and Reopen stay visible outside the fold. CLAUDE.md and the yaml header mention the title. pa-api restarted.
+- Why: owner: "change idea section items similar to the board items? Don't fold the status of each item".
+- Open: nothing.

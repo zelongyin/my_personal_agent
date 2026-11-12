@@ -12,8 +12,10 @@ import yaml
 
 from core.config import ROOT
 
+from .board import title_of
+
 FILE = ROOT / "wiki" / "suggestions.yaml"
-FIELDS = ("id", "text", "who", "since", "note", "status", "reply", "replied")
+FIELDS = ("id", "title", "text", "who", "since", "note", "status", "reply", "replied")
 STATUSES = ("open", "yes", "no")
 
 
@@ -32,6 +34,7 @@ def load(path: Path | None = None) -> list[dict]:
         d["id"] = d["id"] or f"idea-{n + 1}"
         d["who"] = d["who"] or "agent"
         d["status"] = d["status"] if d["status"] in STATUSES else "open"
+        d["title"] = d["title"] or title_of(d["text"])  # Home shows the title; the text opens under it
         out.append(d)
     return out
 
