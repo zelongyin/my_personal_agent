@@ -36,15 +36,20 @@ items:
   note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
 - id: round2-deploy
   title: Round 2 is merged and ready to Deploy
-  text: Round 2 (numbered briefing, votes teaching the reader and mail triage, Sunday week-in-review diary, owner-only words to the builder) now sits on today's code and passes every test; tap Deploy on the Feedback tab.
+  text: Round 2 (numbered briefing, votes teaching the reader and mail triage, Sunday week-in-review diary, owner-only words
+    to the builder) now sits on today's code and passes every test; tap Deploy on the Feedback tab.
   who: owner
   since: '2026-11-12'
   note: The unmerged original is kept as git branch build/2-orig.
 - id: calendar-timer
   title: Switch on the calendar sync timer
-  text: The calendar furniture is built and committed, but its 15-minute timer needs two commands from you, because the
-    sudoers whitelist does not yet name it. Run `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`,
-    then `make install-units`. Until then the Work tab updates only when I run the sync by hand.
+  text: The calendar furniture is built, but its 15-minute timer needs two commands from you, run inside the repo, because
+    the sudoers whitelist did not know the new unit. `cd ~/pa && sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa
+    && sudo visudo -c`, then `cd ~/pa && make install-units`. Until then the Work tab updates only when I run the sync by hand.
   who: owner
   since: '2026-11-11'
-  note: Both files were updated in the same commit as the furniture; the Makefile target also enables calendar.timer.
+  note: Your first try ran from your home folder, hence "cannot stat". Both commands need to run inside ~/pa.
+  replies:
+  - text: 'zelong@pa-node-1:~$ sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c [sudo] password
+      for zelong: install: cannot stat ''ops/deploy/sudoers-pa'': No such file or directory'
+    'on': '2026-11-11'
