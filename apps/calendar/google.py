@@ -39,6 +39,12 @@ class Client:
     def _get(self, path: str, **params) -> dict:
         r = self.http.get(API + path, params=params, headers={"Authorization": "Bearer " + self.token()})
         if r.status_code == 403:
+            try:
+                msg = r.json()["error"]["message"]
+            except (ValueError, KeyError):
+                msg = ""
+            if "has not been used in project" in msg or "is disabled" in msg:
+                raise CalDAVError("Google Calendar API is not enabled for the house's Google project: open console.developers.google.com, APIs, enable Google Calendar API")
             raise CalDAVError("Google refused: the refresh token lacks a calendar scope (run python -m apps.calendar.google_oauth)")
         if r.status_code != 200:
             raise CalDAVError(f"Google Calendar API {path}: HTTP {r.status_code}")
