@@ -23,3 +23,4 @@
 - Calendar policy: config/calendar-policy.md is the owner's; policy.py ranks each event once (event_scores), low_threshold in app.yaml folds <5. Google Calendar reads via the house OAuth client (scopes gmail.send + calendar); iCloud is nearly empty; Exchange waits for a published link.
 - Owner said yes to a longer Sunday diary (week in review); built in round 2 (diary prompt v2). Idea removed from the card.
 - Stanford feed times are right (owner confirmed); Outlook on the web displayed them in Hawaii time. calendar.timer enabled by the owner 2026-11-11 23:30.
+- Since round #2 (2026-11-11): the briefing is a numbered list (brief.v3, `write.numbered_lines` keeps lines); the digest reader runs score.v2 with the owner's last 30 votes as `<votes>` examples and mail triage runs triage.v2 with the last 30 Done marks and mail votes as `<examples>`; the diary writes a week-in-review on Sundays (diary.v2, `collect.week`, `weekly_max_words`, `--weekly`/`--daily`).
