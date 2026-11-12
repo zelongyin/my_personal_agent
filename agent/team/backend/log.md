@@ -20,3 +20,9 @@
 **Why:** the owner asked for one picture of the whole system and for the discussion to be kept as a readable article in the Wiki.
 **Open:** wiki role adds the `blog` kind (frontmatter title/date/author/summary, newest first) and renders it; the Board and Ideas carry nothing new from this.
 **Owner said:** frameworks like Hermes are utilities, the house is the home; integrate them as doors later, never move the record out; this week is about extending what the house can do.
+
+## 2026-11-11 evening — reminder status, chat review
+- Did: explained that the 18:00 push is the daily construction reminder, not a round (no round runs until the owner taps Queue a build). Reviewed the front end's Agent chat (679556f): approved; tightened save_note to the owner's own words and tagged chat notes door=chat (cfea601).
+- Why: the owner looked for a round status that did not exist; save_note is a new tool reachable from a chat that sees fetched content.
+- Open: round 2 (inbox #1, #2, #4, #5, #6) waits for the owner to queue it. #5 will move the chat prompt to v4 (confirm before filing).
+- Owner said: "I see the notification but didn't see where's the status."
