@@ -10,3 +10,8 @@
 - Costs are visible: every model call records tokens and dollars in `runs` or its own table. Budgets live in `config/settings.yaml`.
 - The Board (`wiki/board.yaml`) is updated at the end of every task, under ten items, then `make site`. Suggestions for the owner go on the Ideas card (`wiki/suggestions.yaml`); the owner's yes/no/feedback is written back there, read it at task start.
 - Dates in memory are absolute (YYYY-MM-DD). The owner's timezone is America/Los_Angeles.
+- Taste grows by accretion: `profile.md` may start crude, the owner's feedback is folded into it over time, and when it
+  gets long it is compressed and the key messages extracted. Votes are the raw material, the taste file is the distillate.
+  Today only the last 30 votes reach the Reader, so the distilling step is still missing (Board: `taste-distill`).
+- One news panel. Everything the owner might want to read stays aggregated on the News tab, ranked by taste — never split
+  into per-topic or per-watchlist panels. Breadth of sources is wanted; the filter, not the layout, does the narrowing.

@@ -28,3 +28,16 @@ market updating everyday. Can be anything - and I'll provide feedback later on t
 any role's charter; backend was told. If the volume is too much, drop CNBC Top News and WSJ Markets first —
 both carry a lot of non-market copy.
 **Owner said:** "Can be anything", and that they will tune by feedback later, so breadth now and prune later.
+
+## 2026-11-12 · games session as resource manager — the owner's two rulings
+**Did:** recorded two house rules in `shared/memory.md`: taste grows by accretion (crude `profile.md` is fine,
+feedback is folded in, compressed when long), and the News tab stays one aggregated panel, never split per
+topic or watchlist. Closed the `watchlist-news` idea — the owner said no to a separate strip. Found that
+nothing in the code touches `profile_versions`: feedback reaches the Reader only as a rolling last-30 window,
+so vote 31 is forgotten and nothing ever lands in `profile.md`. Board item `taste-distill` (agent, backend).
+**Why:** the owner, approving the market feeds, set out how taste should evolve and how news should be shown.
+**Open:** backend to build the distilling step; 15 votes today, so the 30 window starts biting soon.
+**Owner said:** "the original taste file can be crude and feedbacks will be added as part of the taste file
+until it gets too long - then it'll get compressed and key messages extracted out"; "the news stay aggregated
+in one panel and doesn't have to include only ones related to the watchlist. It can include all news that I
+may like and I'll keep updating the preference data."
