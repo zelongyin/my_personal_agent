@@ -26,3 +26,9 @@
 - Why: the owner looked for a round status that did not exist; save_note is a new tool reachable from a chat that sees fetched content.
 - Open: round 2 (inbox #1, #2, #4, #5, #6) waits for the owner to queue it. #5 will move the chat prompt to v4 (confirm before filing).
 - Owner said: "I see the notification but didn't see where's the status."
+
+## 2026-11-11 night — mailbox shows priority only
+- Did: Mailbox page opens on the Priority section alone; mail below the threshold (7) is folded into a collapsed "Other mail (N)" like Completed. Done/Reopen still moves cards between sections and updates the counts.
+- Why: owner asked "make mailbox only show high priority emails"; folding keeps the rest one tap away rather than hiding triaged mail.
+- Open: nothing. The threshold lives in apps/mailbox/app.yaml priority_threshold.
+- Owner said: "Can you make mailbox only show high priority emails?"

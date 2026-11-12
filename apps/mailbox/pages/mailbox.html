@@ -31,13 +31,15 @@
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
 <h1>Mailbox</h1>
-<p class="sub">Gmail, fetched every half hour and triaged by the Reader.</p>
+<p class="sub">Gmail, fetched every half hour and triaged by the Reader. Only priority mail is shown; the rest is folded below.</p>
 
 <div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
 
-<div class="band">Inbox</div>
-<section id="ml-inbox">{% for m in inbox %}{{ card(m) }}{% else %}<p class="ml-empty">Empty.</p>{% endfor %}</section>
+<details class="ml-done" id="ml-inbox-wrap">
+  <summary>Other mail <span id="ml-inbox-count">({{ inbox|length }})</span> <span class="small muted">below {{ threshold }}</span></summary>
+  <section id="ml-inbox">{% for m in inbox %}{{ card(m) }}{% else %}<p class="ml-empty">Empty.</p>{% endfor %}</section>
+</details>
 
 <details class="ml-done" id="ml-done-wrap"{% if not inbox and not priority %} open{% endif %}>
   <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
@@ -60,6 +62,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     target.insertBefore(card, ins);
     document.querySelectorAll('#ml-priority, #ml-inbox, #ml-done').forEach(function(s){ if(!s.querySelector('.card') && !s.querySelector('.ml-empty')) s.insertAdjacentHTML('beforeend','<p class="ml-empty">'+(s.id==='ml-priority'?'Nothing urgent.':s.id==='ml-inbox'?'Empty.':'Nothing completed yet.')+'</p>'); });
     var n=document.querySelectorAll('#ml-done .card').length; document.getElementById('ml-done-count').textContent='('+n+')';
+    var k=document.querySelectorAll('#ml-inbox .card').length; document.getElementById('ml-inbox-count').textContent='('+k+')';
   }
   function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Reopen':'Done'; card.classList.toggle('is-done', done); place(card); }
   document.querySelectorAll('.card.ml').forEach(function(card){
