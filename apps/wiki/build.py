@@ -120,11 +120,11 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     for key, title in content.SECTIONS.items():
         out.append(web_build.write(priv / key / "index.html", e.get_template("wiki_empty.html").render(
             **base0, section=key, tab=key, root="../", title=title, tabs=[t for t in tabs if t["section"] == key])))
-    # the dev kinds used to live under wiki/ (before the Dev button, 2026-11-11): old links land on the new index
-    for key, section in sec.items():
-        if section != "wiki":
-            out.append(_redirect(priv / "wiki" / key / "index.html", f"../../{section}/{key}/index.html"))
-    out.append(_redirect(priv / "wiki" / "history" / "briefings" / "index.html", "../../../dev/history/briefings/index.html"))
+    # the dev kinds used to live under wiki/ (before the Dev button, 2026-11-11): every moved page keeps a redirect at its
+    # old address, so bookmarks, the Agent card's links and a phone's remembered section page still land somewhere
+    for page in [p for p in out if p.is_relative_to(priv / "dev") and p.suffix == ".html" and p.parent != priv / "dev"]:
+        rel = page.relative_to(priv / "dev")
+        out.append(_redirect(priv / "wiki" / rel, "../" * len(rel.parts) + "dev/" + rel.as_posix()))
     log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles")
     return out
 

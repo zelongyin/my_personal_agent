@@ -422,10 +422,14 @@ window.paAppearance = (function () {
   const site = new URL(root || "./", location.href).pathname;           // the site's root path
   const here = location.pathname.startsWith(site) ? location.pathname.slice(site.length) : "";
   const cur = bar.querySelector("a[aria-current=page]");
-  if (cur && here && !here.includes("days/")) { try { localStorage.setItem("pa.section." + cur.dataset.section, here); } catch (e) {} }
+  // a page belongs to a section when it sits in that section's folder (wiki/, dev/); the agent's pages sit anywhere else.
+  // Pages that moved between sections (2026-11-11) would otherwise be remembered at a dead address, so the key changed too.
+  const KEY = "pa.sect.", owns = (sec, p) => sec === "agent" ? !/^(wiki|dev)\//.test(p) : p.startsWith(sec + "/");
+  if (cur && here && !here.includes("days/") && owns(cur.dataset.section, here)) { try { localStorage.setItem(KEY + cur.dataset.section, here); } catch (e) {} }
   bar.querySelectorAll("a[data-section]").forEach((a) => {
     if (a === cur) return;
-    let last = null; try { last = localStorage.getItem("pa.section." + a.dataset.section); } catch (e) {}
-    if (last && /^[\w./-]+\.html$/.test(last) && !last.includes("..")) a.href = root + last;
+    let last = null; try { last = localStorage.getItem(KEY + a.dataset.section); } catch (e) {}
+    if (last && /^[\w./-]+\.html$/.test(last) && !last.includes("..") && owns(a.dataset.section, last)) a.href = root + last;
   });
+  try { ["agent", "wiki"].forEach((s) => localStorage.removeItem("pa.section." + s)); } catch (e) {}
 })();
