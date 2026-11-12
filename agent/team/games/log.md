@@ -63,3 +63,16 @@ finance feeds were re-kinded. Tests for `tab_of` and that precedence.
 **Open:** nothing. Nasdaq Markets has scored 0/15 and 3/15 on two days; first candidate to drop.
 **Owner said:** "the financial news should come at market tab, not news tab".
 **Note:** this reverses the one-panel rule recorded earlier the same day; `shared/memory.md` is updated.
+
+## 2026-11-12 · games session as resource manager — research and market news kept apart everywhere
+**Did:** the tabs were split but Home's "Today's top" and the daily email still pooled the whole day into one
+ranked list. Each section now carries `picks` and `glance`; Home shows up to two per section under a heading
+(markets hidden in the public build) and the email groups its index, write-ups and glance list the same way,
+with "Rate in app" pointing at the item's own tab. New `ctx["section_order"]` fixes the order research →
+markets → news. Test that the three sections partition the day.
+**Why:** owner: "research news and market news should be separated in general."
+**Open:** clustering is too conservative for one dominant story — in today's live email 13 of the 17 market
+picks are the single Nvidia leadership story under different headlines. Rarity-weighted words is the fix, and
+it needs the owner's call because looser merging can hide a real story. Today's email is 63 KB; Gmail clips
+at about 102 KB, so a bigger day could be truncated.
+**Owner said:** "research news and market news should be separated in general".

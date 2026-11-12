@@ -21,11 +21,17 @@
 </section>
 {% if top %}
 <h2 class="band" id="today">Today’s top</h2>
-<ol class="rows">
-{% for it in top[:3] %}
-  <li><a class="row" data-score="{{ it.score }}" href="{{ it.tab }}.html#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
+{% for key in section_order %}
+  {% set sec = sections[key] %}
+  {% if sec.picks and not (public and key == 'markets') %}
+  <h3 class="top-sec">{{ sec.label }}</h3>
+  <ol class="rows">
+  {% for it in sec.picks[:2] %}
+    <li><a class="row" data-score="{{ it.score }}" href="{{ it.tab }}.html#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
+  {% endfor %}
+  </ol>
+  {% endif %}
 {% endfor %}
-</ol>
 {% endif %}
 <h2 class="band">Rooms</h2>
 <div class="rooms">

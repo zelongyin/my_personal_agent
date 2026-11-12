@@ -461,3 +461,6 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .card .also{margin:.35rem 0 0;font-size:.8rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .card .also a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .card .also a:hover{color:var(--fg)}
+/* home: "Today’s top" is listed per section, research and market news never pooled */
+.top-sec{margin:.9rem 0 .2rem;font:600 .8125rem var(--ui);color:var(--muted)}
+.top-sec:first-of-type{margin-top:.4rem}

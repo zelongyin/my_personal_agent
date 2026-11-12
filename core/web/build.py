@@ -215,8 +215,12 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
 
     def section(tab: str, label: str) -> dict:
         entries = raw[tab] if tab == "research" else clustered[tab]
-        return {"label": label, "entries": entries, "bands": group(entries),
-                "n_picks": sum(1 for i in entries if i["score"] >= 6), "n_raw": len(raw[tab]),
+        picks = [i for i in entries if i["score"] >= 6]
+        return {"label": label, "entries": entries, "bands": group(entries), "tab": tab,
+                "n_picks": len(picks), "n_raw": len(raw[tab]),
+                # Research and market news are kept apart everywhere, not only on the tabs: Home's top list and
+                # the daily email read these per section rather than pooling the day (owner, 2026-11-12).
+                "picks": picks, "glance": [i for i in entries if 4 <= i["score"] < 6],
                 "failed": source_failures(runs, tab, tz),
                 "fallback": None if entries else fallback_picks(conn, prev, tab, kinds)}
     return {
@@ -224,6 +228,7 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         "sections": {"research": section("research", "Research"), "news": section("news", "News"),
                      "markets": section("markets", "Market news")},
         "top": [i for i in shown if i["score"] >= 6][:5],
+        "section_order": ["research", "markets", "news"],  # Research first: it is what the house is for
         "today": day["day"] == dt.datetime.now(tz).date().isoformat(), "retry_until": retry_window(),
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
         "n_picks": sum(1 for i in shown if i["score"] >= 6), "base": s.web.base_path,

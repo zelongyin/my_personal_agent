@@ -90,3 +90,15 @@ First live day, 2026-11-12 (run 127, 119 market items, $0.011): scoring 5+ per f
 CNBC Top News 8/29 · Yahoo Finance 7/19 · MarketWatch 5/10 · FT 4/10 · Liberty Street 1/1 · CNBC Economy 1/2 ·
 Economist 1/3 · Nasdaq Markets 0/15 · Abnormal Returns 0/2 · Big Picture 0/1. Nasdaq Markets has now returned
 0/15 and 3/15 on two days and is the first to drop.
+
+## Kept apart everywhere, not only on the tabs (owner, 2026-11-12)
+
+"Research news and market news should be separated in general." Two places still pooled the day into one
+ranked list; both now read per section, in the order research → markets → news (`ctx["section_order"]`):
+
+- **Home's "Today's top"** was three items drawn from the whole day, so a big market day could crowd research
+  out of it entirely. It now shows up to two per section under a small heading, skipping empty sections, and
+  hides the markets group in the public build (there is no public Markets tab).
+- **The daily email** had one "In this issue" index, one run of write-ups and one "Also worth a glance". All
+  three are grouped by section now, the glance list capped at eight per section, and "Rate in app" links to
+  the item's own tab. Each section dict carries `picks` (6+) and `glance` (4-5).
