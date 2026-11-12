@@ -75,7 +75,22 @@
 <script type="application/json" id="mk-data">{{ rows|tojson }}</script>
 {% endif %}
 
-<p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.</p>
+{% if sec %}
+<h2 class="band" id="mk-news">Market news <span class="muted">{{ date_short }}</span></h2>
+<p class="sub">{{ sec.n_picks }} worth reading out of {{ sec.n_raw }} new</p>
+{% if not sec.entries %}<p class="empty">Nothing from the market feeds today. The next run is tomorrow at 6:00.</p>{% endif %}
+{% for band in sec.bands %}
+  {% if band.entries %}
+  <section class="band-sec{{ ' collapsed' if band.collapsed }}" data-band="{{ band.key }}" aria-labelledby="b-markets-{{ band.key }}">
+    <div class="band-head"><h3 class="band" id="b-markets-{{ band.key }}"><span class="band-name">{{ band.label }}</span> <span class="band-n">{{ band.entries|length }}</span></h3>
+      {% if band.collapsed %}<button type="button" class="toggle" aria-expanded="false">Show</button>{% endif %}</div>
+    <div class="band-items">{% for it in band.entries %}{% include "_item.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+{% endfor %}
+{% endif %}
+
+<p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.{% if sec %} Market feeds are the ones marked <b>markets</b> in Sources on the News tab.{% endif %}</p>
 {% endblock %}
 {% block footer %}Figures and moving averages computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}
 {% block scripts %}

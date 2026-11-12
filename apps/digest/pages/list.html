@@ -26,12 +26,12 @@
 {% if tab == 'news' and not public %}
 <section id="sources">
   <div class="band">Sources</div>
-  <p class="small muted">Journals and preprint feeds go to <b>Research</b>; media and blogs to <b>News</b>. Tap a feed's kind to switch it.</p>
+  <p class="small muted">Journals and preprint feeds go to <b>Research</b>; media and blogs to <b>News</b>; market and economy feeds to <b>Markets</b>, under the prices. Tap a feed's kind to cycle it.</p>
   <div id="src-list"><p class="muted small">Loading…</p></div>
   <form class="drop" id="src-add">
     <input type="url" name="url" aria-label="Feed URL" placeholder="https://example.com/feed…" autocomplete="off" required>
     <div class="row2"><input type="text" name="name" aria-label="Feed name (optional)" placeholder="Name (optional)" autocomplete="off">
-      <select name="kind" aria-label="Goes to"><option value="news">News</option><option value="research">Research</option></select>
+      <select name="kind" aria-label="Goes to"><option value="news">News</option><option value="research">Research</option><option value="markets">Markets</option></select>
       <button type="submit">Add</button></div>
     <div class="small muted" id="src-status" aria-live="polite"></div>
   </form>

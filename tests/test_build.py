@@ -45,3 +45,30 @@ def test_shorttags_fit_beside_the_authors():
     assert short(["Quantum science", "Algorithms & applications", "AI & agents"]) == ["Quantum", "Algorithms", "AI"]
     assert sum(len(t) for t in short(["Architecture & tools", "Algorithms & applications", "Phononics & photonics"])) <= 24
     assert shorttags(["Materials & loss"])[0]["full"] == "Materials & loss"
+
+
+def _rss(feed, kind=None, score=7, n=1):
+    it = {"id": n, "source": "rss", "score": score, "forced": 0, "title": f"t{n}", "extra": {"feed": feed}}
+    if kind:
+        it["extra"]["kind"] = kind
+    return it
+
+
+def test_tab_of_routes_research_news_and_markets():
+    from core.web.build import tab_of
+
+    kinds = {"PRX Quantum": "research", "WSJ Markets": "markets", "Simon Willison": "news"}
+    assert tab_of({"source": "arxiv", "extra": {}}, kinds) == "research"
+    assert tab_of(_rss("PRX Quantum"), kinds) == "research"
+    assert tab_of(_rss("WSJ Markets"), kinds) == "markets"
+    assert tab_of(_rss("Simon Willison"), kinds) == "news"
+    assert tab_of({"source": "hn", "extra": {}}, kinds) == "news"
+    assert tab_of(_rss("Never heard of it"), kinds) == "news"       # unknown feed falls back to news
+
+
+def test_live_config_beats_the_kind_stamped_at_fetch_time():
+    """Re-kinding a feed moves the items it already fetched; a removed feed keeps its stamp."""
+    from core.web.build import tab_of
+
+    assert tab_of(_rss("WSJ Markets", kind="news"), {"WSJ Markets": "markets"}) == "markets"
+    assert tab_of(_rss("Deleted Feed", kind="research"), {}) == "research"

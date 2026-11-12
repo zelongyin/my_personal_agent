@@ -23,7 +23,7 @@
 <h2 class="band" id="today">Today’s top</h2>
 <ol class="rows">
 {% for it in top[:3] %}
-  <li><a class="row" data-score="{{ it.score }}" href="{{ 'research.html' if it in sections.research.entries else 'news.html' }}#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
+  <li><a class="row" data-score="{{ it.score }}" href="{{ it.tab }}.html#i{{ it.id }}"><span class="score"><span class="vh">Score </span>{{ it.score }}</span><span class="row-title">{{ it.title|tex(it.source) }}</span><span class="row-src">{{ it.source|srcname }}</span></a></li>
 {% endfor %}
 </ol>
 {% endif %}

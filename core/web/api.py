@@ -151,13 +151,13 @@ def conversation(login: str = Depends(owner_login), c=Depends(conn)):
 class FeedIn(BaseModel):
     url: str = Field(min_length=8, max_length=2000)
     name: str = Field(default="", max_length=120)
-    kind: str = Field(default="news", pattern="^(research|news)$")
+    kind: str = Field(default="news", pattern="^(research|news|markets)$")
 
 
 class FeedToggle(BaseModel):
     url: str
     enabled: bool | None = None
-    kind: str | None = Field(default=None, pattern="^(research|news)$")
+    kind: str | None = Field(default=None, pattern="^(research|news|markets)$")
 
 
 def _probe_feed(url: str) -> tuple[str, int]:

@@ -202,7 +202,8 @@
       const row = b.closest(".src"); const url = row.dataset.url; b.disabled = true; b.textContent = "…";
       try {
         if (b.dataset.act === "add") await fetch(api + "sources/rss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, name: row.dataset.name || "", kind: row.dataset.kind || "news" }) });
-        else if (b.dataset.act === "kind") await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, kind: b.dataset.kind === "news" ? "research" : "news" }) });
+        else if (b.dataset.act === "kind") { const next = { news: "research", research: "markets", markets: "news" }[b.dataset.kind] || "news";
+          await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, kind: next }) }); }
         else if (b.dataset.act === "rm") { if (!confirm("Remove this feed?")) { b.disabled = false; b.textContent = "remove"; return; } await fetch(api + "sources/rss?url=" + encodeURIComponent(url), { method: "DELETE" }); }
         else await fetch(api + "sources/rss", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, enabled: b.dataset.act === "on" }) });
       } catch (e) {}

@@ -51,3 +51,15 @@ only; `_item.html` renders the line inside `.sumrow` so it lands in the content 
 **Open:** nothing. Rarity-weighted words would cluster more aggressively if the owner wants it tighter.
 **Owner said:** "start simple and cluster similar news together".
 **Watch:** clustering must stay off research — it merged distinct arXiv papers that share field vocabulary.
+
+## 2026-11-12 · games session as resource manager — market news moves to the Markets tab
+**Did:** added a third feed kind, `markets`. `core/web/build.tab_of` routes research/news/markets and
+`context()` builds a section per tab, stamping each item with its tab so Home's top-3 links land on the right
+page; `apps/markets/build.news_section()` renders the day's market items under the prices in markets.html;
+`core/sources_cfg.KINDS`, the API patterns and the Sources chip (now cycling three ways) accept it. The live
+config beats the kind stamped at fetch time, so re-kinding a feed moves the items it already has. The 13
+finance feeds were re-kinded. Tests for `tab_of` and that precedence.
+**Why:** the owner was asked and chose "Move it to Markets" over keeping one panel on News.
+**Open:** nothing. Nasdaq Markets has scored 0/15 and 3/15 on two days; first candidate to drop.
+**Owner said:** "the financial news should come at market tab, not news tab".
+**Note:** this reverses the one-panel rule recorded earlier the same day; `shared/memory.md` is updated.

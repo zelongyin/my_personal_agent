@@ -10,9 +10,9 @@ from core.config import ROOT
 FEEDS = ROOT / "config" / "feeds.yaml"
 SUGGESTED = ROOT / "config" / "feeds_suggested.yaml"
 HEADER = ("# RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.\n"
-          "# Fields: name, url, kind (research|news; default news), enabled (default true).\n"
+          "# Fields: name, url, kind (research|news|markets; default news), enabled (default true).\n"
           "# Feeds must be fetchable by a plain client (no browser spoofing).\n")
-KINDS = ("research", "news")
+KINDS = ("research", "news", "markets")  # which tab the feed's items land on
 
 
 def load_feeds(path: Path | None = None) -> list[dict]:

@@ -74,3 +74,19 @@ four unrelated quantum-geometry papers. Hiding a paper costs more than hiding a 
 
 Next step if it needs to be tighter: weight shared words by how rare they are in that day's headlines, so
 "nvidia" on a day of 28 Nvidia stories counts for less than "huang".
+
+## Where market news lives (owner's choice, 2026-11-12)
+
+On the **Markets tab**, under the prices — not mixed into News. Feeds carry `kind: markets` in
+`config/feeds.yaml`; `core/web/build.tab_of` routes research/news/markets and `context()` returns a section
+per tab; `apps/markets/build.news_section()` pulls the newest digest day's market section into markets.html.
+Clustering runs on the news and markets tabs, never on research.
+
+The live config decides the tab, beating the kind stamped on an item when it was fetched, so re-kinding a feed
+(or tapping its chip in Sources, which now cycles news → research → markets) moves the items it already has.
+A feed later removed from the config falls back to the stamp.
+
+First live day, 2026-11-12 (run 127, 119 market items, $0.011): scoring 5+ per feed — WSJ Markets 11/27 ·
+CNBC Top News 8/29 · Yahoo Finance 7/19 · MarketWatch 5/10 · FT 4/10 · Liberty Street 1/1 · CNBC Economy 1/2 ·
+Economist 1/3 · Nasdaq Markets 0/15 · Abnormal Returns 0/2 · Big Picture 0/1. Nasdaq Markets has now returned
+0/15 and 3/15 on two days and is the first to drop.

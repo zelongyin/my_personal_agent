@@ -123,18 +123,27 @@ def group(items: list[dict]) -> list[dict]:
     return bands
 
 
-def is_research(item: dict, kinds: dict[str, str]) -> bool:
-    """arXiv and journal feeds → Research tab; media feeds, GitHub, HN → News tab."""
+def tab_of(item: dict, kinds: dict[str, str]) -> str:
+    """Which tab an item belongs to: arXiv and journal feeds → research, feeds marked `markets` → markets,
+    everything else (media feeds, GitHub, Hacker News) → news."""
     if item["source"] == "arxiv":
-        return True
+        return "research"
     if item["source"] == "rss":
-        kind = item["extra"].get("kind") or kinds.get(item["extra"].get("feed", ""), "news")
-        return kind == "research"
-    return False
+        # The live config wins, so re-kinding a feed moves its items at once; the kind stamped on the item at
+        # fetch time is the fallback, for feeds that have since been removed.
+        kind = kinds.get(item["extra"].get("feed", "")) or item["extra"].get("kind") or "news"
+        if kind in ("research", "markets"):
+            return kind
+    return "news"
+
+
+def is_research(item: dict, kinds: dict[str, str]) -> bool:
+    return tab_of(item, kinds) == "research"
 
 
 SOURCE_LABELS = {"arxiv": "arXiv", "hn": "Hacker News", "rss": "the feeds", "github_releases": "GitHub", "github_search": "GitHub"}
-TAB_SOURCES = {"research": ("arxiv",), "news": ("hn", "rss", "github_releases", "github_search")}
+TAB_SOURCES = {"research": ("arxiv",), "news": ("hn", "rss", "github_releases", "github_search"),
+               "markets": ("rss",)}
 
 
 def source_failures(runs: list[dict], tab: str, tz: ZoneInfo) -> dict | None:
@@ -176,7 +185,7 @@ def fallback_picks(conn: sqlite3.Connection, prev: dict | None, tab: str, kinds:
     """When a tab has nothing today, the previous day's best items for it: {day, entries}."""
     if not prev:
         return None
-    items = [i for i in day_items(conn, prev["runs"]) if is_research(i, kinds) == (tab == "research")]
+    items = [i for i in day_items(conn, prev["runs"]) if tab_of(i, kinds) == tab]
     items.sort(key=lambda i: (-i["forced"], -i["score"]))
     picks = [i for i in items if i["score"] >= 6] or items[:5]
     return {"day": prev["day"], "entries": picks[:n]} if picks else None
@@ -195,22 +204,25 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
     kinds = sources_cfg.feed_kinds()
     idx = next((k for k, d in enumerate(all_days) if d["day"] == day["day"]), None)
     prev = all_days[idx + 1] if idx is not None and idx + 1 < len(all_days) else None  # the day before, for an empty tab
-    research = [i for i in items if is_research(i, kinds)]
-    raw_news = [i for i in items if not is_research(i, kinds)]
-    news = cluster(raw_news)  # one card per story; the other outlets hang off the lead as covered_by
-    leads = {i["id"]: i for i in news}
-    absorbed = {c["id"] for i in news for c in i.get("covered_by", ())}
+    for i in items:
+        i["tab"] = tab_of(i, kinds)          # index.html links each top item to the tab it lives on
+    raw = {t: [i for i in items if i["tab"] == t] for t in ("research", "news", "markets")}
+    # One card per story on the two news tabs; research is left alone (paper titles share their field's words).
+    clustered = {t: cluster(raw[t]) for t in ("news", "markets")}
+    leads = {i["id"]: i for t in clustered for i in clustered[t]}
+    absorbed = {c["id"] for t in clustered for i in clustered[t] for c in i.get("covered_by", ())}
     shown = [leads.get(i["id"], i) for i in items if i["id"] not in absorbed]  # original order, leads enriched
+
+    def section(tab: str, label: str) -> dict:
+        entries = raw[tab] if tab == "research" else clustered[tab]
+        return {"label": label, "entries": entries, "bands": group(entries),
+                "n_picks": sum(1 for i in entries if i["score"] >= 6), "n_raw": len(raw[tab]),
+                "failed": source_failures(runs, tab, tz),
+                "fallback": None if entries else fallback_picks(conn, prev, tab, kinds)}
     return {
         "day": day, "items": items, "bands": group(shown), "date": date.strftime("%a %b %-d, %Y"),
-        "sections": {
-            "research": {"label": "Research", "entries": research, "bands": group(research),
-                         "n_picks": sum(1 for i in research if i["score"] >= 6), "n_raw": len(research),
-                         "failed": source_failures(runs, "research", tz), "fallback": None if research else fallback_picks(conn, prev, "research", kinds)},
-            "news": {"label": "News", "entries": news, "bands": group(news),
-                     "n_picks": sum(1 for i in news if i["score"] >= 6), "n_raw": len(raw_news),
-                     "failed": source_failures(runs, "news", tz), "fallback": None if news else fallback_picks(conn, prev, "news", kinds)},
-        },
+        "sections": {"research": section("research", "Research"), "news": section("news", "News"),
+                     "markets": section("markets", "Market news")},
         "top": [i for i in shown if i["score"] >= 6][:5],
         "today": day["day"] == dt.datetime.now(tz).date().isoformat(), "retry_until": retry_window(),
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
