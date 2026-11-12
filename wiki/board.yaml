@@ -40,3 +40,11 @@ items:
   role: architect
   since: 2026-11-11
   note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
+- id: school-gdocs-wiki
+  title: Google Docs from your school account, on the shelf
+  text: You want some Google Docs from your school account added to the Wiki; shelved at your request until you pick it up.
+  who: owner
+  role: architect
+  since: '2026-11-12'
+  note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
+    to share them to your Gmail.

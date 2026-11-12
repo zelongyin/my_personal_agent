@@ -4,15 +4,24 @@
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
 items:
-- id: gdocs-into-record
-  title: Copy chosen Google Docs into the record
-  text: 'Copy the Google Docs you list in the app into the house''s record, one way and read-only: a small piece of furniture
-    fetches them on a timer through Google''s official Docs API and keeps each changed version in the private record, where
-    the Agent can search it. The house never writes back to Google, the copies count as fetched text behind the wall, and
-    the sign-in asks for read access to Docs only, not the whole Drive.'
+- id: furniture-manifest
+  title: One manifest per piece, and the page built from it
+  text: 'Make each piece''s app.yaml its full manifest: its kind, sources and keys, the tables and files it owns and the ones
+    it reads, its model step, pages, API routes and the tools it offers the Agent. Add a test that fails when a piece''s code
+    touches a table its manifest does not name, and build the per-piece cards of the Dev note “The furniture, piece by piece”
+    from the manifests so the facts cannot drift.'
   who: architect
-  since: '2026-11-11'
-  note: You allow one more read-only permission, the same way as the calendar. Documents in the Stanford account may need
-    sharing to your Gmail first.
+  since: '2026-11-12'
+  note: No change in behaviour. It is step one of three toward pieces that plug in at one place; the note lists all three.
+  status: open
+  reply: ''
+- id: calendar-standard-recurrence
+  title: Use the usual library for repeating events
+  text: Replace the calendar's hand-written recurrence rules (apps/calendar/rrule.py) with python-dateutil's rule engine,
+    pinned, keeping the house's own reader and tests and adding a test for a rule with BYSETPOS. Today a meeting on the third
+    Sunday of every month, written the way Exchange writes it, would show on every Sunday.
+  who: architect
+  since: '2026-11-12'
+  note: None of your six repeating events is affected today. It adds one long-established library.
   status: open
   reply: ''
