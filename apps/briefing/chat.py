@@ -294,7 +294,9 @@ def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
         (words, f"-{days} days")).fetchall()
     if not rows:
         return f"no items match '{q}' in the last {days} days"
-    return "\n".join(f"- #{r['id']} {r['day']} [{r['source']}] {r['title']} — {r['ab']}" for r in rows)
+    # fetched content reaching a model that holds tools: the same wall as the briefing's material
+    return (DATA_PREAMBLE.replace("to be scored", "found in the archive") + "\n<data>\n"
+            + "\n".join(f"- #{r['id']} {r['day']} [{r['source']}] {r['title']} — {r['ab']}" for r in rows) + "\n</data>")
 
 
 class ClaudeChat:

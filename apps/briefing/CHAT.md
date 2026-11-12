@@ -34,7 +34,7 @@ happen only when the owner's own message asks (prompt rule); fetched content sta
 ## Cost record
 
 Claude Sonnet 5.5 list prices (Anthropic API, checked 2026-11-12), per million tokens: input $2.00, output $10.00,
-cache write $2.50, cache read $0.10.
+cache write $2.50, cache read $0.20.
 
 Measured on 2026-11-12:
 - The first question of a day costs about 3 to 4 cents, because it writes the day's material to the prompt cache.
