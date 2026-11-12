@@ -39,3 +39,19 @@ A "Markets and the economy (4-7)" tier was drafted on 2026-11-12; the owner is a
 A live Reader sample of 13 items behaved: CoreWeave/Micron AI-chip story 7, CPI preview 6, futures wrap 6,
 selloff analysis 6, NY Fed credit research 5, Economist policy column 4, routine Fed approval 2, a general
 news item 1, and a syndicated "best financial advisors" listicle 1. Quantum controls kept their usual scores.
+
+## First real scoring pass, 2026-11-12 (dry DB, $0.014)
+
+148 finance items on the 3-day cold start. Of those: 32 scored 6+, 50 scored 4-5, 66 scored 0-3. The News
+panel read "54 worth reading out of 254 new", with the October CPI print at 8 sitting between two quantum
+items in Must read — the single aggregated panel the owner asked for.
+
+Signal rate per feed (items scoring 5+ / fetched): WSJ Markets 14/40 · Yahoo Finance 10/20 · CNBC Top News
+7/30 · MarketWatch 4/10 · FT 4/8 · CNBC Economy 4/7 · Nasdaq 3/15 · Big Picture 3/4 · Abnormal Returns 2/6 ·
+Employ America 2/3 · Economist 1/3. CNBC Top News and Nasdaq Markets are the weakest; drop them first.
+
+**Open problem — the same story from many outlets.** Of 84 items scoring 5+, 28 were the one Nvidia/Huang
+leadership story from 7 different feeds. Dedupe is by `(source, external_id)` and content hash, so the same
+event reported by seven outlets is seven items. A big market day will crowd the panel. Fixes, cheapest first:
+carry fewer overlapping wire feeds; or cluster near-identical titles at build time and show one card with the
+other outlets listed under it.
