@@ -85,3 +85,25 @@ def test_every_write_is_recorded(conn):
     write.apply(conn, {"action": "edit", "ref": ref, "date": day, "start": "10:00", "end": "12:00"})
     last = conn.execute("SELECT action, before FROM event_writes ORDER BY id DESC LIMIT 1").fetchone()
     assert last["action"] == "edit" and json.loads(last["before"])["summary"] == "ZY Nb 50 nm"
+
+
+
+def test_delete_removes_the_event_after_confirmation_and_records_it(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=4)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u3', 'Phone call', 0, ?, ?, 'ev-3'), ('Google · LINQS Meetings Calendar', 'u4', 'Group', 0, ?, ?, 'ev-4')",
+                 (f"{day}T06:00:00Z", f"{day}T06:20:00Z", f"{day}T20:00:00Z", f"{day}T21:00:00Z"))
+    conn.commit()
+    mine, shared = (r[0] for r in conn.execute("SELECT id FROM events ORDER BY id"))
+    assert write.check({"action": "delete", "ref": mine}, LA)["date"] == ""
+    out = write.apply(conn, {"action": "delete", "ref": mine, "date": day}, login="o@example.com")
+    method, path, body = write.CLIENT.calls[-1]
+    assert method == "DELETE" and path == "/calendars/primary-id/events/ev-3" and body is None
+    assert out["title"] == "Phone call" and out["date"] == day
+    assert conn.execute("SELECT COUNT(*) FROM events WHERE id = ?", (mine,)).fetchone()[0] == 0
+    rec = conn.execute("SELECT action, before FROM event_writes ORDER BY id DESC LIMIT 1").fetchone()
+    assert rec["action"] == "delete" and "Phone call" in rec["before"]
+    with pytest.raises(write.WriteError, match="read-only"):
+        write.apply(conn, {"action": "delete", "ref": shared})
+    with pytest.raises(write.WriteError):
+        write.check({"action": "delete"}, LA)

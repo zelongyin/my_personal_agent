@@ -146,13 +146,14 @@ EVENTS_TOOL = {
 }
 EVENT_TOOL = {
     "name": "propose_event",
-    "description": "Draft adding an event to the owner's calendar, or changing one, when they ask. Nothing is written until "
-                   "they confirm the draft with a button. Times are local, 24-hour HH:MM.",
+    "description": "Draft adding an event to the owner's calendar, changing one, or deleting one, when they ask. Nothing is "
+                   "written until they confirm the draft with a button. Times are local, 24-hour HH:MM. A delete needs only "
+                   "the ref (leave the other fields empty).",
     "input_schema": {
         "type": "object",
         "properties": {
-            "action": {"type": "string", "enum": ["add", "edit"]},
-            "ref": {"type": "integer", "description": "For edit: the event's ref from list_events (the number after #). 0 for add."},
+            "action": {"type": "string", "enum": ["add", "edit", "delete"]},
+            "ref": {"type": "integer", "description": "For edit and delete: the event's ref from list_events or the conversation (the number after #). 0 for add."},
             "calendar": {"type": "string", "description": "For add: which calendar ('Gmail' unless they name another). Ignored for edit."},
             "title": {"type": "string", "description": "The event's title (for edit: empty keeps it)."},
             "date": {"type": "string", "description": "YYYY-MM-DD."},
@@ -467,11 +468,23 @@ def event_draft(ev: dict | None, conn: sqlite3.Connection | None = None) -> dict
         d = cwrite.check(ev, ZoneInfo(settings().tz))
     except cwrite.WriteError as e:
         return {"error": str(e)}
-    if conn is not None and d["action"] == "edit":  # say now, not after the tap, when the event can't be changed from here
-        row = conn.execute("SELECT calendar, summary FROM events WHERE id = ?", (d["ref"],)).fetchone()
+    if conn is not None and d["action"] in ("edit", "delete"):  # say now, not after the tap, when it can't be changed from here
+        row = conn.execute("SELECT calendar, summary, all_day, start_utc, end_utc FROM events WHERE id = ?", (d["ref"],)).fetchone()
         if row is None:
             return {"error": "that event is not on the calendar"}
         d["was"] = row["summary"] or ""
+        if d["action"] == "delete":  # the card shows what goes
+            import datetime as _dt
+
+            from apps.calendar import store as cstore
+            tz = ZoneInfo(settings().tz)
+            ev = next((e for e in cstore.listing(conn, _dt.date.today() - _dt.timedelta(days=2), _dt.date.today() + _dt.timedelta(days=400), tz) if e["id"] == d["ref"]), None)
+            if ev:
+                d["date"] = ev["days"][0].isoformat() if ev.get("days") else ""
+                d["all_day"] = bool(ev["all_day"])
+                if not ev["all_day"]:
+                    d["start"], d["end"] = ev["start"].strftime("%H:%M"), ev["end"].strftime("%H:%M")
+            d["calendar"] = row["calendar"].removeprefix(cwrite.PREFIX)
         try:
             cals = cwrite.writable(cwrite._client())
         except Exception:  # noqa: BLE001  (Google unreachable: the confirm step checks again)
@@ -527,7 +540,12 @@ def note_event(conn: sqlite3.Connection, day: str, out: dict) -> int | None:
     row = conn.execute("SELECT id FROM events WHERE href = ? ORDER BY id DESC LIMIT 1", (out.get("id") or "",)).fetchone()
     ref = row["id"] if row else None
     when = "all day" if out.get("all_day") else f"{out.get('start')}–{out.get('end')}"
-    verb = "Changed" if out.get("action") == "edit" else "Added"
+    verb = {"edit": "Changed", "delete": "Deleted"}.get(out.get("action"), "Added")
+    if out.get("action") == "delete":
+        conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
+                     (day, f"Deleted from the owner's {out.get('calendar')} calendar: “{out.get('title') or 'event'}”, {out.get('date')}."))
+        conn.commit()
+        return None
     conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
                  (day, f"{verb} on the owner's {out.get('calendar')} calendar: “{out.get('title') or 'event'}”, {out.get('date')} {when}"
                        + (f" (event #{ref}; to change it, edit #{ref})." if ref else ".")))

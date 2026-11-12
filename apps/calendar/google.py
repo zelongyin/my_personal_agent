@@ -51,9 +51,12 @@ class Client:
             raise CalDAVError(f"Google Calendar API {path}: HTTP {r.status_code}")
         return r.json()
 
-    def write(self, method: str, path: str, body: dict) -> dict:
-        """POST or PATCH an event (apps/calendar/write.py, after the owner confirmed it). Returns Google's event."""
+    def write(self, method: str, path: str, body: dict | None) -> dict:
+        """POST, PATCH or DELETE an event (apps/calendar/write.py, after the owner confirmed it). Returns Google's event
+        ({} for a delete; an event already gone counts as deleted)."""
         r = self.http.request(method, API + path, json=body, headers={"Authorization": "Bearer " + self.token()})
+        if method == "DELETE" and r.status_code in (200, 204, 410):
+            return {}
         if r.status_code == 403:
             raise CalDAVError("Google refused the change: the calendar is read-only, or the sign-in lacks calendar.events")
         if r.status_code not in (200, 201):

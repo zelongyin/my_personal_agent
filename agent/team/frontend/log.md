@@ -75,3 +75,9 @@
 - Why: owner asked for calendar add/edit with human confirmation.
 - Open: Stanford CalDAV calendars are read-only (writing needs CalDAV PUT); deleting events isn't offered.
 - Owner said (2026-11-12): give the owl permission to add/edit calendar events, with human confirmation.
+
+## 2026-11-12 Calendar: confirmed writes noted in the chat; delete added
+- Did: POST /api/calendar/event adds a house line to the chat ("Added … (event #N; to change it, edit #N)") so a follow-up edits instead of adding (the owner's Thursday call got duplicated on Sunday); prompt says so. propose_event gains delete (ref only; card "Delete event" with Delete / Keep it; google.Client.write handles DELETE, 204/410 = done; local row removed; event_writes records it with the before). Real-model checks: the replayed conversation now drafts edit #208; "delete the Thursday call" drafts delete #208.
+- Why: owner saw a new event instead of an edit; then asked for add, edit and delete, each reviewed by them.
+- Open: the stray Thursday Mickey call (#208) is still on Gmail; the owner said they'd retry via the owl.
+- Owner said (2026-11-12): deleting is fine if a human reviews it; give add, edit, delete as tools.

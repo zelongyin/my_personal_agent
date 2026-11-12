@@ -131,13 +131,15 @@
   function eventCard(d) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that: " + d.error; logEl.appendChild(li); return; }
-    var day = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-    var when = d.all_day ? day + ", all day" : day + ", " + d.start + "–" + d.end;
-    li.innerHTML = '<b class="bq-dh">' + (d.action === "edit" ? "Change event" : "New event") + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
-      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + (d.action === "edit" ? "Save change" : "Add to calendar") + '</button>' +
-      '<button type="button" class="toggle" data-act="drop">Not now</button></div>';
+    var day = d.date ? new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
+    var when = !day ? "" : d.all_day ? day + ", all day" : day + ", " + d.start + "–" + d.end;
+    var L = { add: ["New event", "Add to calendar", "Not now", "Added"], edit: ["Change event", "Save change", "Not now", "Changed"],
+              "delete": ["Delete event", "Delete", "Keep it", "Deleted"] }[d.action] || ["Event", "OK", "Not now", "Done"];
+    li.innerHTML = '<b class="bq-dh">' + L[0] + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + L[1] + '</button>' +
+      '<button type="button" class="toggle" data-act="drop">' + L[2] + '</button></div>';
     li.querySelector(".bq-ds").textContent = (d.title || d.was || "(same title)") + (d.location ? " · " + d.location : "");
-    li.querySelector(".bq-dt").textContent = when + (d.action === "add" ? " · " + (d.calendar || "Gmail") : "");
+    li.querySelector(".bq-dt").textContent = when + (d.action !== "edit" ? " · " + (d.calendar || "Gmail") : "");
     logEl.appendChild(li);
     li.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-act]");
@@ -148,7 +150,7 @@
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
-          li.querySelector(".ba").innerHTML = '<span class="small muted">' + (d.action === "edit" ? "Changed" : "Added") + ' on ' + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
     });

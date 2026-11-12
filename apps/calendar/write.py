@@ -43,14 +43,16 @@ def writable(client) -> dict[str, str]:
 
 
 def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
-    """A clean draft or WriteError. Fields: action add|edit, ref (events.id for edit), calendar, title, date YYYY-MM-DD,
-    start/end HH:MM (empty for all day), all_day, location."""
+    """A clean draft or WriteError. Fields: action add|edit|delete, ref (events.id for edit and delete), calendar, title,
+    date YYYY-MM-DD, start/end HH:MM (empty for all day), all_day, location. A delete needs only its ref."""
     d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "start", "end", "location")}
     d["all_day"], d["ref"] = bool(draft.get("all_day")), int(draft.get("ref") or 0)
-    if d["action"] not in ("add", "edit"):
-        raise WriteError("the draft must add or edit an event")
-    if d["action"] == "edit" and not d["ref"]:
+    if d["action"] not in ("add", "edit", "delete"):
+        raise WriteError("the draft must add, edit or delete an event")
+    if d["action"] in ("edit", "delete") and not d["ref"]:
         raise WriteError("which event? the draft has no event to change")
+    if d["action"] == "delete":
+        return d | {"date": "", "start": "", "end": ""}
     if not d["title"] and d["action"] == "add":
         raise WriteError("the event needs a title")
     if not DATE.match(d["date"]):
@@ -96,7 +98,7 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
     before = None
     try:
         cals = writable(client)
-        if d["action"] == "edit":
+        if d["action"] in ("edit", "delete"):
             row = conn.execute("SELECT * FROM events WHERE id = ?", (d["ref"],)).fetchone()
             before = dict(row) if row is not None else None
             if row is None:
@@ -105,7 +107,14 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
             if not row["calendar"].startswith(PREFIX) or name not in cals or not row["href"]:
                 raise WriteError(f"“{row['calendar']}” is read-only here")
             d["calendar"] = name
-            res = client.write("PATCH", f"/calendars/{google.quote(cals[name])}/events/{google.quote(row['href'])}", _body(d, tz))
+            path = f"/calendars/{google.quote(cals[name])}/events/{google.quote(row['href'])}"
+            if d["action"] == "delete":
+                client.write("DELETE", path, None)
+                res = {"id": row["href"]}
+                d["title"] = row["summary"] or ""
+                d["date"] = str(draft.get("date") or "") if DATE.match(str(draft.get("date") or "")) else str(row["start_utc"])[:10]  # the card's local date
+            else:
+                res = client.write("PATCH", path, _body(d, tz))
         else:
             name = d["calendar"] or "Gmail"
             if name not in cals:
@@ -129,6 +138,10 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
 
 def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:
     """Show the written event on the Work pages now; the next sync replaces the row with Google's own copy."""
+    if d["action"] == "delete":
+        conn.execute("DELETE FROM events WHERE id = ?", (d["ref"],))
+        conn.commit()
+        return
     if d["all_day"]:
         day = dt.date.fromisoformat(d["date"])
         start, end = d["date"], (day + dt.timedelta(days=1)).isoformat()

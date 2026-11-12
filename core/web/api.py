@@ -488,11 +488,11 @@ def brief_file(m: DraftIn, login: str = Depends(owner_login), c=Depends(conn)):
 
 
 class EventIn(BaseModel):
-    action: str = Field(pattern="^(add|edit)$")
+    action: str = Field(pattern="^(add|edit|delete)$")
     ref: int = 0
     calendar: str = Field(default="", max_length=120)
     title: str = Field(default="", max_length=200)
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # empty for a delete
     start: str = Field(default="", max_length=5)
     end: str = Field(default="", max_length=5)
     all_day: bool = False
