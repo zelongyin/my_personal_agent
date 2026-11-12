@@ -89,3 +89,9 @@
 **Why:** the owner asked for a bootstrapped list, recurring items, creation time on new items, and tap-to-edit.
 **Open:** a to-do block in the briefing context (due today / overdue) beside the calendar block; an owl tool to add a task from the chat (front end); the imported done items have no dates unless the screenshot showed one.
 **Owner said:** "classify them into your best decisions"; "For new items, attach the datetime (hours level fine) when created automatically"; "Make it easy for me to add/delete, mark items as complete, or edit the properties (by tapping on items)".
+
+## 2026-11-12 · Five to-do lists; idea feedback without a verdict is kept
+**Did:** regrouped `data/todo.md` in place into Research & lab, Paperwork & money, Health & home, Errands & shopping, Travel (every line kept; a copy of the nine-list version sits in the session scratchpad only). Ideas: `POST /api/suggestions/{id}` with `status: open` and a reply now notifies the posting role (`core/notify/sessions`), and board.js has a Send button / Enter on the feedback box that saves the note while the idea stays open (`43a47e4`'s sheet fix and the + add line came just before).
+**Why:** owner: "make it less categories (like 4-5)"; "when you just type a comment without checking yes or no the result is not logged and will be lost".
+**Open:** nothing new.
+**Owner said:** as above.
