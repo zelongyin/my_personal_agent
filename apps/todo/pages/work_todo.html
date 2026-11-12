@@ -7,7 +7,11 @@
 .td-soon{margin:0 0 1.25rem;padding:.6rem .85rem .75rem;border:1px dashed var(--line);border-radius:.85rem}
 .td-soon h2{margin:0 0 .45rem;font:600 .9375rem/1.25 var(--ui);color:var(--muted)}
 .td-list{margin:0 0 1rem}
-.td-list h2{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .45rem;font:700 1rem/1.25 var(--font)}
+.td-list h2{display:flex;align-items:center;gap:.5rem;margin:0 0 .45rem;font:700 1rem/1.25 var(--font)}
+.td-list h2 .plus{margin-left:auto;width:2rem;height:2rem;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--accent);font:600 1.25rem/1 var(--ui);cursor:pointer}
+.td li.new{border-style:dashed}
+.td li.new input[type=text]{min-width:0;width:100%;min-height:1.5rem;padding:0;border:0;background:transparent;color:var(--fg);font:inherit;font-size:16px}
+.td li.new input[type=text]:focus{outline:none}
 .td-list h2 .n{color:var(--muted);font:500 .8125rem/1 var(--ui)}
 .td ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
 .td li{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:start;padding:.5rem .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);font-size:.9375rem;line-height:1.4}
@@ -23,29 +27,25 @@
 .td-done{margin:.45rem 0 0}
 .td-done>summary{cursor:pointer;color:var(--muted);font:600 .8125rem/1.4 var(--ui)}
 .td-done ol{margin-top:.35rem}
-.td-add{display:flex;gap:.4rem;margin:.45rem 0 0}
-.td-add input{flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
-.td-add input:focus{outline:none;border-color:var(--accent)}
-.td-add button{min-height:2.25rem;padding:0 .9rem;border:0;border-radius:999px;background:var(--accent);color:var(--on-acc);font:600 .8125rem/1 var(--ui);cursor:pointer}
 .td-empty{margin:0;color:var(--muted);font-size:.9375rem}
 .td-msg{min-height:1.2em;margin:.3rem 0 0;color:var(--muted);font-size:.8125rem}
 .td-help{margin:1.25rem 0 0;padding:.8rem .95rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font-size:.875rem}
 .td-help code{font-size:.875em}
 /* the item sheet: tap a task to change its text, date, time, repeat, flag or list, or to remove it */
-#td-dlg{width:min(92vw,26rem);max-height:92dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--fg)}
+#td-dlg{width:min(92vw,26rem);max-width:92vw;max-height:92dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--fg);overflow-x:hidden}
 #td-dlg::backdrop{background:rgba(0,0,0,.45)}
-#td-dlg form{display:grid;gap:.7rem;padding:1rem 1rem 1.1rem}
-#td-dlg label{display:grid;gap:.25rem;font:600 .75rem/1.2 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-#td-dlg input,#td-dlg select,#td-dlg textarea{min-height:2.4rem;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+#td-dlg form{display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem;width:100%;min-width:0;margin:0;padding:1rem 1rem 1.1rem}
+#td-dlg label{display:grid;gap:.25rem;min-width:0;font:600 .75rem/1.2 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#td-dlg input,#td-dlg select,#td-dlg textarea{width:100%;min-width:0;min-height:2.4rem;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
 #td-dlg textarea{resize:vertical;min-height:3.4rem;line-height:1.4}
-#td-dlg .row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
-#td-dlg .chk{display:flex;align-items:center;gap:.5rem;text-transform:none;letter-spacing:0;font:500 .9375rem/1.2 var(--ui);color:var(--fg)}
-#td-dlg .chk input{width:1.2rem;height:1.2rem;min-height:0;accent-color:var(--accent)}
-#td-dlg .acts{display:flex;gap:.4rem;align-items:center;margin-top:.2rem}
-#td-dlg .acts button{min-height:2.4rem;padding:0 1rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
-#td-dlg .acts .save{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
-#td-dlg .acts .rm{margin-right:auto;color:var(--bad)}
-#td-dlg .added{margin:0;color:var(--muted);font-size:.8125rem}
+#td-dlg .td-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem}
+#td-dlg .td-chk{display:flex;align-items:center;gap:.5rem;text-transform:none;letter-spacing:0;font:500 .9375rem/1.2 var(--ui);color:var(--fg)}
+#td-dlg .td-chk input{width:auto;width:1.2rem;height:1.2rem;min-height:0;accent-color:var(--accent)}
+#td-dlg .td-acts{display:flex;gap:.4rem;align-items:center;margin-top:.2rem}
+#td-dlg .td-acts button{width:auto;min-height:2.4rem;padding:0 1rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
+#td-dlg .td-acts .save{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
+#td-dlg .td-acts .rm{margin-right:auto;color:var(--bad)}
+#td-dlg .td-added{margin:0;color:var(--muted);font-size:.8125rem}
 </style>
 <h1>Work</h1>
 {% include "_worknav.html" %}
@@ -58,14 +58,14 @@ Tap a task to edit it or move it; tick a repeating task and its date moves on. T
 <dialog id="td-dlg" aria-labelledby="td-dlg-h">
   <form method="dialog" id="td-form">
     <label>Task<textarea name="text" maxlength="500" required></textarea></label>
-    <div class="row"><label>Due<input type="date" name="due"></label><label>Time<input type="time" name="time"></label></div>
-    <div class="row">
+    <div class="td-row"><label>Due<input type="date" name="due"></label><label>Time<input type="time" name="time"></label></div>
+    <div class="td-row">
       <label>Repeat<select name="repeat"><option value="">no</option><option value="daily">daily</option><option value="weekly">weekly</option><option value="every 2 weeks">every 2 weeks</option><option value="monthly">monthly</option><option value="yearly">yearly</option></select></label>
       <label>List<select name="section"></select></label>
     </div>
-    <label class="chk"><input type="checkbox" name="flag"> Flagged</label>
-    <p class="added" id="td-added"></p>
-    <div class="acts"><button type="button" class="rm" id="td-rm">Remove</button><button type="button" value="cancel" id="td-cancel">Cancel</button><button type="submit" class="save">Save</button></div>
+    <label class="td-chk"><input type="checkbox" name="flag"> Flagged</label>
+    <p class="td-added" id="td-added"></p>
+    <div class="td-acts"><button type="button" class="rm" id="td-rm">Remove</button><button type="button" value="cancel" id="td-cancel">Cancel</button><button type="submit" class="save">Save</button></div>
   </form>
 </dialog>
 <script type="application/json" id="td-data">{{ data_json|safe }}</script>
@@ -102,10 +102,10 @@ Tap a task to edit it or move it; tick a repeating task and its date moves on. T
     if (data.soon && data.soon.length) h += '<section class="td-soon"><h2>This week</h2><ol>' + data.soon.map(function (it) { return item(it, true); }).join("") + "</ol></section>";
     (data.sections || []).forEach(function (s, k) {
       var open = s.items.filter(function (i) { return !i.done; }), done = s.items.filter(function (i) { return i.done; });
-      h += '<section class="td-list" data-sec="' + (s.line == null ? "" : s.line) + '"><h2>' + esc(s.title) + ' <span class="n">' + (open.length ? open.length + " to do" : "all done") + "</span></h2>";
-      h += open.length ? "<ol>" + open.map(function (it) { return item(it); }).join("") + "</ol>" : (done.length ? "" : '<p class="td-empty">Nothing here.</p>');
+      h += '<section class="td-list" data-sec="' + (s.line == null ? "" : s.line) + '"><h2>' + esc(s.title) + ' <span class="n">' + (open.length ? open.length + " to do" : "all done") + '</span><button type="button" class="plus" title="Add a task to ' + esc(s.title) + '" aria-label="Add a task to ' + esc(s.title) + '">+</button></h2>';
+      h += '<ol class="open">' + open.map(function (it) { return item(it); }).join("") + "</ol>";
       if (done.length) h += '<details class="td-done"' + (openDone[k] ? " open" : "") + ' data-k="' + k + '"><summary>Done (' + done.length + ")</summary><ol>" + done.map(function (it) { return item(it); }).join("") + "</ol></details>";
-      h += '<form class="td-add"><input type="text" maxlength="500" placeholder="Add to ' + esc(s.title) + '…" aria-label="Add a task to ' + esc(s.title) + '" enterkeyhint="done"><button type="submit">Add</button></form></section>';
+      h += "</section>";
     });
     box.innerHTML = h;
     sub.textContent = data.exists ? data.n_open + " to do" + (data.n_done ? ", " + data.n_done + " done" : "") + "." : "Your list file isn’t there yet.";
@@ -124,13 +124,24 @@ Tap a task to edit it or move it; tick a repeating task and its date moves on. T
     post({ action: "toggle", line: +li.dataset.line, expect: li.dataset.raw, done: cb.checked });
   });
   box.addEventListener("toggle", function (e) { var d = e.target.closest && e.target.closest(".td-done"); if (d) openDone[d.dataset.k] = d.open; }, true);
-  box.addEventListener("submit", function (e) {
-    var f = e.target.closest("form.td-add"); if (!f) return;
-    e.preventDefault();
-    var inp = f.querySelector("input"), t = inp.value.trim(), sec = f.closest(".td-list").dataset.sec;
-    if (!t) { inp.focus(); return; }
-    inp.disabled = true;
-    post({ action: "add", text: t, section: sec === "" ? null : +sec }, function () { var again = box.querySelector('.td-list[data-sec="' + sec + '"] .td-add input'); if (again) again.focus(); });
+  // + on a list's title line opens a new line at its end to type into; Enter or tapping away keeps it (if anything was
+  // typed) or drops it; Escape drops it
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button.plus"); if (!b) return;
+    var sec = b.closest(".td-list"), ol = sec.querySelector("ol.open");
+    if (sec.querySelector("li.new")) { sec.querySelector("li.new input").focus(); return; }
+    var li = document.createElement("li"); li.className = "new";
+    li.innerHTML = '<input type="checkbox" disabled aria-hidden="true"><input type="text" maxlength="500" placeholder="New task" aria-label="New task" enterkeyhint="done">';
+    ol.appendChild(li);
+    var inp = li.querySelector("input[type=text]"), finished = false;
+    function finish(keep) {
+      if (finished) return; finished = true;
+      var t = inp.value.trim(), id = sec.dataset.sec;
+      if (keep && t) post({ action: "add", text: t, section: id === "" ? null : +id }); else li.remove();
+    }
+    inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } if (ev.key === "Escape") finish(false); });
+    inp.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 120); });
+    inp.focus();
   });
   // the sheet
   function openSheet(li) {
