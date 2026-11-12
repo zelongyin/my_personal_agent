@@ -30,7 +30,7 @@
 .ml-dlg .hd h2{margin:.15rem 0 0;font:700 1.0625rem/1.3 var(--font)}
 .ml-dlg .x{all:unset;cursor:pointer;width:2rem;height:2rem;border-radius:999px;text-align:center;font:400 1.375rem/2rem var(--ui);color:var(--muted)}.ml-dlg .x:hover{color:var(--fg);background:var(--soft)}
 .ml-dlg .bd{padding:.75rem 1rem 1rem;max-height:calc(88vh - 5.5rem);overflow:auto;font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere}
-.ml-dlg .bd p{margin:0 0 .75em}.ml-dlg .bd a{color:var(--accent)}.ml-dlg .bd blockquote{margin:0 0 .75em;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
+.ml-dlg .bd p,.ml-dlg .bd ul,.ml-dlg .bd ol{margin:0 0 .75em}.ml-dlg .bd ul,.ml-dlg .bd ol{padding-left:1.25rem}.ml-dlg .bd h3,.ml-dlg .bd h4,.ml-dlg .bd h5{margin:1em 0 .4em;font:700 1rem/1.3 var(--font)}.ml-dlg .bd h4,.ml-dlg .bd h5{font-size:.9375rem}.ml-dlg .bd hr{border:0;border-top:1px solid var(--line);margin:.9em 0}.ml-dlg .bd code{font-size:.875em}.ml-dlg .bd a{color:var(--accent)}.ml-dlg .bd blockquote{margin:0 0 .75em;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
@@ -85,14 +85,34 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   // The message itself: tap the subject and the body opens in a box; X, a tap outside or Esc closes it.
   var dlg=document.getElementById('ml-dlg');
   function esc(t){ return t.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function inline(t){
+    // escape first, then markdown links, bare links, **bold**, *em*/_em_ and `code`
+    return esc(t)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[^"=\/])(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, '$1<em>$2</em>')
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  }
   function render(text){
-    // light markdown: blank lines make paragraphs, "> " quotes, bare links become links
-    return text.replace(/\r/g,'').split(/\n{2,}/).map(function(para){
-      var lines=para.split('\n'), quote=lines.every(function(l){ return /^\s*>/.test(l) || !l.trim(); });
-      var html=lines.map(function(l){ return esc(quote? l.replace(/^\s*>\s?/,'') : l); }).join('<br>')
-        .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-      return html.trim()? (quote?'<blockquote>':'<p>')+html+(quote?'</blockquote>':'</p>') : '';
-    }).join('');
+    // the plain-text part of most mail is light markdown: headings, bullets, quotes, rules, links. Images are never fetched.
+    var out=[], para=[], list=null, quote=[];
+    function flush(){ if(para.length){ out.push('<p>'+para.map(inline).join('<br>')+'</p>'); para=[]; }
+      if(list){ out.push('<'+list.tag+'>'+list.items.map(function(i){ return '<li>'+inline(i)+'</li>'; }).join('')+'</'+list.tag+'>'); list=null; }
+      if(quote.length){ out.push('<blockquote>'+quote.map(inline).join('<br>')+'</blockquote>'); quote=[]; } }
+    text.replace(/\r/g,'').split('\n').forEach(function(l){
+      var m;
+      if(/^\s*(View image|Follow image link|Caption):/i.test(l)) return;              // artifacts of the HTML→text pass
+      if(!l.trim()){ flush(); return; }
+      if(/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(l)){ flush(); if(out.length && out[out.length-1]!=='<hr>') out.push('<hr>'); return; }
+      if((m=l.match(/^\s*(#{1,6})\s+(.*)$/))){ flush(); var lv=Math.min(m[1].length+2,5); out.push('<h'+lv+'>'+inline(m[2].replace(/\s#+\s*$/,''))+'</h'+lv+'>'); return; }
+      if((m=l.match(/^\s*[-*•]\s+(.*)$/))){ if(para.length||quote.length||(list&&list.tag!=='ul')) flush(); list=list||{tag:'ul',items:[]}; list.items.push(m[1]); return; }
+      if((m=l.match(/^\s*\d+[.)]\s+(.*)$/))){ if(para.length||quote.length||(list&&list.tag!=='ol')) flush(); list=list||{tag:'ol',items:[]}; list.items.push(m[1]); return; }
+      if((m=l.match(/^\s*>\s?(.*)$/))){ if(para.length||list) flush(); quote.push(m[1]); return; }
+      if(list||quote.length) flush();
+      para.push(l);
+    });
+    flush();
+    return out.join('');
   }
   document.querySelectorAll('.card.ml').forEach(function(card){
     card.querySelector('.title .open').addEventListener('click', function(){
