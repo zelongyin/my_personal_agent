@@ -13,3 +13,21 @@ items:
   status: 'yes'
   reply: ''
   replied: '2026-11-11'
+- id: brief-owner-words
+  text: 'Let the build brief carry only words you typed or confirmed: the chat shows its summary for you to confirm before
+    filing, and fetched item titles go in a fenced data block. Also start the builder without the house''s keys.'
+  who: architect
+  since: '2026-11-11'
+  note: Today model-written text and fetched titles reach the builder as if you had said them. Costs one more tap per chat
+    request.
+  status: open
+  reply: ''
+- id: votes-teach-reader
+  text: Feed your last thirty votes to the digest reader as examples, and your Done marks to mail triage, so your answers
+    change the next ranking. Today votes are stored but nothing that ranks reads them.
+  who: architect
+  since: '2026-11-11'
+  note: The brief's Phase 2 step 1, a few cents a month. Eleven votes is a weak signal at first, so examples stay capped and
+    balanced.
+  status: open
+  reply: ''

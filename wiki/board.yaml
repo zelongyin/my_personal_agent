@@ -24,3 +24,8 @@ items:
   who: owner
   since: 2026-11-11
   note: Wiki → Recipes → Ox-gen etch.
+- id: backup-house
+  text: Decide where the house's backup goes; the code and the database exist only on this droplet, with no remote and no copy.
+  who: owner
+  since: 2026-11-11
+  note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
