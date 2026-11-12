@@ -11,3 +11,12 @@ roles:
   games: [apps/games/, config/games.yaml]
   architect: [BRIEF.md, agent/, wiki/blog/]
 exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
+# Which live Claude Code session answers for each role (its /rename name, as `claude agents --json` lists it). The private
+# API uses this to deliver an owner's Board reply to the role's session inbox socket (core/notify/sessions.py).
+sessions:
+  backend: 261109 PA construction back end
+  frontend: 261109 PA construction front end
+  wiki: 261110 wiki manager
+  construction: 261110 feedback manager
+  games: 261109 game manager
+  architect: architect

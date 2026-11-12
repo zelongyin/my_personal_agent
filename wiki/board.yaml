@@ -6,18 +6,22 @@ items:
 - id: stanford-mail
   text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
   who: owner
+  role: backend
   since: 2026-11-10
 - id: phase1-acceptance
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
   who: agent
+  role: backend
   since: 2026-11-10
 - id: systemd-templates
   text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
   who: agent
+  role: backend
   since: 2026-11-10
 - id: template-next
   text: Template track next — tier-0 test on a clean clone, settings.example.yaml, fresh-history public repo when publishing.
   who: agent
+  role: backend
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
 - id: recipe-check
@@ -25,6 +29,7 @@ items:
   text: At the ICP300, check two details of the Ox-gen etch page read from photos — the recipe name after "(from", and whether
     Pump out is a step or only a Toolbox entry — then tell the wiki.
   who: owner
+  role: wiki
   since: 2026-11-11
   note: Wiki → Recipes → Ox-gen etch.
 - id: backup-house
@@ -32,6 +37,7 @@ items:
   text: Decide where the house's backup goes; the code and the database exist only on this droplet, with no remote and no
     copy.
   who: owner
+  role: architect
   since: 2026-11-11
   note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
 - id: round2-deploy
@@ -39,6 +45,7 @@ items:
   text: Round 2 (numbered briefing, votes teaching the reader and mail triage, Sunday week-in-review diary, owner-only words
     to the builder) now sits on today's code and passes every test; tap Deploy on the Feedback tab.
   who: owner
+  role: construction
   since: '2026-11-12'
   note: The unmerged original is kept as git branch build/2-orig.
 - id: calendar-timer
@@ -47,6 +54,7 @@ items:
     the sudoers whitelist did not know the new unit. `cd ~/pa && sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa
     && sudo visudo -c`, then `cd ~/pa && make install-units`. Until then the Work tab updates only when I run the sync by hand.
   who: owner
+  role: backend
   since: '2026-11-11'
   note: Your first try ran from your home folder, hence "cannot stat". Both commands need to run inside ~/pa.
   replies:

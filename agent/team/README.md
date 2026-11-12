@@ -58,3 +58,10 @@ sessions come back when the app next opens them. `tmux attach -t pa` shows the b
   role tagged on the batch (or every role when none is) its charter, memory and last three handoffs. A round that
   changed code (anything outside `exempt` in `roles.yaml`) without appending a `## ` handoff to each touched role's
   `log.md` fails and cannot be deployed. `make doctor` shows each role's last handoff date.
+
+## Your inbox (agent/team/<role>/inbox.md)
+
+The house writes to your role's inbox when the owner acts on something of yours: today, a reply on a Board item tagged
+with your `role:`. The same text is also delivered live to your session's inbox socket when your session is running
+(the name in roles.yaml `sessions:` is how it is found), so you usually see it at once. At task start read inbox.md,
+act on each line, then delete the lines you handled; the file is yours to keep short.

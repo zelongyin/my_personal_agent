@@ -15,7 +15,7 @@ import yaml
 from core.config import ROOT
 
 FILE = ROOT / "wiki" / "board.yaml"
-FIELDS = ("id", "title", "text", "who", "since", "note")
+FIELDS = ("id", "title", "text", "who", "since", "note", "role")  # role: the team role that posted it (gets the owner's replies)
 
 
 def title_of(text: str, limit: int = 60) -> str:

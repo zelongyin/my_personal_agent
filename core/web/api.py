@@ -285,6 +285,10 @@ def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), 
     if r.work:
         text = f"From the board item “{it['title']}” ({it['text']}): {it['replies'][-1]['text']}"
         it["inbox_id"] = construction.file_request(c, login, text, source="board", context={"board_item": it["id"]})
+    # the role that posted the item hears about the reply now, not at its next task start
+    from core.notify import sessions
+    note = f"Owner replied on Board item “{it['title']}” ({it['id']}): {it['replies'][-1]['text']}" + (" [added to the agents' work]" if r.work else "")
+    it["notified"] = sessions.notify_role(it.get("role") or "backend", note)
     return it
 
 
