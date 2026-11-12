@@ -10,6 +10,7 @@ own words that are stored.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,7 +26,7 @@ from core.llm.reader import DATA_PREAMBLE
 from . import context
 from .write import usage_cost
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "chat.v2.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "chat.v3.md"
 APP_YAML = Path(__file__).with_name("app.yaml")
 MAX_QUESTION = 2000
 MAX_TOKENS = 1200
@@ -45,7 +46,26 @@ REQUEST_TOOL = {
     },
     "strict": True,
 }
+NOTE_TOOL = {
+    "name": "save_note",
+    "description": "Save something the owner wants kept: a thought, a quote, a link. It goes to their notes (the Feedback tab's "
+                   "timeline), which feed what the agent learns about their taste. Not for wishes about the app; those are build requests.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "text": {"type": "string", "description": "The owner's words to keep, lightly cleaned; empty if it is only a link."},
+            "url": {"type": "string", "description": "The link to keep, starting with http(s)://, or empty."},
+            "reply": {"type": "string", "description": "One short sentence confirming what was saved."},
+        },
+        "required": ["text", "url", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
+
+
+URL_RE = re.compile(r"^https?://\S+$")
 
 
 class ChatError(Exception):
@@ -83,10 +103,23 @@ def state(conn: sqlite3.Connection, day: str) -> dict:
     return {"day": day, "turns": turns(conn, day), "spent_usd": round(spent(conn, day), 4), "cap_usd": cfg()["cap_usd"]}
 
 
+def house() -> str:
+    """The house's own state for questions about it: the bulletin board and the agents' open ideas (wiki/*.yaml)."""
+    try:
+        from apps.board import board, suggestions
+        lines = [f"- [{i['who']}] {i['title']}: {i['text']}" for i in board.load()]
+        ideas = [f"- ({i['who']}) {i['text']}" for i in suggestions.load() if i["status"] == "open"]
+    except Exception:  # noqa: BLE001  (a broken wiki file must not stop the chat)
+        return ""
+    return ("<house>\nBulletin board, open items:\n" + ("\n".join(lines) or "- none") +
+            "\nAgents' open ideas awaiting the owner:\n" + ("\n".join(ideas) or "- none") + "\n</house>\n\n")
+
+
 def material(conn: sqlite3.Connection, row: sqlite3.Row, lookback_hours: int) -> str:
-    """The briefing plus what it was written from, as data. Briefings written before `data` was stored get today's view."""
+    """The briefing, the house's state, and what the briefing was written from, as data. Briefings written before `data`
+    was stored get today's view."""
     data = row["data"] or context.assemble(conn, lookback_hours)[0]
-    return (f'<briefing day="{row["day"]}">\n{row["headline"]}\n\n{row["text"]}\n</briefing>\n\n'
+    return (f'<briefing day="{row["day"]}">\n{row["headline"]}\n\n{row["text"]}\n</briefing>\n\n' + house()
             + DATA_PREAMBLE.replace("to be scored", "the briefing was written from") + "\n\n<data>\n" + data + "\n</data>")
 
 
@@ -98,21 +131,28 @@ class Reply:
     tokens_in: int = 0
     tokens_out: int = 0
     request: str | None = None  # set when the model filed a build request: its summary
+    note: tuple[str, str] | None = None  # (text, url) when the model saved a note
 
 
-def _parse(resp) -> tuple[str, str | None]:
-    """(what to show the owner, filed request summary or None) from the response blocks."""
-    texts, request, reply = [], None, None
+def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
+    """(what to show the owner, filed request summary or None, saved note (text, url) or None) from the response blocks."""
+    texts, request, note, reply = [], None, None, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
             texts.append(b.text)
-        elif t == "tool_use" and b.name == REQUEST_TOOL["name"]:
+        elif t == "tool_use" and b.name in (REQUEST_TOOL["name"], NOTE_TOOL["name"]):
             inp = b.input if isinstance(b.input, dict) else {}
-            request, reply = clean(str(inp.get("summary", ""))) or None, clean(str(inp.get("reply", "")))
-    if request and reply:
+            reply = clean(str(inp.get("reply", "")))
+            if b.name == REQUEST_TOOL["name"]:
+                request = clean(str(inp.get("summary", ""))) or None
+            else:
+                text, url = clean(str(inp.get("text", ""))), str(inp.get("url", "")).strip()
+                url = url if URL_RE.match(url) else ""
+                note = (text, url) if text or url else None
+    if (request or note) and reply:
         texts.append(reply)
-    return clean(" ".join(texts)), request
+    return clean(" ".join(texts)), request, note
 
 
 class ClaudeChat:
@@ -124,13 +164,13 @@ class ClaudeChat:
 
     def reply(self, system: list[dict], messages: list[dict]) -> Reply:
         resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=messages,
-                                           tools=[REQUEST_TOOL], tool_choice={"type": "auto", "disable_parallel_tool_use": True},
+                                           tools=[REQUEST_TOOL, NOTE_TOOL], tool_choice={"type": "auto", "disable_parallel_tool_use": True},
                                            output_config={"effort": self.effort})
-        text, request = _parse(resp)
+        text, request, note = _parse(resp)
         cost = usage_cost(resp.usage, self.prices)
         if resp.stop_reason == "refusal" or not text:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(text, self.model, cost, resp.usage.input_tokens, resp.usage.output_tokens, request)
+        return Reply(text, self.model, cost, resp.usage.input_tokens, resp.usage.output_tokens, request, note)
 
 
 class MockChat:
@@ -139,6 +179,8 @@ class MockChat:
 
     def reply(self, system: list[dict], messages: list[dict]) -> Reply:
         q = messages[-1]["content"]
+        if q.lower().startswith("note:"):
+            return Reply("Saved to your notes.", self.model, 0.001, 10, 5, note=(q[5:].strip(), ""))
         if any(w in q.lower() for w in self.BUILD_WORDS):
             return Reply("Filed for the next build round.", self.model, 0.001, 10, 5, request=f"Owner asks: {q}")
         n = sum(1 for ln in system[-1]["text"].splitlines() if ln.startswith("- "))
@@ -182,4 +224,9 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         thread = [{"role": t["role"], "text": t["text"]} for t in hist[-THREAD_IN_CONTEXT:]]
         filed = construction.file_request(conn, login, q, source="briefing-chat",
                                           context={"day": day, "headline": row["headline"], "summary": r.request, "thread": thread})
-    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed}
+    saved = None
+    if r.note:
+        text, url = r.note
+        saved = conn.execute("INSERT INTO notes(kind, text, url) VALUES (?,?,?)", ("link" if url else "text", text or None, url or None)).lastrowid
+        conn.commit()
+    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed, "note_saved": saved}

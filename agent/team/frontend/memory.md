@@ -7,3 +7,4 @@
 - The Board and Ideas cards and the Briefing | Board | Ideas switch are styled for every look (`e231fcd`, 2026-11-11); overrides key on section.board, .who, .rv, .verdict.
 - Cryo lab rooms open a summary card first, then the card goes in; the owner disliked the zoom effect (2026-11-10).
 - Board items have `title` + `replies` (apps/board/board.py); a `work: true` reply is filed in the construction inbox. The board lives in the back end's furniture; I built it at the owner's request on 2026-11-11.
+- Home card slot: Agent (chat, briefing first; save_note + file_build_request tools) | Board | Ideas; ★ on a pill when its signature differs from localStorage pa.seen.<card>. Feedback tab has no drop box any more.

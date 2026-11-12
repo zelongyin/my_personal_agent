@@ -102,11 +102,12 @@
   if (brand) brand.addEventListener("click", (e) => { e.preventDefault(); location.href = root + "index.html?t=" + Date.now(); });
 })();
 
-// Feedback tab: drop box + timeline (notes and votes), rendered from the API.
+// Feedback tab: the timeline (notes and votes), rendered from the API. New notes come in through the Agent chat on Home
+// (apps/briefing); a page that still has the drop box form saves straight to the notes.
 (function () {
   const form = document.getElementById("drop");
   const tl = document.getElementById("timeline");
-  if (!form || !tl) return;
+  if (!tl) return;
   const root = document.body.dataset.root || "";
   const api = root + "api/";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -147,7 +148,7 @@
       render(await r.json());
     } catch (e) { tl.innerHTML = `<p class="muted small">Could not load (${esc(e.message)}). Are you on the tailnet?</p>`; }
   }
-  form.addEventListener("submit", async (ev) => {
+  if (form) form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const fd = new FormData(form);
     const file = fd.get("file");

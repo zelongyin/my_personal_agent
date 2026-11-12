@@ -2,16 +2,7 @@
 {% block title %}Feedback · {{ agent_name }}{% endblock %}
 {% block body %}
 <h1>Feedback</h1>
-<p class="sub">Drop a thought, a link or a picture.</p>
-<form class="drop" id="drop">
-  <textarea name="text" aria-label="Note" placeholder="A thought, a quote, a URL…"></textarea>
-  <input type="url" name="url" aria-label="Link (optional)" placeholder="https://…" autocomplete="off">
-  <div class="row2">
-    <label class="file"><input type="file" name="file" accept="image/*" aria-label="Picture (optional)"> </label>
-    <button type="submit">Save</button>
-  </div>
-  <div class="small muted" id="drop-status" aria-live="polite"></div>
-</form>
+<p class="sub">Your notes, votes and build requests. To add one, message the agent in the Agent card on <a href="{{ root }}index.html">Home</a>.</p>
 <section class="con" id="construction" aria-labelledby="con-h">
   <style>
   .con{margin:1.25rem 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}

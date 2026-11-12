@@ -1,4 +1,5 @@
-// Morning briefing on Home: load briefing.json, show the card, read it aloud on "Listen" or when the brand is tapped.
+// The Agent card on Home: a chat whose first message is the morning briefing (briefing.json), read aloud on "Listen" or
+// when the brand is tapped. Below it the owner asks questions, keeps notes and pictures, or asks for changes (api/brief/chat).
 (function () {
   var box = document.getElementById("brief");
   if (!box) return;
@@ -30,7 +31,7 @@
   function show(b) {
     brief = b;
     var d = new Date(b.day + "T12:00:00");
-    dayEl.textContent = "Briefing · " + d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    dayEl.textContent = "Agent · briefing for " + d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
     box.dataset.day = b.day;
     box.hidden = false;
@@ -71,15 +72,19 @@
     if (j.spent_usd) parts.push("$" + Number(j.spent_usd).toFixed(2) + " today");
     cnote.innerHTML = parts.join(" · ");
   }
+  function signal(j) {  // board.js marks the Agent pill when something new arrived since it was last open
+    var n = (j && j.turns ? j.turns : []).filter(function (t) { return t.role !== "owner"; }).length;
+    document.dispatchEvent(new CustomEvent("pa:agent", { detail: { sig: (brief ? brief.day : "") + "/" + n } }));
+  }
   function renderChat(j) {
-    logEl.textContent = "";
+    Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg") li.remove(); });  // the briefing stays first
     (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.text); });
-    foot(j);
+    foot(j); signal(j);
   }
   function loadChat() {
     if (!chatBox || !brief) return;
     fetch(api + "brief/chat?day=" + encodeURIComponent(brief.day), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (!j) return; chatBox.hidden = false; renderChat(j); }).catch(function () {});
+      .then(function (j) { if (!j) { signal(null); return; } renderChat(j); }).catch(function () { signal(null); });
   }
   if (form) form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -93,11 +98,28 @@
     fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
-        if (x.ok) { w.className = "ai"; w.textContent = x.j.reply; foot(x.j); }
+        if (x.ok) { w.className = "ai"; w.textContent = x.j.reply; foot(x.j); signal(x.j); }
         else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+  });
+  // a picture goes straight to the owner's notes (the Feedback tab's timeline), captioned with whatever is typed
+  var pic = document.getElementById("brief-pic");
+  if (pic) pic.addEventListener("change", function () {
+    var file = pic.files && pic.files[0];
+    if (!file) return;
+    var up = new FormData(); up.append("file", file); up.append("text", qEl.value.trim());
+    bubble("me", "📷 " + (qEl.value.trim() || file.name));
+    var w = bubble("ai wait", "Keeping it…");
+    fetch(api + "notes/upload", { method: "POST", body: up })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok) { w.className = "ai"; w.textContent = "Kept the picture in your notes."; qEl.value = ""; }
+        else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Couldn’t keep that picture."; }
+      })
+      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; })
+      .then(function () { pic.value = ""; });
   });
   if (cnote) cnote.addEventListener("click", function (e) {
     var a = e.target.closest("a[data-act=clear]");

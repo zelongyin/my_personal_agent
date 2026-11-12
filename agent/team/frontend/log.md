@@ -20,3 +20,10 @@
 - Open: "agents' work" means the construction inbox (next build round), same as a Yes on an idea; say if the owner meant something else.
 - Owner said (2026-11-11): each item just a title; click for details, reply with feedback, add to the agent's work routine.
 - Memory check: read shared/memory.md, frontend/memory.md and log.md at the start; nothing stale.
+
+## 2026-11-11 Agent chat on Home; drop box moved in; stars on the card pills
+- Did: the Briefing pill is now Agent: one chat whose first message is the briefing (Listen/Clear on it), questions, notes and build requests typed below; a picture button keeps an image in the notes. chat.py gained a save_note tool and a <house> block (board items, open ideas); prompt chat.v3.md. Feedback tab lost its drop box (timeline and build rounds stay). Pills show ★ when their card changed since last opened on this device (pa.seen.<card>), cleared on open.
+- Why: owner asked to move the drop box onto Home as a chatbot about the house that can file build requests, merge it with the briefing as "Agent", and mark new content on the pills.
+- Open: stars cover the card pills only, not the main tabs; the chat still needs a briefing to exist for the day.
+- Owner said (2026-11-11): move the drop box to Home's board section as a chatbot; merge with briefing, call it Agent; star new content, clear on open.
+- Memory check: read frontend/memory.md and the last handoffs; nothing stale.

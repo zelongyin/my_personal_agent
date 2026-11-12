@@ -94,6 +94,17 @@ def test_parse_reads_a_tool_call():
     class R:
         content = [B(type="text", text="Sure."), B(type="tool_use", name="file_build_request", input={"summary": "An archive button for the brief.", "reply": "Filed it."})]
 
-    assert chat._parse(R()) == ("Sure. Filed it.", "An archive button for the brief.")
+    assert chat._parse(R()) == ("Sure. Filed it.", "An archive button for the brief.", None)
     R.content = [B(type="text", text="Just an answer.")]
-    assert chat._parse(R()) == ("Just an answer.", None)
+    assert chat._parse(R()) == ("Just an answer.", None, None)
+    R.content = [B(type="tool_use", name="save_note", input={"text": "Read Koch 2007 again", "url": "javascript:x", "reply": "Kept it."})]
+    assert chat._parse(R()) == ("Kept it.", None, ("Read Koch 2007 again", ""))  # only http(s) links are kept
+
+
+def test_chat_saves_notes_and_knows_the_house(tmp_path):
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    out = chat.ask(conn, day, "note: the Koch 2007 transmon paper is worth a reread", dry=True)
+    assert out["note_saved"] and out["request_filed"] is None
+    assert conn.execute("SELECT text FROM notes WHERE id = ?", (out["note_saved"],)).fetchone()[0].startswith("the Koch 2007")
+    assert "<house>" in chat.material(conn, conn.execute("SELECT * FROM briefings WHERE day = ?", (day,)).fetchone(), 24)

@@ -15,7 +15,21 @@
     board.hidden = which !== "board";
     ideas.hidden = which !== "ideas";
     sw.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.card === which)); });
+    Object.keys(sigs).forEach(star);
   }
+  // a star on a pill when its card changed since this device last had it open: a new briefing or agent reply, a board
+  // item or reply, an idea awaiting an answer. Opening the card clears it.
+  var sigs = {};
+  function star(card) {
+    var btn = sw.querySelector('button[data-card="' + card + '"]'), sig = sigs[card];
+    if (!btn || sig === undefined) return;
+    var open = btn.getAttribute("aria-pressed") === "true" && !sw.hidden;
+    if (open) ls("pa.seen." + card, sig);
+    var fresh = !open && sig !== "" && ls("pa.seen." + card) !== sig, el = btn.querySelector(".star");
+    if (fresh && !el) btn.insertAdjacentHTML("afterbegin", '<span class="star" aria-hidden="true">★</span><span class="vh">New: </span>');
+    if (!fresh && el) { el.remove(); var vh = btn.querySelector(".vh"); if (vh) vh.remove(); }
+  }
+  function signed(card, sig) { sigs[card] = sig; star(card); }
   function pick() { show(choice || (hasBrief && !cleared() ? "brief" : "board")); }
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function code(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
@@ -37,6 +51,7 @@
     }).join("");
     empty.hidden = items.length > 0;
     count.textContent = items.length ? "(" + items.length + ")" : "";
+    signed("board", items.map(function (it) { return it.id + ":" + it.title + ":" + (it.replies || []).length; }).join("|"));
   }
   board.addEventListener("submit", function (e) {
     var form = e.target.closest(".bi-form"), li = e.target.closest("li[data-id]");
@@ -69,6 +84,7 @@
     iempty.hidden = sugg.length > 0;
     var open = sugg.filter(function (s) { return s.status === "open"; }).length;
     icount.textContent = open ? "(" + open + ")" : "";
+    signed("ideas", sugg.filter(function (s) { return s.status === "open"; }).map(function (s) { return s.id; }).join("|"));
   }
   ideas.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-v]"), li = e.target.closest("li[data-id]");
@@ -90,6 +106,7 @@
   // briefing.js tells us when a briefing is on the page (and its day); the Clear button lives on the briefing card
   document.addEventListener("pa:brief", function (e) { hasBrief = !!(e.detail && e.detail.day); pick(); });
   document.addEventListener("pa:brief-clear", function () { choice = null; pick(); });
+  document.addEventListener("pa:agent", function (e) { signed("brief", (e.detail && e.detail.sig) || ""); });
   // the live board (replies included) comes from the API; the build's board.json is the fallback
   fetch(api + "board", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })

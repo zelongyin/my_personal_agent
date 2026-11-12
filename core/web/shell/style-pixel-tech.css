@@ -158,7 +158,8 @@ section.brief .ba .toggle{padding:0 .7rem;margin:var(--px) 0 calc(var(--px) * 2)
 section.brief.speaking h2{color:var(--accent)}
 /* its follow-up thread: a dotted rule like the cards', pixel dialog boxes, a pixel field and Ask set like Listen; the agent's
    "Thinking…" in pixel type with a blinking caret */
-section.brief .bq{margin-top:.6rem;padding-top:.95rem;border-top:0;background:linear-gradient(90deg,var(--line) 50%,transparent 0) top/6px 3px repeat-x}
+section.brief .bq{margin-top:.5rem;padding:var(--px) var(--px) 0;border-top:0;background:none}  /* the briefing is the chat's first message */
+section.brief .bq-pic{border:0;border-radius:0;background:var(--bg);box-shadow:var(--pb)}
 section.brief .bq-log{gap:.8rem;margin-bottom:.95rem}
 section.brief .bq-log li:is(.me,.ai){border:0;border-radius:0;box-shadow:var(--pb);font:400 .9375rem/1.45 var(--read)}
 section.brief .bq-log li.me{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
