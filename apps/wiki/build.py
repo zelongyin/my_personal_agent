@@ -78,6 +78,17 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for d in diary:
             out.append(web_build.write(priv / "wiki" / "diary" / f"{d['slug']}.html",
                                        e.get_template("wiki_diary_entry.html").render(**base, tab="diary", root="../../", n=d)))
+    briefs = content.briefings(conn)  # History: the house's own records; first selection is the briefing log
+    hist = priv / "wiki" / "history"
+    out.append(web_build.write(hist / "index.html", e.get_template("wiki_history.html").render(
+        **base, tab="history", root="../../", n_briefs=len(briefs), latest=briefs[0] if briefs else None)))
+    if briefs:
+        out.append(web_build.write(hist / "briefings" / "index.html", e.get_template("wiki_briefings.html").render(
+            **base, tab="history", root="../../../", briefs=briefs)))
+        for i, b in enumerate(briefs):
+            out.append(web_build.write(hist / "briefings" / f"{b['day']}.html", e.get_template("wiki_briefing.html").render(
+                **base, tab="history", root="../../../", b=b, newer=briefs[i - 1] if i > 0 else None,
+                older=briefs[i + 1] if i + 1 < len(briefs) else None)))
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)
@@ -99,7 +110,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
     out.append(web_build.write(priv / "wiki" / "index.html",
                                e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
-    log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(roles)} team roles")
+    log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles")
     return out
 
 

@@ -22,7 +22,7 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
     (wiki / "notes").mkdir(parents=True)
     (wiki / "recipes").mkdir()
     no_team = tmp_path / "no-team"  # no agent/team/ here, so no Team tab
-    assert content.tabs(wiki, no_team) == []
+    assert [t["key"] for t in content.tabs(wiki, no_team)] == ["history"]  # the History tab is always there
     (wiki / "notes" / "tool-ids.md").write_text(textwrap.dedent("""\
         # Tool IDs
 
@@ -32,10 +32,10 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
         |---|---|
         | ICP300 | 220303 |
         """))
-    assert [t["key"] for t in content.tabs(wiki, no_team)] == ["notes"]
+    assert [t["key"] for t in content.tabs(wiki, no_team)] == ["notes", "history"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=no_team)
     names = {str(p.relative_to(tmp_path / "site" / "private")) for p in out}
-    assert names == {"wiki/index.html", "wiki/notes/index.html", "wiki/notes/tool-ids.html"}
+    assert names == {"wiki/index.html", "wiki/history/index.html", "wiki/notes/index.html", "wiki/notes/tool-ids.html"}
     page = (tmp_path / "site" / "private" / "wiki" / "notes" / "tool-ids.html").read_text()
     assert "<h1>Tool IDs</h1>" in page and "<strong>220303</strong>" in page and "<table>" in page
     assert 'class="on">Notes' in page and "Recipes" not in page.split("<main>")[0]  # only folders with files are tabs
@@ -79,11 +79,11 @@ def test_team_tab_is_a_directory_with_subpages(tmp_path):
     assert shared["title"] == "Shared" and shared["memory_lines"] == 2 and shared["notes"][0]["title"] == "shared-note"
     wiki_dir = tmp_path / "wiki"
     (wiki_dir / "recipes").mkdir(parents=True)
-    assert [t["key"] for t in content.tabs(wiki_dir, team)] == ["team"]
+    assert [t["key"] for t in content.tabs(wiki_dir, team)] == ["history", "team"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki_dir, team_dir=team)
     priv = tmp_path / "site" / "private"
     names = {str(p.relative_to(priv)) for p in out}
-    assert names == {"wiki/index.html", "wiki/team/index.html",
+    assert names == {"wiki/index.html", "wiki/history/index.html", "wiki/team/index.html",
                      "wiki/team/shared/index.html", "wiki/team/shared/memory.html", "wiki/team/shared/notes/s.html",
                      "wiki/team/wiki/index.html", "wiki/team/wiki/memory.html", "wiki/team/wiki/handoffs.html", "wiki/team/wiki/notes/a.html"}
     index = (priv / "wiki" / "team" / "index.html").read_text()
@@ -118,7 +118,7 @@ def test_blog_articles_render_newest_first_with_contents_and_related_notes(tmp_p
     assert not a["markdown"].startswith("#") and "Intro." in a["markdown"] and [n["slug"] for n in a["related"]] == ["architecture"]
     b = content.article(wiki / "blog" / "2026-11-10-older.md", notes)
     assert b["title"] == "Older piece" and b["date"] == "2026-11-10" and b["summary"] == "No frontmatter here." and b["related"] == []
-    assert [t["key"] for t in content.tabs(wiki, tmp_path / "noteam")] == ["blog", "notes"]
+    assert [t["key"] for t in content.tabs(wiki, tmp_path / "noteam")] == ["blog", "notes", "history"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
     priv = tmp_path / "site" / "private"
     assert {"wiki/blog/index.html", "wiki/blog/2026-11-11-a-home.html", "wiki/blog/2026-11-10-older.html"} <= {str(p.relative_to(priv)) for p in out}
@@ -131,3 +131,29 @@ def test_blog_articles_render_newest_first_with_contents_and_related_notes(tmp_p
     assert 'href="2026-11-10-older.html"' in page and "Older" in page
     older = (priv / "wiki" / "blog" / "2026-11-10-older.html").read_text()
     assert 'href="2026-11-11-a-home.html"' in older and "Contents" not in older  # one section: no contents list
+
+
+def test_history_lists_briefings_newest_first_with_listen(tmp_path):
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE briefings (day TEXT PRIMARY KEY, headline TEXT, text TEXT, model TEXT, data TEXT)")
+    conn.execute("INSERT INTO briefings VALUES ('2026-11-10', 'Check your account', 'First para.\n\nSecond <b>para</b>.', 'claude-sonnet-5-5', '{\"secret\": 1}')")
+    conn.execute("INSERT INTO briefings VALUES ('2026-11-11', 'Transmon day', 'Only para.', 'claude-sonnet-5-5', '')")
+    briefs = content.briefings(conn)
+    assert [b["day"] for b in briefs] == ["2026-11-11", "2026-11-10"] and briefs[1]["paragraphs"] == ["First para.", "Second <b>para</b>."]
+    assert content.briefings(None) == []
+    wiki = tmp_path / "wiki"
+    (wiki / "recipes").mkdir(parents=True)
+    out = wbuild.build(conn, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
+    priv = tmp_path / "site" / "private"
+    assert {"wiki/history/index.html", "wiki/history/briefings/index.html", "wiki/history/briefings/2026-11-11.html",
+            "wiki/history/briefings/2026-11-10.html"} <= {str(p.relative_to(priv)) for p in out}
+    index = (priv / "wiki" / "history" / "index.html").read_text()
+    assert 'class="on">History' in index and 'href="briefings/index.html"' in index and "2 briefings" in index
+    log = (priv / "wiki" / "history" / "briefings" / "index.html").read_text()
+    assert log.index("Transmon day") < log.index("Check your account") and 'href="2026-11-10.html"' in log and 'href="../../../app.css"' in log
+    page = (priv / "wiki" / "history" / "briefings" / "2026-11-10.html").read_text()
+    assert "<h1>Check your account</h1>" in page and "November 10, 2026" in page and "&lt;b&gt;para&lt;/b&gt;" in page  # text is data, escaped
+    assert "secret" not in page and 'id="hs-listen"' in page and "speechSynthesis" in page and 'href="2026-11-11.html"' in page
+    assert not (tmp_path / "site" / "public").exists()

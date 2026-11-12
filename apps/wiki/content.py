@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,7 @@ def files(kind: str, wiki_dir: Path = WIKI_DIR) -> list[Path]:
 def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
     """[{key, label, href}] for every kind that has at least one page, then Team when agent/team/ has roles; site-relative hrefs."""
     out = [{"key": k, "label": label, "href": f"wiki/{k}/index.html"} for k, label, _ in KINDS if files(k, wiki_dir)]
+    out.append({"key": "history", "label": "History", "href": "wiki/history/index.html"})  # the house's own records (database), always there
     if team_roles(TEAM_DIR if team_dir is None else team_dir):
         out.append({"key": "team", "label": "Team", "href": "wiki/team/index.html"})
     return out
@@ -85,6 +87,24 @@ def article(path: Path, notes: list[dict] | None = None) -> dict:
     return {"slug": path.stem, "title": title, "date": date, "author": str(meta.get("author") or ""),
             "summary": str(meta.get("summary") or first_paragraph(body)), "markdown": body,
             "words": len(body.split()), "related": related}
+
+
+def briefings(conn: sqlite3.Connection | None) -> list[dict]:
+    """Every morning briefing, newest first: [{day, headline, text, model, paragraphs, excerpt}]. Only headline and text are
+    shown; the briefing's raw material (`data`, `context`) stays in the database. Briefings mention mail: private pages only."""
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("SELECT day, headline, text, model FROM briefings ORDER BY day DESC").fetchall()
+    except sqlite3.OperationalError:  # no briefings table yet
+        return []
+    out = []
+    for r in rows:
+        text = (r["text"] or "").strip()
+        out.append({"day": r["day"], "headline": r["headline"] or "", "text": text, "model": r["model"] or "",
+                    "paragraphs": [" ".join(p.split()) for p in re.split(r"\n\s*\n", text) if p.strip()],
+                    "excerpt": (text[:157].rsplit(" ", 1)[0] + "…") if len(text) > 160 else text, "words": len(text.split())})
+    return out
 
 
 def first_paragraph(md: str) -> str:

@@ -35,7 +35,7 @@ def test_dry_run_writes_entry_and_wiki_tab(tmp_path):
     assert drun.main(["--dry", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0  # exists → skip
     c = db.connect(dbp)
     assert c.execute("SELECT COUNT(*) FROM runs WHERE app = 'diary'").fetchone()[0] == 1
-    assert [t["key"] for t in content.tabs(tmp_path / "wiki", tmp_path / "no-team")] == ["diary"]  # no Team tab without agent/team/
+    assert [t["key"] for t in content.tabs(tmp_path / "wiki", tmp_path / "no-team")] == ["diary", "history"]  # no Team tab without agent/team/; History is always there
     from apps.wiki.build import build as wiki_build
 
     wiki_build(c, site_root=site, wiki_dir=tmp_path / "wiki", log=lambda *_: None)

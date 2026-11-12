@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}History · Wiki · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>History</h1>
+<p class="sub">The house's own records, kept in its database. Read-only; nothing here goes public.</p>
+<div class="wk-list">
+  {% if n_briefs %}
+  <a class="wk-item" href="briefings/index.html">
+    <b>Briefing log</b>
+    <span class="small muted">Every morning briefing, newest first, each readable and listenable.</span>
+    <span class="small muted">{{ n_briefs }} briefing{{ 's' if n_briefs != 1 }}{% if latest %} · latest {{ latest.day|ldate }}: {{ latest.headline }}{% endif %}</span>
+  </a>
+  {% else %}
+  <div class="wk-item"><b>Briefing log</b><span class="small muted">No briefings yet. The first one arrives after the 06:20 run.</span></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block footer %}From the briefings table · built {{ built_at }}{% endblock %}

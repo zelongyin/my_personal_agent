@@ -401,4 +401,8 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .art-nn a{display:grid;gap:.15rem;padding:.8rem .9rem;border:1px solid var(--line);border-radius:.75rem;color:var(--fg);text-decoration:none}
 .art-nn a b{font-size:.9375rem;line-height:1.3}
 .art-nn .nxt{grid-column:2;text-align:right}
+/* wiki › History › a briefing (.brf; .hist is the Home histogram): the Listen control under the headline; the headline takes the accent while it speaks */
+.brf .ba{display:flex;align-items:center;gap:.75rem;margin:.9rem 0 0}
+.brf .ba .toggle{border:1px solid var(--line);border-radius:.6rem;padding:0 .9rem;background:var(--card);color:var(--fg)}
+.brf.speaking h1{color:var(--accent)}
 

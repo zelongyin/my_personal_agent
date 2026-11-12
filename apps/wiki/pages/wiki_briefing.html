@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ b.headline }} · Briefing log · {{ agent_name }}{% endblock %}
+{% block body %}
+<article class="art brf" id="hs">
+  <header class="art-head">
+    <p class="bl-meta"><a href="index.html">Briefing log</a> · {{ b.day|ldate }} · {{ (b.words / 180)|round(0, 'ceil')|int }} min</p>
+    <h1>{{ b.headline }}</h1>
+    <p class="ba"><button type="button" class="toggle" id="hs-listen" hidden>Listen</button><span class="small muted" id="hs-note" aria-live="polite"></span></p>
+  </header>
+  <div class="art-body">
+    {% for p in b.paragraphs %}<p>{{ p }}</p>{% endfor %}
+  </div>
+  {% if newer or older %}
+  <nav class="art-nn" aria-label="Other briefings">
+    {% if older %}<a href="{{ older.day }}.html"><span class="small muted">{{ older.day|mdate }}</span><b>{{ older.headline }}</b></a>{% endif %}
+    {% if newer %}<a class="nxt" href="{{ newer.day }}.html"><span class="small muted">{{ newer.day|mdate }}</span><b>{{ newer.headline }}</b></a>{% endif %}
+  </nav>
+  {% endif %}
+</article>
+{% endblock %}
+{% block footer %}{% if b.model %}Written by {{ b.model }} · {% endif %}from the briefings table · built {{ built_at }}{% endblock %}
+{% block scripts %}<script>
+// Listen: the phone's own voice reads the briefing (same voice choice as the Agent card, apps/briefing/static/briefing.js).
+(function () {
+  var box = document.getElementById("hs"), btn = document.getElementById("hs-listen"), note = document.getElementById("hs-note");
+  var canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  if (!canSpeak) return;  // nothing to show
+  btn.hidden = false;
+  var text = box.querySelector("h1").textContent + ". " + Array.prototype.map.call(box.querySelectorAll(".art-body p"), function (p) { return p.textContent; }).join(" ");
+  function pickVoice() {
+    var vs = speechSynthesis.getVoices().filter(function (v) { return /^en(-|_)?(US|GB)?/i.test(v.lang); });
+    var pref = ["Samantha", "Ava", "Allison", "Google US English", "Microsoft Aria", "Daniel", "Karen"];
+    for (var i = 0; i < pref.length; i++) { var v = vs.find(function (x) { return x.name.indexOf(pref[i]) === 0; }); if (v) return v; }
+    return vs[0] || null;
+  }
+  function stop() { speechSynthesis.cancel(); box.classList.remove("speaking"); btn.textContent = "Listen"; }
+  btn.addEventListener("click", function () {
+    if (speechSynthesis.speaking) { stop(); return; }
+    var u = new SpeechSynthesisUtterance(text), v = pickVoice(); if (v) u.voice = v;
+    u.rate = 1.0; u.pitch = 1.0; u.onend = stop; u.onerror = function () { stop(); note.textContent = "Could not speak."; };
+    box.classList.add("speaking"); btn.textContent = "Stop"; speechSynthesis.speak(u);
+  });
+  window.addEventListener("pagehide", stop);
+})();
+</script>{% endblock %}
