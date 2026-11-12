@@ -82,8 +82,11 @@
       var act = open
         ? '<span class="bi-act"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button></span>'
         : '<span class="bi-act"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span></span>';
+      // open: a feedback box (Send keeps the note without a verdict; Yes/No take it along); answered: the note and Reopen
       var more = open
-        ? '<div class="rv"><input type="text" maxlength="2000" placeholder="feedback (optional)" aria-label="Feedback"></div>'
+        ? (it.reply ? '<p class="note">Your note: ' + esc(it.reply) + '</p>' : "") +
+          '<form class="rv bi-fb"><input type="text" maxlength="2000" placeholder="' + (it.reply ? "change your note" : "feedback (optional)") + '" aria-label="Feedback" value="' + esc(it.reply || "") + '">' +
+          '<button type="submit" class="lnk">Send</button></form>'
         : '<div class="rv">' + (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : '<span class="reply muted">no feedback</span>') +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who">' + esc(it.who) + '</span>' +
@@ -96,11 +99,8 @@
     icount.textContent = open ? "(" + open + ")" : "";
     signed("ideas", sugg.filter(function (s) { return s.status === "open"; }).map(function (s) { return s.id; }).join("|"));
   }
-  ideas.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-v]"), li = e.target.closest("li[data-id]");
-    if (!b || !li) return;
-    e.preventDefault();  // a Yes/No inside the summary line must not fold or unfold the item
-    var inp = li.querySelector("input"), body = { status: b.dataset.v, reply: inp ? inp.value.trim() : "" };
+  function answer(li, status) {
+    var inp = li.querySelector("input"), body = { status: status, reply: inp ? inp.value.trim() : "" };
     li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     fetch(api + "suggestions/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -110,6 +110,19 @@
         var d = ilist.querySelector('li[data-id="' + it.id + '"] details'); if (d && wasOpen) d.open = true;  // an answer or Reopen keeps the item unfolded
       })
       .catch(function () { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); });
+  }
+  ideas.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-v]"), li = e.target.closest("li[data-id]");
+    if (!b || !li) return;
+    e.preventDefault();  // a Yes/No inside the summary line must not fold or unfold the item
+    answer(li, b.dataset.v);
+  });
+  ideas.addEventListener("submit", function (e) {  // Enter or Send in the feedback box: the note is kept, the idea stays open
+    var f = e.target.closest(".bi-fb"), li = e.target.closest("li[data-id]");
+    if (!f || !li) return;
+    e.preventDefault();
+    if (!f.querySelector("input").value.trim()) return;
+    answer(li, "open");
   });
   sw.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-card]");

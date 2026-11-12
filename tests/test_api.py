@@ -254,6 +254,11 @@ def test_suggestions_round_trip(client, tmp_path, monkeypatch):
     assert client.post("/api/suggestions/zzz", json={"status": "no"}, headers=OWNER).status_code == 404
     assert client.post("/api/suggestions/a", json={"status": "maybe"}, headers=OWNER).status_code == 422
     assert client.post("/api/suggestions/a", json={"status": "open"}, headers=OWNER).json()["replied"] == ""
+    # feedback without a verdict is kept on the open idea and sent to the posting role's inbox
+    from core.notify import sessions
+    r = client.post("/api/suggestions/a", json={"status": "open", "reply": "only if it stays cheap"}, headers=OWNER).json()
+    assert r["status"] == "open" and r["reply"] == "only if it stays cheap" and "reply: only if it stays cheap" in f.read_text()
+    assert "only if it stays cheap" in (sessions.TEAM / "backend" / "inbox.md").read_text()
 
 
 def test_board_replies_and_work(client, tmp_path, monkeypatch):

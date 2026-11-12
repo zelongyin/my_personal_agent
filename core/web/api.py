@@ -242,14 +242,18 @@ def suggestions(login: str = Depends(owner_login)):
 
 @app.post("/api/suggestions/{sid}")
 def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_login), c=Depends(conn)):
-    """The owner answers an idea: yes, no, or reopen, with an optional line of feedback. Written back to the YAML;
-    a yes also files a request in the construction inbox, so the next build round picks it up."""
+    """The owner answers an idea: yes, no, or open (reopen, or feedback alone), with an optional line of feedback. Written
+    back to the YAML; feedback alone is also sent to the posting role; a yes files a request in the construction inbox."""
     from apps.board import suggestions as sg
     from core import construction
     try:
         it = sg.review(sid, r.status, r.reply)
     except KeyError:
         raise HTTPException(404, "no such suggestion") from None
+    if r.status == "open" and it["reply"]:  # feedback without a verdict: kept on the item and sent to the role that posted it
+        from core.notify import sessions
+
+        sessions.notify_role(it["who"], f"Feedback on your idea “{it['id']}” ({it.get('title') or it['text'][:60]}): {it['reply']}", source="ideas")
     if r.status == "yes":
         text = f"Approved idea “{it['id']}” (posted by the {it['who']} role): {it['text']}"
         if it["reply"]:
