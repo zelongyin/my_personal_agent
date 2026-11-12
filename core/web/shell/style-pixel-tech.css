@@ -126,15 +126,15 @@ footer{font-family:var(--read)}
 :root[data-font] .card .outlet,:root[data-font] .meta,:root[data-font] .actions button,:root[data-font] .row .row-src{letter-spacing:normal}
 
 /* each tab's page logo sits left of its heading; the heading and subtitle run beside it (logos/pixel-tech/) */
-main>h1:first-child::before,.hero>h1:first-child::before{content:"";float:left;display:none;width:5.25rem;height:5.25rem;margin:-.1rem .85rem 1.1rem 0;background:no-repeat center/contain}
+main>:is(h1:first-child,.back+h1)::before,.hero>h1:first-child::before{content:"";float:left;display:none;width:5.25rem;height:5.25rem;margin:-.1rem .85rem 1.1rem 0;background:no-repeat center/contain}
 [data-tab=home] .hero>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/home.webp)}
-[data-tab=research] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/research.webp)}
-[data-tab=news] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/news.webp)}
-[data-tab=markets] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/markets.webp)}
-[data-tab=games] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/games.webp)}
-[data-tab=feedback] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/feedback.webp)}
-h1:first-child+.sub{display:flow-root}  /* the subtitle keeps to its column beside the logo */
-h1:first-child+.sub+*{clear:left}
+[data-tab=research] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/research.webp)}
+[data-tab=news] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/news.webp)}
+[data-tab=markets] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/markets.webp)}
+[data-tab=games] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/games.webp)}
+[data-tab=feedback] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/feedback.webp)}
+:is(h1:first-child,.back+h1)+.sub{display:flow-root}  /* the subtitle keeps to its column beside the logo */
+:is(h1:first-child,.back+h1)+.sub+*{clear:left}
 
 /* forms and the Settings tab in pixels */
 .choices{gap:.7rem;padding:var(--px)}
@@ -208,8 +208,8 @@ section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var
 .rx-view button{margin:var(--px);border-radius:0;font-family:var(--pixel)}
 .rx-view button[aria-pressed=true]{background:var(--card);box-shadow:var(--pb)}
 .rx-grid thead th{font-family:var(--pixel);letter-spacing:.02em}
-[data-tab=recipes] main>h1:first-child::before,[data-tab=notes] main>h1:first-child::before,[data-tab=diary] main>h1:first-child::before,[data-tab=wiki] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
-[data-tab=team] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/agent.webp)}
+[data-tab=recipes] main>:is(h1:first-child,.back+h1)::before,[data-tab=notes] main>:is(h1:first-child,.back+h1)::before,[data-tab=diary] main>:is(h1:first-child,.back+h1)::before,[data-tab=wiki] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/quantum-lab.webp)}
+[data-tab=team] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/agent.webp)}
 .tm-card{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
 .tm-grid{gap:1rem;padding:var(--px)}
 .tm-av{border-radius:0;font-family:var(--pixel);box-shadow:var(--pb);--px:2px;margin:2px}
@@ -227,7 +227,7 @@ section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var
 .bl-item b{font-family:var(--pixel);letter-spacing:.02em;font-size:1.125rem}
 .art-head h1,.art-body h2,.art-body h3{font-family:var(--read)}
 .art-body{font-family:var(--read)}
-[data-tab=blog] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-owl.webp)}
+[data-tab=blog] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/quantum-owl.webp)}
 [data-tab=blog] main>.art>.art-head>h1::before{display:none}
 
 section.brief .bh .bq-new{padding:0 .6rem;margin:var(--px) var(--px) calc(var(--px) * 2) auto;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
@@ -237,7 +237,7 @@ section.brief .bq-form{padding:0 0 calc(var(--px) * 2);border:0;border-radius:0;
 section.brief .bq-form input{padding:0 .7rem}
 section.brief .bq-who b{font:700 .9375rem/1.3 var(--pixel);letter-spacing:.02em}
 section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--fg)}
-[data-tab=history] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/orbit.webp)}
+[data-tab=history] main>:is(h1:first-child,.back+h1)::before{display:block;background-image:url(logos/pixel-tech/orbit.webp)}
 .brf .ba .toggle{border:0;border-radius:0;margin:var(--px) 0 calc(var(--px) * 2);background:var(--bg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
 
 /* Wiki list items (recipes, notes, diary, blog, briefing log, team): titles in the reading face like the text under them;
@@ -246,3 +246,4 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 .set-card{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
 .set-h{font:600 .8125rem/1.2 var(--pixel);letter-spacing:.03em;text-transform:none;color:var(--teal)}
 .rem-when input{border:0;border-radius:0;box-shadow:var(--pb)}
+.back{font:600 .875rem/1 var(--pixel);letter-spacing:.02em}

@@ -430,3 +430,10 @@ html.sw-in-l main{animation:sw-in-l .24s cubic-bezier(.2,.7,.3,1)}
 @keyframes sw-in-r{from{transform:translateX(34vw);opacity:0}to{transform:none;opacity:1}}
 @keyframes sw-in-l{from{transform:translateX(-34vw);opacity:0}to{transform:none;opacity:1}}
 html{overflow-x:hidden}body{overflow-x:clip}
+
+/* back: one level up, above the heading of every subpage in Dev and Wiki (apps/wiki/pages/_back.html) */
+.back{display:inline-flex;align-items:center;gap:.15rem;min-height:var(--tap);margin:calc(.5rem * var(--d)) 0 calc(-.6rem * var(--d)) -.35rem;padding:0 .5rem 0 .15rem;color:var(--muted);font:600 .875rem/1 var(--ui);text-decoration:none}
+.back svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.back:hover{color:var(--fg);text-decoration:none}
+.back+h1,.back+.art .art-head,.back+.tm-member{margin-top:calc(.6rem * var(--d))}
+

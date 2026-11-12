@@ -3,8 +3,9 @@
 {% macro vals(pairs, block=False) %}{% for l, v in pairs %}<span class="pv">{% if v %}<span class="pl">{{ l }}</span> <b>{{ v }}</b>{% else %}<b>{{ l }}</b>{% endif %}</span>{% endfor %}{% endmacro %}
 {% macro dur(s) %}{% if s.time %}{{ s.time }}{% elif s.stabilise %}stabilise {{ s.stabilise.min }} – {{ s.stabilise.max }}{% endif %}{% endmacro %}
 {% block body %}
+{% with href = "index.html", label = "Recipes" %}{% include "_back.html" %}{% endwith %}
 <h1>{{ r.title }}</h1>
-<p class="sub"><a href="index.html">Recipes</a>{% if r.summary %} · {{ r.summary }}{% endif %}</p>
+{% if r.summary %}<p class="sub">{{ r.summary }}</p>{% endif %}
 <dl class="rx-facts">
   {% if r.tool %}<dt>Tool</dt><dd>{{ r.tool }}{% if r.facility %} <span class="muted">· {{ r.facility }}</span>{% endif %}</dd>{% endif %}
   {% if r.recipe %}<dt>Recipe</dt><dd class="big">{{ r.recipe }}</dd>{% endif %}

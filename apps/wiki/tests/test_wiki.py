@@ -165,3 +165,11 @@ def test_history_lists_briefings_newest_first_with_listen(tmp_path):
     assert "<h1>Check your account</h1>" in page and "November 10, 2026" in page and "&lt;b&gt;para&lt;/b&gt;" in page  # text is data, escaped
     assert "secret" not in page and 'id="hs-listen"' in page and "speechSynthesis" in page and 'href="2026-11-11.html"' in page
     assert not (tmp_path / "site" / "public").exists()
+
+
+def test_subpages_have_a_back_link_one_level_up(tmp_path):
+    wbuild.build(None, site_root=tmp_path, log=lambda *_: None)
+    priv = tmp_path / "private"
+    recipe = (priv / "wiki" / "recipes" / "oxgen-etch.html").read_text()
+    assert 'class="back" href="index.html"' in recipe and "</svg>Recipes</a>" in recipe
+    assert 'class="back"' not in (priv / "wiki" / "recipes" / "index.html").read_text()  # a tab's own page has nothing above it

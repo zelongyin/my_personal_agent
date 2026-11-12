@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ b.headline }} · Briefing log · {{ agent_name }}{% endblock %}
 {% block body %}
+{% with href = "index.html", label = "Briefing log" %}{% include "_back.html" %}{% endwith %}
 <article class="art brf" id="hs">
   <header class="art-head">
-    <p class="bl-meta"><a href="index.html">Briefing log</a> · {{ b.day|ldate }} · {{ (b.words / 180)|round(0, 'ceil')|int }} min</p>
+    <p class="bl-meta">{{ b.day|ldate }} · {{ (b.words / 180)|round(0, 'ceil')|int }} min</p>
     <h1>{{ b.headline }}</h1>
     <p class="ba"><button type="button" class="toggle" id="hs-listen" hidden>Listen</button><span class="small muted" id="hs-note" aria-live="polite"></span></p>
   </header>

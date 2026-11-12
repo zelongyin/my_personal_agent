@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Briefing log · History · {{ agent_name }}{% endblock %}
 {% block body %}
+{% with href = "../index.html", label = "History" %}{% include "_back.html" %}{% endwith %}
 <h1>Briefing log</h1>
-<p class="sub"><a href="../index.html">History</a> · {{ briefs|length }} morning briefing{{ 's' if briefs|length != 1 }}, newest first.</p>
+<p class="sub">{{ briefs|length }} morning briefing{{ 's' if briefs|length != 1 }}, newest first.</p>
 <div class="bl-list">
   {% for b in briefs %}
   <a class="bl-item" href="{{ b.day }}.html">

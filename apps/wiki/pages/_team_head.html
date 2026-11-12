@@ -1,9 +1,11 @@
 {# a member's header and sub-navigation; `m` is the member, `page` the current subpage, `up` the path to the member's folder #}
+{% if page == "overview" %}{% with href = up ~ "../index.html", label = "Team" %}{% include "_back.html" %}{% endwith %}
+{% else %}{% with href = up ~ "index.html", label = m.title %}{% include "_back.html" %}{% endwith %}{% endif %}
 <div class="tm-member" style="--h:{{ m.hue }}">
   <span class="tm-av" aria-hidden="true">{{ m.initial }}</span>
   <div class="tm-id">
     <h1>{{ m.title }}</h1>
-    <p class="sub"><a href="{{ up }}../index.html">Team</a>{% if m.owns %} · {{ m.owns|md|striptags }}{% endif %}</p>
+    {% if m.owns %}<p class="sub">{{ m.owns|md|striptags }}</p>{% endif %}
   </div>
 </div>
 <nav class="tm-nav" aria-label="{{ m.title }} pages" data-noswipe>

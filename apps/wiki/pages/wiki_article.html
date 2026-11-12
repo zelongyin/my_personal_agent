@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ a.title }} · Blog · {{ agent_name }}{% endblock %}
 {% block body %}
+{% with href = "index.html", label = "Blog" %}{% include "_back.html" %}{% endwith %}
 <article class="art">
   <header class="art-head">
-    <p class="bl-meta"><a href="index.html">Blog</a>{% if a.date %} · {{ a.date|ldate }}{% endif %} · {{ (a.words / 220)|round(0, 'ceil')|int }} min read</p>
+    <p class="bl-meta">{% if a.date %}{{ a.date|ldate }} · {% endif %}{{ (a.words / 220)|round(0, 'ceil')|int }} min read</p>
     <h1>{{ a.title }}</h1>
     {% if a.author %}<p class="art-by">By {{ a.author }}</p>{% endif %}
     {% if a.summary %}<p class="art-sum">{{ a.summary }}</p>{% endif %}
