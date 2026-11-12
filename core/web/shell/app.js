@@ -329,7 +329,14 @@
       const r = await fetch(api + "markets/watchlist", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol: String(fd.get("symbol") || "").toUpperCase(), name: fd.get("name") || "" }) });
       const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
-      status.textContent = `added ${d.symbol}: ${d.bars} days to ${d.latest}. Tap Done to see it.`; form.reset(); changed = true;
+      // the new row appears at once (its last price and sparkline come with the rebuilt page after Done)
+      const esc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const sym = esc(d.symbol), name = esc(fd.get("name") || d.name || "");
+      if (!table.querySelector('.mk-row[data-sym="' + sym + '"]')) form.insertAdjacentHTML("beforebegin",
+        '<a class="mk-row" href="#' + sym + '" data-sym="' + sym + '"><span class="sym"><b>' + sym + '</b><small>' + name + '</small></span>' +
+        '<span><span class="muted">' + (d.bars ? `${d.bars} days fetched` : "no data") + '</span></span><span></span><span></span><span></span><span class="sp"></span>' +
+        '<span class="mk-ed"><button type="button" data-act="up" aria-label="Move up">↑</button><button type="button" data-act="down" aria-label="Move down">↓</button><button type="button" data-act="rm" aria-label="Remove">✕</button></span></a>');
+      status.textContent = `added ${d.symbol}: ${d.bars} days to ${d.latest}. Prices show when you tap Done.`; form.reset(); form.symbol.focus(); changed = true;
     } catch (e) { status.textContent = "not added: " + e.message; }
   });
   if (!rows().length) editing(true);  // nothing yet: open straight on the add line
