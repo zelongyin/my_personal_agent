@@ -21,5 +21,12 @@ def _protect_real_config(monkeypatch, tmp_path):
         monkeypatch.setattr(gbuild, "CFG", tmp_path / "unused-games.yaml")
     except ImportError:
         pass
+    # the role notifier must never write the real team inboxes or post to live Claude Code sessions from a test
+    from core.notify import sessions
+
+    monkeypatch.setattr(sessions, "TEAM", tmp_path / "team")
+    monkeypatch.setattr(sessions, "find_socket", lambda role: "")
+    monkeypatch.setattr(sessions, "live_command", lambda: "")
     yield
     assert "b.example" not in (ROOT / "config" / "feeds.yaml").read_text()
+    assert not (ROOT / "agent" / "team" / "backend" / "inbox.md").exists() or "Backup" not in (ROOT / "agent" / "team" / "backend" / "inbox.md").read_text()
