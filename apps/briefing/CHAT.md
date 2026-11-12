@@ -61,6 +61,6 @@ Every turn's cost is in `briefing_chat.cost_usd`. The card's foot shows today's 
 - Only Add to calendar / Save change (`POST /api/calendar/event`, `apps/calendar/write.py`) writes it, through the
   Google Calendar API (scope `calendar.events`, already granted).
 - Writes go only to Google calendars the owner owns (Gmail, Plassys, QUAC, Family). Subscribed ones (US holidays,
-  LINQS) and the Stanford CalDAV calendars stay read-only.
+  LINQS) and the Stanford Exchange calendars (published .ics feeds) stay read-only.
 - After a write the event is put in the local `events` table and the Work pages are rebuilt. The next sync replaces it
   with Google's copy.

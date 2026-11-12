@@ -2,7 +2,7 @@
 proposes one; nothing is written until the owner taps Add to calendar or Save change).
 
 Only Google calendars the owner owns or may write are writable (accessRole owner/writer: Gmail, Plassys, …); shared or
-subscribed ones (holidays, LINQS) and the Stanford CalDAV calendars stay read-only here. After a write the event is put
+subscribed ones (holidays, LINQS) and the Stanford (Exchange) calendars, which arrive as published .ics feeds, stay read-only. After a write the event is put
 into the local `events` table at once, so the Work pages show it before the next sync replaces it with Google's copy.
 """
 from __future__ import annotations
