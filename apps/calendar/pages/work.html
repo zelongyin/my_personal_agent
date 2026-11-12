@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Work · {{ agent_name }}{% endblock %}
+{% block body %}
+<style>
+.cal-day{margin:0 0 1rem}
+.cal-day .band{display:flex;align-items:baseline;gap:.5rem}
+.cal-day .band .date{color:var(--muted);font-weight:400;font-size:.8125rem}
+.cal-day ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem}
+.cal-ev{display:grid;grid-template-columns:5.4rem 1fr;gap:.6rem;align-items:start;padding:.55rem .75rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);font-size:.9375rem;line-height:1.4}
+.cal-ev .when{color:var(--muted);font:500 .8125rem/1.5 var(--ui);white-space:nowrap}
+.cal-ev .what{min-width:0}
+.cal-ev .title{font-weight:600;overflow-wrap:anywhere}
+.cal-ev .where{color:var(--muted);font-size:.875rem}
+.cal-ev .kind{margin-left:.35rem;cursor:default}
+.cal-ev.past{opacity:.55}
+.cal-ev.now{border-color:var(--accent)}.cal-ev.now .when{color:var(--accent)}
+.cal-empty{margin:0;color:var(--muted);font-size:.9375rem}
+.cal-quiet{margin:0 0 .6rem;color:var(--muted);font-size:.875rem}
+.cal-soon{margin:1.5rem 0 0;padding:.9rem 1rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font-size:.875rem}
+.cal-soon h2{margin:0 0 .25rem;font:600 .9375rem/1.3 var(--ui);color:var(--fg)}
+</style>
+<h1>Work</h1>
+<p class="sub">Your calendar for the next {{ ahead }} days{% if calendars %}, from {{ calendars|join(', ') }}{% endif %}.</p>
+{% if n_events == 0 %}
+<p class="cal-empty">Nothing on the calendar{% if not last_run %} yet: the first sync has not run{% elif last_run.status != 'ok' %}. The last sync {{ last_run.status }}{% if last_run.error %}: {{ last_run.error }}{% endif %}{% else %} for the next {{ ahead }} days{% endif %}.</p>
+{% endif %}
+{% set ns = namespace(quiet=[]) %}
+{% for d in days %}
+  {% if d.events or loop.index0 < 2 %}
+    {% if ns.quiet %}<p class="cal-quiet">Nothing on {{ ns.quiet|join(', ') }}.</p>{% set ns.quiet = [] %}{% endif %}
+    <section class="cal-day" id="d{{ d.day }}">
+      <div class="band">{{ d.label }} <span class="date">{{ d.date }}</span></div>
+      {% if d.events %}<ol>
+      {% for e in d.events %}
+        <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}">
+          <span class="when">{{ e.when }}</span>
+          <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind">{{ e.calendar }}</span>{% endif %}
+          {% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
+        </li>
+      {% endfor %}
+      </ol>{% else %}<p class="cal-empty">Nothing scheduled.</p>{% endif %}
+    </section>
+  {% else %}
+    {% set ns.quiet = ns.quiet + [d.date] %}
+  {% endif %}
+{% endfor %}
+{% if ns.quiet %}<p class="cal-quiet">Nothing on {{ ns.quiet|join(', ') }}.</p>{% endif %}
+<aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; adding and changing them from here comes next.</aside>
+<p class="stats">{{ n_events }} events over {{ ahead + 1 }} days.{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
+{% endblock %}
+{% block footer %}Private. Read-only access to your calendar account; nothing here is ever published. Built {{ built_at }}.{% endblock %}

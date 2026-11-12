@@ -174,7 +174,7 @@ ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp
 SCENES = SHELL_DIR / "scenes"  # Home scenes, one versioned folder each (scenes/README.md)
 # Furniture whose pages need no data of their own; each module exposes build(conn, site_root, log) -> [Path].
-FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build", "apps.board.build", "apps.wiki.build")
+FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build", "apps.board.build", "apps.wiki.build", "apps.calendar.build")
 
 
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:

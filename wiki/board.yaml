@@ -41,3 +41,11 @@ items:
   who: agent
   since: '2026-11-11'
   note: Tapping Deploy now only shows an error. Ask the construction session to rebase round 2 onto main.
+- id: calendar-timer
+  title: Switch on the calendar sync timer
+  text: The calendar furniture is built and committed, but its 15-minute timer needs two commands from you, because the
+    sudoers whitelist does not yet name it. Run `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`,
+    then `make install-units`. Until then the Work tab updates only when I run the sync by hand.
+  who: owner
+  since: '2026-11-11'
+  note: Both files were updated in the same commit as the furniture; the Makefile target also enables calendar.timer.

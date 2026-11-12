@@ -1,0 +1,15 @@
+name: calendar
+title: Work
+schedule: "*:05/15"             # every 15 minutes (ops/systemd/calendar.timer)
+entry: apps.calendar.run
+pages:
+  - route: /work.html           # private only: the Work tab (calendar now; reminders and to-dos later)
+    template: pages/work.html
+    private_only: true
+account: icloud                 # caldav.icloud.com with APPLE_ID + APPLE_APP_PASSWORD from .env (read-only for now)
+calendars: all                  # or a list of calendar names to include
+exclude: []                     # calendar names to leave out (to-do lists are skipped automatically)
+days_back: 1                    # window fetched each run, in local days
+days_ahead: 14
+budgets:
+  run_cost_cap_usd: 0           # no model call

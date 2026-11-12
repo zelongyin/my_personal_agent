@@ -1,0 +1,10 @@
+[Unit]
+Description=pa calendar every 15 minutes (apps/calendar/app.yaml: schedule)
+
+[Timer]
+OnCalendar=*:05/15
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

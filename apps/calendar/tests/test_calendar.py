@@ -1,0 +1,111 @@
+import datetime as dt
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import httpx
+
+from apps.calendar import build, ical, store
+from apps.calendar import run as crun
+from apps.calendar.caldav import Client
+from core import db
+
+LA = ZoneInfo("America/Los_Angeles")
+FIX = Path(__file__).with_name("fixtures") / "sample.ics"
+
+
+def fixture(today: dt.date) -> str:
+    t = FIX.read_text()
+    for k, d in (("{TODAY}", 0), ("{TOMORROW}", 1), ("{NEXTWEEK}", 7)):
+        t = t.replace(k, (today + dt.timedelta(days=d)).strftime("%Y%m%d"))
+    return t
+
+
+def test_ical_reads_timed_allday_and_duration_events():
+    evs = ical.events(fixture(dt.date(2026, 11, 12)), LA)
+    assert [e.uid for e in evs] == ["group-meeting@fixture", "fridge-cooldown@fixture", "talk@fixture"]
+    m, f, t = evs
+    assert m.start == dt.datetime(2026, 11, 12, 10, 0, tzinfo=LA) and m.end.hour == 11 and not m.all_day
+    assert m.description == "Weekly, bring the TWPA plots\nSecond line" and m.location == "Spilker 232"
+    assert f.all_day and f.start == dt.date(2026, 11, 13) and f.end == dt.date(2026, 11, 14)  # zero-length all-day → one day
+    assert t.start == dt.datetime(2026, 11, 19, 23, 0, tzinfo=dt.UTC) and t.end - t.start == dt.timedelta(minutes=90)
+    assert t.url == "https://example.org/seminar"
+
+
+def test_ical_skips_timezone_blocks_and_unknown_tzids():
+    text = ("BEGIN:VCALENDAR\nBEGIN:VTIMEZONE\nTZID:GMT-0800\nBEGIN:STANDARD\nDTSTART:18831118T120702\nEND:STANDARD\nEND:VTIMEZONE\n"
+            "BEGIN:VEVENT\nUID:x\nDTSTART;TZID=GMT-0800:20260101T090000\nSUMMARY:Odd zone\nEND:VEVENT\nEND:VCALENDAR\n")
+    evs = ical.events(text, LA)
+    assert len(evs) == 1 and evs[0].start.tzinfo is LA and evs[0].start.hour == 9
+
+
+MULTISTATUS = '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">{}</d:multistatus>'
+
+
+def transport(today: dt.date):
+    ics = fixture(today).replace("&", "&amp;").replace("<", "&lt;")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        p = req.url.path
+        if req.method == "PROPFIND" and p == "/":
+            return httpx.Response(207, text=MULTISTATUS.format('<d:response><d:href>/</d:href><d:propstat><d:prop><d:current-user-principal><d:href>/1/principal/</d:href></d:current-user-principal></d:prop></d:propstat></d:response>'))
+        if req.method == "PROPFIND" and p == "/1/principal/":
+            return httpx.Response(207, text=MULTISTATUS.format('<d:response><d:href>/1/principal/</d:href><d:propstat><d:prop><c:calendar-home-set><d:href>https://p1.example.com:443/1/calendars/</d:href></c:calendar-home-set></d:prop></d:propstat></d:response>'))
+        if req.method == "PROPFIND" and p == "/1/calendars/":
+            return httpx.Response(207, text=MULTISTATUS.format(
+                '<d:response><d:href>/1/calendars/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>'
+                '<d:response><d:href>/1/calendars/work/</d:href><d:propstat><d:prop><d:displayname>Work</d:displayname><d:resourcetype><d:collection/><c:calendar/></d:resourcetype>'
+                '<c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>'
+                '<d:response><d:href>/1/calendars/todo/</d:href><d:propstat><d:prop><d:displayname>Reminders</d:displayname><d:resourcetype><d:collection/><c:calendar/></d:resourcetype>'
+                '<c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:propstat></d:response>'))
+        if req.method == "REPORT" and p == "/1/calendars/work/":
+            assert b"<c:expand" in req.content and b"time-range" in req.content
+            return httpx.Response(207, text=MULTISTATUS.format(f'<d:response><d:href>/1/calendars/work/a.ics</d:href><d:propstat><d:prop><d:getetag>"7"</d:getetag><c:calendar-data>{ics}</c:calendar-data></d:prop></d:propstat></d:response>'))
+        return httpx.Response(404)
+    return httpx.MockTransport(handler)
+
+
+def test_client_discovers_calendars_and_fetches_events():
+    today = dt.date(2026, 11, 12)
+    c = Client("me@example.com", "pw", base="https://caldav.example.com/", transport=transport(today))
+    cals = c.calendars()
+    assert [(x.name, x.has_events) for x in cals] == [("Work", True), ("Reminders", False)]
+    assert cals[0].url == "https://p1.example.com:443/1/calendars/work/"
+    objs = c.events(cals[0], dt.datetime(2026, 11, 11, tzinfo=LA), dt.datetime(2026, 11, 27, tzinfo=LA))
+    assert len(objs) == 1 and objs[0][1] == '"7"' and "BEGIN:VEVENT" in objs[0][2]
+
+
+def test_store_and_page(tmp_path, monkeypatch):
+    today = dt.date(2026, 11, 12)
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    evs = ical.events(fixture(today), LA)
+    assert store.replace(conn, "Work", evs) == 3
+    rows = store.listing(conn, today, today + dt.timedelta(days=14), LA)
+    assert [r["uid"] for r in rows] == ["fridge-cooldown@fixture", "group-meeting@fixture", "talk@fixture"]  # all-day first
+    assert rows[0]["days"] == [today + dt.timedelta(days=1)] and rows[1]["start"].hour == 10
+    now = dt.datetime(2026, 11, 12, 10, 30, tzinfo=LA)
+    ds = build.days(conn, LA, 14, now)
+    assert ds[0]["label"] == "Today" and ds[0]["events"][0]["when"] == "10:00–11:00" and ds[0]["events"][0]["now"]
+    assert ds[1]["events"][0]["when"] == "all day" and ds[7]["events"][0]["when"] == "15:00–16:30"
+    assert store.replace(conn, "Work", evs[:1]) == 1 and len(store.listing(conn, today, today + dt.timedelta(days=14), LA)) == 1
+    # a sync through the mock server, then the page
+    crun.CLIENT = Client("me@example.com", "pw", base="https://caldav.example.com/", transport=transport(dt.datetime.now(LA).date()))
+    try:
+        assert crun.main(["--db", str(tmp_path / "t.sqlite"), "--site", str(tmp_path / "site")]) == 0
+    finally:
+        crun.CLIENT = None
+    html = (tmp_path / "site" / "private" / "work.html").read_text()
+    assert "Group meeting" in html and "Fridge cooldown" in html and "Spilker 232" in html and 'class="on">Work' in html
+    assert "Reminders" not in conn.execute("SELECT group_concat(DISTINCT calendar) FROM events").fetchone()[0]
+    assert conn.execute("SELECT status, n_items FROM runs WHERE app='calendar'").fetchone()[:] == ("ok", 3)
+
+
+def test_briefing_context_mentions_today(tmp_path):
+    from apps.briefing import context
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    today = dt.datetime.now(LA).date()
+    store.replace(conn, "Work", ical.events(fixture(today), LA))
+    text, meta = context.calendar_block(conn, LA, dt.datetime.now(LA))
+    assert "Group meeting" in text and "Spilker 232" in text and meta["calendar_events"] == 2
+    assert context.calendar_block(db.connect(tmp_path / "empty.sqlite") if db.init(db.connect(tmp_path / "empty.sqlite")) is None else None, LA, dt.datetime.now(LA)) == ("", {})

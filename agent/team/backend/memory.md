@@ -19,3 +19,4 @@
 - Model prices come from `settings.llm.prices_usd_per_mtok`; every call records cost.
 - Template track: owner config in `settings.yaml owner:`, Jinja globals `agent_name`/`owner_name`, `make doctor`, `/setup` skill. Not publishing yet; fresh git history at publication. See [[pa-template-direction]].
 - Systemd unit templating (`ops/systemd/*.in`) is designed but waits for the owner's go-ahead.
+- Calendar: apps/calendar reads iCloud over CalDAV (APPLE_ID + app password in .env); server expands recurrences; cache table events is replaced per calendar each sync; Work tab is private only. Owner's iCloud calendars are nearly empty (nothing after 2024-09). Writes need the owner's explicit yes.

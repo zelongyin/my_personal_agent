@@ -1,0 +1,79 @@
+"""Events cache (table `events`) and the furniture's config. The cache holds only the fetched window; each run replaces
+a calendar's rows, so a deleted or moved event disappears with the next sync."""
+from __future__ import annotations
+
+import datetime as dt
+import sqlite3
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+from core.config import settings
+
+from .ical import UTC, Event
+
+APP_YAML = Path(__file__).with_name("app.yaml")
+
+
+def load_cfg() -> dict:
+    return yaml.safe_load(APP_YAML.read_text(encoding="utf-8")) or {}
+
+
+def wanted(cfg: dict, name: str) -> bool:
+    inc = cfg.get("calendars", "all")
+    if name in (cfg.get("exclude") or []):
+        return False
+    return inc in (None, "all", "*") or name in inc
+
+
+def _iso(v: dt.datetime | dt.date | None) -> str | None:
+    if v is None:
+        return None
+    if isinstance(v, dt.datetime):
+        return v.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return v.isoformat()
+
+
+def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: dict[str, tuple[str, str]] | None = None) -> int:
+    """Replace a calendar's cached rows with `evs`. Returns the number stored."""
+    conn.execute("DELETE FROM events WHERE calendar = ?", (calendar,))
+    n = 0
+    for ev in evs:
+        href, etag = (hrefs or {}).get(ev.uid, ("", ""))
+        conn.execute(
+            "INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, description, url, status, all_day, start_utc, end_utc, href, etag)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (calendar, ev.uid, ev.recurrence_id, ev.summary[:500], ev.location[:500], ev.description[:4000], ev.url[:1000], ev.status,
+             int(ev.all_day), _iso(ev.start), _iso(ev.end), href, etag))
+        n += 1
+    conn.commit()
+    return n
+
+
+def listing(conn: sqlite3.Connection, day_from: dt.date, day_to: dt.date, tz: ZoneInfo | None = None) -> list[dict]:
+    """Events touching the local days [day_from, day_to], with local start/end and a `day` key per occurrence day."""
+    tz = tz or ZoneInfo(settings().tz)
+    lo = dt.datetime.combine(day_from, dt.time.min, tz).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    hi = dt.datetime.combine(day_to + dt.timedelta(days=1), dt.time.min, tz).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = conn.execute("SELECT * FROM events WHERE (all_day = 0 AND start_utc < ? AND coalesce(end_utc, start_utc) >= ?)"
+                        " OR (all_day = 1 AND start_utc <= ? AND coalesce(end_utc, start_utc) > ?) ORDER BY all_day DESC, start_utc",
+                        (hi, lo, day_to.isoformat(), day_from.isoformat())).fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        if d["all_day"]:
+            d["start"] = dt.date.fromisoformat(d["start_utc"])
+            d["end"] = dt.date.fromisoformat(d["end_utc"]) if d["end_utc"] else d["start"] + dt.timedelta(days=1)
+            d["days"] = [d["start"] + dt.timedelta(days=i) for i in range((d["end"] - d["start"]).days)]
+        else:
+            d["start"] = dt.datetime.strptime(d["start_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).astimezone(tz)
+            d["end"] = dt.datetime.strptime(d["end_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).astimezone(tz) if d["end_utc"] else d["start"]
+            last = (d["end"] - dt.timedelta(seconds=1)).date() if d["end"] > d["start"] else d["start"].date()
+            d["days"] = [d["start"].date() + dt.timedelta(days=i) for i in range((last - d["start"].date()).days + 1)]
+        out.append(d)
+    return out
+
+
+def calendars_seen(conn: sqlite3.Connection) -> list[str]:
+    return [r[0] for r in conn.execute("SELECT DISTINCT calendar FROM events ORDER BY calendar")]

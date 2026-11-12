@@ -54,3 +54,9 @@
 - Why: owner: "change idea section items similar to the board items? Don't fold the status of each item".
 - Open: nothing.
 - Follow-up (owner): on the Ideas card, Yes/No (or the verdict) sit at the right of the title line; the feedback box, the reply and Reopen are inside the fold. A tap on Yes/No does not toggle the fold.
+
+## 2026-11-11 night — calendar furniture, Work tab
+- Did: apps/calendar (CalDAV client for iCloud, iCalendar reader, events cache, 15-minute sync, Work page) and the Work tab second after Home, private only. Today's and tomorrow's events feed the briefing context ("## Calendar"). Unit pair in ops/systemd, Makefile and sudoers lists updated; Board item asks the owner to reinstall sudoers and run make install-units. APPLE_ID / APPLE_APP_PASSWORD in .env (owner gave them in chat) and .env.example.
+- Why: owner wants a Work tab (calendar now; reminders, to-dos later). iCloud checked live: six event calendars, all writable, but no events after 2024-09, so the page is empty until the owner adds events or we write some.
+- Open: the timer is not enabled until the owner runs the two commands. Write access (create/change events from the chat with confirmation) is the next step and needs the owner's explicit yes (first outward action). Recurrences are expanded by the server (c:expand), verified on iCloud.
+- Owner said: "make sure it stays in my Claude and on the server only and never get pushed to GitHub"; "Yes, the calendar feature is desired. Try your best."

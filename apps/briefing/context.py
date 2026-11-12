@@ -81,6 +81,28 @@ def markets_block(conn: sqlite3.Connection) -> tuple[str, dict]:
     return "Watchlist, daily closes:\n" + "\n".join(lines), {"markets": syms}
 
 
+def calendar_block(conn: sqlite3.Connection, tz: ZoneInfo, now: dt.datetime) -> tuple[str, dict]:
+    """Today's and tomorrow's events from the calendar cache (apps/calendar), or nothing when there is none."""
+    try:
+        from apps.calendar import build as cal_build
+    except ImportError:
+        return "", {}
+    try:
+        days = cal_build.days(conn, tz, 1, now)
+    except sqlite3.OperationalError:  # the events table is created by db.init; a very old DB may lack it
+        return "", {}
+    lines, n = [], 0
+    for d in days:
+        if not d["events"]:
+            continue
+        evs = "; ".join(f"{e['when']} {e['summary'] or '(untitled)'}" + (f" at {e['location']}" if e["location"] else "") for e in d["events"])
+        lines.append(f"- {d['label']} ({d['date']}): {evs}")
+        n += len(d["events"])
+    if not lines:
+        return "", {}
+    return "Calendar (local time):\n" + "\n".join(lines), {"calendar_events": n}
+
+
 def feedback_block(conn: sqlite3.Connection, days: int = 7) -> str:
     votes = conn.execute(
         "SELECT f.verdict, f.note, i.title, i.app FROM feedback f JOIN items i ON i.id = f.item_id WHERE f.created_at >= ? ORDER BY f.created_at DESC LIMIT 20",
@@ -110,12 +132,15 @@ def assemble(conn: sqlite3.Connection, hours: int = 24) -> tuple[str, dict]:
     d_text, d_meta = digest_block(conn, hours)
     m_text, m_meta = mail_block(conn, hours)
     k_text, k_meta = markets_block(conn)
+    c_text, c_meta = calendar_block(conn, tz, now)
     parts = [f"Today is {now.strftime('%A, %B %-d, %Y')}, {now.strftime('%H:%M')} local time.",
              "## Research and news", d_text, "## Email", m_text]
+    if c_text:
+        parts += ["## Calendar", c_text]
     if k_text:
         parts += ["## Markets", k_text]
     parts += ["## Their recent feedback", feedback_block(conn), "## Continuity", previous_briefing(conn, day)]
-    return "\n\n".join(parts), {"day": day, **d_meta, **m_meta, **k_meta}
+    return "\n\n".join(parts), {"day": day, **d_meta, **m_meta, **k_meta, **c_meta}
 
 
 def profile_text() -> str:

@@ -9,13 +9,15 @@ zelong ALL=(root) NOPASSWD: /usr/bin/systemctl restart pa-api.service, \
                             /usr/bin/systemctl start mailbox.service, \
                             /usr/bin/systemctl start briefing.service, \
                             /usr/bin/systemctl start diary.service, \
+                            /usr/bin/systemctl start calendar.service, \
                             /usr/bin/systemctl daemon-reload, \
                             /usr/bin/cp ops/systemd/* /etc/systemd/system/, \
-                            /usr/bin/systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer briefing.timer diary.timer construction.timer worker.service, \
+                            /usr/bin/systemctl enable --now pa-static.service pa-api.service digest.timer markets.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer worker.service, \
                             /usr/bin/journalctl -u pa-api.service *, \
                             /usr/bin/journalctl -u pa-static.service *, \
                             /usr/bin/journalctl -u digest.service *, \
                             /usr/bin/journalctl -u markets.service *, \
                             /usr/bin/journalctl -u mailbox.service *, \
                             /usr/bin/journalctl -u briefing.service *, \
-                            /usr/bin/journalctl -u diary.service *
+                            /usr/bin/journalctl -u diary.service *, \
+                            /usr/bin/journalctl -u calendar.service *

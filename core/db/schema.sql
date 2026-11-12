@@ -255,6 +255,22 @@ CREATE TABLE IF NOT EXISTS briefing_chat (
 );
 CREATE INDEX IF NOT EXISTS briefing_chat_day ON briefing_chat(day, id);
 
+-- Calendar cache (apps/calendar): the fetched window of the owner's CalDAV calendars, replaced on every sync.
+CREATE TABLE IF NOT EXISTS events (
+  id            INTEGER PRIMARY KEY,
+  calendar      TEXT NOT NULL,                  -- display name of the calendar
+  uid           TEXT NOT NULL,
+  recurrence_id TEXT NOT NULL DEFAULT '',       -- one row per expanded occurrence
+  summary       TEXT, location TEXT, description TEXT, url TEXT, status TEXT,
+  all_day       INTEGER NOT NULL DEFAULT 0,
+  start_utc     TEXT NOT NULL,                  -- ISO UTC for timed events, YYYY-MM-DD for all-day
+  end_utc       TEXT,                           -- exclusive
+  href          TEXT, etag TEXT,
+  fetched_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE(calendar, uid, recurrence_id)
+);
+CREATE INDEX IF NOT EXISTS events_start ON events(start_utc);
+
 -- Small state the house keeps between runs (e.g. when the construction reminder last fired).
 CREATE TABLE IF NOT EXISTS kv (
   key         TEXT PRIMARY KEY,
