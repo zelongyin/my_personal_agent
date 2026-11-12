@@ -465,6 +465,24 @@ def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
         raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
 
 
+class DraftIn(BaseModel):
+    day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    question: str = Field(min_length=1, max_length=2000)
+    summary: str = Field(min_length=1, max_length=1500)
+    test_steps: str = Field(default="", max_length=600)
+
+
+@app.post("/api/brief/chat/file")
+def brief_file(m: DraftIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner confirms a build request the owl drafted: it goes to the construction inbox with the conversation."""
+    from apps.briefing import chat as bchat
+
+    try:
+        return bchat.file_draft(c, _chat_day(c, m.day), login, m.question, m.summary, m.test_steps)
+    except bchat.ChatError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 @app.post("/api/brief/chat/new")
 def brief_new(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
     """Start a new conversation; the current one is kept as history."""

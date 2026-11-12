@@ -43,3 +43,12 @@ Measured on 2026-11-12:
 - A search or memory read adds one more model call to that turn.
 
 Every turn's cost is in `briefing_chat.cost_usd`. The card's foot shows today's total.
+
+## Build requests and status (2026-11-12)
+
+- Asking for a change produces a draft: `file_build_request` returns a summary and `test_steps`, shown as a Build
+  request card with File it / Not now.
+- Only File it (`POST /api/brief/chat/file`, `chat.file_draft`) puts it in the construction inbox, with the
+  conversation and the test steps. The builder's brief prints those steps as "Check before calling it done".
+- `build_status` (read-only) answers "what happened to my request": requests waiting for a round, and the last
+  three rounds with their status, cost and the requests each took.

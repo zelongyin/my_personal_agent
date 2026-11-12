@@ -119,12 +119,37 @@
           w.className = "ai"; w.textContent = x.j.reply; foot(x.j); signal(x.j);
           var wel = document.getElementById("brief-welcome"); if (wel && x.j.welcome) wel.textContent = x.j.welcome;  // the owl may have changed its welcome
           if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
+          if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
         }
         else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   });
+  // a build request the owl drafted: its summary and test steps, filed only when the owner taps File it
+  function draftCard(d) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    li.innerHTML = '<b class="bq-dh">Build request</b><p class="bq-ds"></p>' + (d.test_steps ? '<p class="bq-dt"><span>Check:</span> </p>' : "") +
+      '<div class="ba"><button type="button" class="toggle" data-act="file">File it</button><button type="button" class="toggle" data-act="drop">Not now</button></div>';
+    li.querySelector(".bq-ds").textContent = d.summary;
+    if (d.test_steps) li.querySelector(".bq-dt").appendChild(document.createTextNode(d.test_steps));
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Not filed.</span>'; return; }
+      fetch(api + "brief/chat/file", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day: brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "" }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          li.querySelector(".ba").innerHTML = '<span class="small muted">Filed as request #' + x.j.request_filed + ' for the next build round.</span>';
+        })
+        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Couldn’t file it: " + err.message; });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   // a picture goes straight to the owner's notes (the Feedback tab's timeline), captioned with whatever is typed
   var pic = document.getElementById("brief-pic");
   if (pic) pic.addEventListener("change", function () {

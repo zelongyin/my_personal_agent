@@ -55,7 +55,8 @@ def pending(conn: sqlite3.Connection) -> dict:
         a = _att(r)
         requests.append({"id": r["id"], "door": r["door"], "text": r["text"], "created_at": r["created_at"],
                          "source": a.get("source", r["door"]), "summary": a.get("summary"), "day": a.get("day"),
-                         "headline": a.get("headline"), "thread": a.get("thread") or [], "role": a.get("role")})
+                         "headline": a.get("headline"), "thread": a.get("thread") or [], "role": a.get("role"),
+                         "test_steps": a.get("test_steps")})
     votes = [dict(r) for r in conn.execute(
         "SELECT f.id, f.verdict, f.note, f.created_at, i.title, i.app, i.url FROM feedback f JOIN items i ON i.id = f.item_id"
         " WHERE f.note IS NOT NULL AND f.note != '' AND f.created_at > ? ORDER BY f.created_at", (since,))]
@@ -120,6 +121,8 @@ def brief(conn: sqlite3.Connection, p: dict | None = None) -> str:
             out.append(f"### #{r['id']} · {r['source']} · {when}" + (f" · role: {r['role']}" if r.get("role") else ""))
             if r.get("summary"):
                 out.append(f"Agent's summary: {r['summary']}")
+            if r.get("test_steps"):
+                out.append(f"Check before calling it done: {r['test_steps']}")
             out.append("")
             out += [f"> {ln}" for ln in r["text"].splitlines()] or [">"]
             if r.get("headline"):

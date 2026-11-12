@@ -67,14 +67,17 @@ def test_ask_for_a_change_files_a_build_request_with_context(tmp_path):
     day = chat.latest_day(conn)
     chat.ask(conn, day, "What did Ada want?", dry=True)
     out = chat.ask(conn, day, "Can you add a button that clears today's brief?", dry=True, login="owner@example.com")
-    assert out["reply"] == "Filed for the next build round." and isinstance(out["request_filed"], int)
-    assert len(out["turns"]) == 4  # the exchange is still part of the thread
+    assert out["request_filed"] is None and out["draft"]["summary"].startswith("Owner asks:") and out["draft"]["test_steps"]
+    assert len(out["turns"]) == 4 and con.pending(conn)["requests"] == []  # a draft: nothing filed until the owner confirms
+    d = out["draft"]
+    out = chat.file_draft(conn, day, "owner@example.com", d["question"], d["summary"], d["test_steps"])
+    assert isinstance(out["request_filed"], int) and out["turns"][-1]["text"].startswith("Filed for the next build round")
     p = con.pending(conn)
     assert len(p["requests"]) == 1  # (the seed's own votes and notes also wait for a first round)
     r = p["requests"][0]
     assert r["id"] == out["request_filed"] and r["text"] == "Can you add a button that clears today's brief?"
     assert r["source"] == "briefing-chat" and r["day"] == day and r["headline"] and r["summary"].startswith("Owner asks:")
-    assert [t["role"] for t in r["thread"]] == ["owner", "agent"] and r["thread"][0]["text"] == "What did Ada want?"
+    assert [t["role"] for t in r["thread"]][:2] == ["owner", "agent"] and r["thread"][0]["text"] == "What did Ada want?"
     row = conn.execute("SELECT door, door_user_id FROM inbox WHERE id = ?", (r["id"],)).fetchone()
     assert row["door"] == "web" and row["door_user_id"] == "owner@example.com"
     assert "> Can you add a button" in con.brief(conn)
@@ -84,6 +87,10 @@ def test_ask_for_a_change_files_a_build_request_with_context(tmp_path):
     # a plain question files nothing
     out = chat.ask(conn, day, "And the readout paper?", dry=True)
     assert out["request_filed"] is None and len(con.pending(conn)["requests"]) == 1
+    s = chat.build_status(conn)
+    assert s.startswith("Waiting for the next round: 1") and "Can you add a button" in s and "No build rounds yet." in s
+    with pytest.raises(chat.ChatError):
+        chat.file_draft(conn, day, "", "", "")
 
 
 def test_parse_reads_a_tool_call():
@@ -137,3 +144,11 @@ def test_owl_welcome_settings_and_reads(tmp_path):
     assert "no memory" in chat.run_read(conn, "read_memory", {"role": "../../etc"})
     hits = chat.run_read(conn, "search_items", {"query": "Fluxonium readout", "days": 365})
     assert "Fluxonium" in hits or "no items match" in hits
+
+
+def test_filed_draft_carries_its_test_steps_into_the_build_brief(tmp_path):
+    from core import construction as con
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    chat.file_draft(conn, day, "o", "Make the owl blink faster", "Owner wants a faster blink.", "Open Home; the owl blinks every 2 s.")
+    assert "Check before calling it done: Open Home; the owl blinks every 2 s." in con.brief(conn)

@@ -39,9 +39,10 @@ REQUEST_TOOL = {
         "type": "object",
         "properties": {
             "summary": {"type": "string", "description": "One to three sentences, in the owner's terms: what they want changed, and why, with any detail from the conversation a builder would need."},
-            "reply": {"type": "string", "description": "What to say to the owner now: confirm what was filed, in your usual voice, at most two sentences. No promises about when."},
+            "test_steps": {"type": "string", "description": "One to three short steps the builder should check before calling it done, from the owner's point of view (what to open, what they should see)."},
+            "reply": {"type": "string", "description": "What to say to the owner now: one or two sentences saying what you drafted and asking them to check it below and tap File it. No promises about when."},
         },
-        "required": ["summary", "reply"],
+        "required": ["summary", "test_steps", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
@@ -127,7 +128,15 @@ MEMORY_TOOL = {
     },
     "strict": True,
 }
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"])
+STATUS_TOOL = {
+    "name": "build_status",
+    "description": "The construction inbox and build rounds: requests waiting for the next round, and the last few rounds "
+                   "with their status, cost and the requests each took. Use it when the owner asks what happened to a request "
+                   "or what is being built.",
+    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    "strict": True,
+}
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"])
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -223,7 +232,8 @@ class Reply:
     cost_usd: float = 0.0
     tokens_in: int = 0
     tokens_out: int = 0
-    request: str | None = None  # set when the model filed a build request: its summary
+    request: str | None = None  # set when the model drafted a build request: its summary
+    test_steps: str = ""
     note: tuple[str, str] | None = None  # (text, url) when the model saved a note
     settings: dict | None = None  # {key: value} or {"reset": True} when the model changed the device's look
     welcome: str | None = None  # the new welcome ("" = default) when the model changed it
@@ -249,7 +259,7 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
 
 
 def _parse_all(resp) -> dict:
-    texts, out, reply = [], {"request": None, "note": None, "settings": None, "welcome": None}, None
+    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None}, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
@@ -259,6 +269,7 @@ def _parse_all(resp) -> dict:
             reply = clean(str(inp.get("reply", "")))
             if b.name == REQUEST_TOOL["name"]:
                 out["request"] = clean(str(inp.get("summary", ""))) or None
+                out["test_steps"] = clean(str(inp.get("test_steps", "")))[:600]
             elif b.name == NOTE_TOOL["name"]:
                 text, url = clean(str(inp.get("text", ""))), str(inp.get("url", "")).strip()
                 url = url if URL_RE.match(url) else ""
@@ -267,7 +278,7 @@ def _parse_all(resp) -> dict:
                 out["settings"] = valid_settings(inp)
             elif b.name == WELCOME_TOOL["name"]:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
-    if any(v is not None for v in out.values()) and reply:
+    if any(v is not None for k, v in out.items() if k != "test_steps") and reply:
         texts.append(reply)
     out["text"] = clean(" ".join(texts))
     return out
@@ -275,6 +286,8 @@ def _parse_all(resp) -> dict:
 
 def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
+    if name == STATUS_TOOL["name"]:
+        return build_status(conn) if conn is not None else "no status"
     if name == MEMORY_TOOL["name"]:
         from core.config import ROOT
         role = str(inp.get("role", ""))
@@ -309,7 +322,7 @@ class ClaudeChat:
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts."""
         msgs, cost, tin, tout = list(messages), 0.0, 0, 0
-        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, SEARCH_TOOL, MEMORY_TOOL]
+        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL]
         for n in range(MAX_ROUNDS):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
                                                tools=tools,  # the last round must answer: no more tools
@@ -327,7 +340,7 @@ class ClaudeChat:
         p = _parse_all(resp)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["note"], p["settings"], p["welcome"])
+        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"])
 
 
 class MockChat:
@@ -343,7 +356,8 @@ class MockChat:
         if q.lower().startswith("note:"):
             return Reply("Saved to your notes.", self.model, 0.001, 10, 5, note=(q[5:].strip(), ""))
         if any(w in q.lower() for w in self.BUILD_WORDS):
-            return Reply("Filed for the next build round.", self.model, 0.001, 10, 5, request=f"Owner asks: {q}")
+            return Reply("Drafted it; check below and tap File it.", self.model, 0.001, 10, 5, request=f"Owner asks: {q}",
+                         test_steps="Open Home and look for it.")
         n = sum(1 for ln in system[-1]["text"].splitlines() if ln.startswith("- "))
         return Reply(f"Mock answer to \"{q}\" from {n} listed items.", self.model, 0.001, 10, 5)
 
@@ -389,11 +403,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",
                  (day, r.text, r.model, r.cost_usd, r.tokens_in, r.tokens_out))
     conn.commit()
-    filed = None
-    if r.request:
-        thread = [{"role": t["role"], "text": t["text"]} for t in hist[-THREAD_IN_CONTEXT:]]
-        filed = construction.file_request(conn, login, q, source="briefing-chat",
-                                          context={"day": day, "headline": row["headline"], "summary": r.request, "thread": thread})
+    draft = {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None  # filed only when the owner confirms
     saved = None
     if r.note:
         text, url = r.note
@@ -402,5 +412,39 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     if r.welcome is not None:
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)  # "" restores the default
-    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed, "note_saved": saved,
-            "settings": r.settings}
+    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
+            "note_saved": saved, "settings": r.settings}
+
+
+def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, summary: str, test_steps: str = "") -> dict:
+    """The owner tapped File it on a drafted build request: file it in the construction inbox with the conversation, and
+    say so in the thread. Raises ChatError on an empty draft or a missing briefing."""
+    question, summary, test_steps = clean(question)[:MAX_QUESTION], clean(summary)[:1500], clean(test_steps)[:600]
+    if not question or not summary:
+        raise ChatError("nothing to file")
+    row = conn.execute("SELECT headline FROM briefings WHERE day = ?", (day,)).fetchone()
+    if row is None:
+        raise ChatError("there is no briefing for that day")
+    thread = [{"role": t["role"], "text": t["text"]} for t in turns(conn, day)[-THREAD_IN_CONTEXT:]]
+    filed = construction.file_request(conn, login, question, source="briefing-chat",
+                                      context={"day": day, "headline": row["headline"], "summary": summary, "test_steps": test_steps, "thread": thread})
+    conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
+                 (day, f"Filed for the next build round (request #{filed})."))
+    conn.commit()
+    return {**state(conn, day), "request_filed": filed}
+
+
+def build_status(conn: sqlite3.Connection) -> str:
+    """What the owner's build requests are doing: those waiting for a round, and the last three rounds."""
+    waiting = conn.execute("SELECT id, created_at, substr(text, 1, 140) AS t FROM inbox WHERE handled_at IS NULL ORDER BY id").fetchall()
+    rounds = conn.execute("SELECT id, status, created_at, finished_at, cost_usd FROM jobs WHERE kind = ? ORDER BY id DESC LIMIT 3",
+                          (construction.KIND,)).fetchall()
+    out = [f"Waiting for the next round: {len(waiting)}"] + [f"- #{r['id']} ({r['created_at'][:10]}) {r['t']}" for r in waiting[:8]]
+    for j in rounds:
+        took = conn.execute("SELECT id, substr(text, 1, 80) AS t FROM inbox WHERE job_id = ? ORDER BY id", (j["id"],)).fetchall()
+        out.append(f"Round {j['id']}: {j['status']}, started {j['created_at'][:16].replace('T', ' ')}"
+                   + (f", finished {j['finished_at'][:16].replace('T', ' ')}" if j["finished_at"] else "")
+                   + f", ${j['cost_usd'] or 0:.2f}; took " + (", ".join(f"#{x['id']} {x['t']}" for x in took) or "no requests"))
+    if not rounds:
+        out.append("No build rounds yet.")
+    return "\n".join(out)

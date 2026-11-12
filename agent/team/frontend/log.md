@@ -57,3 +57,9 @@
 - Why: owner asked for the owl to appear by default with a fun welcome, to adjust or restore settings and its own welcome on request, to read the database and memory sparingly, a cost record, and a tidier Settings tab.
 - Open: none. Measured: first question of a day ~3–4¢ (cache write), follow-ups ~0.5–1¢.
 - Owner said (2026-11-12): the four requests above.
+
+## 2026-11-12 Owl: confirm before filing, test steps, build status
+- Did: file_build_request now drafts (summary + test_steps); the chat shows a Build request card with File it / Not now; File it → POST /api/brief/chat/file → chat.file_draft files it with the thread and test steps and notes it in the thread. construction.pending/brief carry test_steps ("Check before calling it done"). New read tool build_status (waiting requests, last three rounds). Real-model check: both behave.
+- Why: owner approved the three small upgrades (status, confirm-first, test steps).
+- Open: the approved idea brief-owner-words (inbox #5) is now done here; told the back end so the round skips it.
+- Owner said (2026-11-12): yes, add the small upgrades.

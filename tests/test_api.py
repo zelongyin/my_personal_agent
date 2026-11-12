@@ -276,3 +276,8 @@ def test_brief_chat_new_and_history(client):
     r = client.post("/api/brief/chat/new", headers=OWNER)
     assert r.status_code == 200 and r.json()["turns"] == []
     assert client.get("/api/brief/chat/history", headers=OWNER).json() == {"threads": []}
+
+
+def test_brief_chat_file_draft(client):
+    assert client.post("/api/brief/chat/file", json={"question": "x", "summary": "y"}).status_code == 403
+    assert client.post("/api/brief/chat/file", json={"question": "x", "summary": "y"}, headers=OWNER).status_code == 422  # no briefing yet
