@@ -120,3 +120,21 @@ def test_save_reminder_rewrites_only_its_block(tmp_path, monkeypatch):
     con.save_reminder({"reminder": "off"}, path=g)
     assert g.read_text().startswith("tz: UTC\n\nconstruction:") and '  reminder: "off"' in g.read_text()
     cfg.settings.cache_clear()
+
+
+def test_file_request_keeps_one_waiting_row_per_thing_asked(conn, tmp_path):
+    # a Yes tapped again on the same idea updates the waiting row instead of adding another
+    a = con.file_request(conn, "o", "Approved idea “diary-weekly”: weekly diary", source="ideas", context={"idea": "diary-weekly", "who": "backend"}, role="backend")
+    b = con.file_request(conn, "o", "Approved idea “diary-weekly”: weekly diary Owner's note: Sundays", source="ideas", context={"idea": "diary-weekly", "who": "backend"}, role="backend")
+    assert a == b
+    p = con.pending(conn)
+    assert len(p["requests"]) == 1 and p["requests"][0]["text"].endswith("Sundays") and p["requests"][0]["role"] == "backend"
+    # a different idea is a different request; the same words typed twice on the Feedback tab are one
+    assert con.file_request(conn, "o", "Approved idea “other”: x", source="ideas", context={"idea": "other", "who": "wiki"}) != a
+    t1 = con.file_request(conn, "o", "Make the news tab quieter")
+    assert con.file_request(conn, "o", "  Make the news tab quieter ") == t1
+    assert con.file_request(conn, "o", "Make the news tab quieter", source="briefing-chat", context={"day": "2026-11-12"}) != t1  # another door, its own row
+    assert len(con.pending(conn)["requests"]) == 4
+    # once the request went into a round it is handled; asking again is a new request
+    con.queue(conn, workdir=tmp_path / "jobs")
+    assert con.file_request(conn, "o", "Approved idea “diary-weekly”: again", source="ideas", context={"idea": "diary-weekly", "who": "backend"}) not in (a, b)

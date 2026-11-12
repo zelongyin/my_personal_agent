@@ -76,6 +76,19 @@ def file_request(conn: sqlite3.Connection, login: str, text: str, source: str = 
     att = {"type": "build_request", "source": source, **(context or {})}
     if role:
         att["role"] = role
+    # One waiting request per thing asked: a Yes tapped again on the same idea, or the same words filed twice, update
+    # the row already waiting instead of adding another. A request that went into a round is handled; asking again is new.
+    key = (context or {}).get("idea") or (context or {}).get("board_item")
+    for r in inbox.unhandled(conn):
+        a = _att(r)
+        if a.get("source") != source:
+            continue
+        same_key = key is not None and (a.get("idea") or a.get("board_item")) == key
+        if same_key or (key is None and r["text"].strip() == text):
+            if r["text"] != text or a != {**a, **att}:
+                conn.execute("UPDATE inbox SET text = ?, attachments = ? WHERE id = ?", (text, json.dumps([{**a, **att}]), r["id"]))
+                conn.commit()
+            return r["id"]
     return inbox.append(conn, door="web", door_user_id=login, text=text, attachments=[att])
 
 

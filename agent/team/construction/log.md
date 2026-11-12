@@ -20,3 +20,10 @@
 **Why:** Owner request relayed by the back end: separate what is queued from what was built.
 **Open:** A look on the phone in each style is the real check (Pixel-tech especially: the `▸` marker and the summary row). Round #2 (inbox #1 numbered-list briefing, #2 memory check) is still waiting to be queued; it will be the first round under the handoff rule.
 **Owner said:** (via the back end) two panels, foldable, both expanded by default, fold remembered per device.
+
+## 2026-11-12 · construction (Remote Control session) — duplicate idea requests
+**Read first:** `construction/memory.md`, the entries above; nothing stale.
+**Did:** `file_request` keeps one waiting row per thing asked: a Yes tapped again on the same idea (or Board item) updates the waiting row's text instead of adding another; the same words filed twice through the same door are one row; a request already in a round is handled, so asking again is new. Dismissed the four duplicate "diary-weekly" rows (8–11), kept #7. Test added.
+**Why:** The owner tested reopen-and-confirm on an Ideas item and saw it five times in the Construction section.
+**Open:** The Ideas route (back end's `api.py`) still calls `file_request` on every Yes; that is fine now, dedupe lives in construction. Round #2 still waiting to be queued (numbered-list briefing, memory check, diary-weekly idea).
+**Owner said:** "The idea seem to appear 5 times in the feedback section."
