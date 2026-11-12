@@ -231,3 +231,9 @@ section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var
 [data-tab=blog] main>.art>.art-head>h1::before{display:none}
 
 section.brief .bh .bq-new{padding:0 .6rem;margin:var(--px) var(--px) calc(var(--px) * 2) auto;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
+/* Agent chat: the owl's portrait in a pixel frame; the composer stays a row of pixel boxes */
+section.brief .bq-av,section.brief .bq-log li.ai::before{--px:2px;border-radius:0;box-shadow:var(--pb)}
+section.brief .bq-form{padding:0 0 calc(var(--px) * 2);border:0;border-radius:0;background:none}
+section.brief .bq-form input{padding:0 .7rem}
+section.brief .bq-who b{font:700 .9375rem/1.3 var(--pixel);letter-spacing:.02em}
+section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--fg)}

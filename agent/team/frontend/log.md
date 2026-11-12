@@ -39,3 +39,9 @@
 - Why: owner said the Home scene loads slowly every time.
 - Open: first open on a new device is still ~3 s on a slow link (one download of ~260 KB per theme).
 - Owner said (2026-11-12): the scene seems to load slowly every time I open Home.
+
+## 2026-11-12 Agent chat restyled, with the quantum owl as its face
+- Did: logos/make_avatar.py cuts the owl's head and chest from logos/pixel-tech/quantum-owl.webp onto its dark ground → logos/agent/owl-avatar.webp (192 px). The Agent card's header shows it beside the agent's name and "Briefing for <date>"; each agent message (the briefing first) has the owl beside it; the composer is one rounded field with an accent Send pill and the placeholder "Message the owl…". Per-style: pixel frame in Pixel-tech, square in Swiss, flat composer in Swiss/Contents, square corners in Instrument. Checked nine style/theme pairs at 390 px.
+- Why: owner asked for a better-looking agent chat with a quantum owl profile picture.
+- Open: nothing.
+- Owner said (2026-11-12): make the agent chat box look better; use a quantum owl logo as the agent's profile picture.

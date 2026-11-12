@@ -1,6 +1,6 @@
 {# The Agent card on Home (apps/briefing): a chat with the agent. Its first message is today's briefing (briefing.js fills it
    from briefing.json); questions, notes and build requests are typed below it. Hidden until there is a briefing. #}
-<section class="brief" id="brief" hidden aria-live="polite">
+<section class="brief" id="brief" hidden aria-live="polite" style="--owl:url('{{ root }}logos/agent/owl-avatar.webp')">
   <style>
   .brief{margin:0 0 1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
   .brief .bh{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
@@ -33,6 +33,24 @@
   .brief .bq-log .me{align-self:flex-end;background:color-mix(in srgb,var(--accent) 16%,var(--card));border-bottom-right-radius:.25rem}
   .brief .bq-log .ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:.25rem}
   .brief .bq-log .wait{opacity:.65;font-style:italic}
+  /* the agent's face: the quantum owl (logos/make_avatar.py) in the header and beside each of its messages */
+  .brief .bq-av,.brief .bq-log li.ai::before{flex:none;border-radius:50%;background:var(--owl) center/cover no-repeat,#011a1b;box-shadow:0 0 0 1px var(--line)}
+  .brief .bq-av{width:2.6rem;height:2.6rem}
+  .brief .bq-who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+  .brief .bq-who b{font:700 .9375rem/1.25 var(--font)}
+  .brief .bh{gap:.65rem}
+  .brief .bq-log{gap:.55rem}
+  .brief .bq-log li.ai{position:relative;margin-left:2.4rem;max-width:calc(92% - 2.4rem)}
+  .brief .bq-log li.ai::before{content:"";position:absolute;left:-2.4rem;top:0;width:1.9rem;height:1.9rem}
+  .brief .bq-log li.first{max-width:none}
+  .brief .bq-log .me{border-bottom-right-radius:.3rem}
+  .brief .bq-form{align-items:center;padding:.3rem;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+  .brief .bq-form input{border:0;border-radius:999px;background:transparent;padding:0 .4rem}
+  .brief .bq-form input:focus{outline:none}
+  .brief .bq-form:focus-within{border-color:var(--accent)}
+  .brief .bq-pic{border:0;border-radius:50%;width:2.25rem}
+  .brief .bq-form .toggle{padding:0 1.05rem;border-radius:999px;background:var(--accent);color:var(--on-acc);font-weight:600}
+  .brief .bq-form .toggle:disabled{opacity:.55}
   .brief .bq-log .err{color:var(--muted);font-style:italic}
   .brief .bq-form{display:flex;gap:.4rem;align-items:stretch}
   .brief .bq-form input{flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
@@ -40,7 +58,7 @@
   .brief .bq-foot{margin:.4rem 0 0}
   .brief .bq-foot a{color:inherit}
   </style>
-  <div class="bh"><span class="bd" id="brief-day">Agent</span><button type="button" class="toggle bq-new" id="brief-new" title="Start a new conversation; this one is kept in History">New</button></div>
+  <div class="bh"><span class="bq-av" aria-hidden="true"></span><div class="bq-who"><b>{{ agent_name }}</b><span class="bd" id="brief-day">Agent</span></div><button type="button" class="toggle bq-new" id="brief-new" title="Start a new conversation; this one is kept in History">New</button></div>
   <div class="bq" id="brief-chat">
     <ol class="bq-log" id="brief-log" aria-live="polite" aria-label="Conversation with the agent">
       <li class="ai first" id="brief-msg"><p class="small muted bq-stub">Morning briefing · <a href="#" data-act="unfold">Show</a></p><h2 id="brief-headline"></h2><p id="brief-text"></p>
@@ -48,7 +66,7 @@
     </ol>
     <form class="bq-form" id="brief-form" autocomplete="off">
       <label class="bq-pic" title="Keep a picture in your notes"><input type="file" id="brief-pic" accept="image/*" aria-label="Keep a picture in your notes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
-      <input type="text" id="brief-q" name="q" placeholder="Ask, note, or request a change…" maxlength="2000" aria-label="Message the agent" enterkeyhint="send">
+      <input type="text" id="brief-q" name="q" placeholder="Message the owl…" maxlength="2000" aria-label="Message the agent" enterkeyhint="send">
       <button type="submit" class="toggle" id="brief-send">Send</button>
     </form>
     <p class="small muted bq-foot" id="brief-chat-note"></p>

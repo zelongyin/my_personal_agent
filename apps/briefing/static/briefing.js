@@ -31,7 +31,7 @@
   function show(b) {
     brief = b;
     var d = new Date(b.day + "T12:00:00");
-    dayEl.textContent = "Agent · " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    dayEl.textContent = "Briefing for " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
     box.dataset.day = b.day;
     fold(ls("brief-folded") === b.day);   // New folded it earlier today on this device
