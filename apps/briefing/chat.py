@@ -227,6 +227,6 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     saved = None
     if r.note:
         text, url = r.note
-        saved = conn.execute("INSERT INTO notes(kind, text, url) VALUES (?,?,?)", ("link" if url else "text", text or None, url or None)).lastrowid
+        saved = conn.execute("INSERT INTO notes(kind, text, url, door) VALUES (?,?,?,?)", ("link" if url else "text", text or None, url or None, "chat")).lastrowid
         conn.commit()
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed, "note_saved": saved}
