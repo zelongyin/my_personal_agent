@@ -1,8 +1,9 @@
 """Google Calendar through the Calendar API with the house's Google OAuth client (GMAIL_CLIENT_ID / _SECRET /
-GMAIL_REFRESH_TOKEN in .env; the refresh token must carry a calendar scope, see google_oauth.py). Read-only here."""
+GMAIL_REFRESH_TOKEN in .env; the refresh token must carry a calendar scope, see google_oauth.py). Sync reads here; write.py adds or changes events the owner confirmed."""
 from __future__ import annotations
 
 import datetime as dt
+import urllib.parse
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -50,6 +51,15 @@ class Client:
             raise CalDAVError(f"Google Calendar API {path}: HTTP {r.status_code}")
         return r.json()
 
+    def write(self, method: str, path: str, body: dict) -> dict:
+        """POST or PATCH an event (apps/calendar/write.py, after the owner confirmed it). Returns Google's event."""
+        r = self.http.request(method, API + path, json=body, headers={"Authorization": "Bearer " + self.token()})
+        if r.status_code == 403:
+            raise CalDAVError("Google refused the change: the calendar is read-only, or the sign-in lacks calendar.events")
+        if r.status_code not in (200, 201):
+            raise CalDAVError(f"Google Calendar API {method} {path.split('/events')[0]}: HTTP {r.status_code}")
+        return r.json()
+
     def calendars(self) -> list[Calendar]:
         out = []
         for c in self._get("/users/me/calendarList").get("items", []):
@@ -95,3 +105,8 @@ def _parse(v: str | None, tz: ZoneInfo) -> dt.datetime:
         raise ValueError("event without a start")
     t = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
     return t if t.tzinfo else t.replace(tzinfo=tz)
+
+
+def quote(s: str) -> str:
+    """A calendar or event id for a Calendar API path."""
+    return urllib.parse.quote(s, safe="")

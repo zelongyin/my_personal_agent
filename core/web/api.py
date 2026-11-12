@@ -487,6 +487,36 @@ def brief_file(m: DraftIn, login: str = Depends(owner_login), c=Depends(conn)):
         raise HTTPException(422, str(e)) from e
 
 
+class EventIn(BaseModel):
+    action: str = Field(pattern="^(add|edit)$")
+    ref: int = 0
+    calendar: str = Field(default="", max_length=120)
+    title: str = Field(default="", max_length=200)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start: str = Field(default="", max_length=5)
+    end: str = Field(default="", max_length=5)
+    all_day: bool = False
+    location: str = Field(default="", max_length=200)
+
+
+@app.post("/api/calendar/event")
+def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner confirms a calendar change the owl drafted: written to their own Google calendar, then the Work pages
+    are rebuilt so it shows at once."""
+    from apps.calendar import build as cbuild
+    from apps.calendar import write as cwrite
+
+    try:
+        out = cwrite.apply(c, m.model_dump())
+    except cwrite.WriteError as e:
+        raise HTTPException(422, str(e)) from e
+    try:
+        cbuild.build(c, log=lambda *_: None)
+    except Exception:  # noqa: BLE001  (the event is written; the pages catch up at the next sync)
+        pass
+    return out
+
+
 @app.post("/api/brief/chat/new")
 def brief_new(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
     """Start a new conversation; the current one is kept as history."""

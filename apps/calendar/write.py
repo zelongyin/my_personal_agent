@@ -1,0 +1,142 @@
+"""Add or change an event on the owner's own Google calendars, after the owner confirms a draft (the Agent chat's owl
+proposes one; nothing is written until the owner taps Add to calendar or Save change).
+
+Only Google calendars the owner owns or may write are writable (accessRole owner/writer: Gmail, Plassys, …); shared or
+subscribed ones (holidays, LINQS) and the Stanford CalDAV calendars stay read-only here. After a write the event is put
+into the local `events` table at once, so the Work pages show it before the next sync replaces it with Google's copy.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+import sqlite3
+from zoneinfo import ZoneInfo
+
+from core.config import secret, settings
+
+from . import google
+
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+PREFIX = "Google · "  # how the sync names Google calendars in `events`
+CLIENT = None  # tests set a fake google.Client
+
+
+class WriteError(Exception):
+    """Something the owner should read: a bad draft, a read-only calendar, or Google refusing."""
+
+
+def _client():
+    return CLIENT or google.Client(secret("GMAIL_CLIENT_ID", required=True), secret("GMAIL_CLIENT_SECRET", required=True),
+                                   secret("GMAIL_REFRESH_TOKEN", required=True))
+
+
+def writable(client) -> dict[str, str]:
+    """{display name: Google calendar id} for the calendars the owner may write, named as the Work page names them."""
+    out = {}
+    for c in client._get("/users/me/calendarList").get("items", []):
+        if c.get("hidden") or c.get("deleted") or c.get("accessRole") not in ("owner", "writer"):
+            continue
+        out["Gmail" if c.get("primary") else (c.get("summaryOverride") or c.get("summary") or c["id"])] = c["id"]
+    return out
+
+
+def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
+    """A clean draft or WriteError. Fields: action add|edit, ref (events.id for edit), calendar, title, date YYYY-MM-DD,
+    start/end HH:MM (empty for all day), all_day, location."""
+    d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "start", "end", "location")}
+    d["all_day"], d["ref"] = bool(draft.get("all_day")), int(draft.get("ref") or 0)
+    if d["action"] not in ("add", "edit"):
+        raise WriteError("the draft must add or edit an event")
+    if d["action"] == "edit" and not d["ref"]:
+        raise WriteError("which event? the draft has no event to change")
+    if not d["title"] and d["action"] == "add":
+        raise WriteError("the event needs a title")
+    if not DATE.match(d["date"]):
+        raise WriteError("the date must be YYYY-MM-DD")
+    day = dt.date.fromisoformat(d["date"])
+    today = today or dt.datetime.now(tz).date()
+    if not (today - dt.timedelta(days=1) <= day <= today + dt.timedelta(days=400)):
+        raise WriteError("that date is out of range")
+    if not d["all_day"]:
+        if not TIME.match(d["start"]):
+            raise WriteError("a timed event needs a start time HH:MM (or make it all day)")
+        if not d["end"]:
+            d["end"] = (dt.datetime.combine(day, dt.time.fromisoformat(d["start"])) + dt.timedelta(hours=1)).strftime("%H:%M")
+        if not TIME.match(d["end"]) or d["end"] <= d["start"]:
+            raise WriteError("the end time must be after the start, on the same day")
+    else:
+        d["start"] = d["end"] = ""
+    d["title"], d["location"] = d["title"][:200], d["location"][:200]
+    return d
+
+
+def _body(d: dict, tz: ZoneInfo) -> dict:
+    day = dt.date.fromisoformat(d["date"])
+    if d["all_day"]:
+        when = {"start": {"date": d["date"]}, "end": {"date": (day + dt.timedelta(days=1)).isoformat()}}
+    else:
+        when = {"start": {"dateTime": f"{d['date']}T{d['start']}:00", "timeZone": str(tz)},
+                "end": {"dateTime": f"{d['date']}T{d['end']}:00", "timeZone": str(tz)}}
+    body = {**when}
+    if d["title"]:
+        body["summary"] = d["title"]
+    if d["location"]:
+        body["location"] = d["location"]
+    return body
+
+
+def apply(conn: sqlite3.Connection, draft: dict) -> dict:
+    """Write a confirmed draft to Google and to the local table. Returns {action, calendar, title, date, start, end, id}."""
+    tz = ZoneInfo(settings().tz)
+    d = check(draft, tz)
+    client = _client()
+    try:
+        cals = writable(client)
+        if d["action"] == "edit":
+            row = conn.execute("SELECT * FROM events WHERE id = ?", (d["ref"],)).fetchone()
+            if row is None:
+                raise WriteError("that event is no longer on the calendar")
+            name = row["calendar"].removeprefix(PREFIX)
+            if not row["calendar"].startswith(PREFIX) or name not in cals or not row["href"]:
+                raise WriteError(f"“{row['calendar']}” is read-only here")
+            d["calendar"] = name
+            res = client.write("PATCH", f"/calendars/{google.quote(cals[name])}/events/{google.quote(row['href'])}", _body(d, tz))
+        else:
+            name = d["calendar"] or "Gmail"
+            if name not in cals:
+                raise WriteError(f"“{name}” is not one of your writable calendars ({', '.join(cals) or 'none'})")
+            d["calendar"] = name
+            res = client.write("POST", f"/calendars/{google.quote(cals[name])}/events", _body(d, tz))
+    except google.CalDAVError as e:
+        raise WriteError(str(e)) from e
+    finally:
+        if client is not CLIENT:
+            client.close()
+    _local(conn, d, res, tz)
+    return {k: d[k] for k in ("action", "calendar", "title", "date", "start", "end", "all_day")} | {"id": res.get("id", "")}
+
+
+def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:
+    """Show the written event on the Work pages now; the next sync replaces the row with Google's own copy."""
+    if d["all_day"]:
+        day = dt.date.fromisoformat(d["date"])
+        start, end = d["date"], (day + dt.timedelta(days=1)).isoformat()
+    else:
+        def utc(t: str) -> str:
+            return dt.datetime.fromisoformat(f"{d['date']}T{t}:00").replace(tzinfo=tz).astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        start, end = utc(d["start"]), utc(d["end"])
+    cal = PREFIX + d["calendar"]
+    if d["action"] == "edit":
+        sets = {"start_utc": start, "end_utc": end, "all_day": int(d["all_day"])}
+        if d["title"]:
+            sets["summary"] = d["title"]
+        if d["location"]:
+            sets["location"] = d["location"]
+        conn.execute(f"UPDATE events SET {', '.join(k + ' = ?' for k in sets)} WHERE id = ?", (*sets.values(), d["ref"]))
+    else:
+        conn.execute("INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, all_day, start_utc, end_utc, href, etag)"
+                     " VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?)",
+                     (cal, res.get("iCalUID") or res.get("id") or f"pa-{start}", d["title"], d["location"] or None, int(d["all_day"]),
+                      start, end, res.get("id", ""), res.get("etag", "")))
+    conn.commit()

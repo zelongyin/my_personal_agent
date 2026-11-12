@@ -52,3 +52,15 @@ Every turn's cost is in `briefing_chat.cost_usd`. The card's foot shows today's 
   conversation and the test steps. The builder's brief prints those steps as "Check before calling it done".
 - `build_status` (read-only) answers "what happened to my request": requests waiting for a round, and the last
   three rounds with their status, cost and the requests each took.
+
+## Calendar events (2026-11-12)
+
+- `list_events` (read-only) shows the owner's calendar with refs.
+- `propose_event` drafts adding an event or changing one. `chat.event_draft` checks it, and for a change, whether the
+  calendar is writable. It shows as a New event / Change event card.
+- Only Add to calendar / Save change (`POST /api/calendar/event`, `apps/calendar/write.py`) writes it, through the
+  Google Calendar API (scope `calendar.events`, already granted).
+- Writes go only to Google calendars the owner owns (Gmail, Plassys, QUAC, Family). Subscribed ones (US holidays,
+  LINQS) and the Stanford CalDAV calendars stay read-only.
+- After a write the event is put in the local `events` table and the Work pages are rebuilt. The next sync replaces it
+  with Google's copy.

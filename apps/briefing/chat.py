@@ -136,7 +136,38 @@ STATUS_TOOL = {
     "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
     "strict": True,
 }
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"])
+EVENTS_TOOL = {
+    "name": "list_events",
+    "description": "The owner's calendar from today on: each event's ref (#id), calendar, date, time and title, and whether "
+                   "you may change it. Read it before proposing a change to an existing event, to find its ref.",
+    "input_schema": {"type": "object", "properties": {"days": {"type": "integer", "description": "How many days ahead, 1 to 30."}},
+                     "required": ["days"], "additionalProperties": False},
+    "strict": True,
+}
+EVENT_TOOL = {
+    "name": "propose_event",
+    "description": "Draft adding an event to the owner's calendar, or changing one, when they ask. Nothing is written until "
+                   "they confirm the draft with a button. Times are local, 24-hour HH:MM.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["add", "edit"]},
+            "ref": {"type": "integer", "description": "For edit: the event's ref from list_events (the number after #). 0 for add."},
+            "calendar": {"type": "string", "description": "For add: which calendar ('Gmail' unless they name another). Ignored for edit."},
+            "title": {"type": "string", "description": "The event's title (for edit: empty keeps it)."},
+            "date": {"type": "string", "description": "YYYY-MM-DD."},
+            "start": {"type": "string", "description": "HH:MM, or empty for an all-day event."},
+            "end": {"type": "string", "description": "HH:MM, or empty for an hour after the start."},
+            "all_day": {"type": "boolean"},
+            "location": {"type": "string", "description": "Where, or empty."},
+            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to check it and confirm below."},
+        },
+        "required": ["action", "ref", "calendar", "title", "date", "start", "end", "all_day", "location", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"])
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -237,6 +268,7 @@ class Reply:
     note: tuple[str, str] | None = None  # (text, url) when the model saved a note
     settings: dict | None = None  # {key: value} or {"reset": True} when the model changed the device's look
     welcome: str | None = None  # the new welcome ("" = default) when the model changed it
+    event: dict | None = None  # a drafted calendar change, written only when the owner confirms
 
 
 def valid_settings(inp: dict) -> dict | None:
@@ -259,7 +291,7 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
 
 
 def _parse_all(resp) -> dict:
-    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None}, None
+    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None}, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
@@ -278,6 +310,8 @@ def _parse_all(resp) -> dict:
                 out["settings"] = valid_settings(inp)
             elif b.name == WELCOME_TOOL["name"]:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
+            elif b.name == EVENT_TOOL["name"]:
+                out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "start", "end", "all_day", "location")}
     if any(v is not None for k, v in out.items() if k != "test_steps") and reply:
         texts.append(reply)
     out["text"] = clean(" ".join(texts))
@@ -286,6 +320,8 @@ def _parse_all(resp) -> dict:
 
 def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
+    if name == EVENTS_TOOL["name"]:
+        return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
     if name == STATUS_TOOL["name"]:
         return build_status(conn) if conn is not None else "no status"
     if name == MEMORY_TOOL["name"]:
@@ -322,7 +358,7 @@ class ClaudeChat:
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts."""
         msgs, cost, tin, tout = list(messages), 0.0, 0, 0
-        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL]
+        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL]
         for n in range(MAX_ROUNDS):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
                                                tools=tools,  # the last round must answer: no more tools
@@ -340,7 +376,7 @@ class ClaudeChat:
         p = _parse_all(resp)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"])
+        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"])
 
 
 class MockChat:
@@ -349,6 +385,10 @@ class MockChat:
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
         q = messages[-1]["content"]
+        if q.lower().startswith("event:"):  # "event: 2026-11-20 14:00 Fridge check"
+            d, s, title = (q[6:].strip().split(" ", 2) + ["", "", ""])[:3]
+            return Reply("Drafted it; confirm below.", self.model, 0.001, 10, 5, event={"action": "add", "ref": 0, "calendar": "Gmail",
+                         "title": title, "date": d, "start": s, "end": "", "all_day": False, "location": ""})
         if q.lower().startswith("welcome:"):
             return Reply("New welcome set.", self.model, 0.001, 10, 5, welcome=q[8:].strip())
         if q.lower().startswith("style:"):
@@ -413,7 +453,53 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)  # "" restores the default
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
-            "note_saved": saved, "settings": r.settings}
+            "note_saved": saved, "settings": r.settings, "event_draft": event_draft(r.event, conn)}
+
+
+def event_draft(ev: dict | None, conn: sqlite3.Connection | None = None) -> dict | None:
+    """A drafted calendar change, checked and ready to show for confirmation; or {"error": …} the owl's reply can't fix."""
+    if not ev:
+        return None
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar import write as cwrite
+    try:
+        d = cwrite.check(ev, ZoneInfo(settings().tz))
+    except cwrite.WriteError as e:
+        return {"error": str(e)}
+    if conn is not None and d["action"] == "edit":  # say now, not after the tap, when the event can't be changed from here
+        row = conn.execute("SELECT calendar, summary FROM events WHERE id = ?", (d["ref"],)).fetchone()
+        if row is None:
+            return {"error": "that event is not on the calendar"}
+        d["was"] = row["summary"] or ""
+        try:
+            cals = cwrite.writable(cwrite._client())
+        except Exception:  # noqa: BLE001  (Google unreachable: the confirm step checks again)
+            cals = None
+        name = row["calendar"].removeprefix(cwrite.PREFIX)
+        if not row["calendar"].startswith(cwrite.PREFIX) or (cals is not None and name not in cals):
+            return {"error": f"“{row['summary']}” is on {row['calendar']}, which you can only read; it can't be changed from here"}
+    return d
+
+
+def list_events(conn: sqlite3.Connection, days: int = 7) -> str:
+    """The owner's calendar for the owl: ref, calendar, local date and time, title, and whether it may be changed."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar import store as cstore
+    tz = ZoneInfo(settings().tz)
+    today = dt.datetime.now(tz).date()
+    rows = cstore.listing(conn, today, today + dt.timedelta(days=max(1, min(30, days))), tz)
+    if not rows:
+        return "no events in that window"
+    out = []
+    for r in rows[:60]:
+        when = "all day" if r["all_day"] else f"{r['start'].strftime('%H:%M')}–{r['end'].strftime('%H:%M')}"
+        day = r["days"][0].isoformat() if r.get("days") else ""
+        can = "Google; changeable if it is the owner's own calendar" if r["calendar"].startswith("Google · ") else "read-only here"
+        out.append(f"- #{r['id']} {day} {when} [{r['calendar']}] {r.get('summary') or '(untitled)'} ({can})")
+    return "\n".join(out)
 
 
 def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, summary: str, test_steps: str = "") -> dict:

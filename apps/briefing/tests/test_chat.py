@@ -153,3 +153,17 @@ def test_filed_draft_carries_its_test_steps_into_the_build_brief(tmp_path):
     chat.file_draft(conn, day, "o", "Make the owl blink faster", "Owner wants a faster blink.", "Open Home; the owl blinks every 2 s.")
     b = con.brief(conn)
     assert "Owner's summary, confirmed by them:" in b and "> Open Home; the owl blinks every 2 s." in b
+
+
+
+def test_owl_drafts_calendar_events_for_confirmation(tmp_path):
+    import datetime as dt
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    when = (dt.date.today() + dt.timedelta(days=2)).isoformat()
+    out = chat.ask(conn, day, f"event: {when} 14:00 Fridge check", dry=True)
+    assert out["event_draft"] == {"action": "add", "ref": 0, "calendar": "Gmail", "title": "Fridge check", "date": when,
+                                  "start": "14:00", "end": "15:00", "all_day": False, "location": ""}
+    assert "error" in chat.ask(conn, day, "event: someday 14:00 Nope", dry=True)["event_draft"]
+    assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0  # drafting writes nothing
+    assert "no events" in chat.run_read(conn, "list_events", {"days": 7})

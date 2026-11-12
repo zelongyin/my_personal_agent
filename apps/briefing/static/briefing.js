@@ -120,12 +120,40 @@
           var wel = document.getElementById("brief-welcome"); if (wel && x.j.welcome) wel.textContent = x.j.welcome;  // the owl may have changed its welcome
           if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
+          if (x.j.event_draft) eventCard(x.j.event_draft);  // a calendar change to confirm
         }
         else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   });
+  // a calendar change the owl drafted: written to the owner's Google calendar only when they tap the button
+  function eventCard(d) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that: " + d.error; logEl.appendChild(li); return; }
+    var day = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    var when = d.all_day ? day + ", all day" : day + ", " + d.start + "–" + d.end;
+    li.innerHTML = '<b class="bq-dh">' + (d.action === "edit" ? "Change event" : "New event") + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + (d.action === "edit" ? "Save change" : "Add to calendar") + '</button>' +
+      '<button type="button" class="toggle" data-act="drop">Not now</button></div>';
+    li.querySelector(".bq-ds").textContent = (d.title || d.was || "(same title)") + (d.location ? " · " + d.location : "");
+    li.querySelector(".bq-dt").textContent = when + (d.action === "add" ? " · " + (d.calendar || "Gmail") : "");
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing written.</span>'; return; }
+      fetch(api + "calendar/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + (d.action === "edit" ? "Changed" : "Added") + ' on ' + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
+        })
+        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   // a build request the owl drafted: its summary and test steps, filed only when the owner taps File it
   function draftCard(d) {
     var li = document.createElement("li"); li.className = "ai draft";

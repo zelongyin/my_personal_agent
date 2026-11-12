@@ -1,0 +1,74 @@
+"""Calendar writes the owl drafts and the owner confirms: checks, writable calendars only, Google calls, the local row."""
+from __future__ import annotations
+
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from apps.calendar import write
+from core import db
+
+LA = ZoneInfo("America/Los_Angeles")
+
+
+class FakeGoogle:
+    def __init__(self):
+        self.calls = []
+
+    def _get(self, path, **params):
+        return {"items": [{"id": "primary-id", "primary": True, "accessRole": "owner", "summary": "me@example.com"},
+                          {"id": "plassys-id", "accessRole": "owner", "summary": "Plassys"},
+                          {"id": "hol-id", "accessRole": "reader", "summary": "Holidays in United States"}]}
+
+    def write(self, method, path, body):
+        self.calls.append((method, path, body))
+        return {"id": "new-ev", "iCalUID": "new-ev@google.com", "etag": "e1"}
+
+
+@pytest.fixture
+def conn(tmp_path, monkeypatch):
+    c = db.connect(tmp_path / "t.sqlite")
+    db.init(c)
+    write.CLIENT = FakeGoogle()
+    yield c
+    write.CLIENT = None
+
+
+def test_check_cleans_and_refuses():
+    d = write.check({"action": "add", "title": "Fridge check", "date": "2026-11-20", "start": "14:00"}, LA, dt.date(2026, 11, 12))
+    assert d["end"] == "15:00" and not d["all_day"]
+    assert write.check({"action": "add", "title": "Trip", "date": "2026-11-20", "all_day": True, "start": "09:00"}, LA, dt.date(2026, 11, 12))["start"] == ""
+    for bad in ({"action": "drop"}, {"action": "edit", "date": "2026-11-20"}, {"action": "add", "title": "x", "date": "Nov 20"},
+                {"action": "add", "title": "x", "date": "2026-11-20", "start": "15:00", "end": "14:00"},
+                {"action": "add", "title": "x", "date": "2020-01-01", "start": "10:00"}):
+        with pytest.raises(write.WriteError):
+            write.check(bad, LA, dt.date(2026, 11, 12))
+
+
+def test_add_writes_to_google_and_shows_locally(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=2)).isoformat()
+    out = write.apply(conn, {"action": "add", "calendar": "Plassys", "title": "Fridge check", "date": day, "start": "14:00", "end": "14:30"})
+    method, path, body = write.CLIENT.calls[-1]
+    assert method == "POST" and path == "/calendars/plassys-id/events" and body["summary"] == "Fridge check"
+    assert body["start"] == {"dateTime": f"{day}T14:00:00", "timeZone": "America/Los_Angeles"}
+    assert out["calendar"] == "Plassys"
+    row = conn.execute("SELECT calendar, summary, href FROM events").fetchone()
+    assert tuple(row) == ("Google · Plassys", "Fridge check", "new-ev")
+    with pytest.raises(write.WriteError, match="not one of your writable"):
+        write.apply(conn, {"action": "add", "calendar": "Holidays in United States", "title": "x", "date": day, "all_day": True})
+
+
+def test_edit_patches_the_event_and_only_on_own_calendars(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=3)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u1', 'Group meeting', 0, ?, ?, 'ev-1'), ('Stanford · Work', 'u2', 'Seminar', 0, ?, ?, 'x')",
+                 (f"{day}T20:00:00Z", f"{day}T21:00:00Z", f"{day}T22:00:00Z", f"{day}T23:00:00Z"))
+    conn.commit()
+    gid, sid = (r[0] for r in conn.execute("SELECT id FROM events ORDER BY id"))
+    write.apply(conn, {"action": "edit", "ref": gid, "date": day, "start": "13:30", "end": "14:30"})
+    method, path, body = write.CLIENT.calls[-1]
+    assert method == "PATCH" and path == "/calendars/primary-id/events/ev-1" and "summary" not in body  # the title is kept
+    assert conn.execute("SELECT summary FROM events WHERE id = ?", (gid,)).fetchone()[0] == "Group meeting"
+    with pytest.raises(write.WriteError, match="read-only"):
+        write.apply(conn, {"action": "edit", "ref": sid, "date": day, "start": "10:00"})

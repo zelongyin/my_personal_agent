@@ -69,3 +69,9 @@
 - Why: owner asked to merge Mailbox into Work with Calendar and Mail as subpages and highlights on the Work home; and an app-like swipe.
 - Open: Checklists are a placeholder. Round 2 re-stacked on main after this commit.
 - Owner said (2026-11-12): merge mailbox and work; calendar and mail subpages; the Work home has highlights (calendar, mailbox priority, checklists later).
+
+## 2026-11-12 The owl can add and change calendar events, with the owner's confirmation
+- Did: apps/calendar/write.py (check, writable calendars via calendarList accessRole owner/writer, POST/PATCH through google.Client.write, local row so Work shows it at once); POST /api/calendar/event then rebuilds Work; chat tools list_events (read) and propose_event (draft → New event / Change event card with Add to calendar / Save change / Not now); read-only events flagged at draft time; tests with a fake Google client. Real-model check: both an add and an edit drafted correctly; no real write made.
+- Why: owner asked for calendar add/edit with human confirmation.
+- Open: Stanford CalDAV calendars are read-only (writing needs CalDAV PUT); deleting events isn't offered.
+- Owner said (2026-11-12): give the owl permission to add/edit calendar events, with human confirmation.
