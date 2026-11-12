@@ -143,7 +143,7 @@ def test_google_client_lists_and_expands(monkeypatch):
         if req.url.host == "oauth2.googleapis.com":
             return httpx.Response(200, json={"access_token": "t"})
         if req.url.path.endswith("/users/me/calendarList"):
-            return httpx.Response(200, json={"items": [{"id": "me@example.com", "summary": "Zelong"}, {"id": "h", "summary": "Hidden", "hidden": True}]})
+            return httpx.Response(200, json={"items": [{"id": "me@example.com", "summary": "me@example.com", "primary": True}, {"id": "h", "summary": "Hidden", "hidden": True}]})
         assert req.url.path == "/calendar/v3/calendars/me@example.com/events" and req.url.params["singleEvents"] == "true"
         return httpx.Response(200, json={"items": [
             {"id": "a", "iCalUID": "a@google.com", "summary": "Lab meeting", "start": {"dateTime": "2026-11-12T10:00:00-08:00"}, "end": {"dateTime": "2026-11-12T11:00:00-08:00"}, "location": "Spilker"},
@@ -151,6 +151,6 @@ def test_google_client_lists_and_expands(monkeypatch):
             {"id": "c", "status": "cancelled", "start": {"date": "2026-11-13"}}]})
     g = google.Client("id", "sec", "rt", transport=httpx.MockTransport(handler))
     cals = g.calendars()
-    assert [c.name for c in cals] == ["Zelong"]
+    assert [c.name for c in cals] == ["Gmail"]
     evs = g.events_parsed(cals[0], dt.datetime(2026, 11, 12, tzinfo=LA), dt.datetime(2026, 11, 27, tzinfo=LA), LA)
     assert [(e.uid, e.all_day) for e in evs] == [("a@google.com", False), ("b", True)] and evs[0].start.hour == 10

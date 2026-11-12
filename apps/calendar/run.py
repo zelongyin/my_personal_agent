@@ -112,6 +112,13 @@ def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=l
                 log(f"  {name}: FAILED {scrub(str(e))}")
     if not seen and not errors:
         errors.append("no event calendars matched apps/calendar/app.yaml: accounts/calendars/exclude")
+    if seen and not errors:  # a renamed or removed calendar leaves rows behind; drop them, but only after a clean run
+        gone = [c for c in store.calendars_seen(conn) if c not in seen]
+        for c in gone:
+            conn.execute("DELETE FROM events WHERE calendar = ?", (c,))
+        if gone:
+            conn.commit()
+            log(f"  dropped cached rows of {len(gone)} calendar(s) no longer read: {', '.join(gone)}")
     return n, errors, len(seen)
 
 
