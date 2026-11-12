@@ -3,14 +3,6 @@
 # on Home and replies; replies land under `replies:` (text, on, work: true if also sent to the build inbox). Read them.
 # Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
 items:
-- id: stanford-mail
-  text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
-  who: owner
-  role: backend
-  since: 2026-11-10
-  replies:
-  - text: The Stanford email is forwarded, check
-    'on': '2026-11-12'
 - id: phase1-acceptance
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
   who: agent
@@ -61,6 +53,7 @@ items:
   note: Trial set; say which feeds to drop and they go. Rates and samples in agent/team/shared/notes/market-feeds-2026-11-12.md.
 - id: taste-distill
   title: Fold feedback into the taste file, then compress it
+  note: 'Owner, Nov 12: "Adding to the build list". Backend builds it in the next round: a proposed profile.md revision in profile_versions, approved from the app.'
   text: Votes only reach the Reader as a rolling window of the last 30, so the 31st is forgotten; fold them into profile.md
     instead and compress it when it grows, which is how the owner wants taste to accumulate.
   who: agent

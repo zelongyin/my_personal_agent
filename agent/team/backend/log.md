@@ -107,3 +107,9 @@
 **Why:** owner feedback "the calendar today is not properly filtered (plassys rule)".
 **Open:** the Stanford feed server is still unreachable from here (cached Stanford events stay until it answers); watch whether it recovers on its own.
 **Owner said:** as above.
+
+## 2026-11-12 · Inbox: Stanford mail forwarding confirmed; taste-distill queued for a round
+**Did:** Gmail now receives Stanford mail (lists.stanford.edu, incident-services, NEMO tool notices since ~09:00 PT), so the Board item stanford-mail is removed; taste-distill carries the owner's "Adding to the build list" note. Reviewed the game manager's 2b58cde (market news on the Markets tab, a third feed kind): the Research status/fallback fields survived its context() rewrite, suite green. Committed the owner's watchlist edits from the app (config/markets.yaml).
+**Why:** inbox replies from the owner.
+**Open:** build taste-distill in the next round.
+**Owner said:** "The Stanford email is forwarded, check"; "Adding to the build list".

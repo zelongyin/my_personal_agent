@@ -1,5 +1,5 @@
 # Markets furniture (apps/markets). Watchlist is managed from the Markets tab or by hand.
-provider: twelvedata            # daily top-up too (800 credits/day, 8/min); alphavantage kept as an alternative
+provider: twelvedata
 history_provider: twelvedata
 history_days: 400
 watchlist:
@@ -9,11 +9,12 @@ watchlist:
   name: Nasdaq-100 ETF
 - symbol: NVDA
   name: NVIDIA
+- symbol: MU
 - symbol: GOOGL
   name: Alphabet
 - symbol: IBM
   name: IBM
+- symbol: SPCX
+- symbol: CEG
 - symbol: IONQ
   name: IonQ
-- symbol: CEG
-- symbol: SPCX
