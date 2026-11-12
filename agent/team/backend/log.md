@@ -95,3 +95,9 @@
 **Why:** owner: "make it less categories (like 4-5)"; "when you just type a comment without checking yes or no the result is not logged and will be lost".
 **Open:** nothing new.
 **Owner said:** as above.
+
+## 2026-11-12 · Digest: arXiv empty on 2026-11-11, email held + hourly retry, status on the Research tab
+**Did:** diagnosed the empty Research tab: arXiv's API returned 0 papers for the 11-10 19:00 → 11-11 19:00 UTC window (Veterans Day: arxiv.org/list/quant-ph/new still showed Wednesday's listing at 18:45 UTC Thursday; the 11-09 → 11-10 window had 85), the run went partial and emailed an RSS-only digest. Built `--retry` (failed sources only, 10-min arXiv wait), the held email (retry.hold_email_for, retry.until 13:00), run errors recorded before the build, `source_failures` / `fallback_picks` in core/web/build.py, the notice + "Meanwhile, yesterday's picks" band in list.html, units digest-retry.{service,timer}, Makefile and sudoers lists, Board item digest-retry-units (owner installs). Reworded runs 127/158's error to "listed nothing" so today's page reads right.
+**Why:** owner: the old arxiv-digest retried and waited to send; the Research tab should show status and the old items.
+**Open:** the owner must run `make install-units` + reinstall sudoers for the timer to exist; tomorrow's 06:00 run fetches both days (watermark still 11-10 19:00); the Markets remark ("also showing the news, supposed to be some today") is unclear, asked.
+**Owner said:** "The research tab is not refreshing properly, the email is all rss. Probably arxiv got blocked"; "The script in arxiv-digest (old GitHub repo) have all the retry feature and it worked in the past".
