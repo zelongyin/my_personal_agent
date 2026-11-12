@@ -240,3 +240,6 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 [data-tab=history] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/orbit.webp)}
 .brf .ba .toggle{border:0;border-radius:0;margin:var(--px) 0 calc(var(--px) * 2);background:var(--bg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}
 
+/* Wiki list items (recipes, notes, diary, blog, briefing log, team): titles in the reading face like the text under them;
+   pixel type stays on page headings and labels, where the words are few (the owner found pixel titles hard to read) */
+.wk-item b,.bl-item b,.tm-card b{font-family:var(--read);letter-spacing:normal;font-weight:700}
