@@ -45,3 +45,9 @@
 - Why: owner asked for a better-looking agent chat with a quantum owl profile picture.
 - Open: nothing.
 - Owner said (2026-11-12): make the agent chat box look better; use a quantum owl logo as the agent's profile picture.
+
+## 2026-11-12 Clear and New take the briefing out of the chat; History page handed to the wiki
+- Did: Clear (on the briefing) and New both remove today's briefing from the Agent chat on this device (localStorage brief-folded = day; no stub); the card and chat stay; a "Today's briefing" link in the foot brings it back. Clear no longer swaps the card for the Board. Removed the header avatar (owl shows once, beside messages) and the Φ on the avatar's gem.
+- Why: owner wants the briefing gone from Home once cleared, kept in the database, readable later.
+- Open: the Wiki History page with a Briefing log and read-aloud is the wiki manager's (asked 2026-11-12); when it lands, link "Earlier briefings" from the Agent card's foot.
+- Owner said (2026-11-12): after Clear or New, clear today's briefing; keep it in the database; a History page in the wiki with a briefing log, with system sound on briefing articles.
