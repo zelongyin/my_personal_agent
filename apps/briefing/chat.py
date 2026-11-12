@@ -521,6 +521,20 @@ def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, su
     return {**state(conn, day), "request_filed": filed}
 
 
+def note_event(conn: sqlite3.Connection, day: str, out: dict) -> int | None:
+    """After the owner confirmed a calendar write: a line in the conversation saying what is now on the calendar and its
+    ref, so the owl edits that event when asked to change it instead of drafting another. Returns the event's ref."""
+    row = conn.execute("SELECT id FROM events WHERE href = ? ORDER BY id DESC LIMIT 1", (out.get("id") or "",)).fetchone()
+    ref = row["id"] if row else None
+    when = "all day" if out.get("all_day") else f"{out.get('start')}–{out.get('end')}"
+    verb = "Changed" if out.get("action") == "edit" else "Added"
+    conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
+                 (day, f"{verb} on the owner's {out.get('calendar')} calendar: “{out.get('title') or 'event'}”, {out.get('date')} {when}"
+                       + (f" (event #{ref}; to change it, edit #{ref})." if ref else ".")))
+    conn.commit()
+    return ref
+
+
 def build_status(conn: sqlite3.Connection) -> str:
     """What the owner's build requests are doing: those waiting for a round, and the last three rounds."""
     waiting = conn.execute("SELECT id, created_at, substr(text, 1, 140) AS t FROM inbox WHERE handled_at IS NULL ORDER BY id").fetchall()

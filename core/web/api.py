@@ -503,6 +503,7 @@ class EventIn(BaseModel):
 def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn)):
     """The owner confirms a calendar change the owl drafted: written to their own Google calendar, then the Work pages
     are rebuilt so it shows at once."""
+    from apps.briefing import chat as bchat
     from apps.calendar import build as cbuild
     from apps.calendar import write as cwrite
 
@@ -514,6 +515,9 @@ def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn
         cbuild.build(c, log=lambda *_: None)
     except Exception:  # noqa: BLE001  (the event is written; the pages catch up at the next sync)
         pass
+    d = _chat_day(c, None)  # tell the chat what now exists, so a later "move it" edits this event
+    if d:
+        out["ref"] = bchat.note_event(c, d, out)
     return out
 
 

@@ -167,3 +167,12 @@ def test_owl_drafts_calendar_events_for_confirmation(tmp_path):
     assert "error" in chat.ask(conn, day, "event: someday 14:00 Nope", dry=True)["event_draft"]
     assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0  # drafting writes nothing
     assert "no events" in chat.run_read(conn, "list_events", {"days": 7})
+
+
+def test_a_confirmed_event_is_noted_in_the_thread_with_its_ref(tmp_path):
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES ('Google · Gmail', 'u', 'Call', 0, '2026-11-13T06:00:00Z', '2026-11-13T06:20:00Z', 'g1')")
+    ref = chat.note_event(conn, day, {"action": "add", "calendar": "Gmail", "title": "Call", "date": "2026-11-12", "start": "22:00", "end": "22:20", "id": "g1"})
+    last = chat.turns(conn, day)[-1]
+    assert ref and last["role"] == "agent" and f"edit #{ref}" in last["text"] and "Added on the owner's Gmail calendar" in last["text"]
