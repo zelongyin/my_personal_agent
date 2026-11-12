@@ -76,3 +76,4 @@
 **Why:** requests #1, #4 and #6 of the round (the owner's chat request and two approved ideas); the round's two vote notes (outlook over past quarter, merge duplicate news) went into brief.v3 and score.v2 as standing guidance.
 **Open:** look at the first live numbered briefing on the card and read aloud; the first Sunday entry is 2026-11-16; check the digest run's cost after score.v2 (the votes block is cached with the system prompt).
 **Owner said:** "Can you make future briefing listed in numbered list"; yes to diary-weekly and votes-teach-reader.
+- Follow-up: the owl writes calendar events (front end, 3d9a942: draft → owner taps Add/Save → POST /api/calendar/event → Google, writable calendars only, no delete). Reviewed; added event_writes (before/after JSON, login) so every outward action is on record. Round 2 deployed by the owner 23:45; calendar.timer live.

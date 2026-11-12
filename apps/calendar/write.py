@@ -8,6 +8,7 @@ into the local `events` table at once, so the Work pages show it before the next
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 import sqlite3
 from zoneinfo import ZoneInfo
@@ -86,15 +87,18 @@ def _body(d: dict, tz: ZoneInfo) -> dict:
     return body
 
 
-def apply(conn: sqlite3.Connection, draft: dict) -> dict:
-    """Write a confirmed draft to Google and to the local table. Returns {action, calendar, title, date, start, end, id}."""
+def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
+    """Write a confirmed draft to Google and to the local table, and record it in event_writes.
+    Returns {action, calendar, title, date, start, end, all_day, id}."""
     tz = ZoneInfo(settings().tz)
     d = check(draft, tz)
     client = _client()
+    before = None
     try:
         cals = writable(client)
         if d["action"] == "edit":
             row = conn.execute("SELECT * FROM events WHERE id = ?", (d["ref"],)).fetchone()
+            before = dict(row) if row is not None else None
             if row is None:
                 raise WriteError("that event is no longer on the calendar")
             name = row["calendar"].removeprefix(PREFIX)
@@ -114,7 +118,13 @@ def apply(conn: sqlite3.Connection, draft: dict) -> dict:
         if client is not CLIENT:
             client.close()
     _local(conn, d, res, tz)
-    return {k: d[k] for k in ("action", "calendar", "title", "date", "start", "end", "all_day")} | {"id": res.get("id", "")}
+    out = {k: d[k] for k in ("action", "calendar", "title", "date", "start", "end", "all_day")} | {"id": res.get("id", "")}
+    conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login) VALUES (?,?,?,?,?,?)",
+                 (d["action"], PREFIX + d["calendar"], res.get("id", ""),
+                  json.dumps({k: before.get(k) for k in ("summary", "location", "all_day", "start_utc", "end_utc")}, ensure_ascii=False) if before else None,
+                  json.dumps(out, ensure_ascii=False), login or None))
+    conn.commit()
+    return out
 
 
 def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:

@@ -287,6 +287,18 @@ CREATE TABLE IF NOT EXISTS event_scores (
 );
 CREATE INDEX IF NOT EXISTS event_scores_key ON event_scores(calendar, uid, policy_hash);
 
+-- Every change the house made to the owner's calendars (apps/calendar/write.py): the record of its outward actions.
+CREATE TABLE IF NOT EXISTS event_writes (
+  id         INTEGER PRIMARY KEY,
+  action     TEXT NOT NULL,                     -- add | edit
+  calendar   TEXT NOT NULL,
+  google_id  TEXT,                              -- the event's id at Google
+  before     TEXT,                              -- JSON of the local row before an edit
+  after      TEXT NOT NULL,                     -- JSON of what was written
+  by_login   TEXT,
+  at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 -- Small state the house keeps between runs (e.g. when the construction reminder last fired).
 CREATE TABLE IF NOT EXISTS kv (
   key         TEXT PRIMARY KEY,

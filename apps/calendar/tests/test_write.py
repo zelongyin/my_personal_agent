@@ -72,3 +72,16 @@ def test_edit_patches_the_event_and_only_on_own_calendars(conn):
     assert conn.execute("SELECT summary FROM events WHERE id = ?", (gid,)).fetchone()[0] == "Group meeting"
     with pytest.raises(write.WriteError, match="read-only"):
         write.apply(conn, {"action": "edit", "ref": sid, "date": day, "start": "10:00"})
+
+
+def test_every_write_is_recorded(conn):
+    import json
+    day = (dt.date.today() + dt.timedelta(days=2)).isoformat()
+    out = write.apply(conn, {"action": "add", "calendar": "Plassys", "title": "ZY Nb 50 nm", "date": day, "start": "09:00", "end": "11:00"}, login="owner@example.com")
+    rows = conn.execute("SELECT action, calendar, google_id, before, after, by_login FROM event_writes ORDER BY id").fetchall()
+    assert [tuple(r)[:3] for r in rows][-1] == ("add", "Google · Plassys", out["id"]) and rows[-1]["before"] is None
+    assert json.loads(rows[-1]["after"])["title"] == "ZY Nb 50 nm" and rows[-1]["by_login"] == "owner@example.com"
+    ref = conn.execute("SELECT id FROM events WHERE summary = 'ZY Nb 50 nm'").fetchone()[0]
+    write.apply(conn, {"action": "edit", "ref": ref, "date": day, "start": "10:00", "end": "12:00"})
+    last = conn.execute("SELECT action, before FROM event_writes ORDER BY id DESC LIMIT 1").fetchone()
+    assert last["action"] == "edit" and json.loads(last["before"])["summary"] == "ZY Nb 50 nm"

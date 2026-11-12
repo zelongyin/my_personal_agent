@@ -507,7 +507,7 @@ def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn
     from apps.calendar import write as cwrite
 
     try:
-        out = cwrite.apply(c, m.model_dump())
+        out = cwrite.apply(c, m.model_dump(), login=login)
     except cwrite.WriteError as e:
         raise HTTPException(422, str(e)) from e
     try:
