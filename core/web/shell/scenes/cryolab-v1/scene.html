@@ -25,7 +25,7 @@
   {% call room("board", "Feedback", "feedback.html", "Votes and notes teach the agent what you like.") %}{% endcall %}
   <span class="c1-obj" data-k="glow" aria-hidden="true"><i class="c1-img"></i></span>
   <button type="button" class="c1-obj" data-k="fridge"><i class="c1-img"></i><span class="vh">Dilution refrigerator</span></button>
-  <button type="button" class="c1-obj" data-k="owl"{% if top0 %} data-title="{{ top0.title|tex(top0.source)|striptags }}" data-href="{{ root }}{{ dayp }}{{ 'research.html' if top0 in sections.research.entries else 'news.html' }}#i{{ top0.id }}"{% endif %}><i class="c1-img"></i><i class="c1-shut"></i><i class="c1-talk"></i><span class="vh">Owl: today’s briefing and top pick</span></button>
+  <button type="button" class="c1-obj" data-k="owl"{% if top0 %} data-title="{{ top0.title|tex(top0.source)|striptags }}" data-href="{{ root }}{{ dayp }}{{ (top0.tab or 'news') ~ '.html' }}#i{{ top0.id }}"{% endif %}><i class="c1-img"></i><i class="c1-shut"></i><i class="c1-talk"></i><span class="vh">Owl: today’s briefing and top pick</span></button>
   {% for i in range(1, 5) %}<span class="c1-obj c1-spark" data-k="spark{{ i }}" style="--t:{{ [0, 1.3, 2.2, 0.6][i - 1] }}s" aria-hidden="true"><i class="c1-img"></i></span>{% endfor %}
   {% call room("laptop", "Settings", "settings.html", "Style, text size, light or dark, and this scene.") %}{% endcall %}
   {% call room("notebook", "Research", dayp ~ "research.html", ((rn ~ " new paper" ~ ("s" if rn != 1 else "") ~ " · " ~ rs.n_picks ~ " worth reading") if rn else "Nothing new yet today."), ("Top: " ~ (r0.title|tex(r0.source)|striptags)) if r0 else "") %}{% endcall %}
