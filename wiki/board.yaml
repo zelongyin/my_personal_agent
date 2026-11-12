@@ -40,11 +40,3 @@ items:
   role: architect
   since: 2026-11-11
   note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
-- id: round2-deploy
-  title: Round 2 is merged and ready to Deploy
-  text: Round 2 (numbered briefing, votes teaching the reader and mail triage, Sunday week-in-review diary, owner-only words
-    to the builder) now sits on today's code and passes every test; tap Deploy on the Feedback tab.
-  who: owner
-  role: construction
-  since: '2026-11-12'
-  note: The unmerged original is kept as git branch build/2-orig.
