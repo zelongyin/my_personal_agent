@@ -253,3 +253,9 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 .wk-card{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
 .wk-card h2{font-family:var(--pixel);letter-spacing:.02em}
 .wk-card.soon{box-shadow:none;border:2px dashed var(--line)}
+/* Work → Calendar's views: the switch and both grids in pixels */
+.cv-switch{padding:0;border:0;border-radius:0;margin-left:var(--px);box-shadow:var(--pb)}
+.cv-switch button{border-radius:0;font:500 .8125rem/1 var(--pixel);letter-spacing:.02em}
+.cv-switch button[aria-pressed=true]{box-shadow:none;background:var(--bg);color:var(--accent)}
+.cg-ev,.cg-all,.cm-d{border-radius:0}
+.cm-d.today{border:0;box-shadow:var(--pb);--edge:var(--accent)}

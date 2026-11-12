@@ -62,6 +62,59 @@ def low(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, threshold: int, now:
     return out
 
 
+def timegrid(ds: list[dict], n: int = 3) -> dict:
+    """The 3-day view: for the first `n` days, all-day events in a strip and timed ones placed on an hour grid (top and
+    height in percent of the shown hours, side by side when they overlap). Shows 8:00–20:00, widened to fit."""
+    lo, hi, cols = 8 * 60, 20 * 60, []
+    for d in ds[:n]:
+        day = dt.date.fromisoformat(d["day"])
+        timed = []
+        for e in d["events"]:
+            if e["all_day"]:
+                continue
+            s = max(0, int((e["start"] - dt.datetime.combine(day, dt.time.min, e["start"].tzinfo)).total_seconds() // 60))
+            f = min(24 * 60, int((e["end"] - dt.datetime.combine(day, dt.time.min, e["end"].tzinfo)).total_seconds() // 60))
+            f = max(f, s + 20)  # a zero-length event still gets a sliver
+            timed.append({**e, "s": s, "f": f})
+        timed.sort(key=lambda e: (e["s"], -e["f"]))
+        lanes: list[int] = []  # end minute of the last event in each lane
+        for e in timed:
+            free = next((i for i, end in enumerate(lanes) if end <= e["s"]), None)
+            if free is None:
+                lanes.append(e["f"])
+                free = len(lanes) - 1
+            else:
+                lanes[free] = e["f"]
+            e["lane"] = free
+        for e in timed:  # width: the lanes in use while it runs
+            e["lanes"] = max(1, len({o["lane"] for o in timed if o["s"] < e["f"] and o["f"] > e["s"]}))
+        if timed:
+            lo, hi = min(lo, min(e["s"] for e in timed) // 60 * 60), max(hi, -(-max(e["f"] for e in timed) // 60) * 60)
+        cols.append({"label": d["label"], "date": d["date"], "allday": [e for e in d["events"] if e["all_day"]], "timed": timed})
+    span = max(60, hi - lo)
+    for c in cols:
+        for e in c["timed"]:
+            e["top"], e["h"] = round((e["s"] - lo) / span * 100, 2), round((e["f"] - e["s"]) / span * 100, 2)
+    return {"lo": lo // 60, "hi": hi // 60, "hours": list(range(lo // 60, hi // 60)), "cols": cols}
+
+
+def month(ds: list[dict], today: dt.date) -> dict:
+    """The month view: this month's weeks, Monday first; each day with how many events it holds (only the fetched
+    window is known, so days outside it are marked)."""
+    by_day = {d["day"]: len(d["events"]) for d in ds}
+    first = today.replace(day=1)
+    start = first - dt.timedelta(days=first.weekday())
+    nxt = (first + dt.timedelta(days=32)).replace(day=1)
+    weeks, d = [], start
+    while d < nxt or d.weekday() != 0:
+        if d.weekday() == 0:
+            weeks.append([])
+        weeks[-1].append({"day": d.isoformat(), "num": d.day, "in_month": d.month == today.month, "today": d == today,
+                          "known": d.isoformat() in by_day, "n": by_day.get(d.isoformat(), 0)})
+        d += dt.timedelta(days=1)
+    return {"title": today.strftime("%B %Y"), "weeks": weeks}
+
+
 def overview(conn: sqlite3.Connection, ds: list[dict], tz: ZoneInfo) -> dict:
     """The Work overview's highlights: today's events, the next one after today, and the priority mail waiting."""
     nxt = next(({**e, "date": d["date"]} for d in ds[1:] for e in d["events"]), None)
@@ -98,7 +151,8 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M"),
         "last_run": dict(last_run) if last_run else None, "configured": bool(s.paths) and True,
     }
-    out = [web_build.write(priv / "work-calendar.html", e.get_template("work_calendar.html").render(**ctx, sub="calendar")),
+    out = [web_build.write(priv / "work-calendar.html", e.get_template("work_calendar.html").render(
+               **ctx, sub="calendar", grid=timegrid(ds), month=month(ds, now.date()))),
            web_build.write(priv / "work.html", e.get_template("work.html").render(**ctx, **overview(conn, ds, tz), sub="overview"))]
     log(f"  calendar: {ctx['n_events']} events over {ahead + 1} days from {len(ctx['calendars'])} calendars, {len(aside)} set aside by the policy")
     return out

@@ -29,12 +29,43 @@
 .cal-quiet{margin:0 0 .6rem;color:var(--muted);font-size:.875rem}
 .cal-soon{margin:1.5rem 0 0;padding:.9rem 1rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font-size:.875rem}
 .cal-soon h2{margin:0 0 .25rem;font:600 .9375rem/1.3 var(--ui);color:var(--fg)}
+.cv-switch{display:inline-flex;gap:2px;margin:0 0 .9rem;padding:2px;border:1px solid var(--line);border-radius:.6rem;background:var(--bg)}
+.cv-switch button{min-height:2rem;padding:0 .9rem;border:0;border-radius:.45rem;background:transparent;color:var(--muted);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.cv-switch button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.cg-head{display:grid;grid-template-columns:2rem repeat(3,minmax(0,1fr));gap:.3rem;margin-bottom:.3rem}
+.cg-head::before{content:""}
+.cg-dh{display:flex;flex-direction:column;gap:.2rem;min-width:0;font:500 .75rem/1.2 var(--ui);color:var(--muted)}
+.cg-dh b{color:var(--fg);font-size:.8125rem}
+.cg-all{padding:.15rem .35rem;border-radius:.35rem;background:color-mix(in srgb,var(--accent) 16%,var(--card));color:var(--fg);font-size:.6875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg{position:relative;display:grid;grid-template-columns:2rem repeat(3,minmax(0,1fr));gap:.3rem;height:calc(var(--rows) * 2.6rem);
+  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 2.6rem)}
+.cg-hours{display:grid;grid-template-rows:repeat(var(--rows),1fr);font:500 .625rem/1 var(--ui);color:var(--muted)}
+.cg-hours span{padding-top:.15rem}
+.cg-col{position:relative;border-left:1px solid var(--line)}
+.cg-ev{position:absolute;box-sizing:border-box;padding:.2rem .3rem;overflow:hidden;border:1px solid var(--bg);border-radius:.35rem;
+  background:color-mix(in srgb,var(--accent) 22%,var(--card));font:500 .6875rem/1.2 var(--ui)}
+.cg-ev b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis}
+.cg-ev span{color:var(--muted);font-size:.625rem}
+.cg-ev.past{opacity:.5}.cg-ev.now{outline:2px solid var(--accent)}
+.cm-title{margin:0 0 .4rem;font:700 1rem/1.2 var(--font)}
+.cm{display:grid;gap:.25rem}
+.cm-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem}
+.cm-wd span{text-align:center;color:var(--muted);font:600 .6875rem/1 var(--ui)}
+.cm-d{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.2rem;aspect-ratio:1;padding:.3rem 0;border:1px solid var(--line);border-radius:.5rem;
+  background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.cm-d.out{opacity:.45}.cm-d.unknown{background:transparent;color:var(--muted);cursor:default}
+.cm-d.today{border:2px solid var(--accent);color:var(--accent)}
+.cm-d i{display:flex;gap:2px}.cm-d i b{width:5px;height:5px;border-radius:50%;background:var(--accent)}
 </style>
 {# a calendar's short name for tags and the stats line: "Google · LINQS Meetings Calendar" → "LINQS Meetings" #}
 {% macro cal(c) %}{% set n = c.split(' · ')[-1] %}{{ {'Holidays in United States': 'US holidays'}.get(n, n[:-9] if n.endswith(' Calendar') else n) }}{% endmacro %}
 <h1>Work</h1>
 {% include "_worknav.html" %}
 <p class="sub">Your next {{ ahead }} days.</p>
+<div class="cv-switch" role="group" aria-label="Calendar view">
+  <button type="button" data-view="list" aria-pressed="true">List</button><button type="button" data-view="days" aria-pressed="false">3 days</button><button type="button" data-view="month" aria-pressed="false">Month</button>
+</div>
+<div class="cv" data-view="list">
 {% if n_events == 0 %}
 <p class="cal-empty">Nothing on the calendar{% if not last_run %} yet: the first sync has not run{% elif last_run.status != 'ok' %}. The last sync {{ last_run.status }}{% if last_run.error %}: {{ last_run.error }}{% endif %}{% else %} for the next {{ ahead }} days{% endif %}.</p>
 {% endif %}
@@ -59,6 +90,22 @@
   {% endif %}
 {% endfor %}
 {% if ns.quiet %}<p class="cal-quiet">Nothing on {{ ns.quiet|join(', ') }}.</p>{% endif %}
+</div>
+<div class="cv" data-view="days" hidden>
+  <div class="cg-head">{% for c in grid.cols %}<div class="cg-dh"><b>{{ c.label }}</b> <span>{{ c.date }}</span>{% for e in c.allday %}<span class="cg-all" title="{{ e.calendar }}">{{ e.summary or '(untitled)' }}</span>{% endfor %}</div>{% endfor %}</div>
+  <div class="cg" style="--rows:{{ grid.hours|length }}">
+    <div class="cg-hours">{% for h in grid.hours %}<span>{{ '%02d'|format(h) }}</span>{% endfor %}</div>
+    {% for c in grid.cols %}<div class="cg-col">{% for e in c.timed %}<div class="cg-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" style="top:{{ e.top }}%;height:{{ e.h }}%;left:calc({{ e.lane }} / {{ e.lanes }} * 100%);width:calc(100% / {{ e.lanes }})" title="{{ e.when }} · {{ e.summary }} · {{ e.calendar }}"><b>{{ e.summary or '(untitled)' }}</b><span>{{ e.when }}</span></div>{% endfor %}</div>{% endfor %}
+  </div>
+</div>
+<div class="cv" data-view="month" hidden>
+  <p class="cm-title">{{ month.title }}</p>
+  <div class="cm" role="grid">
+    <div class="cm-row cm-wd">{% for w in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<span>{{ w }}</span>{% endfor %}</div>
+    {% for wk in month.weeks %}<div class="cm-row">{% for c in wk %}<button type="button" class="cm-d{{ ' out' if not c.in_month }}{{ ' today' if c.today }}{{ ' unknown' if not c.known }}" data-day="{{ c.day }}"{% if not c.known %} disabled{% endif %} aria-label="{{ c.day }}: {{ c.n }} event{{ '' if c.n == 1 else 's' }}"><span>{{ c.num }}</span>{% if c.n %}<i>{% for _ in range(c.n if c.n < 4 else 3) %}<b></b>{% endfor %}</i>{% endif %}</button>{% endfor %}</div>{% endfor %}
+  </div>
+  <p class="small muted">Tap a day to see it in the list. Days beyond the next {{ ahead }} aren’t fetched yet.</p>
+</div>
 {% if low %}
 <details class="cal-low" id="cal-low">
   <summary>Set aside by your calendar policy ({{ low|length }})</summary>
@@ -68,7 +115,27 @@
   </ol>
 </details>
 {% endif %}
-<aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; adding and changing them from here comes next.</aside>
+<aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; to add or move one on your own Google calendars, ask the owl on Home.</aside>
 <p class="stats">{% if calendars %}From {% for c in calendars %}{{ cal(c) }}{{ ', ' if not loop.last }}{% endfor %}. {% endif %}{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
+<script>
+// the view switch (List, 3 days, Month), remembered on this device; tapping a day in Month opens it in the List
+(function () {
+  var sw = document.querySelector(".cv-switch"); if (!sw) return;
+  function show(v) {
+    document.querySelectorAll(".cv").forEach(function (el) { el.hidden = el.dataset.view !== v; });
+    sw.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
+    try { localStorage.setItem("pa.calview", v); } catch (e) {}
+  }
+  sw.addEventListener("click", function (e) { var b = e.target.closest("button[data-view]"); if (b) show(b.dataset.view); });
+  document.addEventListener("click", function (e) {
+    var d = e.target.closest(".cm-d[data-day]"); if (!d || d.disabled) return;
+    show("list");
+    var sec = document.getElementById("d" + d.dataset.day);
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  var saved = null; try { saved = localStorage.getItem("pa.calview"); } catch (e) {}
+  if (saved === "days" || saved === "month") show(saved);
+})();
+</script>
 {% endblock %}
 {% block footer %}Private. Read-only access to your calendar account; nothing here is ever published. Built {{ built_at }}.{% endblock %}
