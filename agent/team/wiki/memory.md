@@ -14,3 +14,4 @@
 - History (2026-11-11): always a tab; `content.briefings(conn)` shows headline+text only; briefing pages `wiki/history/briefings/<day>.html` with Listen (voice list copied from apps/briefing/static/briefing.js, keep them in step). Never use `.hist` for wiki classes: it is the Home histogram.
 - A kind's section is `SECTION` in apps/wiki/content.py; new knowledge kinds go to "wiki", house records to "dev". Templates and base.html get `wiki_tabs` and `dev_tabs`; the cryolab scene (front end) reads `wiki_tabs` too.
 - Every subpage includes `_back.html` (href, label) above its h1; keep that when adding a kind. Pixel-tech logo selectors allow `.back+h1`.
+- Dev's tab row is `content.dev_row(tabs)`: Feedback (apps/digest's feedback.html, the owner's choice 2026-11-12) first, then the Dev kinds; keep Feedback first when reordering. The Dev button defaults to feedback.html.
