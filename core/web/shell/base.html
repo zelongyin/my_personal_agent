@@ -13,6 +13,7 @@ try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
 var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="',p=(d.dataset.icon||(s=="pixel-tech"?"pixel":"xmon"))=="pixel"?"-pixel":"";
 document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">')+'<link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon'+p+'.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon'+p+'.png">')})();</script>
+<script>try{var s=sessionStorage.getItem("pa.swipe");if(s){sessionStorage.removeItem("pa.swipe");document.documentElement.classList.add("sw-in-"+s)}}catch(e){}</script>
 {% set icon_suffix = '-pixel' if (ap.icon == 'pixel' or (not ap.icon and ap.style == 'pixel-tech')) else '' %}
 <noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"><link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon{{ icon_suffix }}.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon{{ icon_suffix }}.png"></noscript>
 {% if not public %}<link rel="manifest" href="{{ root }}manifest.json">{% endif %}

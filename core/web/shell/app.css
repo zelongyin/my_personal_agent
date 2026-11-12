@@ -420,3 +420,12 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .brf .ba .toggle{border:1px solid var(--line);border-radius:.6rem;padding:0 .9rem;background:var(--card);color:var(--fg)}
 .brf.speaking h1{color:var(--accent)}
 
+
+/* swiping between tabs (app.js): the page follows the finger, springs back, or slides out; the next tab slides in */
+main{transition:transform .2s cubic-bezier(.2,.7,.3,1),opacity .17s ease-in}
+main.swiping{transition:none}
+html.sw-in-r main{animation:sw-in-r .24s cubic-bezier(.2,.7,.3,1)}
+html.sw-in-l main{animation:sw-in-l .24s cubic-bezier(.2,.7,.3,1)}
+@keyframes sw-in-r{from{transform:translateX(34vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes sw-in-l{from{transform:translateX(-34vw);opacity:0}to{transform:none;opacity:1}}
+html{overflow-x:hidden}body{overflow-x:clip}

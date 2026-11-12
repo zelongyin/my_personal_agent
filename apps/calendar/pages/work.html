@@ -22,7 +22,7 @@
 .cal-ev .what{min-width:0}
 .cal-ev .title{font-weight:600;overflow-wrap:anywhere}
 .cal-ev .where{color:var(--muted);font-size:.875rem}
-.cal-ev .kind{margin-left:.35rem;cursor:default}
+.cal-ev .kind{margin-left:.35rem;cursor:default;white-space:nowrap}
 .cal-ev.past{opacity:.55}
 .cal-ev.now{border-color:var(--accent)}.cal-ev.now .when{color:var(--accent)}
 .cal-empty{margin:0;color:var(--muted);font-size:.9375rem}
@@ -30,8 +30,10 @@
 .cal-soon{margin:1.5rem 0 0;padding:.9rem 1rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font-size:.875rem}
 .cal-soon h2{margin:0 0 .25rem;font:600 .9375rem/1.3 var(--ui);color:var(--fg)}
 </style>
+{# a calendar's short name for tags and the stats line: "Google · LINQS Meetings Calendar" → "LINQS Meetings" #}
+{% macro cal(c) %}{% set n = c.split(' · ')[-1] %}{{ {'Holidays in United States': 'US holidays'}.get(n, n[:-9] if n.endswith(' Calendar') else n) }}{% endmacro %}
 <h1>Work</h1>
-<p class="sub">Your calendar for the next {{ ahead }} days{% if calendars %}, from {{ calendars|map('replace', ' · ', ': ')|join(', ') }}{% endif %}.</p>
+<p class="sub">Your next {{ ahead }} days.</p>
 {% if n_events == 0 %}
 <p class="cal-empty">Nothing on the calendar{% if not last_run %} yet: the first sync has not run{% elif last_run.status != 'ok' %}. The last sync {{ last_run.status }}{% if last_run.error %}: {{ last_run.error }}{% endif %}{% else %} for the next {{ ahead }} days{% endif %}.</p>
 {% endif %}
@@ -45,7 +47,7 @@
       {% for e in d.events %}
         <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}">
           <span class="when">{{ e.when }}</span>
-          <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ e.calendar.split(' · ')[-1] }}</span>{% endif %}
+          <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}
           {% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
         </li>
       {% endfor %}
@@ -60,12 +62,12 @@
 <details class="cal-low" id="cal-low">
   <summary>Set aside by your calendar policy ({{ low|length }})</summary>
   <ol>
-  {% for e in low %}<li><span class="d">{{ e.date }}<br>{{ e.when }}</span><span><span class="t">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ e.calendar.split(' · ')[-1] }}</span>{% endif %}{% if e.reason %}<span class="why">{{ e.reason }}</span>{% endif %}</span></li>
+  {% for e in low %}<li><span class="d">{{ e.date }}<br>{{ e.when }}</span><span><span class="t">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.reason %}<span class="why">{{ e.reason }}</span>{% endif %}</span></li>
   {% endfor %}
   </ol>
 </details>
 {% endif %}
 <aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; adding and changing them from here comes next.</aside>
-<p class="stats">{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
+<p class="stats">{% if calendars %}From {% for c in calendars %}{{ cal(c) }}{{ ', ' if not loop.last }}{% endfor %}. {% endif %}{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
 {% endblock %}
 {% block footer %}Private. Read-only access to your calendar account; nothing here is ever published. Built {{ built_at }}.{% endblock %}

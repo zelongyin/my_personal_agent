@@ -219,20 +219,63 @@
     load();
   }
 
-  // Swipe left/right anywhere on the page to move between tabs (order = nav order).
+})();
+
+// Swipe between tabs like a phone app: the page follows the finger, then slides off and the next tab slides in from that
+// side (base.html marks the arriving page). Not on inputs, the tab row, or anything that scrolls sideways itself.
+(function () {
   const tabs = Array.from(document.querySelectorAll("nav.tabs a"));
-  const idx = tabs.findIndex((a) => a.classList.contains("on"));
-  if (tabs.length > 1 && idx >= 0) {
-    let x0 = 0, y0 = 0, t0 = 0;
-    document.addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
-    document.addEventListener("touchend", (e) => {
-      const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = t.clientY - y0;
-      if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
-      if (e.target.closest("input, textarea, .thumb, [data-noswipe]")) return;
-      const next = tabs[idx + (dx < 0 ? 1 : -1)];
-      if (next) location.href = next.getAttribute("href");
-    }, { passive: true });
+  const idx = tabs.findIndex((a) => a.getAttribute("aria-current") === "page");
+  const page = document.querySelector("main");
+  if (tabs.length < 2 || idx < 0 || !page) return;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  [tabs[idx - 1], tabs[idx + 1]].forEach((a) => { if (a) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = a.href; document.head.appendChild(l); } });
+  function scrollsSideways(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.matches("input, textarea, select, [data-noswipe], nav.tabs, .bq-form")) return true;
+      const s = getComputedStyle(el);
+      if (/(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    return false;
   }
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = "";  // mode: "" (deciding), "x" (swiping), "no"
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { mode = "no"; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0;
+    mode = scrollsSideways(e.target) ? "no" : "";
+  }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (mode === "no") return;
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (mode === "") {
+      if (Math.abs(ddx) < 12 && Math.abs(ddy) < 12) return;
+      mode = Math.abs(ddx) > Math.abs(ddy) * 1.4 ? "x" : "no";
+      if (mode === "x") page.classList.add("swiping");
+    }
+    if (mode !== "x") return;
+    const target = tabs[idx + (ddx < 0 ? 1 : -1)];
+    dx = target ? ddx : ddx / 3;  // no tab that way: a little rubber band
+    if (!still()) page.style.transform = `translateX(${dx}px)`;
+  }, { passive: true });
+  function settle(go) {
+    page.classList.remove("swiping");
+    if (!go) { page.style.transform = ""; return; }
+    const target = tabs[idx + (dx < 0 ? 1 : -1)];
+    try { sessionStorage.setItem("pa.swipe", dx < 0 ? "r" : "l"); } catch (e) {}
+    if (still()) { location.href = target.href; return; }
+    page.style.transform = `translateX(${dx < 0 ? -100 : 100}vw)`;
+    page.style.opacity = "0";
+    setTimeout(() => { location.href = target.href; }, 170);
+  }
+  document.addEventListener("touchend", (e) => {
+    if (mode !== "x") return;
+    mode = "";
+    const t = e.changedTouches[0], ddx = t.clientX - x0, v = Math.abs(ddx) / Math.max(1, Date.now() - t0);
+    const target = tabs[idx + (ddx < 0 ? 1 : -1)];
+    settle(!!target && (Math.abs(ddx) > innerWidth * 0.28 || (v > 0.45 && Math.abs(ddx) > 40)));
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { if (mode === "x") settle(false); mode = ""; }, { passive: true });
+  addEventListener("pageshow", () => { page.style.transform = ""; page.style.opacity = ""; page.classList.remove("swiping"); });  // back button: the page as it was
 })();
 
 // Markets tab: watchlist add/remove.
