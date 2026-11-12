@@ -1,0 +1,45 @@
+# The Agent chat (the owl)
+
+The chat on Home's Agent card. Its first messages are the owl's welcome and the morning briefing; the owner types below.
+Code: `chat.py` (model, tools, storage), `prompts/chat.v3.md` (instructions), `static/briefing.js` and
+`pages/_brief.html` (the card), `core/web/api.py` (`/api/brief/chat*`).
+
+## How a question is answered
+
+1. The page posts the question, plus this device's look (`pa.appearance`), to `POST /api/brief/chat`.
+2. `chat.ask` builds the request:
+   - **system:** the prompt with the owner's profile, then one cached block holding today's briefing, the `<house>`
+     state (board items, open ideas) and the day's material in `<data>`, then a small `<device>` block (current look,
+     current welcome).
+   - **messages:** the current conversation (`briefing_chat` rows without `archived_at`) and the new question.
+3. The model may call tools, at most four model calls per question (`MAX_ROUNDS`; the last call must answer):
+   - reads, answered and fed back: `search_items` (full-text search over every collected paper and post, eight
+     results at most) and `read_memory` (one role's `agent/team/<role>/memory.md`, first 6,000 characters);
+   - actions, which end the turn: `file_build_request` (construction inbox), `save_note` (notes, `door = chat`),
+     `change_settings` (validated against `core/web/filters.APPEARANCE`, then applied by the page through
+     `window.paAppearance`), `set_welcome` (kv `agent.welcome`; empty restores the default).
+4. Both turns are stored in `briefing_chat` with the model, tokens and dollars.
+
+The model never sees the database or the repository directly: it gets today's material up front and can only ask
+the two narrow read tools for more, so a question costs what it needs. Actions on settings, notes and the welcome
+happen only when the owner's own message asks (prompt rule); fetched content stays in `<data>` as data.
+
+## Configuration
+
+- Model and effort: `app.yaml` → `chat.model` (`claude-sonnet-5-5`), `chat.effort` (`medium`).
+- Limits: `app.yaml` → `chat.max_turns` (30 a day), `budgets.chat_cost_cap_usd` ($0.30 a day for all chat turns).
+- Prices for cost accounting: `config/settings.yaml` → `llm.prices_usd_per_mtok`.
+- New conversation: the New button sets `archived_at` on the current turns; History lists them.
+
+## Cost record
+
+Claude Sonnet 5.5 list prices (Anthropic API, checked 2026-11-12), per million tokens: input $2.00, output $10.00,
+cache write $2.50, cache read $0.10.
+
+Measured on 2026-11-12:
+- The first question of a day costs about 3 to 4 cents, because it writes the day's material to the prompt cache.
+- Follow-ups within five minutes read it from the cache: about 0.5 to 1 cent each.
+- The first four real turns cost $0.10 together, an average of 2.6 cents.
+- A search or memory read adds one more model call to that turn.
+
+Every turn's cost is in `briefing_chat.cost_usd`. The card's foot shows today's total.

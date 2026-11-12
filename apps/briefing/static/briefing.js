@@ -93,7 +93,8 @@
     document.dispatchEvent(new CustomEvent("pa:agent", { detail: { sig: (brief ? brief.day : "") + "/" + n } }));
   }
   function renderChat(j) {
-    Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg") li.remove(); });  // the briefing stays first
+    Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });  // the owl's welcome and the briefing stay first
+    var wel = document.getElementById("brief-welcome"); if (wel && j.welcome) wel.textContent = j.welcome;
     (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.text); });
     foot(j); signal(j);
   }
@@ -111,10 +112,14 @@
     var w = bubble("ai wait", "Thinking…");
     qEl.value = ""; sendBtn.disabled = true;
     w.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q }) })
+    fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
-        if (x.ok) { w.className = "ai"; w.textContent = x.j.reply; foot(x.j); signal(x.j); }
+        if (x.ok) {
+          w.className = "ai"; w.textContent = x.j.reply; foot(x.j); signal(x.j);
+          var wel = document.getElementById("brief-welcome"); if (wel && x.j.welcome) wel.textContent = x.j.welcome;  // the owl may have changed its welcome
+          if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
+        }
         else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })

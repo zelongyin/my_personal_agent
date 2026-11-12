@@ -243,3 +243,6 @@ section.brief .bq-form .toggle{border-radius:0;background:var(--bg);color:var(--
 /* Wiki list items (recipes, notes, diary, blog, briefing log, team): titles in the reading face like the text under them;
    pixel type stays on page headings and labels, where the words are few (the owner found pixel titles hard to read) */
 .wk-item b,.bl-item b,.tm-card b{font-family:var(--read);letter-spacing:normal;font-weight:700}
+.set-card{border:0;border-radius:0;margin:var(--px);box-shadow:var(--pb)}
+.set-h{font:600 .8125rem/1.2 var(--pixel);letter-spacing:.03em;text-transform:none;color:var(--teal)}
+.rem-when input{border:0;border-radius:0;box-shadow:var(--pb)}

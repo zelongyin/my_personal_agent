@@ -290,6 +290,40 @@
   });
 })();
 
+// The device's look for anything outside the Settings tab that changes it (the owl in the Agent chat, apps/briefing):
+// current() reads it, change({key: value}) applies and keeps it, change({reset: true}) restores the site's default.
+window.paAppearance = (function () {
+  const KEY = "pa.appearance", d = document.documentElement;
+  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "", font: "", scene: "" };
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  function current() {
+    const a = Object.assign({ style: d.dataset.style }, OFF);
+    for (const k of Object.keys(OFF)) if (d.dataset[k]) a[k] = d.dataset[k];
+    return a;
+  }
+  function apply(a) {
+    for (const k of Object.keys(OFF)) { if (!a[k] || a[k] === OFF[k]) delete d.dataset[k]; else d.dataset[k] = a[k]; }
+    if (a.style && a.style !== d.dataset.style) {
+      d.dataset.style = a.style;
+      const link = document.getElementById("style-css");
+      if (link) link.href = link.getAttribute("href").replace(/style-[\w-]+\.css/, "style-" + a.style + ".css");
+    }
+    const suffix = (a.icon || (a.style === "pixel-tech" ? "pixel" : "xmon")) === "pixel" ? "-pixel" : "";
+    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach((l) => {
+      l.href = l.getAttribute("href").replace(/(apple-touch-icon|icon)(-pixel)?\.(png|svg)$/, (m, base, px, ext) => base + suffix + "." + ext);
+    });
+  }
+  function change(patch) {
+    if (!patch) return;
+    if (patch.reset) { try { localStorage.removeItem(KEY); } catch (e) {} setTimeout(() => location.reload(), 900); return; }
+    const a = Object.assign(current(), saved(), patch);
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {}
+    if ("scene" in patch) { setTimeout(() => location.reload(), 900); return; }  // a scene is built into the page at load
+    apply(a);
+  }
+  return { current, change };
+})();
+
 // Settings tab: appearance per device (style, accent, text size, spacing, light/dark), kept in localStorage.
 // The inline script in base.html applies it before first paint on every page; this applies changes live.
 (function () {

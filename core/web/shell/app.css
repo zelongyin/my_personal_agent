@@ -175,6 +175,20 @@ section.brief .bq-foot a{text-decoration:underline;text-decoration-color:color-m
 /* settings tab: compact controls */
 .settings{display:grid;gap:1.15rem;margin-top:.9rem;font-family:var(--ui)}
 .settings fieldset{border:0;margin:0;padding:0;min-width:0}
+/* Settings in cards: Look, Reading, Colour and light, Home, Reminders; fields inside a card are ruled apart */
+.settings{gap:.9rem}
+.set-card{display:grid;gap:.95rem;padding:.95rem 1rem 1rem;border:1px solid var(--line);border-radius:.9rem;background:var(--card)}
+.set-h{margin:0;font:700 .75rem/1.2 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.set-h-out{margin:1.6rem 0 .5rem}
+.set-card fieldset+fieldset{padding-top:.9rem;border-top:1px solid var(--line)}
+.set-card .sty-desc{margin:.5rem 0 0}
+.settings-foot{padding:.1rem .1rem 0}
+#con-reminder{margin-top:.9rem}
+#con-reminder .days{margin-top:.5rem}
+.rem-when{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.6rem;font:500 .9375rem var(--ui)}
+.rem-when label{display:flex;align-items:center;gap:.4rem}
+.rem-when input{position:static;opacity:1;min-height:2.5rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit}
+.rem-when input[type=number]{width:3.6rem}
 .settings legend{padding:0;margin-bottom:.45rem;font:600 .9375rem/1.2 var(--ui);color:var(--fg)}
 .settings legend .val{margin-left:.3rem;font-weight:400;color:var(--muted)}
 .choices{display:flex;flex-wrap:wrap;gap:.4rem}

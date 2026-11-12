@@ -51,3 +51,9 @@
 - Why: owner wants the briefing gone from Home once cleared, kept in the database, readable later.
 - Open: the Wiki History page with a Briefing log and read-aloud is the wiki manager's (asked 2026-11-12); when it lands, link "Earlier briefings" from the Agent card's foot.
 - Owner said (2026-11-12): after Clear or New, clear today's briefing; keep it in the database; a History page in the wiki with a briefing log, with system sound on briefing articles.
+
+## 2026-11-12 The owl: welcome line, settings, archive search, team memory; Settings tab in cards
+- Did: the Agent chat opens with the owl's welcome (kv agent.welcome, default in chat.DEFAULT_WELCOME). chat.py gained change_settings (validated against filters.APPEARANCE; the page applies it via window.paAppearance in app.js, reload for reset/scene), set_welcome, and two read tools in a loop of at most four calls: search_items (items_fts) and read_memory (agent/team/<role>/memory.md, whitelisted roles). The page sends its look with each question. Fixed the Sonnet 5.5 cached-input price (0.20 → 0.10, cache_write 2.50) in config/settings.yaml. apps/briefing/CHAT.md documents how the chat works, its config and costs. Settings tab regrouped into cards (Look, Reading, Colour and light, Home, Reminders), the reminder's inline styles moved to CSS, per-style card looks.
+- Why: owner asked for the owl to appear by default with a fun welcome, to adjust or restore settings and its own welcome on request, to read the database and memory sparingly, a cost record, and a tidier Settings tab.
+- Open: none. Measured: first question of a day ~3–4¢ (cache write), follow-ups ~0.5–1¢.
+- Owner said (2026-11-12): the four requests above.

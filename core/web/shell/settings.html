@@ -2,8 +2,9 @@
 {% block title %}Settings · {{ agent_name }}{% endblock %}
 {% block body %}
 <h1>Settings</h1>
-<p class="sub">How the agent looks on this device.</p>
+<p class="sub">How the agent looks on this device. You can also ask the owl on Home, like “make the text bigger” or “put my settings back”.</p>
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
+  <section class="set-card"><h2 class="set-h">Look</h2>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
       <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
@@ -16,6 +17,8 @@
     </div>
     <p class="sty-desc" id="sty-desc" aria-live="polite"></p>
   </fieldset>
+  </section>
+  <section class="set-card"><h2 class="set-h">Reading</h2>
   <fieldset><legend>Font <span class="val" data-for="font"></span></legend>
     <div class="choices fonts">
       <label><input type="radio" name="font" value="" aria-label="Style’s own"><span>Style’s own</span></label>
@@ -23,16 +26,6 @@
       <label><input type="radio" name="font" value="serif" aria-label="Serif (Literata)"><span style="font-family:Literata,Georgia,serif;font-weight:600">Serif</span></label>
       <label><input type="radio" name="font" value="legible" aria-label="Legible (Atkinson Hyperlegible)"><span style="font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:650">Legible</span></label>
       <label><input type="radio" name="font" value="phone" aria-label="Your phone’s font"><span style="font-family:-apple-system,system-ui,sans-serif;font-weight:600">Phone</span></label>
-    </div>
-  </fieldset>
-  <fieldset><legend>Accent color <span class="val" data-for="accent"></span></legend>
-    <div class="choices swatches">
-      <label><input type="radio" name="accent" value="" aria-label="Style’s own"><span><i class="sw" id="sw-own"></i></span></label>
-      <label><input type="radio" name="accent" value="sapphire" aria-label="Sapphire"><span><i class="sw" style="--c:#1f4e9e"></i></span></label>
-      <label><input type="radio" name="accent" value="teal" aria-label="Teal"><span><i class="sw" style="--c:#0b6767"></i></span></label>
-      <label><input type="radio" name="accent" value="plum" aria-label="Plum"><span><i class="sw" style="--c:#6b3984"></i></span></label>
-      <label><input type="radio" name="accent" value="amber" aria-label="Amber"><span><i class="sw" style="--c:#94500c"></i></span></label>
-      <label><input type="radio" name="accent" value="graphite" aria-label="Graphite"><span><i class="sw" style="--c:#38404d"></i></span></label>
     </div>
   </fieldset>
   <fieldset><legend>Text size <span class="val" data-for="size"></span></legend>
@@ -50,6 +43,18 @@
       <label><input type="radio" name="density" value="airy"><span>Airy</span></label>
     </div>
   </fieldset>
+  </section>
+  <section class="set-card"><h2 class="set-h">Colour and light</h2>
+  <fieldset><legend>Accent color <span class="val" data-for="accent"></span></legend>
+    <div class="choices swatches">
+      <label><input type="radio" name="accent" value="" aria-label="Style’s own"><span><i class="sw" id="sw-own"></i></span></label>
+      <label><input type="radio" name="accent" value="sapphire" aria-label="Sapphire"><span><i class="sw" style="--c:#1f4e9e"></i></span></label>
+      <label><input type="radio" name="accent" value="teal" aria-label="Teal"><span><i class="sw" style="--c:#0b6767"></i></span></label>
+      <label><input type="radio" name="accent" value="plum" aria-label="Plum"><span><i class="sw" style="--c:#6b3984"></i></span></label>
+      <label><input type="radio" name="accent" value="amber" aria-label="Amber"><span><i class="sw" style="--c:#94500c"></i></span></label>
+      <label><input type="radio" name="accent" value="graphite" aria-label="Graphite"><span><i class="sw" style="--c:#38404d"></i></span></label>
+    </div>
+  </fieldset>
   <fieldset><legend>Light or dark</legend>
     <div class="choices">
       <label><input type="radio" name="theme" value="auto"><span>Follow phone</span></label>
@@ -57,14 +62,8 @@
       <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
     </div>
   </fieldset>
-  <fieldset><legend>Home-screen icon</legend>
-    <div class="choices">
-      <label><input type="radio" name="icon" value=""><span>Match style</span></label>
-      <label><input type="radio" name="icon" value="xmon"><span><img class="ico" src="icons/apple-touch-icon.png" alt="" width="28" height="28">Xmon</span></label>
-      <label><input type="radio" name="icon" value="pixel"><span><img class="ico" src="icons/apple-touch-icon-pixel.png" alt="" width="28" height="28">Pixel</span></label>
-    </div>
-    <p class="small muted">Match style uses the pixel icon with Pixel-tech. Your iPhone keeps the icon it saw when you added the app: to change it, remove the app and add it again from Safari.</p>
-  </fieldset>
+  </section>
+  <section class="set-card"><h2 class="set-h">Home</h2>
   <fieldset><legend>Home scene</legend>
     <div class="choices">
       <label><input type="radio" name="scene" value=""><span>Cryo lab</span></label>
@@ -78,16 +77,26 @@
       <p class="small muted">Earlier scenes, kept as they were. They get no new features.</p>
     </details>
   </fieldset>
+  <fieldset><legend>Home-screen icon</legend>
+    <div class="choices">
+      <label><input type="radio" name="icon" value=""><span>Match style</span></label>
+      <label><input type="radio" name="icon" value="xmon"><span><img class="ico" src="icons/apple-touch-icon.png" alt="" width="28" height="28">Xmon</span></label>
+      <label><input type="radio" name="icon" value="pixel"><span><img class="ico" src="icons/apple-touch-icon-pixel.png" alt="" width="28" height="28">Pixel</span></label>
+    </div>
+    <p class="small muted">Match style uses the pixel icon with Pixel-tech. Your iPhone keeps the icon it saw when you added the app: to change it, remove the app and add it again from Safari.</p>
+  </fieldset>
+  </section>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>
-<form class="settings" id="con-reminder" style="margin-top:1.5rem">
+<form class="settings" id="con-reminder">
+  <section class="set-card"><h2 class="set-h">Reminders</h2>
   <fieldset><legend>Construction reminder <span class="val" id="rem-val"></span></legend>
     <div class="choices">
       <label><input type="radio" name="reminder" value="off"><span>Off</span></label>
       <label><input type="radio" name="reminder" value="daily"><span>Daily</span></label>
       <label><input type="radio" name="reminder" value="weekly"><span>Weekly</span></label>
     </div>
-    <div class="choices" id="rem-days" style="margin-top:.45rem">
+    <div class="choices days" id="rem-days">
       <label><input type="radio" name="reminder_day" value="mon"><span>Mon</span></label>
       <label><input type="radio" name="reminder_day" value="tue"><span>Tue</span></label>
       <label><input type="radio" name="reminder_day" value="wed"><span>Wed</span></label>
@@ -96,17 +105,18 @@
       <label><input type="radio" name="reminder_day" value="sat"><span>Sat</span></label>
       <label><input type="radio" name="reminder_day" value="sun"><span>Sun</span></label>
     </div>
-    <div class="choices" style="margin-top:.45rem;align-items:center">
-      <label style="display:flex;align-items:center;gap:.4rem;font:500 .9375rem var(--ui)">at <input type="time" name="reminder_time" style="position:static;opacity:1;min-height:2.5rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)"></label>
-      <label style="display:flex;align-items:center;gap:.4rem;font:500 .9375rem var(--ui)">when at least <input type="number" name="min_pending" min="1" max="99" style="position:static;opacity:1;width:3.5rem;min-height:2.5rem;padding:0 .5rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)"> waiting</label>
+    <div class="rem-when">
+      <label>at <input type="time" name="reminder_time"></label>
+      <label>when at least <input type="number" name="min_pending" min="1" max="99"> waiting</label>
     </div>
     <p class="small muted">A push to this phone when changes you asked for are waiting; you confirm the build round on the Feedback tab. Saved for every device, in config/settings.yaml.</p>
     <div class="settings-foot"><button type="button" id="rem-test">Send a test push</button><span class="small muted" id="rem-status" aria-live="polite"></span></div>
   </fieldset>
+  </section>
 </form>
 {% set sample = top[0] if top else (items[0] if items else none) %}
 {% if sample %}
-<p class="preview-note">Preview: today’s top item</p>
+<h2 class="set-h set-h-out">Preview: today’s top item</h2>
 {% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
 {% endif %}
 <p class="stats">Changes apply right away and are saved on this device only.</p>

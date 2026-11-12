@@ -119,3 +119,21 @@ def test_new_thread_keeps_history(tmp_path):
     h = chat.history(conn)
     assert len(h) == 1 and h[0]["turns"][0]["text"] == "First question?" and len(chat.turns(conn, day)) == 2
     assert chat.spent(conn, day) > 0.0015  # the day's budget still counts the put-away turns
+
+
+def test_owl_welcome_settings_and_reads(tmp_path):
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    assert chat.state(conn, day)["welcome"] == chat.DEFAULT_WELCOME
+    out = chat.ask(conn, day, "welcome: Good morning, scientist!", dry=True)
+    assert out["welcome"] == "Good morning, scientist!"
+    chat.ask(conn, day, "welcome:", dry=True)  # empty restores the default
+    assert chat.welcome(conn) == chat.DEFAULT_WELCOME
+    assert chat.ask(conn, day, "style: swiss", dry=True)["settings"] == {"style": "swiss"}
+    assert chat.valid_settings({"style": "neon", "size": "xl", "font": "default"}) == {"size": "xl", "font": ""}
+    assert chat.valid_settings({"reset": True, "style": "swiss"}) == {"reset": True}
+    assert chat.valid_settings({"style": "nope"}) is None
+    assert "Front end memory" in chat.run_read(conn, "read_memory", {"role": "frontend"})
+    assert "no memory" in chat.run_read(conn, "read_memory", {"role": "../../etc"})
+    hits = chat.run_read(conn, "search_items", {"query": "Fluxonium readout", "days": 365})
+    assert "Fluxonium" in hits or "no items match" in hits

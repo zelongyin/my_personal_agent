@@ -18,7 +18,7 @@ llm:
   max_prompt_tokens: 90000
   prices_usd_per_mtok:           # for cost accounting only
     claude-haiku-5-5: {input: 0.10, output: 0.50, cached_input: 0.01}
-    claude-sonnet-5-5: {input: 2.00, output: 10.00, cached_input: 0.20}   # briefing writer
+    claude-sonnet-5-5: {input: 2.00, output: 10.00, cached_input: 0.10, cache_write: 2.50}   # briefing writer and the Agent chat; Anthropic list prices, checked 2026-11-12
 
 rank:
   embeddings: false              # Phase 2.2 only

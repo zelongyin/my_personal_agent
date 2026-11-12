@@ -429,6 +429,7 @@ def push_test(login: str = Depends(owner_login), c=Depends(conn)):
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    appearance: dict[str, str] | None = None  # this device's look (pa.appearance), so the owl can change or restore it
 
 
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -457,7 +458,7 @@ def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.briefing import chat as bchat
 
     try:
-        return bchat.ask(c, _chat_day(c, m.day), m.text, login=login)
+        return bchat.ask(c, _chat_day(c, m.day), m.text, login=login, appearance=m.appearance)
     except bchat.ChatError as e:
         raise HTTPException(422, str(e)) from e
     except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the thread intact)

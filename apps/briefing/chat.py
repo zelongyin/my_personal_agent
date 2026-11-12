@@ -62,6 +62,74 @@ NOTE_TOOL = {
     },
     "strict": True,
 }
+APPEARANCE_KEYS = ("style", "accent", "size", "density", "theme", "icon", "font", "scene")
+
+
+def _appearance():
+    from core.web import filters
+    return filters.APPEARANCE
+
+
+SETTINGS_TOOL = {
+    "name": "change_settings",
+    "description": "Change how the app looks on the owner's device, or restore its default look, when they ask in this "
+                   "conversation. The page applies it at once and the Settings tab shows the result. Give only the keys to "
+                   "change; leave the others as an empty string. Allowed values: " +
+                   "; ".join(f"{k}: {', '.join(repr(v) for v in _appearance()[k])}" for k in APPEARANCE_KEYS) +
+                   ". (accent '' is the style's own colour; icon '' matches the style; font '' is the style's own face; "
+                   "scene '' is the current Home scene, 'off' none, 'gallery-v1' the archived Gallery wall.)",
+    "input_schema": {
+        "type": "object",
+        "properties": {**{k: {"type": "string", "description": f"New {k}, or empty to leave it."} for k in APPEARANCE_KEYS},
+                       "reset": {"type": "boolean", "description": "True to restore the site's default look (ignores the keys)."},
+                       "reply": {"type": "string", "description": "One short sentence saying what changed."}},
+        "required": [*APPEARANCE_KEYS, "reset", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+WELCOME_TOOL = {
+    "name": "set_welcome",
+    "description": "Change the welcoming line you, the owl, show at the top of the Agent chat, or restore the default, when the owner asks.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"text": {"type": "string", "description": "The new welcome, one or two short sentences in your voice; empty restores the default."},
+                       "reply": {"type": "string", "description": "One short sentence confirming it."}},
+        "required": ["text", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+SEARCH_TOOL = {
+    "name": "search_items",
+    "description": "Search the house's archive of papers and news (titles and abstracts, every day it has collected) when "
+                   "today's material does not hold the answer. Returns up to eight matches, newest first, with id, date, "
+                   "source and title, and the abstract's start.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"query": {"type": "string", "description": "A few keywords, e.g. 'fluxonium readout' or 'TWPA bandwidth'."},
+                       "days": {"type": "integer", "description": "How far back to look, in days (1 to 365)."}},
+        "required": ["query", "days"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+MEMORY_TOOL = {
+    "name": "read_memory",
+    "description": "Read one role's memory from the house's team notes (agent/team/<role>/memory.md): what that agent knows "
+                   "about the house and the owner's decisions. 'shared' holds what every role reads. Use it for questions "
+                   "about how the house works or what was decided, not for today's news.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"role": {"type": "string", "enum": ["shared", "frontend", "backend", "wiki", "construction", "games", "architect"]}},
+        "required": ["role"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"])
+MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
+DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
 
 
@@ -124,7 +192,8 @@ def clear(conn: sqlite3.Connection, day: str) -> int:
 
 
 def state(conn: sqlite3.Connection, day: str) -> dict:
-    return {"day": day, "turns": turns(conn, day), "spent_usd": round(spent(conn, day), 4), "cap_usd": cfg()["cap_usd"]}
+    return {"day": day, "turns": turns(conn, day), "spent_usd": round(spent(conn, day), 4), "cap_usd": cfg()["cap_usd"],
+            "welcome": welcome(conn)}
 
 
 def house() -> str:
@@ -156,27 +225,76 @@ class Reply:
     tokens_out: int = 0
     request: str | None = None  # set when the model filed a build request: its summary
     note: tuple[str, str] | None = None  # (text, url) when the model saved a note
+    settings: dict | None = None  # {key: value} or {"reset": True} when the model changed the device's look
+    welcome: str | None = None  # the new welcome ("" = default) when the model changed it
+
+
+def valid_settings(inp: dict) -> dict | None:
+    """The look the model asked for, keeping only allowed values; None if nothing valid."""
+    if inp.get("reset"):
+        return {"reset": True}
+    allowed = _appearance()
+    out = {k: str(inp.get(k) or "").strip() for k in APPEARANCE_KEYS}
+    out = {k: v for k, v in out.items() if v and v in allowed[k]}
+    for k in ("accent", "icon", "font", "scene"):  # these may be set back to the style's own with an explicit "default"
+        if str(inp.get(k) or "").strip().lower() == "default":
+            out[k] = ""
+    return out or None
 
 
 def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
     """(what to show the owner, filed request summary or None, saved note (text, url) or None) from the response blocks."""
-    texts, request, note, reply = [], None, None, None
+    r = _parse_all(resp)
+    return r["text"], r["request"], r["note"]
+
+
+def _parse_all(resp) -> dict:
+    texts, out, reply = [], {"request": None, "note": None, "settings": None, "welcome": None}, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
             texts.append(b.text)
-        elif t == "tool_use" and b.name in (REQUEST_TOOL["name"], NOTE_TOOL["name"]):
+        elif t == "tool_use" and b.name not in READ_TOOLS:
             inp = b.input if isinstance(b.input, dict) else {}
             reply = clean(str(inp.get("reply", "")))
             if b.name == REQUEST_TOOL["name"]:
-                request = clean(str(inp.get("summary", ""))) or None
-            else:
+                out["request"] = clean(str(inp.get("summary", ""))) or None
+            elif b.name == NOTE_TOOL["name"]:
                 text, url = clean(str(inp.get("text", ""))), str(inp.get("url", "")).strip()
                 url = url if URL_RE.match(url) else ""
-                note = (text, url) if text or url else None
-    if (request or note) and reply:
+                out["note"] = (text, url) if text or url else None
+            elif b.name == SETTINGS_TOOL["name"]:
+                out["settings"] = valid_settings(inp)
+            elif b.name == WELCOME_TOOL["name"]:
+                out["welcome"] = clean(str(inp.get("text", "")))[:300]
+    if any(v is not None for v in out.values()) and reply:
         texts.append(reply)
-    return clean(" ".join(texts)), request, note
+    out["text"] = clean(" ".join(texts))
+    return out
+
+
+def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
+    """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
+    if name == MEMORY_TOOL["name"]:
+        from core.config import ROOT
+        role = str(inp.get("role", ""))
+        if role not in MEMORY_TOOL["input_schema"]["properties"]["role"]["enum"]:
+            return f"no memory for '{role}'"
+        f = ROOT / "agent" / "team" / role / "memory.md"
+        return f.read_text(encoding="utf-8")[:6000] if f.exists() else f"no memory for '{role}'"
+    q = " ".join(re.findall(r"[\w-]+", str(inp.get("query", ""))))[:200]
+    if conn is None or not q:
+        return "nothing to search"
+    days = max(1, min(365, int(inp.get("days") or 30)))
+    words = " ".join(f'"{w}"' for w in q.split())
+    rows = conn.execute(
+        "SELECT i.id, substr(COALESCE(i.published_at, i.fetched_at), 1, 10) AS day, i.source, i.title, substr(COALESCE(i.abstract, ''), 1, 240) AS ab"
+        " FROM items_fts f JOIN items i ON i.id = f.rowid WHERE items_fts MATCH ?"
+        " AND COALESCE(i.published_at, i.fetched_at) >= datetime('now', ?) ORDER BY COALESCE(i.published_at, i.fetched_at) DESC LIMIT 8",
+        (words, f"-{days} days")).fetchall()
+    if not rows:
+        return f"no items match '{q}' in the last {days} days"
+    return "\n".join(f"- #{r['id']} {r['day']} [{r['source']}] {r['title']} — {r['ab']}" for r in rows)
 
 
 class ClaudeChat:
@@ -186,23 +304,40 @@ class ClaudeChat:
         self.model, self.effort, self.prices = model, effort, prices
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
 
-    def reply(self, system: list[dict], messages: list[dict]) -> Reply:
-        resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=messages,
-                                           tools=[REQUEST_TOOL, NOTE_TOOL], tool_choice={"type": "auto", "disable_parallel_tool_use": True},
-                                           output_config={"effort": self.effort})
-        text, request, note = _parse(resp)
-        cost = usage_cost(resp.usage, self.prices)
-        if resp.stop_reason == "refusal" or not text:
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
+        """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts."""
+        msgs, cost, tin, tout = list(messages), 0.0, 0, 0
+        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, SEARCH_TOOL, MEMORY_TOOL]
+        for n in range(MAX_ROUNDS):
+            resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
+                                               tools=tools,  # the last round must answer: no more tools
+                                               tool_choice={"type": "auto", "disable_parallel_tool_use": True} if n < MAX_ROUNDS - 1 else {"type": "none"},
+                                               output_config={"effort": self.effort})
+            cost += usage_cost(resp.usage, self.prices)
+            tin, tout = tin + resp.usage.input_tokens, tout + resp.usage.output_tokens
+            if resp.stop_reason == "refusal":
+                break
+            reads = [b for b in resp.content if getattr(b, "type", "") == "tool_use" and b.name in READ_TOOLS]
+            if not reads:
+                break
+            msgs.append({"role": "assistant", "content": resp.content})
+            msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "content": run_read(conn, b.name, b.input if isinstance(b.input, dict) else {})} for b in reads]})
+        p = _parse_all(resp)
+        if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(text, self.model, cost, resp.usage.input_tokens, resp.usage.output_tokens, request, note)
+        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["note"], p["settings"], p["welcome"])
 
 
 class MockChat:
     model = "mock"
     BUILD_WORDS = ("add ", "build ", "change ", "make ", "fix ", "remove ", "move ")
 
-    def reply(self, system: list[dict], messages: list[dict]) -> Reply:
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
         q = messages[-1]["content"]
+        if q.lower().startswith("welcome:"):
+            return Reply("New welcome set.", self.model, 0.001, 10, 5, welcome=q[8:].strip())
+        if q.lower().startswith("style:"):
+            return Reply("Done.", self.model, 0.001, 10, 5, settings=valid_settings({"style": q[6:].strip()}))
         if q.lower().startswith("note:"):
             return Reply("Saved to your notes.", self.model, 0.001, 10, 5, note=(q[5:].strip(), ""))
         if any(w in q.lower() for w in self.BUILD_WORDS):
@@ -218,7 +353,14 @@ def make_chat(dry: bool, model: str, effort: str):
     return ClaudeChat(model, effort, prices, secret("ANTHROPIC_API_KEY", required=True))
 
 
-def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = False, login: str = "") -> dict:
+def welcome(conn: sqlite3.Connection) -> str:
+    """The owl's welcoming line at the top of the Agent chat: the owner's choice, or the default."""
+    from core.db import kv_get
+    return kv_get(conn, "agent.welcome") or DEFAULT_WELCOME
+
+
+def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = False, login: str = "",
+        appearance: dict | None = None) -> dict:
     """Answer one question about `day`'s briefing, store both turns, return the thread state plus the reply.
     If the model filed a build request, it is written to the inbox with context and `request_filed` holds its id."""
     q = clean(question)[:MAX_QUESTION]
@@ -235,10 +377,12 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         raise ChatError(f"today's follow-up budget (${c['cap_usd']:.2f}) is spent")
     prompt = load_prompt(PROMPT_FILE)
     system = [{"type": "text", "text": prompt.render(profile=context.profile_text())},
-              {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": {"type": "ephemeral"}}]
+              {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": {"type": "ephemeral"}},
+              {"type": "text", "text": "<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in APPEARANCE_KEYS)
+               + f"\nYour current welcome line: {welcome(conn)}\n</device>"}]
     messages = [{"role": "user" if t["role"] == "owner" else "assistant", "content": t["text"]} for t in hist]
     messages.append({"role": "user", "content": q})
-    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages)
+    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn)
     conn.execute("INSERT INTO briefing_chat(day, role, text) VALUES (?, 'owner', ?)", (day, q))
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",
                  (day, r.text, r.model, r.cost_usd, r.tokens_in, r.tokens_out))
@@ -253,4 +397,8 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         text, url = r.note
         saved = conn.execute("INSERT INTO notes(kind, text, url, door) VALUES (?,?,?,?)", ("link" if url else "text", text or None, url or None, "chat")).lastrowid
         conn.commit()
-    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed, "note_saved": saved}
+    if r.welcome is not None:
+        from core.db import kv_set
+        kv_set(conn, "agent.welcome", r.welcome)  # "" restores the default
+    return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": filed, "note_saved": saved,
+            "settings": r.settings}

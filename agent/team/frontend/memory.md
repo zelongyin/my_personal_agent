@@ -11,3 +11,4 @@
 - sw.js: art and fonts are stale-while-revalidate (cache pa-v2), everything else network-first with a 2.5 s cache fallback; changed art shows on the open after next.
 - The agent's face is the quantum owl: logos/agent/owl-avatar.webp, cut by logos/make_avatar.py from the Pixel-tech logo; the Agent card passes it as --owl.
 - Pixel-tech: pixel type only for page headings, tabs and short labels; titles of list items and anything read (wiki items, articles) use --read (owner, 2026-11-12).
+- The owl (Agent chat) can change this device's look (window.paAppearance.change), set its welcome (kv agent.welcome), search the archive and read team memory; how it works and costs: apps/briefing/CHAT.md.

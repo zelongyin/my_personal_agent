@@ -127,3 +127,5 @@ section.brief .bq-av,section.brief .bq-log li.ai::before{border-radius:0;box-sha
 section.brief .bq-form{padding:0;border:0;border-radius:0;background:none}
 section.brief .bq-form .toggle{padding:0;border-radius:0;background:none;color:var(--fg);font-weight:800}
 section.brief .bq-who b{font-weight:800}
+.set-card{padding:.6rem 0 0;border:0;border-top:3px solid var(--rule);border-radius:0;background:none}
+.set-h{color:var(--fg);letter-spacing:.04em}

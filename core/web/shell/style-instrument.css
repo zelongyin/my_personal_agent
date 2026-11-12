@@ -112,3 +112,4 @@ section.board .rv button,section.board .rv input,section.board .verdict{border-r
 section.brief .bq-pic{border-radius:.35rem}
 section.brief .bq-form,section.brief .bq-form input,section.brief .bq-form .toggle,section.brief .bq-pic{border-radius:.35rem}
 section.brief .bq-av,section.brief .bq-log li.ai::before{border-radius:.3rem}
+.set-card{border-radius:.35rem;border-left:3px solid var(--accent)}

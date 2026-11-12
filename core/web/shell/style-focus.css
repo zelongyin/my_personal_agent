@@ -113,3 +113,4 @@ section.board .rv button{border:0;background:var(--soft)}
 section.board .rv input{border-radius:1rem}
 section.board .verdict{border:0;background:var(--soft)}
 section.brief .bq-pic{border-radius:1rem}
+.set-card{border:0;border-radius:1.1rem}
