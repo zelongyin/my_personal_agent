@@ -95,9 +95,9 @@ def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=l
         label = getattr(client, "label", "")
         try:
             cals = [c for c in client.calendars() if c.has_events and store.wanted(cfg, c.name)]
-        except (CalDAVError, OSError, ValueError) as e:
-            errors.append(f"{label}: {scrub(str(e))}")
-            log(f"  {label}: FAILED {scrub(str(e))}")
+        except Exception as e:  # noqa: BLE001  (one account down, httpx errors included, never spoils the others' sync and ranking)
+            errors.append(f"{label}: {scrub(f'{type(e).__name__}: {e}' if not isinstance(e, CalDAVError) else str(e))}")
+            log(f"  {label}: FAILED {errors[-1]}")
             continue
         for cal in cals:
             name = f"{label} · {cal.name}" if many and label and cal.name != label else cal.name
@@ -107,9 +107,9 @@ def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=l
                 n += k
                 seen.append(name)
                 log(f"  {name}: {k} events in the window")
-            except (CalDAVError, OSError, ValueError) as e:
-                errors.append(f"{name}: {scrub(str(e))}")
-                log(f"  {name}: FAILED {scrub(str(e))}")
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{name}: {scrub(f'{type(e).__name__}: {e}' if not isinstance(e, CalDAVError) else str(e))}")
+                log(f"  {name}: FAILED {errors[-1]}")
     if not seen and not errors:
         errors.append("no event calendars matched apps/calendar/app.yaml: accounts/calendars/exclude")
     if seen and not errors:  # a renamed or removed calendar leaves rows behind; drop them, but only after a clean run

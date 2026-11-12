@@ -36,16 +36,20 @@ def _iso(v: dt.datetime | dt.date | None) -> str | None:
 
 
 def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: dict[str, tuple[str, str]] | None = None) -> int:
-    """Replace a calendar's cached rows with `evs`. Returns the number stored."""
+    """Replace a calendar's cached rows with `evs`. Returns the number stored. The policy's priority and reason are carried
+    over by uid, so an event is never unranked between the sync and policy.apply_scores (which re-applies them anyway)."""
+    ranked = {r["uid"]: (r["priority"], r["reason"]) for r in conn.execute(
+        "SELECT uid, priority, reason FROM events WHERE calendar = ? AND priority IS NOT NULL", (calendar,))}
     conn.execute("DELETE FROM events WHERE calendar = ?", (calendar,))
     n = 0
     for ev in evs:
         href, etag = (hrefs or {}).get(ev.uid, ("", ""))
+        prio, reason = ranked.get(ev.uid, (None, None))
         conn.execute(
-            "INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, description, url, status, all_day, start_utc, end_utc, href, etag)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, description, url, status, all_day, start_utc, end_utc, href, etag, priority, reason)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (calendar, ev.uid, ev.recurrence_id, ev.summary[:500], ev.location[:500], ev.description[:4000], ev.url[:1000], ev.status,
-             int(ev.all_day), _iso(ev.start), _iso(ev.end), href, etag))
+             int(ev.all_day), _iso(ev.start), _iso(ev.end), href, etag, prio, reason))
         n += 1
     conn.commit()
     return n

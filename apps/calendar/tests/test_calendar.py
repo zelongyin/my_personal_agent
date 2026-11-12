@@ -100,7 +100,7 @@ def test_store_and_page(tmp_path, monkeypatch):
     html = (tmp_path / "site" / "private" / "work-calendar.html").read_text()  # Work → Calendar
     assert "Group meeting" in html and "Fridge cooldown" in html and "Spilker 232" in html and 'class="on">Work' in html
     over = (tmp_path / "site" / "private" / "work.html").read_text()  # Work → Overview: the highlights
-    assert 'class="on">Work' in over and "Priority mail" in over and "Checklists" in over and 'href="work-calendar.html" aria-current' not in over
+    assert 'class="on">Work' in over and "Priority mail" in over and "To-do" in over and 'href="work-calendar.html" aria-current' not in over
     assert 'href="mailbox.html">Mail</a>' in over and "Mailbox</a>" not in over
     assert "Reminders" not in conn.execute("SELECT group_concat(DISTINCT calendar) FROM events").fetchone()[0]
     assert conn.execute("SELECT status, n_items FROM runs WHERE app='calendar'").fetchone()[:] == ("ok", 3)
@@ -219,3 +219,49 @@ def test_outlook_feed_names_itself_and_maps_windows_zones():
     assert evs["a"].start.utcoffset() == dt.timedelta(hours=-8) and evs["a"].start.hour == 9   # custom zone resolved by its -0800 standard offset
     assert str(evs["b"].start.tzinfo) == "America/Los_Angeles" and str(evs["c"].start.tzinfo) == "America/New_York"
     assert evs["c"].start.astimezone(LA).hour == 10
+
+
+def test_one_account_down_does_not_unrank_the_others(tmp_path, monkeypatch):
+    """A feed whose server resets the connection (an httpx error, not a CalDAVError) is recorded; the other account is
+    synced and ranked, and a replaced calendar keeps its priorities even before the policy re-applies them."""
+    import httpx
+
+    from apps.calendar import policy
+    from apps.calendar.caldav import Calendar as Cal
+
+    class Down:
+        label = "Stanford"
+
+        def calendars(self):
+            raise httpx.ConnectError("[Errno 104] Connection reset by peer")
+
+        def close(self):
+            pass
+
+    class Good(crun.FixtureClient):
+        label = "Google"
+
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    today = dt.date(2026, 11, 12)
+    evs = ical.events(fixture(today), LA)
+    store.replace(conn, "Google · Sample", evs)
+    conn.execute("UPDATE events SET priority = 2, reason = 'someone else''s run' WHERE uid = 'group-meeting@fixture'")
+    conn.commit()
+    assert store.replace(conn, "Google · Sample", evs) == 3
+    assert conn.execute("SELECT priority, reason FROM events WHERE uid = 'group-meeting@fixture'").fetchone()[:] == (2, "someone else's run")
+
+    cfg = {"calendars": "all", "exclude": [], "days_back": 1, "days_ahead": 14}
+    n, errors, synced = crun.sync(conn, [Good(LA), Down()], cfg, LA, log=lambda *_: None)
+    assert synced == 1 and errors == ["Stanford: ConnectError: [Errno 104] Connection reset by peer"]
+    assert conn.execute("SELECT priority FROM events WHERE uid = 'group-meeting@fixture'").fetchone()[0] == 2  # still ranked after the re-sync
+    assert isinstance(Cal("x", "y", ["VEVENT"]), Cal)
+    policy.RANKER = policy.MockPolicy()
+    try:
+        monkeypatch.setattr(crun, "make_clients", lambda cfg, dry, tz: [Good(tz), Down()])
+        assert crun.main(["--db", str(tmp_path / "t.sqlite"), "--site", str(tmp_path / "site")]) == 1
+    finally:
+        policy.RANKER = None
+    run = conn.execute("SELECT status, error FROM runs WHERE app = 'calendar' ORDER BY id DESC LIMIT 1").fetchone()
+    assert run["status"] == "partial" and "Stanford: ConnectError" in run["error"]
+    assert conn.execute("SELECT count(*) FROM events WHERE priority IS NULL").fetchone()[0] == 0  # ranked despite the failing account
