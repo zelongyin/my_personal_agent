@@ -41,10 +41,11 @@ def test_board_items_carry_a_role(tmp_path):
 def test_find_socket_by_role_name(tmp_path, monkeypatch):
     sock = tmp_path / "4242.sock"
     sock.touch()
-    monkeypatch.setattr(sessions, "session_names", lambda: {"wiki": "261110 wiki manager"})
-    monkeypatch.setattr(sessions, "local_sessions", lambda: [{"pid": 4242, "name": "261110 wiki manager", "status": "idle"}, {"pid": 7, "name": "other"}])
+    monkeypatch.setattr(sessions, "session_names", lambda: {"wiki": "261110 wiki manager", "frontend": ["long front end name", "pa-09"]})
+    monkeypatch.setattr(sessions, "local_sessions", lambda: [{"pid": 4242, "name": "261110 wiki manager", "status": "idle"}, {"pid": 7, "name": "other"}, {"pid": 4242, "name": "pa-09"}])
     monkeypatch.setattr(sessions, "socket_dirs", lambda: [tmp_path])
     assert sessions.find_socket("wiki") == str(sock)
+    assert sessions.find_socket("frontend") == str(sock)  # an alias matched
     assert sessions.find_socket("games") == ""
     # a real socket: the line arrives as one JSON user message carrying the text
     srv = so.socket(so.AF_UNIX, so.SOCK_STREAM)
