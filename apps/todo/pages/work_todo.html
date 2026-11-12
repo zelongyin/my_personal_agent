@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}To-do · Work · {{ agent_name }}{% endblock %}
+{% block body %}
+<style>
+.td-now{margin:0 0 1.25rem;padding:.75rem .85rem .85rem;border:2px solid var(--accent);border-radius:.85rem;background:var(--card)}
+.td-now h2{margin:0 0 .5rem;font:700 1.0625rem/1.25 var(--font);color:var(--accent)}
+.td-list{margin:0 0 1rem}
+.td-list h2{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .45rem;font:700 1rem/1.25 var(--font)}
+.td-list h2 .n{color:var(--muted);font:500 .8125rem/1 var(--ui)}
+.td ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.td li{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:start;padding:.5rem .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);font-size:.9375rem;line-height:1.4}
+.td-now li{background:var(--bg)}
+.td li.d1{margin-left:1.4rem}.td li.d2{margin-left:2.8rem}.td li.d3{margin-left:4.2rem}
+.td li.done{opacity:.55}.td li.done .t{text-decoration:line-through}
+.td input[type=checkbox]{width:1.25rem;height:1.25rem;margin:.1rem 0 0;accent-color:var(--accent)}
+.td .t{min-width:0;overflow-wrap:anywhere;cursor:text}
+.td .meta{display:inline-flex;gap:.35rem;margin-left:.4rem;vertical-align:.05em}
+.td .due,.td .flag,.td .in{padding:.02rem .4rem;border-radius:999px;border:1px solid var(--line);color:var(--muted);font:600 .6875rem/1.5 var(--ui);white-space:nowrap}
+.td .due.today{color:var(--accent);border-color:var(--accent)}.td .due.over{color:var(--bad);border-color:var(--bad)}
+.td .flag{color:var(--accent);border-color:var(--accent)}
+.td .ed{display:flex;gap:.35rem;align-items:center}
+.td .ed input[type=text]{flex:1;min-width:0;min-height:2rem;padding:0 .5rem;border:1px solid var(--accent);border-radius:.45rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.td .ed button{min-height:2rem;padding:0 .6rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+.td .ed button.rm{color:var(--bad)}
+.td-done{margin:.45rem 0 0}
+.td-done>summary{cursor:pointer;color:var(--muted);font:600 .8125rem/1.4 var(--ui)}
+.td-done ol{margin-top:.35rem}
+.td-add{display:flex;gap:.4rem;margin:.45rem 0 0}
+.td-add input{flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.td-add input:focus{outline:none;border-color:var(--accent)}
+.td-add button{min-height:2.25rem;padding:0 .9rem;border:0;border-radius:999px;background:var(--accent);color:var(--on-acc);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.td-empty{margin:0;color:var(--muted);font-size:.9375rem}
+.td-msg{min-height:1.2em;margin:.3rem 0 0;color:var(--muted);font-size:.8125rem}
+.td-help{margin:1.25rem 0 0;padding:.8rem .95rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font-size:.875rem}
+.td-help code{font-size:.875em}
+</style>
+<h1>Work</h1>
+{% include "_worknav.html" %}
+<p class="sub" id="td-sub">{% if data.exists %}{{ data.n_open }} to do{% if data.n_done %}, {{ data.n_done }} done{% endif %}.{% else %}Your list file isn’t there yet.{% endif %}</p>
+<div class="td" id="td"></div>
+<p class="td-msg" id="td-msg" aria-live="polite"></p>
+<aside class="td-help"><b>One file.</b> This page is <code>{{ file }}</code> on the server, a plain markdown list: <code># heading</code> starts a list,
+<code>- [ ] task</code> is a task, <code>@fri</code>, <code>@11/15</code> or <code>@2026-11-15</code> gives it a due date, <code>!</code> flags it. Tick, add or tap-to-edit here and only that line changes;
+edit the file by hand and this page follows. Tasks due today, overdue or flagged sit at the top.</aside>
+<script type="application/json" id="td-data">{{ data_json|safe }}</script>
+<script>
+// the list, rendered from the API (the inline copy is the fallback); ticks, adds, edits and removals POST one change
+// each and re-render from the reply. An item is a line: its `line` and `raw` text travel with every edit so a file that
+// changed underneath is noticed (409 → reload).
+(function () {
+  var root = document.body.dataset.root || "", api = root + "api/todo";
+  var box = document.getElementById("td"), msg = document.getElementById("td-msg"), sub = document.getElementById("td-sub");
+  var data = JSON.parse(document.getElementById("td-data").textContent || "{}"), openDone = {};
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function dueLabel(d) {
+    var t = new Date(data.today + "T00:00:00"), x = new Date(d + "T00:00:00"), n = Math.round((x - t) / 864e5);
+    if (n === 0) return "today"; if (n === 1) return "tomorrow"; if (n === -1) return "yesterday";
+    if (n < 0) return (-n) + " days ago"; if (n < 7) return x.toLocaleDateString(undefined, { weekday: "short" });
+    return x.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  function item(it, showList) {
+    var meta = "";
+    if (it.due) meta += '<span class="due' + (it.overdue ? " over" : it.today ? " today" : "") + '">' + esc(dueLabel(it.due)) + "</span>";
+    if (it.flag) meta += '<span class="flag" title="flagged">!</span>';
+    if (showList && it.section) meta += '<span class="in">' + esc(it.section) + "</span>";
+    return '<li class="d' + it.depth + (it.done ? " done" : "") + '" data-line="' + it.line + '" data-raw="' + esc(it.raw) + '" data-text="' + esc(it.text) + '">' +
+      '<input type="checkbox"' + (it.done ? " checked" : "") + ' aria-label="' + (it.done ? "Done: " : "To do: ") + esc(it.title) + '">' +
+      '<span class="t">' + esc(it.title) + (meta ? '<span class="meta">' + meta + "</span>" : "") + "</span></li>";
+  }
+  function render() {
+    var h = "";
+    if (!data.exists) h += '<p class="td-empty">Drop your list at <code>' + esc(data.file) + '</code>, or add a first task below and the file is created.</p>';
+    if (data.now && data.now.length) h += '<section class="td-now"><h2>Up now</h2><ol>' + data.now.map(function (it) { return item(it, true); }).join("") + "</ol></section>";
+    (data.sections || []).forEach(function (s, k) {
+      var open = s.items.filter(function (i) { return !i.done; }), done = s.items.filter(function (i) { return i.done; });
+      h += '<section class="td-list" data-sec="' + (s.line == null ? "" : s.line) + '"><h2>' + esc(s.title) + ' <span class="n">' + (open.length ? open.length + " to do" : "all done") + "</span></h2>";
+      h += open.length ? "<ol>" + open.map(function (it) { return item(it); }).join("") + "</ol>" : (done.length ? "" : '<p class="td-empty">Nothing here.</p>');
+      if (done.length) h += '<details class="td-done"' + (openDone[k] ? " open" : "") + ' data-k="' + k + '"><summary>Done (' + done.length + ")</summary><ol>" + done.map(function (it) { return item(it); }).join("") + "</ol></details>";
+      h += '<form class="td-add"><input type="text" maxlength="500" placeholder="Add to ' + esc(s.title) + '…" aria-label="Add a task to ' + esc(s.title) + '" enterkeyhint="done"><button type="submit">Add</button></form></section>';
+    });
+    box.innerHTML = h;
+    sub.textContent = data.exists ? data.n_open + " to do" + (data.n_done ? ", " + data.n_done + " done" : "") + "." : "Your list file isn’t there yet.";
+  }
+  function post(body, after) {
+    msg.textContent = "";
+    return fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (r.status === 409) { msg.textContent = "The file changed underneath; here is the current list."; return r.json(); } if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { if (j && j.sections) { data = j; render(); if (after) after(); } })
+      .catch(function () { msg.textContent = "Couldn’t save. Try again."; render(); });
+  }
+  box.addEventListener("change", function (e) {
+    var cb = e.target.closest('input[type=checkbox]'), li = e.target.closest("li[data-line]");
+    if (!cb || !li) return;
+    post({ action: "toggle", line: +li.dataset.line, expect: li.dataset.raw, done: cb.checked });
+  });
+  box.addEventListener("toggle", function (e) { var d = e.target.closest && e.target.closest(".td-done"); if (d) openDone[d.dataset.k] = d.open; }, true);
+  box.addEventListener("submit", function (e) {
+    var f = e.target.closest("form.td-add"); if (!f) return;
+    e.preventDefault();
+    var inp = f.querySelector("input"), t = inp.value.trim(), sec = f.closest(".td-list").dataset.sec;
+    if (!t) { inp.focus(); return; }
+    inp.disabled = true;
+    post({ action: "add", text: t, section: sec === "" ? null : +sec }, function () { var again = box.querySelector('.td-list[data-sec="' + sec + '"] .td-add input'); if (again) again.focus(); });
+  });
+  // tap a task's text to edit it in place; Enter saves, Esc cancels, an empty text or the × removes it
+  box.addEventListener("click", function (e) {
+    var t = e.target.closest(".t"), li = e.target.closest("li[data-line]");
+    if (!t || !li || li.querySelector(".ed")) return;
+    var raw = li.dataset.raw, line = +li.dataset.line;
+    t.outerHTML = '<span class="ed"><input type="text" maxlength="500" value="' + esc(li.dataset.text) + '" aria-label="Edit this task"><button type="button" class="ok">Save</button><button type="button" class="rm" aria-label="Remove">×</button></span>';
+    var inp = li.querySelector(".ed input"); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+    function save() { var v = inp.value.trim(); if (v === li.dataset.text) { render(); return; } post(v ? { action: "edit", line: line, expect: raw, text: v } : { action: "remove", line: line, expect: raw }); }
+    li.querySelector(".ok").addEventListener("click", save);
+    li.querySelector(".rm").addEventListener("click", function () { if (confirm("Remove this task?")) post({ action: "remove", line: line, expect: raw }); else render(); });
+    inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); save(); } if (ev.key === "Escape") render(); });
+  });
+  render();
+  fetch(api, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.sections) { data = j; render(); } }).catch(function () {});
+})();
+</script>
+{% endblock %}
+{% block footer %}Private. Your list never leaves this server. Built {{ built_at }}.{% endblock %}

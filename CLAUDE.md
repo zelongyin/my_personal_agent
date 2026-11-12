@@ -10,6 +10,7 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
 - `profile.md` — the owner's taste, in their words. Start from `profile.example.md`.
 - `config/feeds.yaml`, `config/markets.yaml` — sources and watchlist; both editable from the app.
 - `config/calendar-policy.md` — how the owner wants calendar events ranked; the Reader applies it once per event.
+- `data/todo.md` — the owner's to-do list, one markdown file; the Work tab's To-do page edits it line by line.
 - `.env` — every secret, nothing else (`config/.env.example` lists them). chmod 600. Never committed, never printed.
 
 ## Hard rules (violations are bugs)

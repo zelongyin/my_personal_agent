@@ -115,7 +115,7 @@
   </ol>
 </details>
 {% endif %}
-<aside class="cal-soon"><h2>Coming to this tab</h2>Reminders and a to-do list, then whatever else your work day needs. Events are read from your calendar every 15 minutes; to add or move one on your own Google calendars, ask the owl on Home.</aside>
+<aside class="cal-soon"><h2>About this page</h2>Events are read from your calendars every 15 minutes; to add or move one on your own Google calendars, ask the owl on Home. Your to-do list has its own page in this tab.</aside>
 <p class="stats">{% if calendars %}From {% for c in calendars %}{{ cal(c) }}{{ ', ' if not loop.last }}{% endfor %}. {% endif %}{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
 <script>
 // the view switch (List, 3 days, Month), remembered on this device; tapping a day in Month opens it in the List

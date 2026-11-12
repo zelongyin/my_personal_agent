@@ -116,7 +116,7 @@ def month(ds: list[dict], today: dt.date) -> dict:
 
 
 def overview(conn: sqlite3.Connection, ds: list[dict], tz: ZoneInfo) -> dict:
-    """The Work overview's highlights: today's events, the next one after today, and the priority mail waiting."""
+    """The Work overview's highlights: today's events, the next one after today, the priority mail waiting, the to-do list."""
     nxt = next(({**e, "date": d["date"]} for d in ds[1:] for e in d["events"]), None)
     mail = []
     try:  # apps/mailbox's own listing and threshold, so the overview shows what its page shows
@@ -128,7 +128,13 @@ def overview(conn: sqlite3.Connection, ds: list[dict], tz: ZoneInfo) -> dict:
                 mail.append({**r, "when": mbuild._local(r["published_at"], tz)})
     except Exception:  # noqa: BLE001  (no mail set up, or a broken row: the card says nothing is waiting)
         mail = []
-    return {"today": ds[0], "next_event": nxt, "mail_priority": mail}
+    todo = None
+    try:  # apps/todo's list: what is up now and how much is open
+        from apps.todo import todo as tmod
+        todo = tmod.read()
+    except Exception:  # noqa: BLE001
+        todo = None
+    return {"today": ds[0], "next_event": nxt, "mail_priority": mail, "todo": todo}
 
 
 def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) -> list[Path]:

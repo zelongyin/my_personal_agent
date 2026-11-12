@@ -9,6 +9,7 @@
   /api/construction/*  the feedback inbox and build rounds (core/construction.py)
   GET /api/suggestions, POST /api/suggestions/{id}   the agents' ideas and the owner's answers (apps/board/suggestions.py)
   GET /api/board, POST /api/board/{id}   the bulletin board and the owner's replies (apps/board/board.py)
+  GET /api/todo, POST /api/todo          the owner's to-do list file, read and edited line by line (apps/todo/todo.py)
 """
 from __future__ import annotations
 
@@ -375,6 +376,57 @@ def mail_done(item_id: int, d: DoneIn, login: str = Depends(owner_login), c=Depe
     r = mstore.set_status(c, item_id, d.done)
     mbuild.build(c, log=lambda *_: None)
     return {"ok": True, "item_id": item_id, **r}
+
+
+class TodoIn(BaseModel):
+    action: str = Field(pattern=r"^(toggle|add|edit|remove)$")
+    line: int | None = Field(default=None, ge=0)
+    expect: str = Field(default="", max_length=2000)  # the line as the page saw it (toggle/edit/remove)
+    text: str = Field(default="", max_length=500)
+    done: bool = True
+    section: int | None = Field(default=None, ge=0)  # the list's heading line (add); None = the first list
+
+
+@app.get("/api/todo")
+def todo_get(login: str = Depends(owner_login)):
+    """The owner's to-do list, parsed from its file (apps/todo/todo.py)."""
+    from apps.todo import todo
+
+    return todo.read()
+
+
+@app.post("/api/todo")
+def todo_post(m: TodoIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """One change to the list file (tick, add, edit, remove a line), then the Work pages are rebuilt. 409 when the
+    line the page saw is no longer there: the body is the current list, so the page can redraw and the owner retry."""
+    from fastapi.responses import JSONResponse
+
+    from apps.todo import build as tbuild
+    from apps.todo import todo
+
+    try:
+        if m.action == "add":
+            todo.add(m.text, m.section)
+        elif m.line is None:
+            raise HTTPException(422, "line is required")
+        elif m.action == "toggle":
+            todo.toggle(m.line, m.expect, m.done)
+        elif m.action == "edit":
+            todo.edit(m.line, m.expect, m.text)
+        else:
+            todo.remove(m.line, m.expect)
+    except todo.Stale:
+        return JSONResponse(todo.read(), status_code=409)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    tbuild.build(c, log=lambda *_: None)
+    try:  # the Work overview's To-do card
+        from apps.calendar import build as cbuild
+
+        cbuild.build(c, log=lambda *_: None)
+    except Exception:  # noqa: BLE001  (no calendar data yet: the list itself is saved)
+        pass
+    return todo.read()
 
 
 @app.get("/api/mail/state")

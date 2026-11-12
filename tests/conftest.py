@@ -21,6 +21,10 @@ def _protect_real_config(monkeypatch, tmp_path):
         monkeypatch.setattr(gbuild, "CFG", tmp_path / "unused-games.yaml")
     except ImportError:
         pass
+    # the owner's to-do file is never read or written by a test
+    from apps.todo import todo
+
+    monkeypatch.setattr(todo, "FILE", tmp_path / "unused-todo.md")
     # the role notifier must never write the real team inboxes or post to live Claude Code sessions from a test
     from core.notify import sessions
 

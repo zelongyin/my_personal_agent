@@ -34,10 +34,13 @@
     {% else %}<p class="none">Nothing needs you right now.</p>{% endif %}
     <span class="go">Open mail ›</span>
   </a>
-  <div class="wk-card soon">
-    <h2>Checklists</h2>
-    <p class="none">Your to-do lists will live here.</p>
-  </div>
+  <a class="wk-card" href="{{ root }}work-todo.html">
+    <h2>To-do <span class="n">{% if todo and todo.exists %}{{ todo.n_open }} open{% else %}no list yet{% endif %}</span></h2>
+    {% if todo and todo.now %}<ol>{% for t in todo.now[:4] %}<li><span class="t">{% if t.overdue %}overdue{% elif t.today %}today{% elif t.flag %}flagged{% else %}{{ t.due }}{% endif %}</span><span>{{ t.title }}<span class="from">{{ t.section }}</span></span></li>{% endfor %}</ol>
+    {% elif todo and todo.exists %}<p class="none">Nothing due today{% if todo.n_open %}; {{ todo.n_open }} on the list{% endif %}.</p>
+    {% else %}<p class="none">Drop your list at <code>data/todo.md</code> or add a first task on the To-do page.</p>{% endif %}
+    <span class="go">Open to-do ›</span>
+  </a>
 </div>
 {% endblock %}
 {% block footer %}Private. Built {{ built_at }}.{% endblock %}

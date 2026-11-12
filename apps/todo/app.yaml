@@ -1,0 +1,8 @@
+name: todo
+title: To-do
+entry: null                     # no timer: the list is one file the owner keeps; the page reads it at build and live over the API
+pages:
+  - route: /work-todo.html      # private only: the To-do page of the Work tab
+    template: pages/work_todo.html
+    private_only: true
+file: data/todo.md              # the owner's list, one markdown file (data/ is never committed). Dropped in once, edited from the app.
