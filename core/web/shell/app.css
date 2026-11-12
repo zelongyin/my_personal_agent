@@ -457,3 +457,7 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .mk-add input[name=symbol]{text-transform:uppercase}
 .mk-note{margin:-.4rem 0 1rem}
 .mk-table:not(.editing) .mk-row[data-sym]:has(+ .mk-add){border-bottom:none}
+/* digest: "also covered by" under a clustered story */
+.card .also{margin:.35rem 0 0;font-size:.8rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.card .also a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.card .also a:hover{color:var(--fg)}

@@ -3,7 +3,7 @@
 {% block title %}{{ sec.label }} · {{ date_short }}{% endblock %}
 {% block body %}
 <h1>{{ sec.label }} <span class="muted">{{ date_short }}</span></h1>
-<p class="sub">{{ sec.n_picks }} worth reading out of {{ sec.entries|length }} new</p>
+<p class="sub">{{ sec.n_picks }} worth reading out of {{ sec.n_raw }} new</p>
 {% if not sec.entries %}<p class="empty">Nothing new here today. The next run is tomorrow at 6:00.</p>{% endif %}
 {% for band in sec.bands %}
   {% if band.entries and (not public or band.key != 'rest') %}

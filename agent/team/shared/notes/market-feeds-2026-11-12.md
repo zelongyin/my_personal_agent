@@ -55,3 +55,22 @@ leadership story from 7 different feeds. Dedupe is by `(source, external_id)` an
 event reported by seven outlets is seven items. A big market day will crowd the panel. Fixes, cheapest first:
 carry fewer overlapping wire feeds; or cluster near-identical titles at build time and show one card with the
 other outlets listed under it.
+
+## Clustering, built 2026-11-12 (`core/web/cluster.py`)
+
+One card per story, the other outlets listed under it as "Also covered by". No model call: headlines reduce to
+content words (stopwords and news filler dropped) and two items join when they share at least two words and
+the overlap over the shorter headline reaches 0.62. Single-link, so a story told three ways still gathers;
+the lead is the highest-scoring member and nothing is deleted, so every item keeps its row, score and votes.
+
+The threshold was tuned against a real day's 254 News items. At 0.5 single-link chains through boilerplate:
+"stock market" dragged seven unrelated stories into one card, and "hugging face" merged two different posts.
+At 0.62 all 12 clusters were true merges, the Nvidia leadership story going from seven cards to one.
+
+**News only.** Running it over arXiv merged distinct papers that share their field's vocabulary — "A Compiler
+for Fault Tolerant Quantum Computing" with "A Universal Fault-Tolerant Quantum Computing Architecture", and
+four unrelated quantum-geometry papers. Hiding a paper costs more than hiding a second telling of a story, so
+`context()` clusters the news side only and leaves research untouched.
+
+Next step if it needs to be tighter: weight shared words by how rare they are in that day's headlines, so
+"nvidia" on a day of 28 Nvidia stories counts for less than "huang".

@@ -41,3 +41,13 @@ so vote 31 is forgotten and nothing ever lands in `profile.md`. Board item `tast
 until it gets too long - then it'll get compressed and key messages extracted out"; "the news stay aggregated
 in one panel and doesn't have to include only ones related to the watchlist. It can include all news that I
 may like and I'll keep updating the preference data."
+
+## 2026-11-12 · games session as resource manager — clustering the duplicate stories
+**Did:** `core/web/cluster.py` plus `tests/test_cluster.py`: same story from several outlets collapses to one
+card carrying "Also covered by", no model call. Wired into `core/web/build.py:context()` for the news side
+only; `_item.html` renders the line inside `.sumrow` so it lands in the content column of all seven styles,
+`list.html` counts "out of N new" from what was fetched, and `app.css` gained three `.also` rules.
+**Why:** on one real day, 28 of the 84 readable items were the single Nvidia leadership story from 7 feeds.
+**Open:** nothing. Rarity-weighted words would cluster more aggressively if the owner wants it tighter.
+**Owner said:** "start simple and cluster similar news together".
+**Watch:** clustering must stay off research — it merged distinct arXiv papers that share field vocabulary.

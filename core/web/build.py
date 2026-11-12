@@ -19,6 +19,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from core import sources_cfg
 from core.config import ROOT, settings
 from core.web import filters
+from core.web.cluster import cluster
 
 SHELL_DIR = Path(__file__).with_name("shell")
 DIGEST_PAGES = ROOT / "apps" / "digest" / "pages"
@@ -143,16 +144,22 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         f"SELECT * FROM runs WHERE id IN ({','.join('?' * len(day['runs']))})", day["runs"]).fetchall()]
     kinds = sources_cfg.feed_kinds()
     research = [i for i in items if is_research(i, kinds)]
-    news = [i for i in items if not is_research(i, kinds)]
+    raw_news = [i for i in items if not is_research(i, kinds)]
+    news = cluster(raw_news)  # one card per story; the other outlets hang off the lead as covered_by
+    leads = {i["id"]: i for i in news}
+    absorbed = {c["id"] for i in news for c in i.get("covered_by", ())}
+    shown = [leads.get(i["id"], i) for i in items if i["id"] not in absorbed]  # original order, leads enriched
     return {
-        "day": day, "items": items, "bands": group(items), "date": date.strftime("%a %b %-d, %Y"),
+        "day": day, "items": items, "bands": group(shown), "date": date.strftime("%a %b %-d, %Y"),
         "sections": {
-            "research": {"label": "Research", "entries": research, "bands": group(research), "n_picks": sum(1 for i in research if i["score"] >= 6)},
-            "news": {"label": "News", "entries": news, "bands": group(news), "n_picks": sum(1 for i in news if i["score"] >= 6)},
+            "research": {"label": "Research", "entries": research, "bands": group(research),
+                         "n_picks": sum(1 for i in research if i["score"] >= 6), "n_raw": len(research)},
+            "news": {"label": "News", "entries": news, "bands": group(news),
+                     "n_picks": sum(1 for i in news if i["score"] >= 6), "n_raw": len(raw_news)},
         },
-        "top": [i for i in items if i["score"] >= 6][:5],
+        "top": [i for i in shown if i["score"] >= 6][:5],
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
-        "n_picks": sum(1 for i in items if i["score"] >= 6), "base": s.web.base_path,
+        "n_picks": sum(1 for i in shown if i["score"] >= 6), "base": s.web.base_path,
         "private_url": s.web.private_url, "public_url": s.web.public_url,
         "built_at": dt.datetime.now(tz).strftime("%H:%M"), "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"),
         "days": all_days[:14], "runs": runs,

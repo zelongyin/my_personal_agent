@@ -20,9 +20,10 @@
     </div>
     {% if it.extra.image %}<a class="thumb" href="{{ it.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="{{ it.extra.image }}" alt="" width="150" height="188" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').classList.remove('has-thumb');this.parentNode.remove()"></a>{% endif %}
   </div>
-  {% if it.reason or it.abstract %}
+  {% if it.reason or it.abstract or it.covered_by %}
   <div class="sumrow">
     {%- if it.reason %}<p class="reason">{{ it.reason }}</p>{% endif -%}
+    {%- if it.covered_by %}<p class="also">Also covered by {% for d in it.covered_by %}<a href="{{ d.url }}" target="_blank" rel="noopener" title="{{ d.title }}">{{ d.outlet }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif -%}
     {%- if it.abstract %}<label class="abs-toggle" for="abs-{{ it.id }}">Abstract <span class="chev" aria-hidden="true">▸</span></label>{% endif -%}
   </div>
   {% endif %}
