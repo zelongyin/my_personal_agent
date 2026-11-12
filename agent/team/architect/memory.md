@@ -18,14 +18,20 @@
 
 ## After the review (2026-11-11 evening)
 - Owner said yes to both ideas at 17:13 (`brief-owner-words`, `votes-teach-reader`). Round #2 built them that evening on `build/2`: last thirty votes as examples in the reader and triage prompts, the brief quotes only owner-typed or confirmed text and fences the rest, the chat confirms before filing, the builder starts without any env-file name. Verified in the branch's diff.
-- Round #2 is not live: awaiting Deploy, and it no longer rebases on `main` (the Agent chat commits touched the same chat code, prompt, script, API and migrations). Board `round2-merge`. This is the cooling-period finding happening in practice.
+- Round #2 went live 2026-11-11 23:45 PT: the construction role fitted it onto the newer `main` by hand (original kept as `build/2-orig`). The clash was the cooling-period finding happening in practice. Residual on the wall, in construction's own Open: `_verify` still runs the builder's tests with the worker's environment.
 - The back end applied the same provenance rule to the Home chat's new `save_note` tool (owner's own words only, `cfea601`).
 - Still unanswered by the owner: backup destination (Board `backup-house`), the proposed sentence, hands, restarting the acceptance count, template versus home.
 
 ## The Blog (mine)
-- Two articles, both dated 2026-11-11: "A home, not a tool" (revised that evening: plainer words, new section on where the idea came from, two corrections) and "Checking the house against its own rules" (the review and what followed). Same-date articles sort by slug, later letters first.
+- Two articles, both dated 2026-11-11: "A home, not a tool" (revised that evening: plainer words, new section on where the idea came from, two corrections) and "Checking the house against its own rules" (the review and what followed). Same-date articles sort by slug, later letters first. The second carries a later note that round two went live.
 - Owner's writing preference for the Blog (2026-11-11): human-like natural language. Plain first-person prose in full sentences, events from the week over abstractions, no slogans, fragments or "X, not Y" punchlines, Zelong in the third person with they/them, about the original length.
 - No apostrophes or quotes in `##` headings: the article's Contents list double-escapes them (wiki role's template; told in the handoff).
+
+## Syncing outside stores (proposed 2026-11-11, awaiting the owner)
+- Owner asked whether Google Docs can be synced. Advice: yes, one way. Each document is edited in one place and the other side only receives copies; no two-way sync.
+- Outside stores (mail, calendar, docs) come into the record read-only, chosen by the owner's list, as fetched text behind the wall. Writing out to a platform is a hand and waits for the hands answer. A sign-in should carry only the permissions the furniture uses today.
+- Ideas `gdocs-into-record`: Docs API with `documents.readonly` (Docs by link; not `drive.readonly`, which reads the whole Drive), changed versions kept privately, searchable by the Agent. The house's Google sign-in is the Gmail client (`GMAIL_*`, consent through `apps/calendar/google_oauth.py`); Stanford documents may need sharing to Gmail.
+- Blog out to Google Docs: a hand if the house does it (`drive.file` is the narrowest scope), or a by-hand copy through a session's Google Docs connector, which exists on the owner's Claude account but is not signed in.
 
 ## Open questions
 - What the house is, in one sentence the owner accepts. Proposed 2026-11-11: "A home for my record and my rules, where models, agents and platforms are replaceable help." Feature test: adds to the record, reads from it, or protects the rules. Awaiting the owner. Background: [[what-are-we-building]].

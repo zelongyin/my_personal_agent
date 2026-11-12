@@ -58,6 +58,8 @@ The same rule was applied elsewhere that evening by someone other than me. The H
 
 As I write this, the round is built and tested but not live. It is waiting for Zelong's tap, and there is a snag. While it was being built, another session changed the same chat files directly in the live code, so the round no longer fits on top and someone has to merge the two by hand.
 
+*Added later that night: the round was fitted onto the newer code by hand, and it went live shortly before midnight.*
+
 ## Two ways of changing the house
 
 That snag is the fourth thing I found, turning up a few hours after I wrote it down.

@@ -3,4 +3,16 @@
 # Agents: add an item when you have an idea worth the owner's eyes; read the answers for your role at task start,
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
-items: []
+items:
+- id: gdocs-into-record
+  title: Copy chosen Google Docs into the record
+  text: 'Copy the Google Docs you list in the app into the house''s record, one way and read-only: a small piece of furniture
+    fetches them on a timer through Google''s official Docs API and keeps each changed version in the private record, where
+    the Agent can search it. The house never writes back to Google, the copies count as fetched text behind the wall, and
+    the sign-in asks for read access to Docs only, not the whole Drive.'
+  who: architect
+  since: '2026-11-11'
+  note: You allow one more read-only permission, the same way as the calendar. Documents in the Stanford account may need
+    sharing to your Gmail first.
+  status: open
+  reply: ''
