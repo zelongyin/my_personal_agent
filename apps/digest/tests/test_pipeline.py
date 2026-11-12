@@ -135,3 +135,89 @@ def test_votes_become_reader_examples(tmp_path):
     prompt = load_prompt(score.PROMPT_FILE)
     system = score.system_prompt(prompt, tmp_path / "p.md", ["qc"], conn)
     assert prompt.version == "2" and "<votes>\n" + ex + "\n</votes>" in system and "{{" not in system
+
+
+class FailingArxiv(Fetcher):
+    name = "arxiv"
+
+    def fetch(self, since, until):
+        raise RuntimeError("arXiv refused every request")
+
+
+class FixtureNews(FixtureArxiv):
+    """The arXiv fixture under another source name, so a run has items while arXiv itself is down."""
+    name = "rss"
+
+
+def test_arxiv_failure_holds_the_email_until_a_retry_brings_it_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FailingArxiv(), FixtureNews()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    monkeypatch.setattr(digest_run, "local_now", lambda tz: dt.datetime(2026, 11, 12, 6, 3, tzinfo=tz))
+    db_path, site = tmp_path / "t.sqlite", tmp_path / "site"
+    args = ["--dry", "--db", str(db_path), "--site", str(site)]
+    assert digest_run.main(args) == 0
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    run1 = conn.execute("SELECT * FROM runs WHERE id = 1").fetchone()
+    assert run1["status"] == "partial" and "arxiv: RuntimeError" in run1["error"] and run1["n_new"] == 3
+    assert not list((tmp_path / "outbox").glob("*digest-*"))  # held: arXiv is in retry.hold_email_for
+    page = (site / "private" / "research.html").read_text()
+    assert "arXiv didn’t answer at " in page and "tries again every hour until 13:00" in page and "holds the digest email" in page
+    assert "arXiv" not in (site / "private" / "news.html").read_text().split("<h1")[1][:600]  # the news tab is not blamed
+
+    # a retry while arXiv is still down: nothing to send, still held
+    assert digest_run.main(args + ["--retry"]) == 0
+    assert conn.execute("SELECT kind, status FROM runs WHERE id = 2").fetchone()[:] == ("retry", "partial")
+    assert not list((tmp_path / "outbox").glob("*digest-*"))
+
+    # arXiv answers: the retry fetches only arXiv, and the day's email goes out
+    seen = []
+    class Spy(FixtureArxiv):
+        def fetch(self, since, until):
+            seen.append(self.name)
+            return super().fetch(since, until)
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [Spy(), FixtureNews()])
+    assert digest_run.main(args + ["--retry"]) == 0
+    assert seen == ["arxiv"]  # the healthy source was not fetched again
+    assert len(list((tmp_path / "outbox").glob("*digest-3.html"))) == 1
+    assert conn.execute("SELECT status FROM runs WHERE id = 3").fetchone()[0] == "ok"
+    # nothing left to retry: no run row is made
+    assert digest_run.main(args + ["--retry"]) == 0
+    assert conn.execute("SELECT count(*) FROM runs").fetchone()[0] == 3
+
+
+def test_after_the_retry_window_the_email_goes_out_anyway(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FailingArxiv(), FixtureNews()])
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    monkeypatch.setattr(digest_run, "local_now", lambda tz: dt.datetime(2026, 11, 12, 13, 16, tzinfo=tz))
+    args = ["--dry", "--db", str(tmp_path / "t.sqlite"), "--site", str(tmp_path / "site")]
+    assert digest_run.main(args) == 0
+    assert len(list((tmp_path / "outbox").glob("*digest-1.html"))) == 1
+
+
+def test_empty_tab_shows_the_previous_days_picks(tmp_path, monkeypatch):
+    """A day whose arXiv fetch failed shows yesterday's research picks under a 'Meanwhile' band."""
+    from core import db as core_db
+    from core.web import build as web_build
+    monkeypatch.setattr(notify_email, "OUTBOX", tmp_path / "outbox")
+    db_path, site = tmp_path / "t.sqlite", tmp_path / "site"
+    args = ["--dry", "--db", str(db_path), "--site", str(site)]
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FixtureArxiv()])
+    assert digest_run.main(args) == 0
+    conn = core_db.connect(db_path)
+    conn.execute("UPDATE runs SET started_at = '2026-11-11T14:00:00Z' WHERE id = 1")  # yesterday's good run
+    conn.execute("UPDATE scores SET score = 8 WHERE run_id = 1")
+    conn.commit()
+    monkeypatch.setattr(digest_run, "build_fetchers", lambda *a, **k: [FailingArxiv()])
+    monkeypatch.setattr(digest_run, "local_now", lambda tz: dt.datetime(2026, 11, 12, 6, 3, tzinfo=tz))
+    assert digest_run.main(args) == 0
+    conn.execute("UPDATE runs SET started_at = '2026-11-12T14:00:00Z' WHERE id = 2")
+    conn.commit()
+    # a run with no scored items is not a "day" of its own: build the pages for the two days by hand
+    days = web_build.days(conn)
+    assert [d["day"] for d in days] == ["2026-11-11"]
+    ctx = web_build.context(conn, {"day": "2026-11-12", "n_items": 0, "runs": [2], "cost_usd": 0.0, "errors": ["arxiv: RuntimeError: arXiv refused every request"]}, [{"day": "2026-11-12", "runs": [2]}] + days)
+    sec = ctx["sections"]["research"]
+    assert sec["failed"]["labels"] == ["arXiv"] and sec["failed"]["at"] == "06:00"
+    assert sec["fallback"]["day"] == "2026-11-11" and len(sec["fallback"]["entries"]) == 3
+    assert ctx["sections"]["news"]["failed"] is None

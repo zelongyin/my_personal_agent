@@ -4,7 +4,15 @@
 {% block body %}
 <h1>{{ sec.label }} <span class="muted">{{ date_short }}</span></h1>
 <p class="sub">{{ sec.n_picks }} worth reading out of {{ sec.n_raw }} new</p>
-{% if not sec.entries %}<p class="empty">Nothing new here today. The next run is tomorrow at 6:00.</p>{% endif %}
+{% if sec.failed %}
+<p class="empty notice">{% if sec.failed.kind == 'empty' %}arXiv had announced nothing new at {{ sec.failed.at }}: it skips some holidays, and its index can run a day behind. Nothing is lost; the papers come with the next digest that finds them. {% else %}{{ sec.failed.labels|join(' and ') }} didn’t answer at {{ sec.failed.at }}{% if sec.entries %}, so part of today is missing{% endif %}.{% endif %} {% if today and retry_until %}The house tries again every hour until {{ retry_until }}{% if 'arxiv' in sec.failed.sources %} and holds the digest email until arXiv is back{% endif %}; this page fills in by itself.{% else %}The next run is tomorrow at 6:00.{% endif %}</p>
+{% elif not sec.entries %}<p class="empty">Nothing new here today. The next run is tomorrow at 6:00.</p>{% endif %}
+{% if sec.fallback %}
+<section class="band-sec fallback" aria-labelledby="b-{{ tab }}-fallback">
+  <div class="band-head"><h2 class="band" id="b-{{ tab }}-fallback"><span class="band-name">Meanwhile, {{ sec.fallback.day|dayshort }}’s picks</span> <span class="band-n">{{ sec.fallback.entries|length }}</span></h2></div>
+  <div class="band-items">{% for it in sec.fallback.entries %}{% include "_item.html" %}{% endfor %}</div>
+</section>
+{% endif %}
 {% for band in sec.bands %}
   {% if band.entries and (not public or band.key != 'rest') %}
   <section class="band-sec{{ ' collapsed' if band.collapsed }}" data-band="{{ band.key }}" aria-labelledby="b-{{ tab }}-{{ band.key }}">

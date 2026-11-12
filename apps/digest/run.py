@@ -3,6 +3,11 @@
 Plain Python, no agent. Scheduled by systemd (apps/digest/app.yaml → digest.timer).
     python -m apps.digest.run            # the real thing
     python -m apps.digest.run --dry      # no LLM calls, mock scores, email written to data/outbox/
+    python -m apps.digest.run --retry    # only the sources that failed earlier today; sends the held email once they answer
+
+When a source in app.yaml `retry.hold_email_for` (arXiv) fails, the morning email is held: the Research tab shows the
+status and yesterday's picks meanwhile, digest-retry.timer runs `--retry` hourly, and the first retry that gets the
+source back (or the first one after `retry.until`) sends the day's email.
 """
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -59,11 +65,22 @@ def finish_run(conn: sqlite3.Connection, run_id: int, **fields) -> None:
     conn.commit()
 
 
-def fetch_all(conn: sqlite3.Connection, fetchers, now: dt.datetime, limit: int = 0) -> tuple[list[int], int, list[str]]:
-    """Run every fetcher; one failing fetcher never fails the run. Returns (new ids, n fetched, errors)."""
+def failed_sources(conn: sqlite3.Connection) -> list[str]:
+    """Sources whose last fetch raised (source_state.last_error), oldest failure first."""
+    return [r["source"] for r in conn.execute(
+        "SELECT source FROM source_state WHERE app = ? AND last_error IS NOT NULL ORDER BY source", (APP,))]
+
+
+def local_now(tz: ZoneInfo) -> dt.datetime:
+    return dt.datetime.now(tz)
+
+
+def fetch_all(conn: sqlite3.Connection, fetchers, now: dt.datetime, limit: int = 0) -> tuple[list[int], int, list[str], list[str]]:
+    """Run every fetcher; one failing fetcher never fails the run. Returns (new ids, n fetched, errors, failed sources)."""
     new_ids: list[int] = []
     n_fetched = 0
     errors: list[str] = []
+    failed: list[str] = []
     for f in fetchers:
         since = get_watermark(conn, APP, f.name)
         t0 = time.monotonic()
@@ -72,6 +89,7 @@ def fetch_all(conn: sqlite3.Connection, fetchers, now: dt.datetime, limit: int =
         except Exception as e:  # noqa: BLE001 — recorded, not raised
             msg = f"{f.name}: {type(e).__name__}: {e}"
             errors.append(msg)
+            failed.append(f.name)
             set_watermark(conn, APP, f.name, None, error=msg)
             log(f"  {f.name}: FAILED {msg}")
             continue
@@ -83,7 +101,7 @@ def fetch_all(conn: sqlite3.Connection, fetchers, now: dt.datetime, limit: int =
             errors.append(f"{f.name}: {res.error}")
         set_watermark(conn, APP, f.name, res.complete_until, error=res.error)
         log(f"  {f.name}: {len(res.items)} fetched, {len(ids)} new, {dups} dup ({time.monotonic() - t0:.0f}s)")
-    return new_ids, n_fetched, errors
+    return new_ids, n_fetched, errors, failed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry", action="store_true", help="no LLM calls, no email; mock scores")
     ap.add_argument("--limit", type=int, default=0, help="per source, only keep the first N items (testing)")
     ap.add_argument("--no-notify", action="store_true", help="skip the email even on a real run")
+    ap.add_argument("--retry", action="store_true", help="re-fetch only the sources that failed earlier; send the held email once they answer")
     ap.add_argument("--db", default=None, help="override DB path (tests)")
     ap.add_argument("--site", default=None, help="override site output root (tests)")
     args = ap.parse_args(argv)
@@ -102,13 +121,28 @@ def main(argv: list[str] | None = None) -> int:
     site_root = Path(args.site) if args.site else (Path(s.paths.site_private).parent.with_name("site-dry") if args.dry else None)
     conn = db.connect(db_path)
     db.init(conn)
-    run_id = start_run(conn, "dry" if args.dry else "daily")
+    retry_cfg = app.get("retry") or {}
+    hold_for = set(retry_cfg.get("hold_email_for") or [])
+    until = dt.time.fromisoformat(str(retry_cfg.get("until") or "13:00"))
+    only: set[str] | None = None
+    if args.retry:
+        only = set(failed_sources(conn))
+        if not only:
+            log("retry: every source is fine; nothing to do")
+            return 0
+    kind = "retry" if args.retry else "dry" if args.dry else "daily"
+    run_id = start_run(conn, kind)
     now = utcnow()
-    log(f"run {run_id} ({'dry' if args.dry else 'daily'}) started · db {db_path or s.paths.db}")
+    log(f"run {run_id} ({kind}) started · db {db_path or s.paths.db}" + (f" · retrying {', '.join(sorted(only))}" if only else ""))
     status, error = "ok", None
     try:
         fetchers = build_fetchers(load_sources(), github_token=secret("GITHUB_TOKEN"), log=log)
-        new_ids, n_fetched, errors = fetch_all(conn, fetchers, now, limit=args.limit)
+        if only is not None:
+            fetchers = [f for f in fetchers if f.name in only]
+            for f in fetchers:  # a retry waits less for arXiv: short, frequent tries worked best in arxiv-digest
+                if hasattr(f, "max_wait_minutes"):
+                    f.max_wait_minutes = min(f.max_wait_minutes, float(retry_cfg.get("max_wait_minutes", 10)))
+        new_ids, n_fetched, errors, failed = fetch_all(conn, fetchers, now, limit=args.limit)
         backlog = [i for i in unscored_ids(conn, APP) if i not in set(new_ids)]
         if backlog:
             log(f"  {len(backlog)} unscored items from earlier runs added to this run")
@@ -132,10 +166,20 @@ def main(argv: list[str] | None = None) -> int:
         if res.cost_usd > cap:
             errors.append(f"run cost ${res.cost_usd:.3f} exceeded cap ${cap}")
 
+        if errors:  # the pages read the run's status while they are built, so record the fetch problems now
+            conn.execute("UPDATE runs SET status = 'partial', error = ? WHERE id = ?", (" | ".join(errors), run_id))
+            conn.commit()
         pages = web_build.build_all(conn, run_id=run_id, site_root=site_root, log=log)
         log(f"  site built: {', '.join(str(p) for p in pages)}")
 
-        if kept and not args.no_notify:
+        # the email: held while a source in retry.hold_email_for is down (a later --retry sends it), unless the day's
+        # retry window is over. A retry that brought the held source back sends it even when nothing new was scored.
+        held = sorted(n for n in failed if n in hold_for)
+        past_deadline = local_now(ZoneInfo(s.tz)).time() >= until
+        want_email = not args.no_notify and (kept or (args.retry and not held))
+        if want_email and held and not past_deadline:
+            log(f"  email held: {', '.join(held)} did not answer; digest-retry tries again hourly until {until:%H:%M}")
+        elif want_email:
             try:
                 log(f"  email: {notify_email.send_digest(conn, run_id, dry=args.dry, log=log)}")
             except Exception as e:  # noqa: BLE001 — a notification failure never fails the run

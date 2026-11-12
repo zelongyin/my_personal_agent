@@ -157,7 +157,9 @@ class ArxivFetcher(Fetcher):
                 time.sleep(10 * attempt)
                 batch, total = _parse_feed(self._get(params))
             else:
-                if len(batch) < min(total, ARXIV_PAGE_SIZE) or (total == 0 and b - cursor >= dt.timedelta(hours=12)):
+                if total == 0 and b - cursor >= dt.timedelta(hours=12):
+                    raise ArxivUnavailable(f"arXiv listed nothing for {cursor:%Y-%m-%d %H:%M} – {b:%Y-%m-%d %H:%M} UTC")
+                if len(batch) < min(total, ARXIV_PAGE_SIZE):
                     raise ArxivUnavailable(f"arXiv kept returning {len(batch)} of {total} papers")
             for p in batch:
                 if a <= p.published_at < b:
@@ -190,16 +192,20 @@ class ArxivFetcher(Fetcher):
         self._deadline = time.monotonic() + self.max_wait_minutes * 60
         found: dict[str, Item] = {}
         progress: dict = {}
+        last: ArxivUnavailable | None = None
         for attempt in (1, 2):
             try:
                 self._fetch_range(start, end, found, progress)
                 return FetchResult(source=self.name, items=sorted(found.values(), key=lambda p: p.published_at),
                                    complete_until=end)
-            except ArxivUnavailable as e:
+            except ArxivUnavailable as e:  # noqa: PERF203
+                last = e
                 self.log(f"  arxiv: unavailable ({e}); have {len(found)} so far" + (", retrying" if attempt == 1 else ""))
         cursor = progress.get("cursor", start)
         partial = sorted((p for p in found.values() if p.published_at < cursor), key=lambda p: p.published_at)
         if not partial:
-            raise ArxivUnavailable("arXiv refused every request")
+            # "listed nothing" is kept apart from a refusal: on an arXiv holiday the API has no papers for the window
+            # until the next announcement, and the pages word it differently (core/web/build.py: source_failures)
+            raise ArxivUnavailable(str(last) if last and "listed nothing" in str(last) else "arXiv refused every request")
         return FetchResult(source=self.name, items=partial, complete_until=cursor,
                            error=f"partial: complete only up to {cursor:%Y-%m-%d %H:%M} UTC")

@@ -14,6 +14,7 @@ import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from core import sources_cfg
@@ -132,6 +133,55 @@ def is_research(item: dict, kinds: dict[str, str]) -> bool:
     return False
 
 
+SOURCE_LABELS = {"arxiv": "arXiv", "hn": "Hacker News", "rss": "the feeds", "github_releases": "GitHub", "github_search": "GitHub"}
+TAB_SOURCES = {"research": ("arxiv",), "news": ("hn", "rss", "github_releases", "github_search")}
+
+
+def source_failures(runs: list[dict], tab: str, tz: ZoneInfo) -> dict | None:
+    """The sources of `tab` that failed in the day's latest run, with the local time of that run: {sources, labels, at}.
+    None when the latest run had them all. (Errors look like "arxiv: ArxivUnavailable: …", see apps/digest/run.py.)"""
+    if not runs:
+        return None
+    last = max(runs, key=lambda r: r["started_at"] or "")
+    if last.get("status") != "partial" or not last.get("error"):
+        return None
+    sep = " | " if " | " in last["error"] else ";"
+    names = {e.split(":", 1)[0].strip() for e in last["error"].split(sep) if ":" in e}
+    hit = [n for n in TAB_SOURCES.get(tab, ()) if n in names]
+    if not hit:
+        return None
+    # "empty": the source answered but listed nothing for the window (an arXiv holiday); "refused": it did not answer
+    kind = "empty" if "listed nothing" in last["error"] else "refused"
+    return {"sources": hit, "labels": [SOURCE_LABELS.get(n, n) for n in hit], "at": local_time(last["started_at"], tz), "kind": kind}
+
+
+def local_time(iso: str, tz: ZoneInfo) -> str:
+    try:
+        t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        return (t if t.tzinfo else t.replace(tzinfo=dt.UTC)).astimezone(tz).strftime("%H:%M")
+    except (ValueError, AttributeError):
+        return ""
+
+
+def retry_window() -> str | None:
+    """`retry.until` from apps/digest/app.yaml ("13:00"), or None when retries are not configured."""
+    try:
+        cfg = yaml.safe_load((ROOT / "apps" / "digest" / "app.yaml").read_text()) or {}
+        return str((cfg.get("retry") or {}).get("until") or "") or None
+    except OSError:
+        return None
+
+
+def fallback_picks(conn: sqlite3.Connection, prev: dict | None, tab: str, kinds: dict[str, str], n: int = 8) -> dict | None:
+    """When a tab has nothing today, the previous day's best items for it: {day, entries}."""
+    if not prev:
+        return None
+    items = [i for i in day_items(conn, prev["runs"]) if is_research(i, kinds) == (tab == "research")]
+    items.sort(key=lambda i: (-i["forced"], -i["score"]))
+    picks = [i for i in items if i["score"] >= 6] or items[:5]
+    return {"day": prev["day"], "entries": picks[:n]} if picks else None
+
+
 def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
     s = settings()
     tz = ZoneInfo(s.tz)
@@ -143,6 +193,8 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
     runs = [dict(r) for r in conn.execute(
         f"SELECT * FROM runs WHERE id IN ({','.join('?' * len(day['runs']))})", day["runs"]).fetchall()]
     kinds = sources_cfg.feed_kinds()
+    idx = next((k for k, d in enumerate(all_days) if d["day"] == day["day"]), None)
+    prev = all_days[idx + 1] if idx is not None and idx + 1 < len(all_days) else None  # the day before, for an empty tab
     research = [i for i in items if is_research(i, kinds)]
     raw_news = [i for i in items if not is_research(i, kinds)]
     news = cluster(raw_news)  # one card per story; the other outlets hang off the lead as covered_by
@@ -153,11 +205,14 @@ def context(conn: sqlite3.Connection, day: dict, all_days: list[dict]) -> dict:
         "day": day, "items": items, "bands": group(shown), "date": date.strftime("%a %b %-d, %Y"),
         "sections": {
             "research": {"label": "Research", "entries": research, "bands": group(research),
-                         "n_picks": sum(1 for i in research if i["score"] >= 6), "n_raw": len(research)},
+                         "n_picks": sum(1 for i in research if i["score"] >= 6), "n_raw": len(research),
+                         "failed": source_failures(runs, "research", tz), "fallback": None if research else fallback_picks(conn, prev, "research", kinds)},
             "news": {"label": "News", "entries": news, "bands": group(news),
-                     "n_picks": sum(1 for i in news if i["score"] >= 6), "n_raw": len(raw_news)},
+                     "n_picks": sum(1 for i in news if i["score"] >= 6), "n_raw": len(raw_news),
+                     "failed": source_failures(runs, "news", tz), "fallback": None if news else fallback_picks(conn, prev, "news", kinds)},
         },
         "top": [i for i in shown if i["score"] >= 6][:5],
+        "today": day["day"] == dt.datetime.now(tz).date().isoformat(), "retry_until": retry_window(),
         "date_short": date.strftime("%b %-d"), "counts": counts, "n_items": len(items),
         "n_picks": sum(1 for i in shown if i["score"] >= 6), "base": s.web.base_path,
         "private_url": s.web.private_url, "public_url": s.web.public_url,

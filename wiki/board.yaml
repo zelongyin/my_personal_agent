@@ -8,6 +8,9 @@ items:
   who: owner
   role: backend
   since: 2026-11-10
+  replies:
+  - text: The Stanford email is forwarded, check
+    'on': '2026-11-12'
 - id: phase1-acceptance
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
   who: agent
@@ -50,8 +53,8 @@ items:
     to share them to your Gmail.
 - id: markets-taste
   title: Reword the markets tier in profile.md
-  text: Thirteen finance feeds now run; the markets scoring tier in profile.md was drafted by the agent, so reword it
-    in your own words (or just vote on the items and the Reader follows the votes).
+  text: Thirteen finance feeds now run; the markets scoring tier in profile.md was drafted by the agent, so reword it in your
+    own words (or just vote on the items and the Reader follows the votes).
   who: owner
   role: backend
   since: 2026-11-12
@@ -63,4 +66,15 @@ items:
   who: agent
   role: backend
   since: 2026-11-12
-  note: 15 votes today, so the window bites at about 30. The empty profile_versions table and its approved flag were built for this.
+  note: 15 votes today, so the window bites at about 30. The empty profile_versions table and its approved flag were built
+    for this.
+  replies:
+  - text: Adding to the build list
+    'on': '2026-11-12'
+- id: digest-retry-units
+  title: Install the digest retry timer
+  text: Run `make install-units` in ~/pa, then `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`, so the hourly digest retry (digest-retry.timer) is live and the agents may start it.
+  who: owner
+  role: backend
+  since: 2026-11-12
+  note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers.

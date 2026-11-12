@@ -1,0 +1,15 @@
+# pa: fetch again the digest sources that failed at 06:00 and send the held email once they answer (apps/digest/run.py
+# --retry; exits at once when every source is fine). Installed by `make install-units` (asks first). Fired by digest-retry.timer.
+[Unit]
+Description=pa digest retry: re-fetch failed sources, send the held email
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.digest.run --retry
+TimeoutStartSec=3600
+Nice=10
