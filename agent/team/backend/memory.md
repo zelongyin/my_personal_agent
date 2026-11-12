@@ -9,7 +9,7 @@
 - A claude.ai subscription cannot power the app (no API); the pipeline uses the Console key, the construction builder uses the Claude Code login.
 
 ## How things are done here
-- The team's sessions run through the Remote Control bridge in tmux `pa`, window `rc`, on pa-node-1 (`agent/team/sessions.sh` restarts it). Resuming transcripts by hand while the bridge runs makes duplicate sessions (2026-11-11 lesson).
+- The team's sessions run through the Remote Control bridge in tmux `pa`, window `rc`, on pa-node-1 (`agent/team/sessions.sh` restarts it). Resuming transcripts by hand while the bridge runs makes duplicate sessions (2026-11-11 lesson); a brand-new session (`claude` in a tmux window + `/remote-control` + `/rename`) is fine, that is how the architect session was started.
 - Owner-facing channels from Home: Board (`wiki/board.yaml`, needs action) and Ideas (`wiki/suggestions.yaml`, yes/no/feedback written back by the API). The diary reads the day's handoffs from `agent/team/*/log.md`.
 - Feeds behind a browser check: use the hosting platform's official API, never spoof. `RssFetcher` accepts a WordPress.com `/sites/<site>/posts/` URL and maps the JSON to items (guid = RSS guid, dedup holds). Shtetl-Optimized is on this way since 2026-11-11.
 - Schema changes go in `MIGRATIONS` in `core/db/__init__.py`; per-app tables are fine (`briefing_chat`).
