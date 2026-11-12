@@ -25,7 +25,7 @@ def _protect_real_config(monkeypatch, tmp_path):
     from core.notify import sessions
 
     monkeypatch.setattr(sessions, "TEAM", tmp_path / "team")
-    monkeypatch.setattr(sessions, "find_socket", lambda role: "")
+    monkeypatch.setattr(sessions, "LIVE", False)
     monkeypatch.setattr(sessions, "live_command", lambda: "")
     yield
     assert "b.example" not in (ROOT / "config" / "feeds.yaml").read_text()

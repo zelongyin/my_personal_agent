@@ -24,6 +24,7 @@ TEAM = ROOT / "agent" / "team"
 ROLES_FILE = TEAM / "roles.yaml"
 ROLES = ("backend", "frontend", "wiki", "construction", "games", "architect")
 SENDER = "pa (the house API)"
+LIVE = True  # tests set this False so nothing reaches a running session
 
 
 def inbox_file(role: str):
@@ -51,7 +52,7 @@ def notify_role(role: str, text: str, *, source: str = "board", when: dt.datetim
             delivered = r.returncode == 0
         except (OSError, subprocess.SubprocessError):
             delivered = False
-    else:
+    elif LIVE:
         sock = find_socket(role)
         delivered = bool(sock) and post(sock, text)
     return {"role": role, "filed": True, "delivered": delivered}

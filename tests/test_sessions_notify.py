@@ -8,7 +8,6 @@ from core.notify import sessions
 
 def test_notify_role_files_in_the_role_inbox(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions, "TEAM", tmp_path)
-    monkeypatch.setattr(sessions, "find_socket", lambda role: "")  # never touch a live session from a test
     out = sessions.notify_role("wiki", "Owner replied on Board item “Check two details” (recipe-check): both verified", when=dt.datetime(2026, 11, 11, 23, 5))
     assert out == {"role": "wiki", "filed": True, "delivered": False}
     assert sessions.pending("wiki") == ["- 2026-11-11 23:05 [board] Owner replied on Board item “Check two details” (recipe-check): both verified"]
@@ -21,7 +20,6 @@ def test_notify_role_files_in_the_role_inbox(tmp_path, monkeypatch):
 
 def test_notify_role_runs_the_live_command_when_set(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions, "TEAM", tmp_path)
-    monkeypatch.setattr(sessions, "find_socket", lambda role: "")
     log = tmp_path / "sent.txt"
     monkeypatch.setattr(sessions, "live_command", lambda: f"sh -c 'printf \"%s|%s\" \"$1\" \"$2\" > {log}' x")
     out = sessions.notify_role("frontend", "hello there")
