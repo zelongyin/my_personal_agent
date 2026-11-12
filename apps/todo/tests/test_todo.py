@@ -51,8 +51,9 @@ def test_read_without_headings_and_missing_file(tmp_path):
 
 
 def test_overdue_and_relative_dates():
-    assert todo.due_of("mon", TODAY) == dt.date(2026, 11, 16) and todo.due_of("thu", TODAY) == TODAY
-    assert todo.due_of("tomorrow", TODAY) == dt.date(2026, 11, 13) and todo.due_of("1/5", TODAY) == dt.date(2027, 1, 5)
+    assert todo.due_of("mon", TODAY) == (dt.date(2026, 11, 16), None) and todo.due_of("thu", TODAY) == (TODAY, None)
+    assert todo.due_of("tomorrow", TODAY) == (dt.date(2026, 11, 13), None) and todo.due_of("1/5", TODAY) == (dt.date(2027, 1, 5), None)
+    assert todo.due_of("3/26/26", TODAY) == (dt.date(2026, 3, 26), None) and todo.due_of("2026-11-15T14:00", TODAY) == (dt.date(2026, 11, 15), "14:00")
     assert todo.due_of("13/45", TODAY) is None
     it = todo.parse_item("- [ ] late @2026-11-01", 0, "x", TODAY)
     assert it["overdue"] and it["title"] == "late"
@@ -65,10 +66,13 @@ def test_toggle_edit_remove_change_only_their_line(f):
     assert f.read_text().splitlines()[2] == "- [x] Write up TWPA plots @2026-11-12"
     plain = todo.read(today=TODAY)["sections"][1]["items"][0]
     todo.toggle(plain["line"], plain["raw"], True)
-    assert f.read_text().splitlines()[plain["line"]] == "- [x] Call Mom @11/15"  # a plain line becomes a bullet
+    assert f.read_text().splitlines()[plain["line"]] == "- [x] Call Mom @2026-11-15"  # a plain line becomes a bullet; its date is written out
     sub = todo.read(today=TODAY)["sections"][0]["items"][2]
     todo.edit(sub["line"], sub["raw"], "renamed  step")
     assert f.read_text().splitlines()[sub["line"]] == "    - [ ] renamed step"
+    cool = todo.read(today=TODAY)["sections"][0]["items"][3]
+    todo.edit(cool["line"], cool["raw"], text="Cool down the fridge again", due="2026-11-20", time="09:00", repeat="weekly", flag=False)
+    assert f.read_text().splitlines()[cool["line"]] == "- [ ] Cool down the fridge again @2026-11-20T09:00 @weekly"
     todo.remove(sub["line"], "    - [ ] renamed step")
     assert "renamed" not in f.read_text() and f.read_text().count("\n") == SAMPLE.count("\n") - 1
 
@@ -84,14 +88,14 @@ def test_edits_refuse_a_changed_line(f):
 def test_add_goes_to_the_end_of_its_list(f):
     n = todo.add("Book flights", section=None)  # the first list (Lab, whose heading is line 0)
     lines = f.read_text().splitlines()
-    assert lines[n] == "- [ ] Book flights" and lines[n + 1] == "" and lines[n + 2] == "## Home"
+    assert lines[n].startswith("- [ ] Book flights (added 20") and lines[n + 1] == "" and lines[n + 2] == "## Home"
     home = next(s for s in todo.read(today=TODAY)["sections"] if s["title"] == "Home")
-    n = todo.add("Water plants", section=home["line"])
+    n = todo.add("Water plants @sat !", section=home["line"], created=None)
     lines = f.read_text().splitlines()
-    assert lines[n] == "- [ ] Water plants" and lines[n - 1] == "~~Pay rent~~" and lines[n + 1] == "---"
+    assert lines[n].startswith("- [ ] Water plants @2026-") and lines[n].endswith(" !") and lines[n - 1] == "~~Pay rent~~" and lines[n + 1] == "---"
     last = todo.read(today=TODAY)["sections"][-1]
-    n = todo.add("First of the empty list", section=last["line"])
-    assert f.read_text().splitlines()[n:] == ["- [ ] First of the empty list"]
+    n = todo.add("First of the empty list", section=last["line"], created=None, due="2027-01-02", repeat="every 2 weeks")
+    assert f.read_text().splitlines()[n:] == ["- [ ] First of the empty list @2027-01-02 @every 2 weeks"]
     with pytest.raises(todo.Stale):
         todo.add("x", section=3)
     with pytest.raises(ValueError):
@@ -100,5 +104,47 @@ def test_add_goes_to_the_end_of_its_list(f):
 
 def test_add_creates_the_file(tmp_path):
     p = tmp_path / "new" / "todo.md"
-    assert todo.add("hello", p=p) == 0 and p.read_text() == "- [ ] hello\n"
-    assert todo.add("again", p=p) == 1
+    assert todo.add("hello", p=p, created=None) == 0 and p.read_text() == "- [ ] hello\n"
+    assert todo.add("again", p=p) == 1 and " (added " in p.read_text().splitlines()[1]
+    with pytest.raises(ValueError):
+        todo.add("x", p=p, repeat="fortnightly")
+
+
+def test_repeat_moves_on_when_ticked(tmp_path):
+    p = tmp_path / "r.md"
+    p.write_text("- [ ] Rent @2026-11-01 @monthly\n- [ ] Hotel credit @2027-09-03 @yearly\n- [ ] Standup @every 2 weeks\n- [ ] Leap @2024-02-29 @yearly\n")
+    r = todo.read(p, TODAY)
+    rent, hotel, standup, leap = r["sections"][0]["items"]
+    assert rent["repeat"] == "monthly" and rent["overdue"] and rent["title"] == "Rent" and standup["repeat"] == "every 2 weeks"
+    todo.toggle(rent["line"], rent["raw"], True, p, TODAY)
+    assert p.read_text().splitlines()[0] == "- [ ] Rent @2026-12-01 @monthly"  # next occurrence after today, still open
+    todo.toggle(hotel["line"], hotel["raw"], True, p, TODAY)
+    assert p.read_text().splitlines()[1] == "- [ ] Hotel credit @2028-09-03 @yearly"  # a future date moves one period on
+    todo.toggle(standup["line"], standup["raw"], True, p, TODAY)
+    assert p.read_text().splitlines()[2] == "- [x] Standup @every 2 weeks"  # no date: a plain tick
+    assert todo.next_due(dt.date(2024, 2, 29), "yearly", TODAY) == dt.date(2027, 2, 28)
+    assert todo.next_due(dt.date(2026, 1, 31), "monthly", dt.date(2026, 1, 31)) == dt.date(2026, 2, 28)
+
+
+def test_edit_moves_between_lists(f):
+    r = todo.read(today=TODAY)
+    it = r["sections"][0]["items"][0]
+    home = r["sections"][1]
+    n = todo.edit(it["line"], it["raw"], section=home["line"])
+    lines = f.read_text().splitlines()
+    assert lines[n] == "- [ ] Write up TWPA plots @2026-11-12" and lines[n - 1] == "~~Pay rent~~"
+    assert "TWPA" not in "\n".join(lines[:5])
+    again = todo.read(today=TODAY)
+    it2 = next(i for i in again["sections"][1]["items"] if "TWPA" in i["title"])
+    assert todo.edit(it2["line"], it2["raw"], section=again["sections"][1]["line"]) == it2["line"]  # same list: stays put
+
+
+def test_tokens_in_typed_text_are_understood(tmp_path):
+    p = tmp_path / "t.md"
+    todo.add("Dentist @2026-12-01T09:30 @yearly !", p=p, created=None)
+    it = todo.read(p, TODAY)["sections"][0]["items"][0]
+    assert (it["title"], it["due"], it["time"], it["repeat"], it["flag"]) == ("Dentist", "2026-12-01", "09:30", "yearly", True)
+    assert it["created"] is None
+    todo.edit(it["line"], it["raw"], due="", p=p)
+    it = todo.read(p, TODAY)["sections"][0]["items"][0]
+    assert it["due"] is None and it["time"] is None and it["repeat"] == "yearly" and p.read_text() == "- [ ] Dentist ! @yearly\n"

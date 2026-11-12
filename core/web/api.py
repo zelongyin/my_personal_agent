@@ -382,9 +382,13 @@ class TodoIn(BaseModel):
     action: str = Field(pattern=r"^(toggle|add|edit|remove)$")
     line: int | None = Field(default=None, ge=0)
     expect: str = Field(default="", max_length=2000)  # the line as the page saw it (toggle/edit/remove)
-    text: str = Field(default="", max_length=500)
+    text: str | None = Field(default=None, max_length=500)  # edit: None leaves the text alone, "" removes the item
     done: bool = True
-    section: int | None = Field(default=None, ge=0)  # the list's heading line (add); None = the first list
+    section: int | None = Field(default=None, ge=0)  # the list's heading line (add: which list; edit: move there)
+    due: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # None = unchanged, "" = clear
+    time: str | None = Field(default=None, pattern=r"^(\d{2}:\d{2})?$")
+    repeat: str | None = Field(default=None, max_length=40)
+    flag: bool | None = None
 
 
 @app.get("/api/todo")
@@ -406,13 +410,13 @@ def todo_post(m: TodoIn, login: str = Depends(owner_login), c=Depends(conn)):
 
     try:
         if m.action == "add":
-            todo.add(m.text, m.section)
+            todo.add(m.text or "", m.section, due=m.due, time=m.time, repeat=m.repeat, flag=m.flag)
         elif m.line is None:
             raise HTTPException(422, "line is required")
         elif m.action == "toggle":
             todo.toggle(m.line, m.expect, m.done)
         elif m.action == "edit":
-            todo.edit(m.line, m.expect, m.text)
+            todo.edit(m.line, m.expect, m.text, due=m.due, time=m.time, repeat=m.repeat, flag=m.flag, section=m.section)
         else:
             todo.remove(m.line, m.expect)
     except todo.Stale:

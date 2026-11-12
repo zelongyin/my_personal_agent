@@ -45,5 +45,13 @@ def test_todo_roundtrip(client):
     stale = client.post("/api/todo", json={"action": "toggle", "line": it["line"], "expect": it["raw"], "done": False}, headers=OWNER)
     assert stale.status_code == 409 and stale.json()["n_done"] == 1
     assert client.post("/api/todo", json={"action": "edit", "expect": "x", "text": "y"}, headers=OWNER).status_code == 422
+    assert client.post("/api/todo", json={"action": "add", "text": "bad", "due": "11/15"}, headers=OWNER).status_code == 422
+    assert client.post("/api/todo", json={"action": "add", "text": "bad", "repeat": "fortnightly"}, headers=OWNER).status_code == 422
+    r = client.post("/api/todo", json={"action": "add", "text": "Rent", "due": "2026-12-01", "time": "09:00", "repeat": "monthly", "flag": True}, headers=OWNER).json()
+    rent = r["sections"][0]["items"][-1]
+    assert (rent["title"], rent["due"], rent["time"], rent["repeat"], rent["flag"]) == ("Rent", "2026-12-01", "09:00", "monthly", True) and rent["created"]
+    r = client.post("/api/todo", json={"action": "edit", "line": rent["line"], "expect": rent["raw"], "flag": False, "due": ""}, headers=OWNER).json()
+    rent = r["sections"][0]["items"][-1]
+    assert rent["due"] is None and not rent["flag"] and rent["repeat"] == "monthly"
     assert client.post("/api/todo", json={"action": "add", "text": "  "}, headers=OWNER).status_code == 422
-    assert todo.path().read_text() == "- [x] first thing @today\n"
+    assert todo.path().read_text().startswith("- [x] first thing @2026-") and " (added " in todo.path().read_text()
