@@ -6,14 +6,31 @@ import sqlite3
 from pathlib import Path
 
 from core.config import ROOT, secret, settings
+from core.items import clean
 from core.llm.prompts import Prompt, load_prompt
 from core.llm.reader import ClaudeReader, MockReader, Reader, ReaderResult, ScoreInput
 
-PROMPT_FILE = Path(__file__).resolve().parent.parent / "prompts" / "score.v1.md"
+PROMPT_FILE = Path(__file__).resolve().parent.parent / "prompts" / "score.v2.md"
+VOTE_EXAMPLES = 30  # the owner's most recent votes shown to the Reader as examples of their taste
 
 
-def system_prompt(prompt: Prompt, profile_path: Path, tags: list[str]) -> str:
-    return prompt.render(profile=profile_path.read_text(encoding="utf-8").strip(), tags="; ".join(tags))
+def vote_examples(conn: sqlite3.Connection | None, limit: int = VOTE_EXAMPLES) -> str:
+    """The owner's last `limit` votes on digest items (useful / not useful, with their note), newest first, one per line.
+    Titles are fetched text, so the prompt fences them as data. Skips (verdict 0) count only when they carry a note."""
+    if conn is None:
+        return "(no votes yet)"
+    rows = conn.execute(
+        "SELECT f.verdict, f.note, i.title, i.source FROM feedback f JOIN items i ON i.id = f.item_id"
+        " WHERE i.app != 'mailbox' AND (f.verdict != 0 OR (f.note IS NOT NULL AND f.note != ''))"
+        " ORDER BY f.created_at DESC, f.id DESC LIMIT ?", (int(limit),)).fetchall()
+    if not rows:
+        return "(no votes yet)"
+    return "\n".join(f"- {'useful' if r['verdict'] > 0 else 'not useful' if r['verdict'] < 0 else 'note'}: {clean(r['title'])[:160]}"
+                     f" ({r['source']})" + (f" — they wrote: \"{clean(r['note'])[:200]}\"" if r["note"] else "") for r in rows)
+
+
+def system_prompt(prompt: Prompt, profile_path: Path, tags: list[str], conn: sqlite3.Connection | None = None) -> str:
+    return prompt.render(profile=profile_path.read_text(encoding="utf-8").strip(), tags="; ".join(tags), votes=vote_examples(conn))
 
 
 def make_reader(dry: bool, tags: list[str], system: str) -> Reader:
@@ -52,7 +69,7 @@ def to_inputs(rows: list[sqlite3.Row]) -> list[ScoreInput]:
 def score_items(conn: sqlite3.Connection, run_id: int, rows: list[sqlite3.Row], forced_ids: set[int],
                 tags: list[str], dry: bool, log=print) -> ReaderResult:
     prompt = load_prompt(PROMPT_FILE)
-    system = system_prompt(prompt, ROOT / "profile.md", tags)
+    system = system_prompt(prompt, ROOT / "profile.md", tags, conn)
     reader = make_reader(dry, tags, system)
     inputs = to_inputs(rows)
     log(f"  scoring {len(inputs)} items with {reader.model} (prompt v{prompt.version})")

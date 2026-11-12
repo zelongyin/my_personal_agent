@@ -153,3 +153,20 @@ def test_dry_pipeline(tmp_path, monkeypatch):
     assert c.execute("SELECT COUNT(*) FROM mail WHERE priority IS NOT NULL").fetchone()[0] == 2
     assert mrun.main(["--dry", "--db", str(dbp), "--site", str(site)]) == 0  # second run: nothing new, still ok
     assert c.execute("SELECT COUNT(*) FROM mail").fetchone()[0] == 2
+
+
+def test_done_marks_and_votes_become_triage_examples(conn):
+    mails = [imap.parse_message(message(mid="<a@x>"), 1, 9), imap.parse_message(message(mid="<b@x>", subject="This week", list_id="<l.x>", html=HTML), 2, 9)]
+    ids = store.save(conn, "me@gmail.com", "INBOX", mails)
+    assert triage.examples(conn) == "(nothing yet)" and triage.examples(None) == "(nothing yet)"
+    res = triage.MockTriage().triage(triage.inputs_for(conn, store.untriaged_ids(conn)))
+    store.apply_triage(conn, conn.execute("INSERT INTO runs(app) VALUES ('mailbox')").lastrowid, res.rows, "mock", "1")
+    store.set_status(conn, ids[0], True)
+    conn.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (?, -1, 'never need these')", (ids[1],))
+    conn.commit()
+    ex = triage.examples(conn)
+    lines = ex.splitlines()
+    assert len(lines) == 2 and any(ln.startswith("- done (given 6, personal):") for ln in lines)
+    assert any(ln.startswith("- not useful (given 3):") and "This week" in ln and 'they wrote: "never need these"' in ln for ln in lines)
+    system, version = triage.system_prompt(conn)
+    assert version == "2" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system

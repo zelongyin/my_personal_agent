@@ -113,3 +113,25 @@ def test_settings_tab_styles_and_fonts_are_built(tmp_path, monkeypatch):
     assert 'data-k="notebook" href="research.html"' in pub_home and 'href="markets.html"' not in pub_home.split('class="c1"')[1].split("</section>")[0]
     assert all(f'value="{s}"' in settings_html for s in ("triage", "contents", "classic", "instrument", "swiss", "focus", "pixel-tech"))
     assert 'name="icon" value="pixel"' in settings_html and 'name="font" value="grotesk"' in settings_html and "make_pixel_icon" not in " ".join(p.name for p in (priv / "icons").iterdir())
+
+
+def test_votes_become_reader_examples(tmp_path):
+    from apps.digest.rank import score
+    from core import db
+    from core.llm.prompts import load_prompt
+
+    conn = db.connect(tmp_path / "v.sqlite")
+    db.init(conn)
+    assert score.vote_examples(conn) == "(no votes yet)" and score.vote_examples(None) == "(no votes yet)"
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash) VALUES ('digest','arxiv','a','u1','Fluxonium readout at 99.9%','h1'),"
+                 " ('digest','hn','b','u2','A new JS framework','h2'), ('digest','rss','c','u3','Skipped quietly','h3'), ('mailbox','gmail','d','u4','Mail vote','h4')")
+    conn.execute("INSERT INTO feedback(item_id, verdict, note, created_at) VALUES (1, 1, 'more of this', '2026-01-01T00:00:00Z'), (2, -1, NULL, '2026-01-02T00:00:00Z'),"
+                 " (3, 0, NULL, '2026-01-03T00:00:00Z'), (4, 1, NULL, '2026-01-04T00:00:00Z')")
+    conn.commit()
+    ex = score.vote_examples(conn)
+    assert ex.splitlines() == ["- not useful: A new JS framework (hn)", "- useful: Fluxonium readout at 99.9% (arxiv) — they wrote: \"more of this\""]
+    assert score.vote_examples(conn, limit=1) == "- not useful: A new JS framework (hn)"
+    (tmp_path / "p.md").write_text("taste")
+    prompt = load_prompt(score.PROMPT_FILE)
+    system = score.system_prompt(prompt, tmp_path / "p.md", ["qc"], conn)
+    assert prompt.version == "2" and "<votes>\n" + ex + "\n</votes>" in system and "{{" not in system

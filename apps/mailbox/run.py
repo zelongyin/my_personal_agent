@@ -116,8 +116,8 @@ def main(argv: list[str] | None = None) -> int:
                     log(f"  imap FAILED: {e}")
         ids = store.untriaged_ids(conn)
         if ids:
-            reader = triage.make_triage(args.dry)
-            _, version = triage.system_prompt()
+            reader = triage.make_triage(args.dry, conn)  # the owner's Done marks and mail votes ride along as examples
+            _, version = triage.system_prompt(conn)
             res = reader.triage(triage.inputs_for(conn, ids))
             store.apply_triage(conn, run_id, res.rows, res.model, version)
             cost = res.cost_usd

@@ -18,7 +18,7 @@ from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE, chunks
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v1.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v2.md"
 KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
 
 TRIAGE_TOOL = {
@@ -121,9 +121,36 @@ def parse(raw: Any, wanted: set[str]) -> tuple[list[Triage], int, int]:
     return out, invalid, len(wanted - seen)
 
 
-def system_prompt() -> tuple[str, str]:
+EXAMPLES = 30  # the owner's most recent Done marks and mail votes shown to the Reader
+
+
+def examples(conn: sqlite3.Connection | None, limit: int = EXAMPLES) -> str:
+    """What the owner did with earlier mail, newest first: Done marks (sender, subject, the priority given) and votes on
+    mail items, one per line. Sender and subject are fetched text; the prompt fences them as data."""
+    if conn is None:
+        return "(nothing yet)"
+    done = conn.execute(
+        "SELECT m.from_name, m.from_addr, m.priority, m.kind, m.done_at AS at, i.title FROM mail m JOIN items i ON i.id = m.item_id"
+        " WHERE m.status = 'done' AND m.done_at IS NOT NULL ORDER BY m.done_at DESC LIMIT ?", (int(limit),)).fetchall()
+    votes = conn.execute(
+        "SELECT f.verdict, f.note, f.created_at AS at, m.from_name, m.from_addr, m.priority, i.title FROM feedback f"
+        " JOIN items i ON i.id = f.item_id JOIN mail m ON m.item_id = i.id WHERE f.verdict != 0 OR (f.note IS NOT NULL AND f.note != '')"
+        " ORDER BY f.created_at DESC LIMIT ?", (int(limit),)).fetchall()
+    lines = []
+    for r in done:
+        lines.append((r["at"], f"- done (given {r['priority'] if r['priority'] is not None else '?'}, {r['kind'] or 'other'}): "
+                               f"{clean(r['from_name'] or r['from_addr'] or '')[:60]}: {clean(r['title'])[:120]}"))
+    for r in votes:
+        lines.append((r["at"], f"- {'useful' if r['verdict'] > 0 else 'not useful' if r['verdict'] < 0 else 'note'} (given {r['priority'] if r['priority'] is not None else '?'}): "
+                               f"{clean(r['from_name'] or r['from_addr'] or '')[:60]}: {clean(r['title'])[:120]}"
+                               + (f" — they wrote: \"{clean(r['note'])[:200]}\"" if r["note"] else "")))
+    lines.sort(key=lambda x: x[0] or "", reverse=True)
+    return "\n".join(ln for _, ln in lines[:limit]) or "(nothing yet)"
+
+
+def system_prompt(conn: sqlite3.Connection | None = None) -> tuple[str, str]:
     p = load_prompt(PROMPT_FILE)
-    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip()), p.version
+    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip(), examples=examples(conn)), p.version
 
 
 class ClaudeTriage:
@@ -185,13 +212,13 @@ class MockTriage:
         return res
 
 
-def make_triage(dry: bool):
+def make_triage(dry: bool, conn: sqlite3.Connection | None = None):
     if dry:
         return MockTriage()
     s = settings()
     model = s.llm.reader_model
     prices = dict((s.llm.model_dump().get("prices_usd_per_mtok") or {}).get(model) or {}) or None
-    system, _ = system_prompt()
+    system, _ = system_prompt(conn)
     return ClaudeTriage(model, system, chunk=12, prices=prices, api_key=secret("ANTHROPIC_API_KEY", required=True))
 
 
