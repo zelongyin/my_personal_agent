@@ -73,3 +73,78 @@ suggested:
     url: https://www.microsoft.com/en-us/research/feed/
     why: incl. Azure Quantum posts
     kind: news
+- group: Markets & economy
+  # Vetted 2026-11-12 with a plain client; rate = items/day over the previous week. Add with one tap on the News tab.
+  feeds:
+  - name: WSJ Business
+    url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
+    why: 12/day; the busiest of the lot, much of it not market news
+    kind: news
+  - name: CNBC Business News
+    url: https://www.cnbc.com/id/10001147/device/rss/rss.html
+    why: 4/day; general business desk
+    kind: news
+  - name: CNBC Finance
+    url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+    why: 2.6/day; banks, rates, deals
+    kind: news
+  - name: CNBC Investing
+    url: https://www.cnbc.com/id/15839069/device/rss/rss.html
+    why: 0.3/day; single-stock calls
+    kind: news
+  - name: BBC Business
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    why: 5/day; free, UK-weighted
+    kind: news
+  - name: Guardian Business
+    url: https://www.theguardian.com/uk/business/rss
+    why: 5.7/day; free, UK-weighted
+    kind: news
+  - name: NPR Business
+    url: https://feeds.npr.org/1006/rss.xml
+    why: 1.4/day; explanatory, US
+    kind: news
+  - name: Investing.com news
+    url: https://www.investing.com/rss/news.rss
+    why: 1.4/day; broad wire, mixed quality
+    kind: news
+  - name: Seeking Alpha market currents
+    url: https://seekingalpha.com/market_currents.xml
+    why: 1/day; earnings and guidance blurbs, good for the watchlist
+    kind: news
+  - name: Marginal Revolution
+    url: https://marginalrevolution.com/feed
+    why: 2.1/day; economics links and commentary, wide-ranging
+    kind: news
+  - name: The Capital Spectator
+    url: https://www.capitalspectator.com/feed/
+    why: 0.9/day; daily markets and macro charts
+    kind: news
+  - name: A Wealth of Common Sense
+    url: https://awealthofcommonsense.com/feed/
+    why: 0.9/day; long-view investing commentary
+    kind: news
+  - name: Econbrowser
+    url: https://econbrowser.com/feed
+    why: 1.3/day; academic macro commentary on the data
+    kind: news
+  - name: Noahpinion
+    url: https://www.noahpinion.blog/feed
+    why: 0.7/day; economics essays
+    kind: news
+  - name: Musings on Markets (Damodaran)
+    url: https://aswathdamodaran.blogspot.com/feeds/posts/default?alt=rss
+    why: rare but deep valuation pieces, incl. the AI trade
+    kind: news
+  - name: ECB press releases
+    url: https://www.ecb.europa.eu/rss/press.html
+    why: 0.6/day; official euro-area
+    kind: news
+  - name: SEC press releases
+    url: https://www.sec.gov/news/pressreleases.rss
+    why: 0.1/day; enforcement and rules
+    kind: news
+  - name: FRED blog
+    url: https://fredblog.stlouisfed.org/feed/
+    why: 0.3/day; one chart explained, St. Louis Fed
+    kind: news

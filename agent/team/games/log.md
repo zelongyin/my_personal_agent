@@ -13,3 +13,18 @@
 **Why:** owner asked for a game on Home, then a classic look, bigger boards on the phone, and reported the blank-board bug (flag then unflag before the first tap skipped mine placement).
 **Open:** nothing pending. The dead `#ms-home-best` block in `core/web/shell/app.js` (Home room no longer shows a best time) can go whenever the front-end role next edits that file.
 **Owner said:** "I may want to add some functionalities later on" (keep model and view separate); Classic first in lists and default; 10 cells across; mine glyphs other than classic and bomb "2x as big".
+
+## 2026-11-12 · games session acting as resource manager (feeds)
+**Read at start:** `agent/team/README.md`, `shared/memory.md`, `games/charter.md`, `games/memory.md`, the two
+handoffs in `games/log.md`; `wiki/board.yaml` and `wiki/suggestions.yaml` had no games items. Nothing stale.
+**Did:** vetted 75 finance/market feed URLs with the plain client; enabled 13 in `config/feeds.yaml` and added
+an 18-feed "Markets & economy" group to `config/feeds_suggested.yaml`. Added a "Markets and the economy (4-7)"
+tier plus finance exclusions to `profile.md` — without it every market item scored 0-3 and vanished into
+"The rest". Findings in `agent/team/shared/notes/market-feeds-2026-11-12.md`. Board item `markets-taste`
+(owner), idea `watchlist-news`.
+**Why:** owner, as resource manager: "check if there are good sources of financial news and reports on the
+market updating everyday. Can be anything - and I'll provide feedback later on to adjust the filter."
+**Open:** owner rewords the markets tier and says which feeds to drop after a few days. Feeds are not owned by
+any role's charter; backend was told. If the volume is too much, drop CNBC Top News and WSJ Markets first —
+both carry a lot of non-market copy.
+**Owner said:** "Can be anything", and that they will tune by feedback later, so breadth now and prune later.

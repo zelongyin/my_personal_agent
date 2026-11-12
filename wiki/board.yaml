@@ -48,3 +48,11 @@ items:
   since: '2026-11-12'
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
     to share them to your Gmail.
+- id: markets-taste
+  title: Reword the markets tier in profile.md
+  text: Thirteen finance feeds now run; the markets scoring tier in profile.md was drafted by the agent, so reword it
+    in your own words (or just vote on the items and the Reader follows the votes).
+  who: owner
+  role: backend
+  since: 2026-11-12
+  note: Trial set; say which feeds to drop and they go. Rates and samples in agent/team/shared/notes/market-feeds-2026-11-12.md.

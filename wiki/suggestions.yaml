@@ -25,3 +25,13 @@ items:
   note: None of your six repeating events is affected today. It adds one long-established library.
   status: open
   reply: ''
+- id: watchlist-news
+  title: Put news about your own tickers on the Markets tab
+  text: The finance feeds land on the News tab mixed with everything else. The Markets tab already knows the watchlist,
+    so it could carry a short "news about your symbols" strip under the prices, matched on company and ticker names,
+    with the same vote buttons. Alpha Vantage, whose key the house already holds, also serves per-ticker news.
+  who: games
+  since: '2026-11-12'
+  note: Needs a small build on apps/markets; the feeds themselves already work with no further change.
+  status: open
+  reply: ''

@@ -28,9 +28,21 @@ Score each item by the tier its topic falls in (scores in brackets). Within a ti
 **Also of interest (4-6)**
 - Notable theory and experiments elsewhere in quantum science and engineering: other qubit platforms (trapped ions, neutral atoms, spins, photonic qubits), analog quantum simulation, quantum networking and communication, and many-body or open-system physics with a technology angle.
 
+<!-- Markets tier drafted by the agent on 2026-11-12 so the new finance feeds are scored instead of being
+     buried in "The rest". Rewrite it in your own words; vote on the items and the Reader follows the votes too. -->
+
+**Markets and the economy (4-7)**
+
+These are news items, not papers. Judge them as an investor reading before the open, not as a physicist.
+
+- Score 7: anything that moves the whole market or bears directly on the watchlist (SPY, QQQ, NVDA, GOOGL, IBM, IONQ, CEG, SPCX) and its themes — semiconductors and AI capex, data-centre power and nuclear, quantum-computing companies, space. Fed decisions and the inflation, jobs and growth prints, with the market's reaction.
+- Score 5-6: the daily market wrap and the reason given for the move; rates, credit and the dollar; a well-argued piece on where the cycle or a big theme is heading; central-bank and official research worth ten minutes.
+- Score 4: routine business and corporate news, earnings from companies off the watchlist, policy and regulation at one remove.
+
 ## Don't want to see
 
 **Score low (0-3)**
 - Abstract quantum information theory or foundations of quantum mechanics with no link to technology.
 - Speculative application papers, e.g. quantum machine learning or optimization proposals tested only on toy simulations, with no hardware demonstration and no credible path to one.
 - Optics, applied physics or mesoscopic physics papers with no quantum angle: classical photonics, lasers, metamaterials, classical acoustics, electronic transport, materials growth.
+- Stock promotion and listicles ("3 stocks to buy now"), price-target churn, cryptocurrency price commentary, personal-finance and retirement advice, and market news with no fact in it beyond the price move.

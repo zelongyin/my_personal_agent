@@ -59,3 +59,48 @@ rss:
 - name: Phys.org · Quantum Physics
   url: https://phys.org/rss-feed/physics-news/quantum-physics/
   kind: news
+# --- Markets & economy (added 2026-11-12) ---
+# Each URL was fetched with the plain pa-digest client; the rate in brackets is items/day over the week before.
+# Daily market wraps and what moved
+- name: WSJ Markets
+  url: https://feeds.content.dowjones.io/public/rss/RSSMarketsMain
+  kind: news                      # [8/day] incl. the daily "Stock Market Today" wrap
+- name: MarketWatch Top Stories
+  url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+  kind: news                      # [1.4/day]
+- name: Yahoo Finance headlines
+  url: https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC&region=US&lang=en-US
+  kind: news                      # [2.9/day] S&P 500 headline feed
+- name: Nasdaq Markets
+  url: https://www.nasdaq.com/feed/rssoutbound?category=Markets
+  kind: news                      # [2.1/day]
+# Business and macro desks
+- name: CNBC Top News
+  url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+  kind: news                      # [4.3/day]
+- name: CNBC Economy
+  url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+  kind: news                      # [2/day]
+- name: Financial Times
+  url: https://www.ft.com/rss/home
+  kind: news                      # [1.1/day] headlines + standfirst; articles are paywalled
+- name: The Economist · Finance & economics
+  url: https://www.economist.com/finance-and-economics/rss.xml
+  kind: news                      # [1/day]
+# Daily curation and commentary
+- name: Abnormal Returns
+  url: https://abnormalreturns.com/feed/
+  kind: news                      # [1.7/day] twice-daily linkfest; the best single "what mattered" source
+- name: The Big Picture (Barry Ritholtz)
+  url: https://ritholtz.com/feed/
+  kind: news                      # [1.4/day] morning reads
+# Official data and central banks
+- name: Employ America
+  url: https://www.employamerica.org/feed/
+  kind: news                      # [1/day] daily US activity update
+- name: Federal Reserve press releases
+  url: https://www.federalreserve.gov/feeds/press_all.xml
+  kind: news                      # [0.3/day] official
+- name: Liberty Street Economics (NY Fed)
+  url: https://libertystreeteconomics.newyorkfed.org/feed/
+  kind: news                      # [0.4/day] NY Fed research notes

@@ -1,0 +1,41 @@
+---
+name: market-feeds-2026-11-12
+description: Which finance and market feeds a plain client can actually read, with daily rates; vetted 2026-11-12
+type: reference
+---
+
+# Market and finance feeds, vetted 2026-11-12
+
+The owner asked for daily financial news and market reports to trial. Every URL below was fetched with the
+plain `pa-digest` User-Agent (no spoofing, per the house rule). Rate = items/day over the preceding week.
+
+## Enabled in `config/feeds.yaml` (13, all `kind: news`)
+
+Wraps and markets: WSJ Markets (8/day, carries the daily "Stock Market Today"), Yahoo Finance headlines
+(2.9), Nasdaq Markets (2.1), MarketWatch Top Stories (1.4). Desks: CNBC Top News (4.3), CNBC Economy (2.0),
+FT home (1.1), Economist Finance & economics (1.0). Curation: Abnormal Returns (1.7), The Big Picture (1.4).
+Official: Employ America daily activity update (1.0), Federal Reserve press (0.3), Liberty Street Economics
+NY Fed (0.4). First fetch pulled 149 items on the 3-day cold start, so expect roughly 30-50/day in steady state.
+
+## Dead or blocked — do not re-add without re-probing
+
+- **Gone (404):** Reuters agency feeds, Treasury press, Sherwood News, Barron's, Axios business, Semafor
+  Business, the Dallas and Chicago Fed feeds, and every Yahoo Finance URL except the `^GSPC` headline one.
+- **403 to a plain client:** IMF blog, SemiAnalysis, Stratechery, Bank Underground, Conversable Economist,
+  Klement on Investing (Substack, unlike other Substacks which work). House rule: leave them off.
+- **Abandoned but still serving:** MarketWatch Market Pulse and Real-time (newest item ~500 days old),
+  Calculated Risk's Blogspot feed (~300 days; the blog itself is alive, the feed is not).
+- **No dates in entries:** Investing.com market overview, so the watermark cannot work. Use their news feed.
+
+## CNBC section ids (the `/id/<n>/device/rss/rss.html` path)
+
+100003114 US Top News · 20910258 Economy · 10000664 Finance · 10001147 Business News · 15839069 Investing ·
+10000115 Real Estate. Several ids return the same channel, so check `feed.title` before labelling one.
+
+## Scoring
+
+`profile.md` had no finance tier, so every market item scored 0-3 and would have been buried in "The rest".
+A "Markets and the economy (4-7)" tier was drafted on 2026-11-12; the owner is asked on the Board to reword it.
+A live Reader sample of 13 items behaved: CoreWeave/Micron AI-chip story 7, CPI preview 6, futures wrap 6,
+selloff analysis 6, NY Fed credit research 5, Economist policy column 4, routine Fed approval 2, a general
+news item 1, and a syndicated "best financial advisors" listicle 1. Quantum controls kept their usual scores.
