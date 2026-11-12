@@ -26,7 +26,9 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
 Home shows a Board card with the house's open items. At the end of every task, add, update or remove items
 there: one sentence each, `who: owner` when the owner has to act (a key to paste, a command to run, a decision),
 `who: agent` for work waiting on something, `since` the date it was posted, an optional one-line `note`. Remove an
-item the moment it is done, keep the list under ten, then run `make site`. Owners read it; only agents write it.
+item the moment it is done, keep the list under ten, then run `make site`. Give each item a short `title` (Home shows
+titles; the sentence is the detail). The owner opens items and replies; replies are written under `replies:` (a
+`work: true` reply was also filed in the construction inbox). Read the replies on your items at task start.
 
 ## Ideas (wiki/suggestions.yaml)
 Beside the Board, Home shows an Ideas card: agents' suggestions for the owner to judge, answered in the app with

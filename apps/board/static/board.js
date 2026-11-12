@@ -20,14 +20,41 @@
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function code(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function since(d) { return d ? '<span class="since">since ' + esc(d.slice(5).replace("-", "/")) + '</span>' : ""; }
+  // each item shows as its title; opened, its details, the owner's replies, and a box to reply or add it to the agents' work
   function render() {
     list.innerHTML = items.map(function (it) {
-      return '<li><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span><span>' + code(it.text) + since(it.since) +
-        (it.note ? '<span class="note">' + code(it.note) + '</span>' : "") + '</span></li>';
+      var reps = (it.replies || []).map(function (r) {
+        return '<li><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") + '</li>';
+      }).join("");
+      return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
+        '<span class="bi-title">' + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
+        '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
+        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
+        (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
+        '<form class="rv bi-form"><input type="text" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item">' +
+        '<button type="submit" data-w="0">Reply</button><button type="submit" data-w="1">Add to agents’ work</button></form>' +
+        '<p class="bi-msg small muted" aria-live="polite"></p></div></details></li>';
     }).join("");
     empty.hidden = items.length > 0;
     count.textContent = items.length ? "(" + items.length + ")" : "";
   }
+  board.addEventListener("submit", function (e) {
+    var form = e.target.closest(".bi-form"), li = e.target.closest("li[data-id]");
+    if (!form || !li) return;
+    e.preventDefault();
+    var inp = form.querySelector("input"), work = e.submitter && e.submitter.dataset.w === "1", msg = li.querySelector(".bi-msg");
+    var text = inp.value.trim();
+    if (!text) { msg.textContent = work ? "Say what the agents should do." : "Write a reply first."; inp.focus(); return; }
+    form.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+    fetch(api + "board/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, work: work }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (it) {
+        items = items.map(function (x) { return x.id === it.id ? it : x; }); render();
+        var open = list.querySelector('li[data-id="' + it.id + '"] details'); if (open) open.open = true;
+        var m = list.querySelector('li[data-id="' + it.id + '"] .bi-msg'); if (m) m.textContent = work ? "Saved, and added to the agents’ next build round." : "Reply saved.";
+      })
+      .catch(function () { form.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); msg.textContent = "Couldn’t save. Try again."; });
+  });
   function renderIdeas() {
     ilist.innerHTML = sugg.map(function (it) {
       var rv = it.status === "open"
@@ -63,7 +90,10 @@
   // briefing.js tells us when a briefing is on the page (and its day); the Clear button lives on the briefing card
   document.addEventListener("pa:brief", function (e) { hasBrief = !!(e.detail && e.detail.day); pick(); });
   document.addEventListener("pa:brief-clear", function () { choice = null; pick(); });
-  fetch(root + "board.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; })
+  // the live board (replies included) comes from the API; the build's board.json is the fallback
+  fetch(api + "board", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })
+    .catch(function () { return fetch(root + "board.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); })
     .then(function (j) { items = j.items || []; render(); sw.hidden = false; pick(); })
     .catch(function () { render(); sw.hidden = false; pick(); });
   // the live list (answers included) comes from the API; the build's suggestions.json is the fallback

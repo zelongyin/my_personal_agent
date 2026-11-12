@@ -1,6 +1,7 @@
 # The house's bulletin board: open items, kept by the agents, shown on Home beside the briefing.
-# Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. Owner reads only, for now.
-# Fields: id (stable slug), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
+# Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. The owner opens an item
+# on Home and replies; replies land under `replies:` (text, on, work: true if also sent to the build inbox). Read them.
+# Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
 items:
 - id: stanford-mail
   text: Decide whether to forward Stanford mail to Gmail; Outlook IMAP is blocked by the tenant policy.
@@ -20,6 +21,7 @@ items:
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
 - id: recipe-check
+  title: Check two Ox-gen etch details at the ICP300
   text: At the ICP300, check two details of the Ox-gen etch page read from photos — the recipe name after "(from", and whether Pump out is a step or only a Toolbox entry — then tell the wiki.
   who: owner
   since: 2026-11-11

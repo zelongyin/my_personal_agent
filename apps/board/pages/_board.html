@@ -22,6 +22,17 @@
   .board .verdict{padding:.05rem .45rem;border-radius:999px;border:1px solid;font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;text-transform:uppercase}
   .board .verdict.yes{color:var(--ok);border-color:var(--ok)}
   .board .verdict.no{color:var(--bad);border-color:var(--bad)}
+  #board-list>li,.board .bi-replies li{display:block}
+  .board .bi>summary{display:grid;grid-template-columns:auto 1fr;gap:.5rem;align-items:start;cursor:pointer}
+  .board .bi-title::after{content:"";display:inline-block;width:.38rem;height:.38rem;margin-left:.4rem;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-.15em) rotate(45deg);transition:transform .15s}
+  .board .bi[open] .bi-title::after{transform:translateY(.05em) rotate(-135deg)}
+  .board .bi-n{display:inline-block;min-width:1.1rem;padding:0 .3rem;border-radius:999px;background:var(--soft);color:var(--muted);font:600 .6875rem/1.5 var(--ui);text-align:center}
+  .board .bi-body{margin:.4rem 0 .2rem;padding-left:.2rem}
+  .board .bi-text{margin:0}
+  .board .bi-replies{list-style:none;margin:.45rem 0 0;padding:0 0 0 .7rem;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:.25rem;font-size:.875rem}
+  .board .bi-on{color:var(--muted);font-size:.8125rem}
+  .board .bi-work{color:var(--ok);font:600 .6875rem/1.4 var(--ui);text-transform:uppercase;letter-spacing:.02em}
+  .board .bi-msg{margin:.3rem 0 0;min-height:1em}
   .board .reply{color:var(--muted);font-size:.875rem;font-style:italic}
   .board .lnk{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;font:.8125rem var(--ui);cursor:pointer}
   </style>

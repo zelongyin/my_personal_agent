@@ -8,6 +8,7 @@
   GET/POST/DELETE /api/brief/chat   follow-up thread under the morning briefing (apps/briefing/chat.py)
   /api/construction/*  the feedback inbox and build rounds (core/construction.py)
   GET /api/suggestions, POST /api/suggestions/{id}   the agents' ideas and the owner's answers (apps/board/suggestions.py)
+  GET /api/board, POST /api/board/{id}   the bulletin board and the owner's replies (apps/board/board.py)
 """
 from __future__ import annotations
 
@@ -254,6 +255,36 @@ def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_
             text += f" Owner's note: {it['reply']}"
         role = it["who"] if it["who"] in ("backend", "frontend", "wiki", "construction", "games") else None
         it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]}, role=role)
+    return it
+
+
+class BoardReply(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    work: bool = False  # also add it to the agents' work (the construction inbox)
+
+
+@app.get("/api/board")
+def board_items(login: str = Depends(owner_login)):
+    """The bulletin board (wiki/board.yaml) with the owner's replies so far."""
+    from apps.board import board
+    return {"items": board.load()}
+
+
+@app.post("/api/board/{item_id}")
+def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner replies on a board item; written back to the YAML. With work, the reply is also filed in the
+    construction inbox, so the next build round takes it on."""
+    from apps.board import board
+    from core import construction
+    try:
+        it = board.reply(item_id, r.text, work=r.work)
+    except KeyError:
+        raise HTTPException(404, "no such item") from None
+    except ValueError:
+        raise HTTPException(422, "say something") from None
+    if r.work:
+        text = f"From the board item “{it['title']}” ({it['text']}): {it['replies'][-1]['text']}"
+        it["inbox_id"] = construction.file_request(c, login, text, source="board", context={"board_item": it["id"]})
     return it
 
 

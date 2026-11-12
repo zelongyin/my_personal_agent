@@ -254,3 +254,18 @@ def test_suggestions_round_trip(client, tmp_path, monkeypatch):
     assert client.post("/api/suggestions/zzz", json={"status": "no"}, headers=OWNER).status_code == 404
     assert client.post("/api/suggestions/a", json={"status": "maybe"}, headers=OWNER).status_code == 422
     assert client.post("/api/suggestions/a", json={"status": "open"}, headers=OWNER).json()["replied"] == ""
+
+
+def test_board_replies_and_work(client, tmp_path, monkeypatch):
+    from apps.board import board
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  title: Backup\n  text: Decide where the backup goes.\n  who: owner\n")
+    monkeypatch.setattr(board, "FILE", f)
+    assert client.get("/api/board").status_code == 403
+    assert client.get("/api/board", headers=OWNER).json()["items"][0]["title"] == "Backup"
+    r = client.post("/api/board/a", json={"text": "B2, nightly"}, headers=OWNER)
+    assert r.status_code == 200 and r.json()["replies"][0]["text"] == "B2, nightly" and "inbox_id" not in r.json()
+    r = client.post("/api/board/a", json={"text": "set it up", "work": True}, headers=OWNER)
+    assert r.json()["inbox_id"] and "board item “Backup”" in client.get("/api/construction", headers=OWNER).json()["requests"][-1]["text"]
+    assert client.post("/api/board/zzz", json={"text": "x"}, headers=OWNER).status_code == 404
+    assert client.post("/api/board/a", json={"text": ""}, headers=OWNER).status_code == 422
