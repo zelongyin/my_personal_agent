@@ -104,7 +104,11 @@
     li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     fetch(api + "suggestions/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (it) { sugg = sugg.map(function (s) { return s.id === it.id ? it : s; }); renderIdeas(); })
+      .then(function (it) {
+        var wasOpen = !!li.querySelector("details[open]");
+        sugg = sugg.map(function (s) { return s.id === it.id ? it : s; }); renderIdeas();
+        var d = ilist.querySelector('li[data-id="' + it.id + '"] details'); if (d && wasOpen) d.open = true;  // an answer or Reopen keeps the item unfolded
+      })
       .catch(function () { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); });
   });
   sw.addEventListener("click", function (e) {
