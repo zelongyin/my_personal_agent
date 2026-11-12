@@ -101,3 +101,9 @@
 **Why:** owner: the old arxiv-digest retried and waited to send; the Research tab should show status and the old items.
 **Open:** the owner must run `make install-units` + reinstall sudoers for the timer to exist; tomorrow's 06:00 run fetches both days (watermark still 11-10 19:00); the Markets remark ("also showing the news, supposed to be some today") is unclear, asked.
 **Owner said:** "The research tab is not refreshing properly, the email is all rss. Probably arxiv got blocked"; "The script in arxiv-digest (old GitHub repo) have all the retry feature and it worked in the past".
+
+## 2026-11-12 · Calendar: Plassys runs showed unfiltered
+**Did:** the Stanford published-ICS endpoint started timing out / resetting at 17:35 UTC; httpx errors are not CalDAVError, so they escaped `sync()` after the Google calendars had been replaced (priority NULL) and before `apply_scores`, leaving every Google event unranked. `sync()` now records any exception per account; `store.replace()` carries priority/reason over by uid. Live run 163: 16 events, 9 set aside again (`ed3aa85`).
+**Why:** owner feedback "the calendar today is not properly filtered (plassys rule)".
+**Open:** the Stanford feed server is still unreachable from here (cached Stanford events stay until it answers); watch whether it recovers on its own.
+**Owner said:** as above.

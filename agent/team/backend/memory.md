@@ -27,3 +27,4 @@
 - To-do: `apps/todo`, one owner file `data/todo.md` (gitignored, 600; bootstrapped 2026-11-12 from the owner's note + Reminders screenshots), line-by-line edits over `/api/todo` (tokens: @date[Ttime], @yearly/@every N, !, (added …)); `tests/conftest.py` only guards tests under `tests/`, so app tests patch `todo.FILE` themselves.
 - iCloud Reminders/Notes: no API (CloudKit only); CalDAV shows just Apple's stub list; shared icloud.com links need sign-in. Don't retry.
 - Digest retry: `--retry` + digest-retry.timer (hourly 07:15–13:15); arXiv "listed nothing" = holiday/index lag, not a block (check arxiv.org/list/<cat>/new's date); the email is held for arXiv until 13:00. Pages are built before finish_run, so run errors are written to the row first.
+- Calendar: never let an account error escape `sync()` (httpx errors ≠ CalDAVError); `store.replace` keeps priorities by uid so a failed run can't unrank events.
