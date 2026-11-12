@@ -53,3 +53,4 @@
 - Did: ideas gain an optional `title` (derived from the text when absent, like the Board); the Ideas card shows each idea as a collapsible title with the full text and note inside, while the Yes/No buttons or the verdict and Reopen stay visible outside the fold. CLAUDE.md and the yaml header mention the title. pa-api restarted.
 - Why: owner: "change idea section items similar to the board items? Don't fold the status of each item".
 - Open: nothing.
+- Follow-up (owner): on the Ideas card, Yes/No (or the verdict) sit at the right of the title line; the feedback box, the reply and Reopen are inside the fold. A tap on Yes/No does not toggle the fold.

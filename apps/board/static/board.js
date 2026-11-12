@@ -74,19 +74,22 @@
       })
       .catch(function () { form.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); msg.textContent = "Couldn’t save. Try again."; });
   });
-  // each idea shows as its title with the answer controls beside it; opened, the full text and note
+  // each idea shows as its title with Yes/No (or the verdict) at the right of that line; opened, the full text, the note,
+  // the feedback box or the reply, and Reopen
   function renderIdeas() {
     ilist.innerHTML = sugg.map(function (it) {
-      var rv = it.status === "open"
-        ? '<div class="rv"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button>' +
-          '<input type="text" maxlength="2000" placeholder="feedback (optional)" aria-label="Feedback"></div>'
-        : '<div class="rv"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span>' +
-          (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : "") +
+      var open = it.status === "open";
+      var act = open
+        ? '<span class="bi-act"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button></span>'
+        : '<span class="bi-act"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span></span>';
+      var more = open
+        ? '<div class="rv"><input type="text" maxlength="2000" placeholder="feedback (optional)" aria-label="Feedback"></div>'
+        : '<div class="rv">' + (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : '<span class="reply muted">no feedback</span>') +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who">' + esc(it.who) + '</span>' +
-        '<span class="bi-title">' + (it.status === "open" ? dot("ideas", it.id) : "") + code(it.title || it.text) + '</span></summary>' +
+        '<span class="bi-title">' + (open ? dot("ideas", it.id) : "") + code(it.title || it.text) + '</span>' + act + '</summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
-        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") + '</div></details>' + rv + '</li>';
+        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") + more + '</div></details></li>';
     }).join("");
     iempty.hidden = sugg.length > 0;
     var open = sugg.filter(function (s) { return s.status === "open"; }).length;
@@ -96,6 +99,7 @@
   ideas.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-v]"), li = e.target.closest("li[data-id]");
     if (!b || !li) return;
+    e.preventDefault();  // a Yes/No inside the summary line must not fold or unfold the item
     var inp = li.querySelector("input"), body = { status: b.dataset.v, reply: inp ? inp.value.trim() : "" };
     li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     fetch(api + "suggestions/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })

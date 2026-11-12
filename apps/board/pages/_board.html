@@ -23,8 +23,9 @@
   .board .verdict.yes{color:var(--ok);border-color:var(--ok)}
   .board .verdict.no{color:var(--bad);border-color:var(--bad)}
   #board-list>li,#ideas-list>li,.board .bi-replies li{display:block}
-  .board.ideas .rv{margin:.35rem 0 .1rem}
-  .board .bi>summary{display:grid;grid-template-columns:auto 1fr;gap:.5rem;align-items:start;cursor:pointer}
+  .board .bi>summary{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:start;cursor:pointer}
+  .board .bi-act{display:flex;gap:.3rem;align-items:center;margin-top:.05rem}
+  .board .bi-act button{min-height:1.9rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
   .board .bi-title::after{content:"";display:inline-block;width:.38rem;height:.38rem;margin-left:.4rem;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-.15em) rotate(45deg);transition:transform .15s}
   .board .bi[open] .bi-title::after{transform:translateY(.05em) rotate(-135deg)}
   .board .bi-new{color:var(--accent);font-size:.55rem;margin-right:.35rem;vertical-align:.15em}
