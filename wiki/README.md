@@ -1,16 +1,19 @@
 # wiki/ — the owner's pages
 
-Owner content, versioned with the home. The `wiki` furniture (`apps/wiki/`) renders every file here into the
-private site's Wiki section (bottom bar → Wiki). Each sub-folder is a tab; a tab appears once its folder has a file.
+Owner content, versioned with the home. The `wiki` furniture (`apps/wiki/`) renders every file here into the private
+site. The bottom bar has two buttons for it: **Wiki** (knowledge documents: recipes, more kinds later) and **Dev** (the
+house's own writing and records: blog, notes, diary, history, team). Each sub-folder is a tab in its section; a tab appears
+once its folder has a file. Which section a kind belongs to is `SECTION` in `apps/wiki/content.py`; pages live at
+`<section>/<kind>/`.
 
-| folder | tab | file | renders as |
+| folder | section · tab | file | renders as |
 |---|---|---|---|
-| `recipes/` | Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
-| `blog/` | Blog | `<YYYY-MM-DD>-<slug>.md` | an article: YAML frontmatter `title`, `date`, `author`, `summary`, then one `# H1` and `##` sections; the index lists newest first; the page links Notes the text mentions by title |
-| `notes/` | Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title |
-| `diary/` | Diary | `<YYYY-MM-DD>.md` | one Markdown entry per day, newest first; written each evening by `apps/diary` (edit or delete freely) |
-| (database) | History | `briefings` table | the house's own records, read-only: the Briefing log (every morning briefing as an article with a Listen button); more selections can join |
-| (`agent/team/`) | Team | `<role>/{charter,memory,log}.md`, `notes/*.md` | read-only directory of the agents' memory: member cards, then per role Overview, Memory, Handoffs (newest first) and Notes (see `agent/team/README.md`) |
+| `recipes/` | Wiki · Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
+| `blog/` | Dev · Blog | `<YYYY-MM-DD>-<slug>.md` | an article: YAML frontmatter `title`, `date`, `author`, `summary`, then one `# H1` and `##` sections; the index lists newest first; the page links Notes the text mentions by title |
+| `notes/` | Dev · Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title |
+| `diary/` | Dev · Diary | `<YYYY-MM-DD>.md` | one Markdown entry per day, newest first; written each evening by `apps/diary` (edit or delete freely) |
+| (database) | Dev · History | `briefings` table | the house's own records, read-only: the Briefing log (every morning briefing as an article with a Listen button); more selections can join |
+| (`agent/team/`) | Dev · Team | `<role>/{charter,memory,log}.md`, `notes/*.md` | read-only directory of the agents' memory: member cards, then per role Overview, Memory, Handoffs (newest first) and Notes (see `agent/team/README.md`) |
 
 Private only: nothing here is copied into the public site. Edit by hand or by asking the agent; `make site` rebuilds.
 

@@ -10,22 +10,32 @@ import yaml
 from core.config import ROOT
 
 WIKI_DIR = ROOT / "wiki"
-# (folder, tab label, file glob) — a tab exists once its folder holds a matching file; order = tab order
-KINDS = (("recipes", "Recipes", "*.yaml"), ("blog", "Blog", "*.md"), ("notes", "Notes", "*.md"), ("diary", "Diary", "*.md"))  # diary: apps/diary writes <day>.md
+# (folder, tab label, file glob, section) — a tab exists once its folder holds a matching file; order = tab order.
+# Sections are the bottom bar's buttons: "wiki" holds knowledge documents (recipes, more later); "dev" holds the house's own
+# writing and records (blog, notes, diary, history, team). The database-backed History and the Team directory are in dev too.
+KINDS = (("recipes", "Recipes", "*.yaml", "wiki"), ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
+         ("diary", "Diary", "*.md", "dev"))  # diary: apps/diary writes <day>.md
+SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev"}
+SECTIONS = {"wiki": "Wiki", "dev": "Dev"}
 
 
 def files(kind: str, wiki_dir: Path = WIKI_DIR) -> list[Path]:
-    pattern = next(g for k, _, g in KINDS if k == kind)
+    pattern = next(g for k, _, g, _ in KINDS if k == kind)
     return sorted(p for p in (wiki_dir / kind).glob(pattern) if not p.name.startswith((".", "_")))
 
 
 def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
-    """[{key, label, href}] for every kind that has at least one page, then Team when agent/team/ has roles; site-relative hrefs."""
-    out = [{"key": k, "label": label, "href": f"wiki/{k}/index.html"} for k, label, _ in KINDS if files(k, wiki_dir)]
-    out.append({"key": "history", "label": "History", "href": "wiki/history/index.html"})  # the house's own records (database), always there
+    """[{key, label, section, href}] for every kind that has at least one page, then History (always) and Team when
+    agent/team/ has roles; site-relative hrefs under <section>/<kind>/. Filter by section for one bottom-bar button's tab row."""
+    out = [{"key": k, "label": label, "section": sec, "href": f"{sec}/{k}/index.html"} for k, label, _, sec in KINDS if files(k, wiki_dir)]
+    out.append({"key": "history", "label": "History", "section": "dev", "href": "dev/history/index.html"})  # the house's records, always there
     if team_roles(TEAM_DIR if team_dir is None else team_dir):
-        out.append({"key": "team", "label": "Team", "href": "wiki/team/index.html"})
+        out.append({"key": "team", "label": "Team", "section": "dev", "href": "dev/team/index.html"})
     return out
+
+
+def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
+    return [t for t in tabs(wiki_dir, team_dir) if t["section"] == section]
 
 
 def recipe(path: Path) -> dict:

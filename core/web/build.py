@@ -44,7 +44,8 @@ def env() -> Environment:
     e.globals["ap"] = appearance()  # every page (furniture too) gets the site's default look
     o = settings().owner  # config/settings.yaml owner: — the house's name on every page, the manifest and push titles
     e.globals["agent_name"], e.globals["owner_name"] = o.agent_name, o.name
-    e.globals["wiki_tabs"] = importlib.import_module("apps.wiki.content").tabs()  # the bottom bar's Wiki button and the Wiki section's tab row
+    wc = importlib.import_module("apps.wiki.content")  # the bottom bar's Wiki and Dev buttons and each section's tab row
+    e.globals["wiki_tabs"], e.globals["dev_tabs"] = wc.section_tabs("wiki"), wc.section_tabs("dev")
     return e
 
 

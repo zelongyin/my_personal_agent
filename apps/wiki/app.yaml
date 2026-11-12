@@ -2,15 +2,15 @@ name: wiki
 title: Wiki
 schedule: null                  # nothing to run; pages are static and rebuilt with the site (core/web/build.py)
 entry: null
-content: wiki/                  # the owner's pages, versioned: wiki/<kind>/<slug>.{yaml,md}; each kind is a tab
+content: wiki/                  # the owner's pages, versioned: wiki/<kind>/<slug>.{yaml,md}; each kind is a tab in the Wiki or Dev section
 pages:
   - route: /wiki/recipes/        # private only: index.html + one page per recipe
     template: pages/wiki_recipes.html
     private_only: true
-  - route: /wiki/notes/          # private only: index.html + one page per Markdown note
+  - route: /dev/notes/           # private only: index.html + one page per Markdown note
     template: pages/wiki_notes.html
     private_only: true
-  - route: /wiki/diary/          # private only: one page per day, written by apps/diary at 23:30
+  - route: /dev/diary/           # private only: one page per day, written by apps/diary at 23:30
     template: pages/wiki_diary.html
     private_only: true
 budgets:

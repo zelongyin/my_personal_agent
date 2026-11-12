@@ -6,10 +6,15 @@ from apps.wiki import content
 from core.web import build as web_build
 
 
+def built(out, priv):
+    """Site-relative names of the pages a build wrote, without the redirect stubs left at the old wiki/<kind>/ paths."""
+    return {str(p.relative_to(priv)) for p in out if "http-equiv" not in p.read_text()}
+
+
 def test_live_wiki_builds_recipe_pages(tmp_path):
     out = wbuild.build(None, site_root=tmp_path, log=lambda *_: None)
-    names = {str(p.relative_to(tmp_path / "private")) for p in out}
-    assert {"wiki/index.html", "wiki/recipes/index.html", "wiki/recipes/oxgen-etch.html"} <= names
+    names = built(out, tmp_path / "private")
+    assert {"wiki/index.html", "dev/index.html", "wiki/recipes/index.html", "wiki/recipes/oxgen-etch.html"} <= names
     page = (tmp_path / "private" / "wiki" / "recipes" / "oxgen-etch.html").read_text()
     assert 'class="on">Recipes' in page and 'class="sections"' in page and 'data-section="wiki" aria-current="page"' in page
     assert "Ar Cl2 Etch" in page and "500 W" in page and "± 25.0 W" in page  # step, value, alarm level
@@ -34,9 +39,10 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
         """))
     assert [t["key"] for t in content.tabs(wiki, no_team)] == ["notes", "history"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=no_team)
-    names = {str(p.relative_to(tmp_path / "site" / "private")) for p in out}
-    assert names == {"wiki/index.html", "wiki/history/index.html", "wiki/notes/index.html", "wiki/notes/tool-ids.html"}
-    page = (tmp_path / "site" / "private" / "wiki" / "notes" / "tool-ids.html").read_text()
+    names = built(out, tmp_path / "site" / "private")
+    assert names == {"wiki/index.html", "dev/index.html", "dev/history/index.html", "dev/notes/index.html", "dev/notes/tool-ids.html"}
+    page = (tmp_path / "site" / "private" / "dev" / "notes" / "tool-ids.html").read_text()
+    assert 'data-section="dev" aria-current="page"' in page and 'href="../../dev/history/index.html"' in page
     assert "<h1>Tool IDs</h1>" in page and "<strong>220303</strong>" in page and "<table>" in page
     assert 'class="on">Notes' in page and "Recipes" not in page.split("<main>")[0]  # only folders with files are tabs
 
@@ -54,6 +60,7 @@ def test_public_pages_have_no_section_bar():
     assert 'class="sections"' not in t.render(**ctx, public=True)
     private = t.render(**ctx, public=False)
     assert 'class="sections"' in private and 'data-section="agent" aria-current="page"' in private
+    assert private.count("data-section=") == 3 and ">Dev</a>" in private and ">Wiki</a>" in private
     assert "apps.wiki.build" in web_build.FURNITURE_BUILDERS
 
 
@@ -82,24 +89,24 @@ def test_team_tab_is_a_directory_with_subpages(tmp_path):
     assert [t["key"] for t in content.tabs(wiki_dir, team)] == ["history", "team"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki_dir, team_dir=team)
     priv = tmp_path / "site" / "private"
-    names = {str(p.relative_to(priv)) for p in out}
-    assert names == {"wiki/index.html", "wiki/history/index.html", "wiki/team/index.html",
-                     "wiki/team/shared/index.html", "wiki/team/shared/memory.html", "wiki/team/shared/notes/s.html",
-                     "wiki/team/wiki/index.html", "wiki/team/wiki/memory.html", "wiki/team/wiki/handoffs.html", "wiki/team/wiki/notes/a.html"}
-    index = (priv / "wiki" / "team" / "index.html").read_text()
+    names = built(out, priv)
+    assert names == {"wiki/index.html", "dev/index.html", "dev/history/index.html", "dev/team/index.html",
+                     "dev/team/shared/index.html", "dev/team/shared/memory.html", "dev/team/shared/notes/s.html",
+                     "dev/team/wiki/index.html", "dev/team/wiki/memory.html", "dev/team/wiki/handoffs.html", "dev/team/wiki/notes/a.html"}
+    index = (priv / "dev" / "team" / "index.html").read_text()
     assert 'href="../../app.css"' in index
     assert "Shared memory" in index and "2 facts" in index and 'href="wiki/index.html"' in index  # member cards
     assert "Latest handoffs" in index and "second thing." in index and 'href="wiki/handoffs.html#h2"' in index
     assert "Owner reads on a phone" not in index  # the shared memory lives on its own page now
-    role = (priv / "wiki" / "team" / "wiki" / "index.html").read_text()
+    role = (priv / "dev" / "team" / "wiki" / "index.html").read_text()
     assert 'class="on">Team' in role and 'href="../../../app.css"' in role
     assert "Charter" in role and "Latest handoff" in role and "second thing." in role and "first thing" not in role
     assert 'href="notes/a.html"' in role and 'href="memory.html"' in role and 'aria-current="page">Overview' in role
-    hands = (priv / "wiki" / "team" / "wiki" / "handoffs.html").read_text()
+    hands = (priv / "dev" / "team" / "wiki" / "handoffs.html").read_text()
     assert hands.index("second thing.") < hands.index("first thing") and 'id="h2"' in hands and "<strong>Why:</strong>" in hands
-    note = (priv / "wiki" / "team" / "wiki" / "notes" / "a.html").read_text()
+    note = (priv / "dev" / "team" / "wiki" / "notes" / "a.html").read_text()
     assert "Body here." in note and 'href="../../../../app.css"' in note and 'href="../index.html"' in note
-    shared_page = (priv / "wiki" / "team" / "shared" / "index.html").read_text()
+    shared_page = (priv / "dev" / "team" / "shared" / "index.html").read_text()
     assert "Owner reads on a phone." in shared_page and "Handoffs" not in shared_page and 'href="notes/s.html"' in shared_page
 
 
@@ -121,15 +128,15 @@ def test_blog_articles_render_newest_first_with_contents_and_related_notes(tmp_p
     assert [t["key"] for t in content.tabs(wiki, tmp_path / "noteam")] == ["blog", "notes", "history"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
     priv = tmp_path / "site" / "private"
-    assert {"wiki/blog/index.html", "wiki/blog/2026-11-11-a-home.html", "wiki/blog/2026-11-10-older.html"} <= {str(p.relative_to(priv)) for p in out}
-    index = (priv / "wiki" / "blog" / "index.html").read_text()
+    assert {"dev/blog/index.html", "dev/blog/2026-11-11-a-home.html", "dev/blog/2026-11-10-older.html"} <= built(out, priv)
+    index = (priv / "dev" / "blog" / "index.html").read_text()
     assert index.index("A home, not a tool") < index.index("Older piece") and "November 11, 2026" in index and "Why a house." in index
-    page = (priv / "wiki" / "blog" / "2026-11-11-a-home.html").read_text()
+    page = (priv / "dev" / "blog" / "2026-11-11-a-home.html").read_text()
     assert 'class="on">Blog' in page and "<h1>A home, not a tool</h1>" in page and "By the back end" in page
     assert '<h2 id="what-we-built">What we built</h2>' in page and 'href="#what-we-built"' in page  # sections and Contents
     assert 'href="../notes/architecture.html"' in page and "Mentioned" in page  # the note the text names
     assert 'href="2026-11-10-older.html"' in page and "Older" in page
-    older = (priv / "wiki" / "blog" / "2026-11-10-older.html").read_text()
+    older = (priv / "dev" / "blog" / "2026-11-10-older.html").read_text()
     assert 'href="2026-11-11-a-home.html"' in older and "Contents" not in older  # one section: no contents list
 
 
@@ -147,13 +154,14 @@ def test_history_lists_briefings_newest_first_with_listen(tmp_path):
     (wiki / "recipes").mkdir(parents=True)
     out = wbuild.build(conn, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
     priv = tmp_path / "site" / "private"
-    assert {"wiki/history/index.html", "wiki/history/briefings/index.html", "wiki/history/briefings/2026-11-11.html",
-            "wiki/history/briefings/2026-11-10.html"} <= {str(p.relative_to(priv)) for p in out}
-    index = (priv / "wiki" / "history" / "index.html").read_text()
+    assert {"dev/history/index.html", "dev/history/briefings/index.html", "dev/history/briefings/2026-11-11.html",
+            "dev/history/briefings/2026-11-10.html"} <= built(out, priv)
+    assert "dev/history/briefings/index.html" in (priv / "wiki" / "history" / "briefings" / "index.html").read_text()  # old link redirects
+    index = (priv / "dev" / "history" / "index.html").read_text()
     assert 'class="on">History' in index and 'href="briefings/index.html"' in index and "2 briefings" in index
-    log = (priv / "wiki" / "history" / "briefings" / "index.html").read_text()
+    log = (priv / "dev" / "history" / "briefings" / "index.html").read_text()
     assert log.index("Transmon day") < log.index("Check your account") and 'href="2026-11-10.html"' in log and 'href="../../../app.css"' in log
-    page = (priv / "wiki" / "history" / "briefings" / "2026-11-10.html").read_text()
+    page = (priv / "dev" / "history" / "briefings" / "2026-11-10.html").read_text()
     assert "<h1>Check your account</h1>" in page and "November 10, 2026" in page and "&lt;b&gt;para&lt;/b&gt;" in page  # text is data, escaped
     assert "secret" not in page and 'id="hs-listen"' in page and "speechSynthesis" in page and 'href="2026-11-11.html"' in page
     assert not (tmp_path / "site" / "public").exists()

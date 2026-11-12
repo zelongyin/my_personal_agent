@@ -39,8 +39,8 @@ def test_dry_run_writes_entry_and_wiki_tab(tmp_path):
     from apps.wiki.build import build as wiki_build
 
     wiki_build(c, site_root=site, wiki_dir=tmp_path / "wiki", log=lambda *_: None)
-    assert "Mock diary entry" in (site / "private" / "wiki" / "diary" / "2026-01-05.html").read_text()
-    assert "Monday, January 5" in (site / "private" / "wiki" / "diary" / "index.html").read_text()
+    assert "Mock diary entry" in (site / "private" / "dev" / "diary" / "2026-01-05.html").read_text()
+    assert "Monday, January 5" in (site / "private" / "dev" / "diary" / "index.html").read_text()
 
 
 def test_handoffs_for_the_day_feed_the_writer(tmp_path):

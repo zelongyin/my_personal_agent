@@ -1,4 +1,5 @@
-"""Render the private Wiki section from wiki/: a tab per kind (recipes, notes), an index per tab, a page per file.
+"""Render the private Wiki and Dev sections: a tab per kind, an index per tab, a page per file (wiki/), per briefing (database)
+and per team role (agent/team/). Which section a kind belongs to is content.SECTION; pages live under <section>/<kind>/.
 
 Called from core/web/build.build_all on every site build. No data, no LLM.
 """
@@ -42,44 +43,52 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.filters["mdate"] = lambda d: dt.date.fromisoformat(d).strftime("%b %-d")  # 2026-11-11 -> Nov 11
     e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
-    e.globals["wiki_tabs"] = tabs
+    e.globals["wiki_tabs"] = [t for t in tabs if t["section"] == "wiki"]
+    e.globals["dev_tabs"] = [t for t in tabs if t["section"] == "dev"]
     now = dt.datetime.now(ZoneInfo(s.tz))
-    base = {"public": False, "section": "wiki", "archived": False, "sections": None, "day": None,
-            "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}
+    base0 = {"public": False, "archived": False, "sections": None, "day": None,
+             "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}
+    sec = content.SECTION
+    base = {**base0, "section": sec["recipes"]}
     out = []
     recipes = [content.recipe(p) for p in content.files("recipes", wiki_dir)]
     notes = [content.note(p) for p in content.files("notes", wiki_dir)]
     if recipes:
-        out.append(web_build.write(priv / "wiki" / "recipes" / "index.html",
+        base = {**base0, "section": sec["recipes"]}
+        out.append(web_build.write(priv / sec["recipes"] / "recipes" / "index.html",
                                    e.get_template("wiki_recipes.html").render(**base, tab="recipes", root="../../", recipes=recipes)))
         for r in recipes:
-            out.append(web_build.write(priv / "wiki" / "recipes" / f"{r['slug']}.html",
+            out.append(web_build.write(priv / sec["recipes"] / "recipes" / f"{r['slug']}.html",
                                        e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))
     posts = sorted((content.article(p, notes) for p in content.files("blog", wiki_dir)), key=lambda a: (a["date"], a["slug"]), reverse=True)
     if posts:
-        out.append(web_build.write(priv / "wiki" / "blog" / "index.html",
+        base = {**base0, "section": sec["blog"]}
+        out.append(web_build.write(priv / sec["blog"] / "blog" / "index.html",
                                    e.get_template("wiki_blog.html").render(**base, tab="blog", root="../../", posts=posts)))
         for i, a in enumerate(posts):
             html, toc = md_toc(a["markdown"])
-            out.append(web_build.write(priv / "wiki" / "blog" / f"{a['slug']}.html",
+            out.append(web_build.write(priv / sec["blog"] / "blog" / f"{a['slug']}.html",
                                        e.get_template("wiki_article.html").render(**base, tab="blog", root="../../", a=a, html=html, toc=toc,
                                                                                   newer=posts[i - 1] if i > 0 else None,
                                                                                   older=posts[i + 1] if i + 1 < len(posts) else None)))
     if notes:
-        out.append(web_build.write(priv / "wiki" / "notes" / "index.html",
+        base = {**base0, "section": sec["notes"]}
+        out.append(web_build.write(priv / sec["notes"] / "notes" / "index.html",
                                    e.get_template("wiki_notes.html").render(**base, tab="notes", root="../../", notes=notes)))
         for n in notes:
-            out.append(web_build.write(priv / "wiki" / "notes" / f"{n['slug']}.html",
+            out.append(web_build.write(priv / sec["notes"] / "notes" / f"{n['slug']}.html",
                                        e.get_template("wiki_note.html").render(**base, tab="notes", root="../../", n=n)))
     diary = [content.note(p) for p in reversed(content.files("diary", wiki_dir))]  # newest day first
     if diary:
-        out.append(web_build.write(priv / "wiki" / "diary" / "index.html",
+        base = {**base0, "section": sec["diary"]}
+        out.append(web_build.write(priv / sec["diary"] / "diary" / "index.html",
                                    e.get_template("wiki_diary.html").render(**base, tab="diary", root="../../", entries=diary)))
         for d in diary:
-            out.append(web_build.write(priv / "wiki" / "diary" / f"{d['slug']}.html",
+            out.append(web_build.write(priv / sec["diary"] / "diary" / f"{d['slug']}.html",
                                        e.get_template("wiki_diary_entry.html").render(**base, tab="diary", root="../../", n=d)))
     briefs = content.briefings(conn)  # History: the house's own records; first selection is the briefing log
-    hist = priv / "wiki" / "history"
+    base = {**base0, "section": sec["history"]}
+    hist = priv / sec["history"] / "history"
     out.append(web_build.write(hist / "index.html", e.get_template("wiki_history.html").render(
         **base, tab="history", root="../../", n_briefs=len(briefs), latest=briefs[0] if briefs else None)))
     if briefs:
@@ -92,8 +101,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)
-        team = priv / "wiki" / "team"
-        tm = {**base, "tab": "team"}
+        team = priv / sec["team"] / "team"
+        tm = {**base0, "section": sec["team"], "tab": "team"}
         out.append(web_build.write(team / "index.html", e.get_template("wiki_team.html").render(
             **tm, root="../../", roles=roles, shared=shared, feed=content.team_feed(roles))))
         # one folder per member: index (overview), memory, handoffs, notes/<slug>; the shared folder has no charter or handoffs
@@ -107,11 +116,21 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             for n in m["notes"]:
                 out.append(web_build.write(d / "notes" / f"{n['slug']}.html",
                                            e.get_template("wiki_team_note.html").render(**tm, root="../../../../", m=m, n=n, page="notes")))
-    # wiki/index.html: where the Wiki button lands when nothing is written yet (otherwise it goes to the first tab)
-    out.append(web_build.write(priv / "wiki" / "index.html",
-                               e.get_template("wiki_empty.html").render(**base, tab="wiki", root="../")))
+    # <section>/index.html: where a bottom-bar button lands when its section has no tab yet (otherwise it goes to the first tab)
+    for key, title in content.SECTIONS.items():
+        out.append(web_build.write(priv / key / "index.html", e.get_template("wiki_empty.html").render(
+            **base0, section=key, tab=key, root="../", title=title, tabs=[t for t in tabs if t["section"] == key])))
+    # the dev kinds used to live under wiki/ (before the Dev button, 2026-11-11): old links land on the new index
+    for key, section in sec.items():
+        if section != "wiki":
+            out.append(_redirect(priv / "wiki" / key / "index.html", f"../../{section}/{key}/index.html"))
+    out.append(_redirect(priv / "wiki" / "history" / "briefings" / "index.html", "../../../dev/history/briefings/index.html"))
     log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles")
     return out
+
+
+def _redirect(path: Path, to: str) -> Path:
+    return web_build.write(path, f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={to}"><a href="{to}">{to}</a>')
 
 
 if __name__ == "__main__":
