@@ -27,3 +27,10 @@
 **Why:** the owner asked (through the back end) for a Blog section; the first article is the back end's "A home, not a tool".
 **Open:** nothing on the Blog. Recipe check at the ICP300 still waits on the owner (Board).
 **Owner said:** (relayed) long-form typography matters on the phone; the wiki stays private.
+
+## 2026-11-11 · wiki (Remote Control session pa-c7)
+**Read at start:** agent/team/wiki/memory.md and the handoffs above; the front end's request; `briefings` schema; apps/briefing/static/briefing.js (pickVoice, speak/stop).
+**Did:** History tab, the owner's request relayed by the front end: `content.briefings(conn)` reads day/headline/text/model only (never `data`/`context`); `wiki/history/index.html` is a selection list (Briefing log, more can join); `wiki/history/briefings/index.html` newest first; `wiki/history/briefings/<day>.html` is an article (`.art.brf`, text escaped and split into paragraphs) with a Listen button whose inline script copies pickVoice and the Listen/Stop behaviour, hidden when speechSynthesis is missing. History is always a tab (database-backed, no folder), before Team. Caught a class clash: `.hist` is the Home histogram, so the briefing article is `.brf`. One line in apps/diary/tests/test_diary.py now expects the History tab. README rows for History and Team.
+**Why:** Home's Agent chat takes the day's briefing out after Clear/New (ea1d224); every briefing should stay readable, and mail is mentioned, so private pages.
+**Open:** front end to link "Earlier briefings" from the Agent card to `wiki/history/briefings/index.html` and to polish per style; a second History selection (Agent conversations from `briefing_chat`, grouped by `chat.history()`) is ready to add if the owner asks. Recipe check at the ICP300 still waits on the owner.
+**Owner said:** (relayed) History tab, private; briefings as articles with date, headline, text; "system sound support" = the phone's own voice.
