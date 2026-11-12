@@ -30,6 +30,10 @@
     if (!fresh && el) { el.remove(); var vh = btn.querySelector(".vh"); if (vh) vh.remove(); }
   }
   function signed(card, sig) { sigs[card] = sig; star(card); }
+  // what this device had seen when the page opened: items not in it get a dot, so the star points at something
+  var seen0 = { board: ls("pa.seen.board") || "", ideas: ls("pa.seen.ideas") || "" };
+  function isNew(card, entry) { return seen0[card] !== "" && seen0[card].split("|").indexOf(entry) < 0; }
+  function dot(card, entry) { return isNew(card, entry) ? '<span class="bi-new" aria-hidden="true">●</span><span class="vh">changed: </span>' : ""; }
   function pick() { show(choice || (hasBrief && !cleared() ? "brief" : "board")); }
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function code(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
@@ -41,7 +45,7 @@
         return '<li><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") + '</li>';
       }).join("");
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
-        '<span class="bi-title">' + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
+        '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
         (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
@@ -78,7 +82,7 @@
         : '<div class="rv"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span>' +
           (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : "") +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
-      return '<li data-id="' + esc(it.id) + '"><span class="who">' + esc(it.who) + '</span><span>' + code(it.text) + since(it.since) +
+      return '<li data-id="' + esc(it.id) + '"><span class="who">' + esc(it.who) + '</span><span>' + (it.status === "open" ? dot("ideas", it.id) : "") + code(it.text) + since(it.since) +
         (it.note ? '<span class="note">' + code(it.note) + '</span>' : "") + rv + '</span></li>';
     }).join("");
     iempty.hidden = sugg.length > 0;

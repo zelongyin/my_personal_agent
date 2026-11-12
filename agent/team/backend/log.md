@@ -43,3 +43,8 @@
 - Did: in the Agent chat, New now also folds the morning briefing to a one-line "Morning briefing · Show" stub (localStorage brief-folded = day, per device), so the chat starts empty; Show unfolds. Clear (hide and show Board) unchanged. Checked in headless Chromium.
 - Why: owner: "The new button in the home agent chat doesn't clear the briefing." The front end's New (adb606c) only archived turns.
 - Open: nothing.
+
+## 2026-11-11 night — Board star points at something
+- Did: Board and Ideas items that are new or changed since this device last had the card open now carry an accent dot (board.js compares the stored pa.seen.* signature with each item's id:title:replies). The star on the pill was already correct; the board file changed 13 times today, so stars were real.
+- Why: owner: the Board pill "often got a new star (no new content refreshed)"; nothing showed which item changed.
+- Open: nothing. First visit on a device shows no dots.
