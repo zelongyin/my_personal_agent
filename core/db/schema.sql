@@ -250,7 +250,8 @@ CREATE TABLE IF NOT EXISTS briefing_chat (
   cost_usd    REAL NOT NULL DEFAULT 0,
   tokens_in   INTEGER,
   tokens_out  INTEGER,
-  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  archived_at TEXT  -- set when the owner starts a new conversation; the old one is kept as history
 );
 CREATE INDEX IF NOT EXISTS briefing_chat_day ON briefing_chat(day, id);
 

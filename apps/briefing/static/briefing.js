@@ -31,7 +31,7 @@
   function show(b) {
     brief = b;
     var d = new Date(b.day + "T12:00:00");
-    dayEl.textContent = "Agent · briefing for " + d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    dayEl.textContent = "Agent · " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
     box.dataset.day = b.day;
     box.hidden = false;
@@ -66,7 +66,7 @@
   function bubble(cls, t) { var li = document.createElement("li"); li.className = cls; li.textContent = t; logEl.appendChild(li); return li; }
   function foot(j) {
     var parts = [];
-    if (j.turns && j.turns.length) parts.push('<a href="#" data-act="clear">Clear</a>');
+    parts.push('<a href="#" data-act="history">History</a>');
     var q = "Here is my agent’s briefing for " + brief.day + ":\n\n" + brief.headline + "\n\n" + brief.text + "\n\nMy question: ";
     parts.push('<a href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">Continue in Claude</a>');
     if (j.spent_usd) parts.push("$" + Number(j.spent_usd).toFixed(2) + " today");
@@ -121,12 +121,36 @@
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; })
       .then(function () { pic.value = ""; });
   });
+  // New: put this conversation away (kept in History) and start fresh under the briefing
+  var newBtn = document.getElementById("brief-new"), hist = document.getElementById("brief-hist");
+  if (newBtn) newBtn.addEventListener("click", function () {
+    if (!brief || newBtn.disabled) return;
+    stop(); newBtn.disabled = true;
+    fetch(api + "brief/chat/new?day=" + encodeURIComponent(brief.day), { method: "POST" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { renderChat(j); if (hist && !hist.hidden) showHistory(); qEl.focus({ preventScroll: true }); })
+      .catch(function () { cnote.textContent = "Couldn’t start a new conversation."; })
+      .then(function () { newBtn.disabled = false; });
+  });
+  function showHistory() {
+    fetch(api + "brief/chat/history", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { threads: [] }; })
+      .then(function (j) {
+        var th = j.threads || [];
+        hist.innerHTML = th.length ? th.map(function (t) {
+          var first = (t.turns.find(function (x) { return x.role === "owner"; }) || t.turns[0] || { text: "" }).text;
+          var when = new Date(t.ended).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+          return '<details><summary>' + esc(when) + ' · ' + esc(first.length > 60 ? first.slice(0, 58) + "…" : first) + '</summary>' +
+            t.turns.map(function (x) { return '<p><span class="who">' + (x.role === "owner" ? "You" : "Agent") + ':</span> ' + esc(x.text) + '</p>'; }).join("") + '</details>';
+        }).join("") : '<p class="muted">No earlier conversations yet. New keeps the current one here.</p>';
+        hist.hidden = false;
+      });
+  }
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   if (cnote) cnote.addEventListener("click", function (e) {
-    var a = e.target.closest("a[data-act=clear]");
+    var a = e.target.closest("a[data-act=history]");
     if (!a) return;
     e.preventDefault();
-    if (!confirm("Clear today’s conversation?")) return;
-    fetch(api + "brief/chat?day=" + encodeURIComponent(brief.day), { method: "DELETE" }).then(function () { renderChat({ turns: [] }); });
+    if (hist.hidden) showHistory(); else hist.hidden = true;
   });
   // For the scene's bubble: today's briefing, if any.
   window.paBriefing = { get: function () { return brief; }, speak: speak, stop: stop, speaking: function () { return canSpeak && speechSynthesis.speaking; } };

@@ -464,6 +464,26 @@ def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
         raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
 
 
+@app.post("/api/brief/chat/new")
+def brief_new(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
+    """Start a new conversation; the current one is kept as history."""
+    from apps.briefing import chat as bchat
+
+    d = _chat_day(c, day)
+    if not d:
+        return {"turns": [], "archived": 0}
+    n = bchat.new_thread(c, d)
+    return {**bchat.state(c, d), "archived": n}
+
+
+@app.get("/api/brief/chat/history")
+def brief_history(login: str = Depends(owner_login), c=Depends(conn)):
+    """Past conversations with the agent, newest first."""
+    from apps.briefing import chat as bchat
+
+    return {"threads": bchat.history(c)}
+
+
 @app.delete("/api/brief/chat")
 def brief_clear(day: str | None = None, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.briefing import chat as bchat

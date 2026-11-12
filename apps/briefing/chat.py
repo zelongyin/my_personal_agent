@@ -86,7 +86,31 @@ def latest_day(conn: sqlite3.Connection) -> str | None:
 
 
 def turns(conn: sqlite3.Connection, day: str) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT id, role, text, created_at FROM briefing_chat WHERE day = ? ORDER BY id", (day,))]
+    """The current conversation of `day` (earlier ones, put away with New, are history)."""
+    return [dict(r) for r in conn.execute(
+        "SELECT id, role, text, created_at FROM briefing_chat WHERE day = ? AND archived_at IS NULL ORDER BY id", (day,))]
+
+
+def new_thread(conn: sqlite3.Connection, day: str) -> int:
+    """Start a fresh conversation: the current one is kept as history. Returns how many turns were put away."""
+    n = conn.execute("UPDATE briefing_chat SET archived_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') "
+                     "WHERE day = ? AND archived_at IS NULL", (day,)).rowcount
+    conn.commit()
+    return n
+
+
+def history(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
+    """Past conversations, newest first: [{day, ended, turns: [{role, text, created_at}]}]."""
+    rows = conn.execute("SELECT day, archived_at, role, text, created_at FROM briefing_chat WHERE archived_at IS NOT NULL "
+                        "ORDER BY archived_at DESC, id").fetchall()
+    out: list[dict] = []
+    for r in rows:
+        if not out or out[-1]["ended"] != r["archived_at"]:
+            if len(out) == limit:
+                break
+            out.append({"day": r["day"], "ended": r["archived_at"], "turns": []})
+        out[-1]["turns"].append({"role": r["role"], "text": r["text"], "created_at": r["created_at"]})
+    return out
 
 
 def spent(conn: sqlite3.Connection, day: str) -> float:

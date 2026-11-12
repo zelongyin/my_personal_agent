@@ -29,6 +29,7 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
 MIGRATIONS = [
     ("runs", "notified_at", "TEXT"),
     ("briefings", "data", "TEXT"),
+    ("briefing_chat", "archived_at", "TEXT"),
 ]
 
 

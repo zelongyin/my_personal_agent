@@ -108,3 +108,14 @@ def test_chat_saves_notes_and_knows_the_house(tmp_path):
     assert out["note_saved"] and out["request_filed"] is None
     assert conn.execute("SELECT text FROM notes WHERE id = ?", (out["note_saved"],)).fetchone()[0].startswith("the Koch 2007")
     assert "<house>" in chat.material(conn, conn.execute("SELECT * FROM briefings WHERE day = ?", (day,)).fetchone(), 24)
+
+
+def test_new_thread_keeps_history(tmp_path):
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    chat.ask(conn, day, "First question?", dry=True)
+    assert chat.new_thread(conn, day) == 2 and chat.turns(conn, day) == []
+    chat.ask(conn, day, "Second question?", dry=True)
+    h = chat.history(conn)
+    assert len(h) == 1 and h[0]["turns"][0]["text"] == "First question?" and len(chat.turns(conn, day)) == 2
+    assert chat.spent(conn, day) > 0.0015  # the day's budget still counts the put-away turns

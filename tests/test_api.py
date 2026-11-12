@@ -269,3 +269,10 @@ def test_board_replies_and_work(client, tmp_path, monkeypatch):
     assert r.json()["inbox_id"] and "board item “Backup”" in client.get("/api/construction", headers=OWNER).json()["requests"][-1]["text"]
     assert client.post("/api/board/zzz", json={"text": "x"}, headers=OWNER).status_code == 404
     assert client.post("/api/board/a", json={"text": ""}, headers=OWNER).status_code == 422
+
+
+def test_brief_chat_new_and_history(client):
+    assert client.post("/api/brief/chat/new").status_code == 403
+    r = client.post("/api/brief/chat/new", headers=OWNER)
+    assert r.status_code == 200 and r.json()["turns"] == []
+    assert client.get("/api/brief/chat/history", headers=OWNER).json() == {"threads": []}

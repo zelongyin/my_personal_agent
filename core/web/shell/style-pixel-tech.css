@@ -230,3 +230,4 @@ section.board .verdict.yes{--edge:var(--ok)}section.board .verdict.no{--edge:var
 [data-tab=blog] main>h1:first-child::before{display:block;background-image:url(logos/pixel-tech/quantum-owl.webp)}
 [data-tab=blog] main>.art>.art-head>h1::before{display:none}
 
+section.brief .bh .bq-new{padding:0 .6rem;margin:var(--px) var(--px) calc(var(--px) * 2) auto;background:var(--bg);color:var(--fg);font-family:var(--pixel);box-shadow:var(--pb),0 calc(var(--px) * 2) 0 0 var(--edge)}

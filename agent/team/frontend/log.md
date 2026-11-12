@@ -27,3 +27,9 @@
 - Open: stars cover the card pills only, not the main tabs; the chat still needs a briefing to exist for the day.
 - Owner said (2026-11-11): move the drop box to Home's board section as a chatbot; merge with briefing, call it Agent; star new content, clear on open.
 - Memory check: read frontend/memory.md and the last handoffs; nothing stale.
+
+## 2026-11-11 Agent chat: New button, conversations kept as History
+- Did: New (in the Agent card's header) puts the current conversation away and starts fresh under the briefing; briefing_chat.archived_at marks put-away turns (migration + schema), chat.turns() shows only the current ones, chat.history() groups the rest; POST /api/brief/chat/new, GET /api/brief/chat/history; the foot's Clear (delete) became History, a list of past conversations to open. The day's budget still counts every turn.
+- Why: owner asked for a New button that clears the chat but saves the history.
+- Open: nothing.
+- Owner said (2026-11-11): add a "new" button on the agent chatbot panel that clears the chat, keeping history.
