@@ -113,3 +113,9 @@
 **Why:** inbox replies from the owner.
 **Open:** build taste-distill in the next round.
 **Owner said:** "The Stanford email is forwarded, check"; "Adding to the build list".
+
+## 2026-11-12 · Mail events → a "From mail" Google calendar (`e80ba39`)
+**Did:** triage.v3 adds an optional `event` (MailEvent, pydantic; malformed → None, triage kept); `apps/mailbox/events.py` writes each pending event once via `apps/calendar/write.py` (by_login "mailbox", description "From mail: <subject>"), skips past dates and same-title-same-start duplicates, records all in `mail_events`, ranks with the calendar policy (rule 6 added) and rebuilds the Work pages. `write.check` accepts an optional description (only when given, so the owl's drafts are unchanged). Re-triaged today's AMO seminar mail: the Reader produced a clean event (13:00–14:00, Varian #355). Board item from-mail-calendar: the owner creates the calendar (events scope cannot).
+**Why:** owner: seminar announcements in mail should land on the calendar at once, in a calendar other than the default.
+**Open:** once the calendar exists the next half-hour run writes the waiting event; watch for duplicates between announcement and reminder mails (dedupe is title+start, so a reworded reminder could slip through); consider a push when a mail event lands.
+**Owner said:** "when such events are in the mail box, add it to the calendar so that I'll see immediately. Consider a new calendar name in Google Calendar other than the default."

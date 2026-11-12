@@ -28,3 +28,4 @@
 - iCloud Reminders/Notes: no API (CloudKit only); CalDAV shows just Apple's stub list; shared icloud.com links need sign-in. Don't retry.
 - Digest retry: `--retry` + digest-retry.timer (hourly 07:15–13:15); arXiv "listed nothing" = holiday/index lag, not a block (check arxiv.org/list/<cat>/new's date); the email is held for arXiv until 13:00. Pages are built before finish_run, so run errors are written to the row first.
 - Calendar: never let an account error escape `sync()` (httpx errors ≠ CalDAVError); `store.replace` keeps priorities by uid so a failed run can't unrank events.
+- Mail events: triage.v3 `event` → `apps/mailbox/events.py` → Google calendar "From mail" (owner-created; our token has calendar.events only, no calendar creation) → `mail_events` table; dedupe title+start.
