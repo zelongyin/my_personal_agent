@@ -6,8 +6,15 @@ pages:
   - route: /work.html           # private only: the Work tab (calendar now; reminders and to-dos later)
     template: pages/work.html
     private_only: true
-account: icloud                 # caldav.icloud.com with APPLE_ID + APPLE_APP_PASSWORD from .env (read-only for now)
-calendars: all                  # or a list of calendar names to include
+accounts:                       # every account whose secrets are present in .env is read (read-only for now)
+  - kind: icloud                # caldav.icloud.com with APPLE_ID + APPLE_APP_PASSWORD
+    label: iCloud
+  - kind: google                # Google Calendar API with the house's Google OAuth client (GMAIL_* in .env; consent via apps/calendar/google_oauth.py)
+    label: Google
+  - kind: feed                  # a published .ics link, e.g. Outlook's "publish calendar" or Google's secret address
+    label: Stanford
+    url_env: STANFORD_ICS_URL
+calendars: all                  # or a list of calendar names to include (names as the account shows them)
 exclude: []                     # calendar names to leave out (to-do lists are skipped automatically)
 days_back: 1                    # window fetched each run, in local days
 days_ahead: 14

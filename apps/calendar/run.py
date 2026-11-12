@@ -48,30 +48,71 @@ class FixtureClient:
         pass
 
 
-def sync(conn: sqlite3.Connection, client, cfg: dict, tz: ZoneInfo, log=log) -> tuple[int, list[str]]:
-    """Fetch the window for every wanted event calendar and replace its cache. Returns (events stored, errors)."""
+def make_clients(cfg: dict, dry: bool, tz: ZoneInfo) -> list:
+    """One client per configured account (apps/calendar/app.yaml: accounts). Accounts whose secrets are missing are skipped."""
+    if CLIENT is not None:
+        return [CLIENT]
+    if dry:
+        return [FixtureClient(tz)]
+    out = []
+    for acc in cfg.get("accounts") or [{"kind": "icloud"}]:
+        kind = acc.get("kind")
+        if kind == "icloud" and secret("APPLE_ID") and secret("APPLE_APP_PASSWORD"):
+            c = Client(secret("APPLE_ID"), secret("APPLE_APP_PASSWORD"))
+            c.label = acc.get("label", "iCloud")
+            out.append(c)
+        elif kind == "google" and secret("GMAIL_REFRESH_TOKEN"):
+            from .google import Client as Google
+            g = Google(secret("GMAIL_CLIENT_ID"), secret("GMAIL_CLIENT_SECRET"), secret("GMAIL_REFRESH_TOKEN"))
+            g.label = acc.get("label", "Google")
+            out.append(g)
+        elif kind == "feed" and secret(acc.get("url_env", "")):
+            from .feed import Client as Feed
+            out.append(Feed(acc.get("label", "Feed"), secret(acc["url_env"])))
+    return out
+
+
+def _events(client, cal: Calendar, start: dt.datetime, end: dt.datetime, tz: ZoneInfo) -> tuple[list[ical.Event], dict]:
+    if hasattr(client, "events_parsed"):
+        evs = client.events_parsed(cal, start, end, tz)
+        return evs, {e.uid: (e.extra.get("href", ""), e.extra.get("etag", "")) for e in evs}
+    evs, hrefs = [], {}
+    for href, etag, text in client.events(cal, start, end):
+        for ev in ical.events(text, tz):
+            evs.append(ev)
+            hrefs[ev.uid] = (href, etag)
+    return evs, hrefs
+
+
+def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=log) -> tuple[int, list[str], int]:
+    """Fetch the window for every wanted event calendar of every account and replace its cache. Returns (events, errors, calendars synced)."""
     today = dt.datetime.now(tz).date()
     start = dt.datetime.combine(today - dt.timedelta(days=int(cfg.get("days_back", 1))), dt.time.min, tz)
     end = dt.datetime.combine(today + dt.timedelta(days=int(cfg.get("days_ahead", 14)) + 1), dt.time.min, tz)
-    n, errors = 0, []
-    cals = [c for c in client.calendars() if c.has_events and store.wanted(cfg, c.name)]
-    if not cals:
-        errors.append("no event calendars matched apps/calendar/app.yaml: calendars/exclude")
-    for cal in cals:
+    n, errors, seen = 0, [], []
+    many = len(clients) > 1
+    for client in clients:
+        label = getattr(client, "label", "")
         try:
-            objs = client.events(cal, start, end)
-            evs, hrefs = [], {}
-            for href, etag, text in objs:
-                for ev in ical.events(text, tz):
-                    evs.append(ev)
-                    hrefs[ev.uid] = (href, etag)
-            k = store.replace(conn, cal.name, evs, hrefs)
-            n += k
-            log(f"  {cal.name}: {k} events in the window")
+            cals = [c for c in client.calendars() if c.has_events and store.wanted(cfg, c.name)]
         except (CalDAVError, OSError, ValueError) as e:
-            errors.append(f"{cal.name}: {scrub(str(e))}")
-            log(f"  {cal.name}: FAILED {scrub(str(e))}")
-    return n, errors
+            errors.append(f"{label}: {scrub(str(e))}")
+            log(f"  {label}: FAILED {scrub(str(e))}")
+            continue
+        for cal in cals:
+            name = f"{label} · {cal.name}" if many and label and cal.name != label else cal.name
+            try:
+                evs, hrefs = _events(client, cal, start, end, tz)
+                k = store.replace(conn, name, evs, hrefs)
+                n += k
+                seen.append(name)
+                log(f"  {name}: {k} events in the window")
+            except (CalDAVError, OSError, ValueError) as e:
+                errors.append(f"{name}: {scrub(str(e))}")
+                log(f"  {name}: FAILED {scrub(str(e))}")
+    if not seen and not errors:
+        errors.append("no event calendars matched apps/calendar/app.yaml: accounts/calendars/exclude")
+    return n, errors, len(seen)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,18 +133,16 @@ def main(argv: list[str] | None = None) -> int:
     log(f"calendar run {run_id}{' (dry)' if args.dry else ''}")
     status, err = "ok", None
     try:
-        if CLIENT is not None:
-            client = CLIENT
-        elif args.dry:
-            client = FixtureClient(tz)
-        else:
-            client = Client(secret("APPLE_ID", required=True), secret("APPLE_APP_PASSWORD", required=True))
+        clients = make_clients(cfg, args.dry, tz)
+        if not clients:
+            raise RuntimeError("no calendar account is configured: APPLE_ID/APPLE_APP_PASSWORD, GMAIL_REFRESH_TOKEN or a feed URL in .env")
         try:
-            n, errors = sync(conn, client, cfg, tz, log=log)
+            n, errors, synced = sync(conn, clients, cfg, tz, log=log)
         finally:
-            client.close()
+            for c in clients:
+                c.close()
         if errors:
-            status, err = ("failed" if n == 0 else "partial"), "; ".join(errors)
+            status, err = ("failed" if synced == 0 else "partial"), "; ".join(errors)
         conn.execute("UPDATE runs SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), status = ?, n_items = ?, error = ? WHERE id = ?",
                      (status, n, err, run_id))
         conn.commit()

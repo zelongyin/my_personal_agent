@@ -109,3 +109,48 @@ def test_briefing_context_mentions_today(tmp_path):
     text, meta = context.calendar_block(conn, LA, dt.datetime.now(LA))
     assert "Group meeting" in text and "Spilker 232" in text and meta["calendar_events"] == 2
     assert context.calendar_block(db.connect(tmp_path / "empty.sqlite") if db.init(db.connect(tmp_path / "empty.sqlite")) is None else None, LA, dt.datetime.now(LA)) == ("", {})
+
+
+def test_rrule_expands_weekly_monthly_and_overrides():
+    from apps.calendar import feed, rrule
+    text = ("BEGIN:VCALENDAR\n"
+            "BEGIN:VEVENT\nUID:w\nDTSTART;TZID=America/Los_Angeles:20261102T100000\nDTEND;TZID=America/Los_Angeles:20261102T110000\n"
+            "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261231T000000Z\nEXDATE;TZID=America/Los_Angeles:20261118T100000\nSUMMARY:Standup\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:w\nRECURRENCE-ID;TZID=America/Los_Angeles:20261116T100000\nDTSTART;TZID=America/Los_Angeles:20261116T140000\n"
+            "DTEND;TZID=America/Los_Angeles:20261116T150000\nSUMMARY:Standup (moved)\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:m\nDTSTART;VALUE=DATE:20260210\nRRULE:FREQ=MONTHLY;BYDAY=2TU;COUNT=12\nSUMMARY:Group lunch\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:once\nDTSTART:20261120T010000Z\nSUMMARY:One-off\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:old\nDTSTART:20250101T010000Z\nSUMMARY:Last year\nEND:VEVENT\nEND:VCALENDAR\n")
+    lo, hi = dt.datetime(2026, 11, 12, tzinfo=LA), dt.datetime(2026, 11, 27, tzinfo=LA)
+    evs = ical.events(text, LA)
+    rules = {e.uid: (rrule.parse_rule(e.extra["rrule"]), set(e.extra.get("exdates", set()))) for e in evs if e.extra.get("rrule") and not e.recurrence_id}
+    out = rrule.expand(evs, rules, lo, hi, LA)
+    standups = sorted(e.start for e in out if e.uid == "w")
+    assert [s.strftime("%m-%d %H") for s in standups] == ["11-16 14", "11-23 10", "11-25 10"]  # 11-18 excluded, 11-16 moved to 14:00
+    assert [e.start for e in out if e.uid == "m"] == []  # 12 months from Feb 2026 ends Jan 2027 but the 2nd Tuesday of Nov is the 10th, before the window
+    assert [e.uid for e in out if e.uid in ("once", "old")] == ["once"]
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text=text)
+    c = feed.Client("Stanford", "webcal://cal.example.edu/x.ics", transport=httpx.MockTransport(handler))
+    cal = c.calendars()[0]
+    assert cal.url.startswith("https://") and len(c.events_parsed(cal, lo, hi, LA)) == 4
+
+
+def test_google_client_lists_and_expands(monkeypatch):
+    from apps.calendar import google
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.host == "oauth2.googleapis.com":
+            return httpx.Response(200, json={"access_token": "t"})
+        if req.url.path.endswith("/users/me/calendarList"):
+            return httpx.Response(200, json={"items": [{"id": "me@example.com", "summary": "Zelong"}, {"id": "h", "summary": "Hidden", "hidden": True}]})
+        assert req.url.path == "/calendar/v3/calendars/me@example.com/events" and req.url.params["singleEvents"] == "true"
+        return httpx.Response(200, json={"items": [
+            {"id": "a", "iCalUID": "a@google.com", "summary": "Lab meeting", "start": {"dateTime": "2026-11-12T10:00:00-08:00"}, "end": {"dateTime": "2026-11-12T11:00:00-08:00"}, "location": "Spilker"},
+            {"id": "b", "summary": "Deadline", "start": {"date": "2026-11-13"}, "end": {"date": "2026-11-14"}},
+            {"id": "c", "status": "cancelled", "start": {"date": "2026-11-13"}}]})
+    g = google.Client("id", "sec", "rt", transport=httpx.MockTransport(handler))
+    cals = g.calendars()
+    assert [c.name for c in cals] == ["Zelong"]
+    evs = g.events_parsed(cals[0], dt.datetime(2026, 11, 12, tzinfo=LA), dt.datetime(2026, 11, 27, tzinfo=LA), LA)
+    assert [(e.uid, e.all_day) for e in evs] == [("a@google.com", False), ("b", True)] and evs[0].start.hour == 10

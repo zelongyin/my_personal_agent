@@ -106,6 +106,7 @@ def events(text: str, default_tz: dt.tzinfo = UTC) -> list[Event]:
 
 def _build(props: list[tuple[str, dict, str]], default_tz: dt.tzinfo) -> Event | None:
     d: dict = {}
+    extra: dict = {}
     start = end = None
     all_day = False
     duration = None
@@ -120,6 +121,10 @@ def _build(props: list[tuple[str, dict, str]], default_tz: dt.tzinfo) -> Event |
             d["recurrence_id"] = value.strip()
         elif name in ("UID", "SUMMARY", "LOCATION", "DESCRIPTION", "URL", "STATUS"):
             d[name.lower()] = unescape(value)
+        elif name == "RRULE":
+            extra["rrule"] = value.strip()
+        elif name == "EXDATE":
+            extra.setdefault("exdates", set()).update(parse_dt(v, params, default_tz)[0] for v in value.split(",") if v.strip())
     if start is None or not d.get("uid"):
         return None
     if end is None and duration is not None:
@@ -129,4 +134,4 @@ def _build(props: list[tuple[str, dict, str]], default_tz: dt.tzinfo) -> Event |
     if isinstance(end, dt.datetime) and not isinstance(start, dt.datetime):
         end = end.date()
     return Event(uid=d["uid"], summary=d.get("summary", ""), start=start, end=end, all_day=all_day, location=d.get("location", ""),
-                 description=d.get("description", ""), url=d.get("url", ""), status=d.get("status", ""), recurrence_id=d.get("recurrence_id", ""))
+                 description=d.get("description", ""), url=d.get("url", ""), status=d.get("status", ""), recurrence_id=d.get("recurrence_id", ""), extra=extra)
