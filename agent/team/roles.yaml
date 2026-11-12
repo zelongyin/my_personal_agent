@@ -9,4 +9,5 @@ roles:
   wiki: [apps/wiki/, wiki/]
   construction: [core/construction.py, core/jobs/, core/web/shell/construction.js, apps/briefing/chat.py, apps/briefing/prompts/chat.]
   games: [apps/games/, config/games.yaml]
+  architect: [BRIEF.md, agent/, wiki/blog/]
 exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
