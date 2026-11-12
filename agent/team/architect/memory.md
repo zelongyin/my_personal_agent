@@ -16,6 +16,17 @@
 - Cooling period exists for rounds only; sessions commit to the live `main` (41 commits on acceptance day one), so "unattended" is not being measured.
 - House and home are one repo; `core/resident/` and `core/doors/` are empty; BRIEF is stale in places (an Addendum 03 "as built" is owed).
 
+## After the review (2026-11-11 evening)
+- Owner said yes to both ideas at 17:13 (`brief-owner-words`, `votes-teach-reader`). Round #2 built them that evening on `build/2`: last thirty votes as examples in the reader and triage prompts, the brief quotes only owner-typed or confirmed text and fences the rest, the chat confirms before filing, the builder starts without any env-file name. Verified in the branch's diff.
+- Round #2 is not live: awaiting Deploy, and it no longer rebases on `main` (the Agent chat commits touched the same chat code, prompt, script, API and migrations). Board `round2-merge`. This is the cooling-period finding happening in practice.
+- The back end applied the same provenance rule to the Home chat's new `save_note` tool (owner's own words only, `cfea601`).
+- Still unanswered by the owner: backup destination (Board `backup-house`), the proposed sentence, hands, restarting the acceptance count, template versus home.
+
+## The Blog (mine)
+- Two articles, both dated 2026-11-11: "A home, not a tool" (revised that evening: plainer words, new section on where the idea came from, two corrections) and "Checking the house against its own rules" (the review and what followed). Same-date articles sort by slug, later letters first.
+- Owner's writing preference for the Blog (2026-11-11): human-like natural language. Plain first-person prose in full sentences, events from the week over abstractions, no slogans, fragments or "X, not Y" punchlines, Zelong in the third person with they/them, about the original length.
+- No apostrophes or quotes in `##` headings: the article's Contents list double-escapes them (wiki role's template; told in the handoff).
+
 ## Open questions
 - What the house is, in one sentence the owner accepts. Proposed 2026-11-11: "A home for my record and my rules, where models, agents and platforms are replaceable help." Feature test: adds to the record, reads from it, or protects the rules. Awaiting the owner. Background: [[what-are-we-building]].
 - Hands: recommended to wait for backup, the learning loop and an isolated builder; first hand a mail draft the owner sends themselves, official API, no framework. Awaiting the owner.

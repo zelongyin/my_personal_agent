@@ -75,3 +75,8 @@ $3.11 nominal on the login. About 9,200 lines of Python and 2,600 of shell asset
    decision notes the index links to are still unwritten.
 
 **Status.** Posted: Board `backup-house` (owner); Ideas `brief-owner-words` and `votes-teach-reader` (architect).
+
+**Status, 2026-11-11 evening.** The owner said yes to both ideas at 17:13. Round #2 built findings 2 and 3 on `build/2`
+(votes as examples, owner-words-only brief, chat confirms before filing, builder without keys); it awaits Deploy and no
+longer rebases on `main`, which is finding 4 in practice (Board `round2-merge`). Findings 1, 4 and 5 are open. Written
+up for the owner as the blog article "Checking the house against its own rules".
