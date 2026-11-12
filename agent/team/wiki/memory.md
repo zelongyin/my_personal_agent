@@ -13,3 +13,4 @@
 - Blog (2026-11-11, 8648c80): `wiki/blog/<date>-<slug>.md`, frontmatter title/date/author/summary, one H1 then `##` sections; the page shows a Contents list and links Notes whose title the text mentions, so name notes by their exact title in articles.
 - History (2026-11-11): always a tab; `content.briefings(conn)` shows headline+text only; briefing pages `wiki/history/briefings/<day>.html` with Listen (voice list copied from apps/briefing/static/briefing.js, keep them in step). Never use `.hist` for wiki classes: it is the Home histogram.
 - A kind's section is `SECTION` in apps/wiki/content.py; new knowledge kinds go to "wiki", house records to "dev". Templates and base.html get `wiki_tabs` and `dev_tabs`; the cryolab scene (front end) reads `wiki_tabs` too.
+- Every subpage includes `_back.html` (href, label) above its h1; keep that when adding a kind. Pixel-tech logo selectors allow `.back+h1`.

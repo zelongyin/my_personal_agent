@@ -41,3 +41,9 @@
 **Why:** the owner: rename the Wiki button to Dev with a dev logo, move Recipes to a new Wiki button "reserved for knowledge based documents later on".
 **Open:** front end: the cryolab scene's Wiki door reads `wiki_tabs` (now Recipes only); a Dev door could use `dev_tabs`; briefing.js may link `dev/history/briefings/index.html` directly. `tests/test_sessions_notify.py::test_notify_role_runs_the_live_command_when_set` fails on this host independent of the wiki (back end's). Recipe check at the ICP300 still waits on the owner.
 **Owner said:** "the wiki tab can be renamed to dev in the bottom panel (and a dev logo). the recipe tab move to a new wiki tab in the bottom bar, which is reserved for knowledge based documents later on."
+
+## 2026-11-11 · wiki (Remote Control session pa-c7)
+**Did:** back links (`apps/wiki/pages/_back.html`, `.back` in app.css): every subpage in Dev and Wiki opens with a chevron to its parent (recipe → Recipes, note → Notes, diary entry → Diary, article → Blog, briefing log → History, briefing → Briefing log, team member → Team, member subpages and notes → the member). The subtitles lost their parent links. Pixel-tech's `main>h1:first-child` logo selectors became `main>:is(h1:first-child,.back+h1)` so the logo survives the link above the heading.
+**Why:** the owner: "there's no back arrows (one layer up) for articles in the wiki/dev".
+**Open:** nothing new. Recipe check at the ICP300 still waits on the owner.
+**Owner said:** wants one-level-up navigation on article pages.
