@@ -44,20 +44,24 @@
   fetch(root + "briefing.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (b) { if (b && b.text) show(b); }).catch(function () {});
   btn.addEventListener("click", speak);
-  // After New the briefing message folds to a one-line stub, so the chat starts empty; Show unfolds it.
+  // Clear or New takes today's briefing out of the chat on this device (the briefing stays in the database; earlier ones
+  // are read in the Wiki's History). "Today's briefing" in the foot brings it back.
   var msgEl = document.getElementById("brief-msg");
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function fold(on) { if (msgEl) msgEl.classList.toggle("folded", !!on); if (on) stop(); }
-  if (msgEl) msgEl.addEventListener("click", function (e) {
+  function fold(on) {
+    if (msgEl) msgEl.classList.toggle("folded", !!on);
+    if (on) stop();
+    var back = cnote && cnote.querySelector(".bq-back"); if (back) back.hidden = !on;
+  }
+  document.getElementById("brief").addEventListener("click", function (e) {
     var a = e.target.closest("a[data-act=unfold]");
     if (!a) return;
     e.preventDefault(); fold(false); ls("brief-folded", "");
   });
   var clearBtn = document.getElementById("brief-clear");
-  if (clearBtn) clearBtn.addEventListener("click", function () {   // hide today's briefing on this device; the Board takes its place
-    stop();
-    try { localStorage.setItem("brief-cleared", brief ? brief.day : ""); } catch (e) {}
-    document.dispatchEvent(new CustomEvent("pa:brief-clear"));
+  if (clearBtn) clearBtn.addEventListener("click", function () {   // take today's briefing out of the chat; the chat stays
+    if (!brief) return;
+    fold(true); ls("brief-folded", brief.day);
   });
   // Tapping the agent's name on Home shows the briefing and reads it (elsewhere the tap still refreshes the page).
   if (brand) brand.addEventListener("click", function (e) {
@@ -80,7 +84,8 @@
     var q = "Here is my agent’s briefing for " + brief.day + ":\n\n" + brief.headline + "\n\n" + brief.text + "\n\nMy question: ";
     parts.push('<a href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">Continue in Claude</a>');
     if (j.spent_usd) parts.push("$" + Number(j.spent_usd).toFixed(2) + " today");
-    cnote.innerHTML = parts.join(" · ");
+    cnote.innerHTML = parts.join(" · ") + '<span class="bq-back"' + (msgEl && msgEl.classList.contains("folded") ? "" : " hidden") +
+      '> · <a href="#" data-act="unfold">Today’s briefing</a></span>';
   }
   function signal(j) {  // board.js marks the Agent pill when something new arrived since it was last open
     var n = (j && j.turns ? j.turns : []).filter(function (t) { return t.role !== "owner"; }).length;

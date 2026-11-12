@@ -14,8 +14,8 @@
   .brief .bh{flex-wrap:nowrap;align-items:center}
   .brief .bh .bd{min-width:0}
   .brief .bh .bq-new{margin-left:auto;min-height:2rem;flex:none}
-  .brief #brief-msg .bq-stub{display:none;margin:0}.brief #brief-msg .bq-stub a{color:inherit}
-  .brief #brief-msg.folded .bq-stub{display:block}.brief #brief-msg.folded h2,.brief #brief-msg.folded #brief-text,.brief #brief-msg.folded .ba{display:none}
+  .brief #brief-msg.folded{display:none}
+  .brief .bq-foot .bq-back[hidden]{display:none}
   .brief .bq-hist{margin-top:.6rem;font-size:.875rem}
   .brief .bq-hist details{padding:.35rem 0;border-top:1px solid var(--line)}
   .brief .bq-hist summary{color:var(--muted)}
@@ -61,8 +61,8 @@
   <div class="bh"><div class="bq-who"><b>{{ agent_name }}</b><span class="bd" id="brief-day">Agent</span></div><button type="button" class="toggle bq-new" id="brief-new" title="Start a new conversation; this one is kept in History">New</button></div>
   <div class="bq" id="brief-chat">
     <ol class="bq-log" id="brief-log" aria-live="polite" aria-label="Conversation with the agent">
-      <li class="ai first" id="brief-msg"><p class="small muted bq-stub">Morning briefing · <a href="#" data-act="unfold">Show</a></p><h2 id="brief-headline"></h2><p id="brief-text"></p>
-        <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><button type="button" class="toggle" id="brief-clear" title="Hide today’s briefing and show the board">Clear</button><span class="small muted" id="brief-note"></span></div></li>
+      <li class="ai first" id="brief-msg"><h2 id="brief-headline"></h2><p id="brief-text"></p>
+        <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><button type="button" class="toggle" id="brief-clear" title="Take today’s briefing out of the chat (it stays in History)">Clear</button><span class="small muted" id="brief-note"></span></div></li>
     </ol>
     <form class="bq-form" id="brief-form" autocomplete="off">
       <label class="bq-pic" title="Keep a picture in your notes"><input type="file" id="brief-pic" accept="image/*" aria-label="Keep a picture in your notes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
