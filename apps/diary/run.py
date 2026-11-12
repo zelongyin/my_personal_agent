@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--site", default=None)
     ap.add_argument("--out", default=None, help="diary folder (default wiki/diary)")
     ap.add_argument("--max-words", type=int, default=None, help="override app.yaml max_words (a busy day deserves more)")
+    ap.add_argument("--weekly", action="store_true", help="write the week-in-review entry (the default on Sundays)")
+    ap.add_argument("--daily", action="store_true", help="write a plain day entry even on a Sunday")
     args = ap.parse_args(argv)
     conn = db.connect(args.db or ("data/pa-dry.sqlite" if args.dry else None))
     db.init(conn)
@@ -60,9 +62,11 @@ def main(argv: list[str] | None = None) -> int:
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
     conn.commit()
     run_id = cur.lastrowid
+    weekly = args.weekly or (dt.date.fromisoformat(day).weekday() == 6 and not args.daily)  # Sundays look back over the week
     try:
-        data, footer, trace = collect.collect(conn, day)
-        system, _version = write.system_prompt(int(args.max_words or c.get("max_words", 150)))
+        data, footer, trace = collect.collect(conn, day, weekly=weekly)
+        words = int(args.max_words or (c.get("weekly_max_words", 260) if weekly else c.get("max_words", 150)))
+        system, _version = write.system_prompt(words, weekly=weekly)
         res = write.make_writer(args.dry, c.get("model", "claude-sonnet-5-5"), c.get("effort", "low")).write(system, data)
         if res.briefing is None:
             raise RuntimeError(res.error or "writer returned nothing")
@@ -75,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
             from apps.wiki.build import build as wiki_build
 
             wiki_build(conn, site_root=Path(args.site) if args.site else None, log=log)
-        log(f"diary {day} ok: {len(res.briefing.text.split())} words, {trace['commits']} commits, {res.model}, ${res.cost_usd:.3f} → {path}")
+        log(f"diary {day}{' (week in review)' if weekly else ''} ok: {len(res.briefing.text.split())} words, {trace['commits']} commits, {res.model}, ${res.cost_usd:.3f} → {path}")
         return 0
     except Exception as e:  # noqa: BLE001
         conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",

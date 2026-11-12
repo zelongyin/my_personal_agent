@@ -6,5 +6,6 @@ pages: []                        # entries are Markdown in wiki/diary/<day>.md, 
 model: claude-sonnet-5-5         # one short paragraph in the house's voice
 effort: low
 max_words: 150
+weekly_max_words: 260          # Sundays look back over the week (Ideas item diary-weekly, 2026-11-11); --daily for a plain entry
 budgets:
   run_cost_cap_usd: 0.10

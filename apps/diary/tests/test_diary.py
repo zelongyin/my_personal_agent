@@ -56,3 +56,34 @@ def test_handoffs_for_the_day_feed_the_writer(tmp_path):
     db.init(conn)
     data, _, trace = collect.collect(conn, "2026-01-05", team)
     assert "agents reported" in data and "backend: added the diary" in data and trace["handoffs"] == 1
+
+
+def test_sunday_entry_looks_back_over_the_week(tmp_path):
+    team = tmp_path / "team"
+    (team / "backend").mkdir(parents=True)
+    (team / "backend" / "log.md").write_text("# log\n\n## 2026-01-07 · back end\n**Did:** midweek thing.\n**Why:** reasons.\n")
+    dbp = tmp_path / "d.sqlite"
+    conn = db.connect(dbp)
+    db.init(conn)
+    conn.execute("INSERT INTO runs(app, status, started_at, cost_usd) VALUES ('digest','ok','2026-01-06T15:00:00Z', 0.5), ('digest','failed','2026-01-10T15:00:00Z', 0)")
+    conn.execute("INSERT INTO briefings(day, headline, text) VALUES ('2026-01-07', 'Midweek headline', 'x')")
+    conn.commit()
+    assert collect.week_days("2026-01-11") == [f"2026-01-{d:02d}" for d in range(5, 12)]  # Monday to Sunday
+    data, footer, trace = collect.collect(conn, "2026-01-11", team, weekly=True)
+    assert "## The week" in data and "The week January 5 to January 11" in data
+    assert "digest 2x (1 failed), $0.50" in data and "Spent $0.50 in total" in data
+    assert "Briefing headlines: 01-07 Midweek headline" in data and "01-07 backend: midweek thing" in data
+    assert footer.endswith("Week: 2 runs, $0.50, 0 commits.") and trace["weekly"] and trace["week"]["runs"] == 2
+    daily, _, t2 = collect.collect(conn, "2026-01-11", team)
+    assert "## The week" not in daily and not t2["weekly"]
+    from apps.diary import write
+
+    assert "Sunday" in write.system_prompt(260, weekly=True)[0] and "260 words" in write.system_prompt(260, weekly=True)[0]
+    assert "Sunday" not in write.system_prompt(150)[0] and "{{" not in write.system_prompt(150)[0]
+    conn.close()
+    out = tmp_path / "wiki" / "diary"
+    assert drun.main(["--dry", "--day", "2026-01-11", "--db", str(dbp), "--out", str(out)]) == 0  # a Sunday → weekly by default
+    md = (out / "2026-01-11.md").read_text()
+    assert md.startswith("# Sunday, January 11") and "Week: 2 runs" in md
+    assert drun.main(["--dry", "--daily", "--force", "--day", "2026-01-11", "--db", str(dbp), "--out", str(out)]) == 0
+    assert "Week:" not in (out / "2026-01-11.md").read_text()

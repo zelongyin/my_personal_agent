@@ -52,8 +52,44 @@ def handoffs(day: str, team: Path | None = None) -> list[tuple[str, str]]:
     return out
 
 
-def collect(conn: sqlite3.Connection, day: str, team: Path | None = None) -> tuple[str, str, dict]:
-    """(data text for the writer, facts footer in Markdown, trace)."""
+def week_days(day: str) -> list[str]:
+    """The seven local days ending on `day` (Monday to Sunday when `day` is a Sunday)."""
+    d = dt.date.fromisoformat(day)
+    return [(d - dt.timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+
+
+def week(conn: sqlite3.Connection, day: str, team: Path | None = None) -> tuple[str, dict]:
+    """The week ending on `day`, as text for the writer: runs and spend per app, commits, briefing headlines, every
+    role's handoffs. Used for the Sunday entry (Ideas item diary-weekly, 2026-11-11)."""
+    tz = ZoneInfo(settings().tz)
+    days = week_days(day)
+    lo, _ = bounds(days[0], tz)
+    _, hi = bounds(days[-1], tz)
+    rs = runs(conn, lo, hi)
+    cost = sum(r["cost"] or 0 for r in rs)
+    parts = [f"The week {dt.date.fromisoformat(days[0]):%B %-d} to {dt.date.fromisoformat(days[-1]):%B %-d}:"]
+    if rs:
+        parts.append("Runs this week: " + "; ".join(
+            f"{r['app']} {r['n']}x ({r['failed']} failed), ${r['cost'] or 0:.2f}" for r in rs) + f". Spent ${cost:.2f} in total.")
+    else:
+        parts.append("Nothing ran this week.")
+    heads = conn.execute("SELECT day, headline FROM briefings WHERE day >= ? AND day <= ? ORDER BY day", (days[0], days[-1])).fetchall()
+    if heads:
+        parts.append("Briefing headlines: " + "; ".join(f"{h['day'][5:]} {h['headline']}" for h in heads) + ".")
+    votes = conn.execute("SELECT SUM(verdict > 0) AS up, SUM(verdict < 0) AS down FROM feedback WHERE created_at >= ? AND created_at < ?", (lo, hi)).fetchone()
+    if votes and (votes["up"] or votes["down"]):
+        parts.append(f"The owner voted {votes['up'] or 0} items useful and {votes['down'] or 0} not useful this week.")
+    cs = [c for d in days for c in commits(d)]
+    if cs:
+        parts.append(f"Built this week ({len(cs)} commits), oldest first: " + " | ".join(c[:90] for c in cs[-80:][::-1]))
+    hs = [(d, role, h) for d in days for role, h in handoffs(d, team)]
+    if hs:
+        parts.append("What the agents reported this week: " + " | ".join(f"{d[5:]} {role}: {h[:300]}" for d, role, h in hs))
+    return "\n\n".join(parts), {"days": days, "runs": sum(r["n"] for r in rs), "commits": len(cs), "handoffs": len(hs), "cost_usd": round(cost, 4)}
+
+
+def collect(conn: sqlite3.Connection, day: str, team: Path | None = None, weekly: bool = False) -> tuple[str, str, dict]:
+    """(data text for the writer, facts footer in Markdown, trace). `weekly` appends the week's section (Sundays)."""
     s = settings()
     tz = ZoneInfo(s.tz)
     lo, hi = bounds(day, tz)
@@ -95,4 +131,10 @@ def collect(conn: sqlite3.Connection, day: str, team: Path | None = None) -> tup
     cost = sum(r["cost"] or 0 for r in rs)
     footer = [f"Runs: {', '.join(f'{r['app']} {r['n']}×' + (f' ({r['failed']} failed)' if r['failed'] else '') for r in rs) or 'none'}. Spent ${cost:.3f}."]
     footer.append(f"Built: {len(cs)} commit{'s' if len(cs) != 1 else ''}." if cs else "Built: nothing.")
-    return "\n\n".join(parts), "\n".join(footer), {"day": day, "runs": len(rs), "commits": len(cs), "handoffs": len(hs), "cost_usd": round(cost, 4)}
+    trace = {"day": day, "runs": len(rs), "commits": len(cs), "handoffs": len(hs), "cost_usd": round(cost, 4), "weekly": weekly}
+    if weekly:
+        w_text, w = week(conn, day, team)
+        parts += ["## The week", w_text]
+        footer.append(f"Week: {w['runs']} runs, ${w['cost_usd']:.2f}, {w['commits']} commit{'s' if w['commits'] != 1 else ''}.")
+        trace["week"] = w
+    return "\n\n".join(parts), "\n".join(footer), trace
