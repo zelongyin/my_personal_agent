@@ -424,7 +424,9 @@ window.paAppearance = (function () {
   const cur = bar.querySelector("a[aria-current=page]");
   // a page belongs to a section when it sits in that section's folder (wiki/, dev/); the agent's pages sit anywhere else.
   // Pages that moved between sections (2026-11-11) would otherwise be remembered at a dead address, so the key changed too.
-  const KEY = "pa.sect.", owns = (sec, p) => sec === "agent" ? !/^(wiki|dev)\//.test(p) : p.startsWith(sec + "/");
+  const DEV_PAGES = ["feedback.html"];  // Dev pages that live outside dev/ (Feedback is Dev's first page)
+  const KEY = "pa.sect.", owns = (sec, p) => sec === "agent" ? !/^(wiki|dev)\//.test(p) && !DEV_PAGES.includes(p)
+    : sec === "dev" ? p.startsWith("dev/") || DEV_PAGES.includes(p) : p.startsWith(sec + "/");
   if (cur && here && !here.includes("days/") && owns(cur.dataset.section, here)) { try { localStorage.setItem(KEY + cur.dataset.section, here); } catch (e) {} }
   bar.querySelectorAll("a[data-section]").forEach((a) => {
     if (a === cur) return;

@@ -44,7 +44,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
     e.globals["wiki_tabs"] = [t for t in tabs if t["section"] == "wiki"]
-    e.globals["dev_tabs"] = [t for t in tabs if t["section"] == "dev"]
+    e.globals["dev_tabs"] = content.dev_row(tabs)  # Feedback first, as on every other page
     now = dt.datetime.now(ZoneInfo(s.tz))
     base0 = {"public": False, "archived": False, "sections": None, "day": None,
              "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}

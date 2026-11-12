@@ -45,7 +45,7 @@ def env() -> Environment:
     o = settings().owner  # config/settings.yaml owner: — the house's name on every page, the manifest and push titles
     e.globals["agent_name"], e.globals["owner_name"] = o.agent_name, o.name
     wc = importlib.import_module("apps.wiki.content")  # the bottom bar's Wiki and Dev buttons and each section's tab row
-    e.globals["wiki_tabs"], e.globals["dev_tabs"] = wc.section_tabs("wiki"), wc.section_tabs("dev")
+    e.globals["wiki_tabs"], e.globals["dev_tabs"] = wc.section_tabs("wiki"), wc.dev_row(wc.tabs())  # Dev opens on Feedback
     return e
 
 

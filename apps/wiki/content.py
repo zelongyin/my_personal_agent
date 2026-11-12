@@ -34,6 +34,14 @@ def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
     return out
 
 
+FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href": "feedback.html"}  # apps/digest's page
+
+
+def dev_row(tabs: list[dict]) -> list[dict]:
+    """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), then the Dev kinds."""
+    return [FEEDBACK_TAB, *[t for t in tabs if t["section"] == "dev"]]
+
+
 def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
     return [t for t in tabs(wiki_dir, team_dir) if t["section"] == section]
 
