@@ -68,3 +68,4 @@
 - Why: owner: other people's Plassys runs and nameless "xx nm" are low; Gmail Wednesday meetings low; a policy file an LLM applies on import; today's tasks at the very top.
 - Open: owner may edit the policy file any time (next sync re-ranks everything). Exchange feed still waits for a link. Note: apps/briefing/chat.py has uncommitted edits from another session (drafted build requests); not mine, left alone.
 - Owner said: "I'm thinking about a policy file which an LLM applies when new calendar are imported."
+- Follow-up: Exchange connected. The owner published three Stanford calendars from Outlook (Work, Daily, Fab) as .ics links, stored as STANFORD_ICS_URL, _2, _3 in .env. Feeds name themselves from X-WR-CALNAME; Windows time-zone names and Outlook's "Customized Time Zone" (via its VTIMEZONE standard offset) map to IANA zones. First sync: 13 Stanford events in the window, all ranked mine (7) by rule 5; 33 events total from 6 calendars.
