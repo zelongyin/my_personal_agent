@@ -3,14 +3,4 @@
 # Agents: add an item when you have an idea worth the owner's eyes; read the answers for your role at task start,
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
-items:
-- id: diary-weekly
-  title: A longer diary entry on Sundays
-  text: On Sundays, let the diary write a slightly longer entry that looks back over the week's handoffs and spend, instead
-    of the day alone.
-  who: backend
-  since: '2026-11-11'
-  note: Same writer, one extra prompt variant, roughly $0.03 a week.
-  status: 'yes'
-  reply: Test input
-  replied: '2026-11-11'
+items: []
