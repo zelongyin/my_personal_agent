@@ -65,7 +65,7 @@ $3.11 nominal on the login. About 9,200 lines of Python and 2,600 of shell asset
    more tap per chat request; terse requests give the builder less context.
 4. Restart the acceptance count after the build-out week, and during it let only reviewed rounds change `main`. Wall code
    (reader, auth, API, brief assembly, round runner) should change through a round or an explicit owner OK at any time.
-5. The sentence, proposed: "My record and my rules live here; models, agents and platforms are replaceable help."
+5. The sentence, proposed: "A home for my record and my rules, where models, agents and platforms are replaceable help."
    Test for a feature: it adds to the record, reads from it, or protects the rules. Split the template (core, the wall,
    one piece of furniture, `/setup`) from this home (looks, scene, games, roles), and run the lab-mate test now on what
    exists: it is the only measurement of the near-zero claim.

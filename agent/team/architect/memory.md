@@ -17,7 +17,7 @@
 - House and home are one repo; `core/resident/` and `core/doors/` are empty; BRIEF is stale in places (an Addendum 03 "as built" is owed).
 
 ## Open questions
-- What the house is, in one sentence the owner accepts. Proposed 2026-11-11: "My record and my rules live here; models, agents and platforms are replaceable help." Feature test: adds to the record, reads from it, or protects the rules. Awaiting the owner. Background: [[what-are-we-building]].
+- What the house is, in one sentence the owner accepts. Proposed 2026-11-11: "A home for my record and my rules, where models, agents and platforms are replaceable help." Feature test: adds to the record, reads from it, or protects the rules. Awaiting the owner. Background: [[what-are-we-building]].
 - Hands: recommended to wait for backup, the learning loop and an isolated builder; first hand a mail draft the owner sends themselves, official API, no framework. Awaiting the owner.
 - A lab mate's clean-clone test of `/setup` is the real measure of transferred cost; not run yet. Advice: run it now, and split template from this home.
 - The five decision notes the index links to are unwritten; only [[what-are-we-building]] and the review exist.
