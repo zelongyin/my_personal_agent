@@ -131,3 +131,9 @@
 **Why:** owner: "I created a new list called 'From the agent' can you pls check".
 **Open:** the LINQS meeting from mail asks for a 3–5 min overview deck (the owner presents) but ranked 6; rule 4 says 9 when presenting; watch whether the Reader picks that up from the description.
 **Owner said:** as above.
+
+## 2026-11-12 · Evening push: tomorrow's earliest event
+**Did:** `apps/calendar/notify.py` + `calendar_notices` table; the calendar run after `evening_push` (21:00) pushes "Tomorrow first: HH:MM title · place (calendar), then N more" (low events skipped; "nothing on your calendar" when empty), once a day. Tonight's first one goes at the 21:05 run.
+**Why:** owner: "every end of the day push a notification about the earliest event the next day".
+**Open:** the front end's write.apply now takes `end_date`; mail events could pass it for multi-day workshops (MailEvent has no end date yet).
+**Owner said:** as above.
