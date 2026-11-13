@@ -52,6 +52,18 @@
 .ml-ev.ok{border-style:solid;border-color:var(--ok)}
 .ml-ev .st{display:block;color:var(--muted);font:500 .75rem/1.4 var(--ui)}
 .ml-ev.ok .st{color:var(--ok)}
+.ml-evlist{list-style:none;margin:0 0 .4rem;padding:0;border:1px solid var(--line);border-radius:.7rem;background:var(--card)}
+.ml-evlist li+li{border-top:1px solid var(--line)}
+.ml-evlist li[hidden]{display:none}
+.ml-evlist .row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:5.6rem 3rem 1fr auto;gap:.4rem;align-items:baseline;padding:.45rem .7rem;cursor:pointer;font-size:.9375rem;line-height:1.3}
+.ml-evlist .row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ml-evlist .d,.ml-evlist .h{color:var(--muted);font:500 .8125rem/1.3 var(--ui);white-space:nowrap}
+.ml-evlist .ti{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ml-evlist .wait{color:var(--muted);font:600 .875rem/1 var(--ui)}
+.ml-evlist .more{padding:0 .7rem .55rem;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
+.ml-evlist .more p{margin:.1rem 0}.ml-evlist .more .st{color:var(--muted);font:500 .8125rem/1.4 var(--ui)}.ml-evlist li.on .more .st{color:var(--ok)}
+.ml-evlist .more .src{color:var(--muted)}.ml-evlist .more a{color:var(--accent)}
+.ml-evall{margin:0 0 .6rem}
 .oncal{display:inline-block;width:.95em;height:.95em;vertical-align:-.1em;fill:none;stroke:var(--ok);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
@@ -61,7 +73,11 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
-<section id="ml-events">{% for m in events %}{{ card(m) }}{% endfor %}</section>
+<ol class="ml-evlist" id="ml-events">{% for m in events %}<li class="{{ 'on' if m.ev_on }}"{% if loop.index > 5 %} hidden data-more{% endif %}>
+  <button type="button" class="row" aria-expanded="false"><span class="d">{{ m.ev_day }}</span><span class="h">{{ m.ev_time }}</span><span class="ti">{{ m.ev.title }}</span>{% if m.ev_on %}<svg class="oncal" viewBox="0 0 16 16" role="img" aria-label="On your calendar"><title>On your calendar</title><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3M5.5 10.5l1.7 1.6 3.3-3.3"/></svg>{% else %}<span class="wait" title="{{ m.ev_state }}">…</span>{% endif %}</button>
+  <div class="more" hidden><p>{{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}</p><p class="st">{{ m.ev_state|capitalize }}</p><p class="src">From {{ m.from_name or m.from_addr }}: <a href="#m{{ m.item_id }}" data-open="{{ m.item_id }}">{{ m.title }}</a></p></div>
+</li>{% endfor %}</ol>
+{% if events|length > 5 %}<button type="button" class="toggle ml-evall" id="ml-evall">Show {{ events|length - 5 }} more</button>{% endif %}
 {% endif %}
 <div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
@@ -106,6 +122,17 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
       catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
     });
   });
+  // Events found in mail: one line each (soonest first); a tap shows where, its state and the message it came from
+  document.querySelectorAll('#ml-events .row').forEach(function(r){
+    r.addEventListener('click', function(){ var m=r.nextElementSibling, open=m.hidden; m.hidden=!open; r.setAttribute('aria-expanded', String(open)); });
+  });
+  document.querySelectorAll('#ml-events [data-open]').forEach(function(a){
+    var card=document.getElementById('m'+a.dataset.open), btn=card&&card.querySelector('.title .open');
+    if(!btn){ a.removeAttribute('href'); return; }
+    a.addEventListener('click', function(e){ e.preventDefault(); btn.click(); });
+  });
+  var evall=document.getElementById('ml-evall');
+  if(evall) evall.addEventListener('click', function(){ document.querySelectorAll('#ml-events li[data-more]').forEach(function(li){ li.hidden=false; }); evall.remove(); });
   // Feedback lives behind one icon per message: it opens a small pop-out with Useful / Not useful and a note
   // (app.js saves them as before). A tap elsewhere or Esc closes it; the icon shows the vote and a dot for a note.
   function closePops(except){ document.querySelectorAll('.ml .fb-pop:not([hidden])').forEach(function(p){ if(p!==except){ p.hidden=true; p.parentElement.querySelector('.fb-btn').setAttribute('aria-expanded','false'); } }); }

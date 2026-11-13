@@ -67,7 +67,10 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
                  else "already on a calendar" if (o.get("note") or "").startswith("already") else "not written: " + (o.get("note") or ""))
         day = dt.date.fromisoformat(ev["date"])
         when = ("Today" if ev["date"] == today else day.strftime("%a %b %-d")) + (f" {ev['start']}" + (f"–{ev['end']}" if ev.get("end") else "") if ev.get("start") else ", all day")
-        events.append({**r, "ev": ev, "ev_when": when, "ev_state": state, "ev_ok": bool(o and o["google_id"])})
+        events.append({**r, "ev": ev, "ev_when": when, "ev_state": state, "ev_ok": bool(o and o["google_id"]),
+                       "ev_day": "Today" if ev["date"] == today else day.strftime("%a %b %-d"), "ev_time": ev.get("start") or "all day",
+                       "ev_on": bool(o and (o["google_id"] or (o.get("note") or "").startswith("already")))})
+    events.sort(key=lambda m: (m["ev"]["date"], m["ev"].get("start") or ""))  # soonest first
     ctx = {
         "events": events,
         "priority": [r for r in open_rows if (r["priority"] or 0) >= thr],
