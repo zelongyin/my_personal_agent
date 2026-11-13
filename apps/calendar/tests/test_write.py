@@ -107,3 +107,17 @@ def test_delete_removes_the_event_after_confirmation_and_records_it(conn):
         write.apply(conn, {"action": "delete", "ref": shared})
     with pytest.raises(write.WriteError):
         write.check({"action": "delete"}, LA)
+
+
+def test_an_event_over_several_days_is_one_event(conn):
+    d = write.check({"action": "add", "title": "Workshop", "date": "2026-11-19", "end_date": "2026-11-20", "all_day": True}, LA, dt.date(2026, 11, 12))
+    assert d["end_date"] == "2026-11-20"
+    with pytest.raises(write.WriteError):
+        write.check({"action": "add", "title": "W", "date": "2026-11-19", "end_date": "2026-11-18", "all_day": True}, LA, dt.date(2026, 11, 12))
+    assert write.check({"action": "add", "title": "W", "date": "2026-11-19", "end_date": "2026-11-19", "all_day": True}, LA, dt.date(2026, 11, 12))["end_date"] == ""
+    out = write.apply(conn, {"action": "add", "title": "Workshop", "date": "2026-11-19", "end_date": "2026-11-20", "all_day": True})
+    body = write.CLIENT.calls[-1][2]
+    assert body["start"] == {"date": "2026-11-19"} and body["end"] == {"date": "2026-11-21"} and out["end_date"] == "2026-11-20"
+    assert conn.execute("SELECT end_utc FROM events WHERE summary = 'Workshop'").fetchone()[0] == "2026-11-21"
+    write.apply(conn, {"action": "add", "title": "Trip", "date": "2026-11-19", "end_date": "2026-11-21", "start": "18:00", "end": "09:00"})
+    assert write.CLIENT.calls[-1][2]["end"]["dateTime"] == "2026-11-21T09:00:00"

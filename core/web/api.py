@@ -586,6 +586,7 @@ class EventIn(BaseModel):
     calendar: str = Field(default="", max_length=120)
     title: str = Field(default="", max_length=200)
     date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # empty for a delete
+    end_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # the last day of an event over several days
     start: str = Field(default="", max_length=5)
     end: str = Field(default="", max_length=5)
     all_day: bool = False

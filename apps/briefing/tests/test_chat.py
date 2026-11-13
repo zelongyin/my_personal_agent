@@ -101,7 +101,7 @@ def test_parse_reads_a_tool_call():
     class R:
         content = [B(type="text", text="Sure."), B(type="tool_use", name="file_build_request", input={"summary": "An archive button for the brief.", "reply": "Filed it."})]
 
-    assert chat._parse(R()) == ("Sure. Filed it.", "An archive button for the brief.", None)
+    assert chat._parse(R()) == ("Filed it.", "An archive button for the brief.", None)  # the action's sentence, not both
     R.content = [B(type="text", text="Just an answer.")]
     assert chat._parse(R()) == ("Just an answer.", None, None)
     R.content = [B(type="tool_use", name="save_note", input={"text": "Read Koch 2007 again", "url": "javascript:x", "reply": "Kept it."})]
@@ -162,7 +162,7 @@ def test_owl_drafts_calendar_events_for_confirmation(tmp_path):
     day = chat.latest_day(conn)
     when = (dt.date.today() + dt.timedelta(days=2)).isoformat()
     out = chat.ask(conn, day, f"event: {when} 14:00 Fridge check", dry=True)
-    assert out["event_draft"] == {"action": "add", "ref": 0, "calendar": "Gmail", "title": "Fridge check", "date": when,
+    assert out["event_draft"] == {"action": "add", "ref": 0, "calendar": "Gmail", "title": "Fridge check", "date": when, "end_date": "",
                                   "start": "14:00", "end": "15:00", "all_day": False, "location": ""}
     assert "error" in chat.ask(conn, day, "event: someday 14:00 Nope", dry=True)["event_draft"]
     assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0  # drafting writes nothing

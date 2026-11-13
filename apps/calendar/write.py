@@ -45,14 +45,14 @@ def writable(client) -> dict[str, str]:
 def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
     """A clean draft or WriteError. Fields: action add|edit|delete, ref (events.id for edit and delete), calendar, title,
     date YYYY-MM-DD, start/end HH:MM (empty for all day), all_day, location. A delete needs only its ref."""
-    d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "start", "end", "location", "description")}
+    d = {k: str(draft.get(k) or "").strip() for k in ("action", "calendar", "title", "date", "end_date", "start", "end", "location", "description")}
     d["all_day"], d["ref"] = bool(draft.get("all_day")), int(draft.get("ref") or 0)
     if d["action"] not in ("add", "edit", "delete"):
         raise WriteError("the draft must add, edit or delete an event")
     if d["action"] in ("edit", "delete") and not d["ref"]:
         raise WriteError("which event? the draft has no event to change")
     if d["action"] == "delete":
-        return d | {"date": "", "start": "", "end": ""}
+        return d | {"date": "", "end_date": "", "start": "", "end": ""}
     if not d["title"] and d["action"] == "add":
         raise WriteError("the event needs a title")
     if not DATE.match(d["date"]):
@@ -61,12 +61,17 @@ def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
     today = today or dt.datetime.now(tz).date()
     if not (today - dt.timedelta(days=1) <= day <= today + dt.timedelta(days=400)):
         raise WriteError("that date is out of range")
+    if d["end_date"] in ("", d["date"]):
+        d["end_date"] = ""
+    elif not DATE.match(d["end_date"]) or not (day < dt.date.fromisoformat(d["end_date"]) <= day + dt.timedelta(days=60)):
+        raise WriteError("the last day must be after the first, within 60 days")
+    multi = bool(d["end_date"])
     if not d["all_day"]:
         if not TIME.match(d["start"]):
             raise WriteError("a timed event needs a start time HH:MM (or make it all day)")
         if not d["end"]:
             d["end"] = (dt.datetime.combine(day, dt.time.fromisoformat(d["start"])) + dt.timedelta(hours=1)).strftime("%H:%M")
-        if not TIME.match(d["end"]) or d["end"] <= d["start"]:
+        if not TIME.match(d["end"]) or (d["end"] <= d["start"] and not multi):
             raise WriteError("the end time must be after the start, on the same day")
     else:
         d["start"] = d["end"] = ""
@@ -78,13 +83,18 @@ def check(draft: dict, tz: ZoneInfo, today: dt.date | None = None) -> dict:
     return d
 
 
+def _last(d: dict) -> str:
+    """The event's last day: end_date for an event over several days, else its date."""
+    return d.get("end_date") or d["date"]
+
+
 def _body(d: dict, tz: ZoneInfo) -> dict:
-    day = dt.date.fromisoformat(d["date"])
-    if d["all_day"]:
-        when = {"start": {"date": d["date"]}, "end": {"date": (day + dt.timedelta(days=1)).isoformat()}}
+    last = dt.date.fromisoformat(_last(d))
+    if d["all_day"]:  # Google's all-day end date is exclusive
+        when = {"start": {"date": d["date"]}, "end": {"date": (last + dt.timedelta(days=1)).isoformat()}}
     else:
         when = {"start": {"dateTime": f"{d['date']}T{d['start']}:00", "timeZone": str(tz)},
-                "end": {"dateTime": f"{d['date']}T{d['end']}:00", "timeZone": str(tz)}}
+                "end": {"dateTime": f"{_last(d)}T{d['end']}:00", "timeZone": str(tz)}}
     body = {**when}
     if d["title"]:
         body["summary"] = d["title"]
@@ -133,7 +143,7 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
         if client is not CLIENT:
             client.close()
     _local(conn, d, res, tz)
-    out = {k: d[k] for k in ("action", "calendar", "title", "date", "start", "end", "all_day")} | {"id": res.get("id", "")}
+    out = {k: d.get(k, "") for k in ("action", "calendar", "title", "date", "end_date", "start", "end", "all_day")} | {"id": res.get("id", "")}
     conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login) VALUES (?,?,?,?,?,?)",
                  (d["action"], PREFIX + d["calendar"], res.get("id", ""),
                   json.dumps({k: before.get(k) for k in ("summary", "location", "all_day", "start_utc", "end_utc")}, ensure_ascii=False) if before else None,
@@ -149,12 +159,11 @@ def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:
         conn.commit()
         return
     if d["all_day"]:
-        day = dt.date.fromisoformat(d["date"])
-        start, end = d["date"], (day + dt.timedelta(days=1)).isoformat()
+        start, end = d["date"], (dt.date.fromisoformat(_last(d)) + dt.timedelta(days=1)).isoformat()
     else:
-        def utc(t: str) -> str:
-            return dt.datetime.fromisoformat(f"{d['date']}T{t}:00").replace(tzinfo=tz).astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        start, end = utc(d["start"]), utc(d["end"])
+        def utc(day: str, t: str) -> str:
+            return dt.datetime.fromisoformat(f"{day}T{t}:00").replace(tzinfo=tz).astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        start, end = utc(d["date"], d["start"]), utc(_last(d), d["end"])
     cal = PREFIX + d["calendar"]
     if d["action"] == "edit":
         sets = {"start_utc": start, "end_utc": end, "all_day": int(d["all_day"])}

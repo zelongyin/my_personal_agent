@@ -157,14 +157,15 @@ EVENT_TOOL = {
             "ref": {"type": "integer", "description": "For edit and delete: the event's ref from list_events or the conversation (the number after #). 0 for add."},
             "calendar": {"type": "string", "description": "For add: which calendar ('Gmail' unless they name another). Ignored for edit."},
             "title": {"type": "string", "description": "The event's title (for edit: empty keeps it)."},
-            "date": {"type": "string", "description": "YYYY-MM-DD."},
+            "date": {"type": "string", "description": "YYYY-MM-DD: the (first) day."},
+            "end_date": {"type": "string", "description": "YYYY-MM-DD: the last day, for one event over several days (a two-day workshop is one event); empty for a single day."},
             "start": {"type": "string", "description": "HH:MM, or empty for an all-day event."},
             "end": {"type": "string", "description": "HH:MM, or empty for an hour after the start."},
             "all_day": {"type": "boolean"},
             "location": {"type": "string", "description": "Where, or empty."},
             "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to check it and confirm below."},
         },
-        "required": ["action", "ref", "calendar", "title", "date", "start", "end", "all_day", "location", "reply"],
+        "required": ["action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
@@ -315,9 +316,9 @@ def _parse_all(resp) -> dict:
             elif b.name == WELCOME_TOOL["name"]:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
             elif b.name == EVENT_TOOL["name"]:
-                out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "start", "end", "all_day", "location")}
+                out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")}
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture")) or out["keep_picture"]) and reply:
-        texts.append(reply)
+        texts = [reply]  # the action's own sentence; text written beside the call usually says the same again
     out["text"] = clean(" ".join(texts))
     return out
 
@@ -556,6 +557,8 @@ def list_events(conn: sqlite3.Connection, days: int = 7) -> str:
     for r in rows[:60]:
         when = "all day" if r["all_day"] else f"{r['start'].strftime('%H:%M')}–{r['end'].strftime('%H:%M')}"
         day = r["days"][0].isoformat() if r.get("days") else ""
+        if len(r.get("days") or []) > 1:  # over several days: edits keep end_date
+            day += f" through {r['days'][-1].isoformat()}"
         can = "Google; changeable if it is the owner's own calendar" if r["calendar"].startswith("Google · ") else "read-only here"
         out.append(f"- #{r['id']} {day} {when} [{r['calendar']}] {r.get('summary') or '(untitled)'} ({can})")
     return "\n".join(out)
@@ -586,6 +589,8 @@ def note_event(conn: sqlite3.Connection, day: str, out: dict) -> int | None:
     row = conn.execute("SELECT id FROM events WHERE href = ? ORDER BY id DESC LIMIT 1", (out.get("id") or "",)).fetchone()
     ref = row["id"] if row else None
     when = "all day" if out.get("all_day") else f"{out.get('start')}–{out.get('end')}"
+    if out.get("end_date"):
+        when += f" through {out['end_date']}"
     verb = {"edit": "Changed", "delete": "Deleted"}.get(out.get("action"), "Added")
     if out.get("action") == "delete":
         conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",

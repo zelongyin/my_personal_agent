@@ -135,8 +135,10 @@
   function eventCard(d) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that: " + d.error; logEl.appendChild(li); return; }
-    var day = d.date ? new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
-    var when = !day ? "" : d.all_day ? day + ", all day" : day + ", " + d.start + "–" + d.end;
+    function fmt(s) { return new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
+    var day = d.date ? fmt(d.date) : "", last = d.end_date && d.end_date !== d.date ? fmt(d.end_date) : "";
+    var when = !day ? "" : last ? (d.all_day ? day + " – " + last + ", all day" : day + " " + d.start + " – " + last + " " + d.end)
+      : d.all_day ? day + ", all day" : day + ", " + d.start + "–" + d.end;
     var L = { add: ["New event", "Add to calendar", "Not now", "Added"], edit: ["Change event", "Save change", "Not now", "Changed"],
               "delete": ["Delete event", "Delete", "Keep it", "Deleted"] }[d.action] || ["Event", "OK", "Not now", "Done"];
     li.innerHTML = '<b class="bq-dh">' + L[0] + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
