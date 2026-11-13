@@ -176,3 +176,20 @@ def test_a_confirmed_event_is_noted_in_the_thread_with_its_ref(tmp_path):
     ref = chat.note_event(conn, day, {"action": "add", "calendar": "Gmail", "title": "Call", "date": "2026-11-12", "start": "22:00", "end": "22:20", "id": "g1"})
     last = chat.turns(conn, day)[-1]
     assert ref and last["role"] == "agent" and f"edit #{ref}" in last["text"] and "Added on the owner's Gmail calendar" in last["text"]
+
+
+def test_a_picture_reaches_the_owl_and_is_kept_only_when_asked(tmp_path, monkeypatch):
+    conn = _ready(tmp_path)
+    monkeypatch.setattr(chat, "UPLOAD_ROOT", tmp_path / "priv")
+    day = chat.latest_day(conn)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+    out = chat.ask(conn, day, "", dry=True, image=("image/png", png))
+    assert "I see a picture" in out["reply"] and not out["note_saved"]
+    t = chat.turns(conn, day)
+    owner = [x for x in t if x["role"] == "owner"][-1]
+    assert owner["text"] == "(a picture)" and owner["image"].startswith("uploads/chat-") and (tmp_path / "priv" / owner["image"]).read_bytes() == png
+    out = chat.ask(conn, day, "keep this one", dry=True, image=("image/jpeg", b"\xff\xd8jpeg"))
+    n = conn.execute("SELECT kind, file_path, mime, door FROM notes WHERE id = ?", (out["note_saved"],)).fetchone()
+    assert tuple(n)[0] == "image" and n["file_path"].endswith(".jpg") and n["mime"] == "image/jpeg" and n["door"] == "chat"
+    with pytest.raises(chat.ChatError):
+        chat.ask(conn, day, "x", dry=True, image=("image/tiff", b"x"))

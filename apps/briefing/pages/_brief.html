@@ -27,6 +27,12 @@
   .brief .bq-pic input{position:absolute;width:1px;height:1px;opacity:0}
   .brief .bq-pic svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .brief .bq-pic:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+  .brief .bq-att{display:flex;margin:0 0 .4rem;align-items:center;gap:.5rem;padding:.3rem .4rem;border:1px solid var(--line);border-radius:.6rem}
+  .brief .bq-att[hidden]{display:none}
+  .brief .bq-att img{width:2.6rem;height:2.6rem;object-fit:cover;border-radius:.35rem}
+  .brief .bq-att span{flex:1}
+  .brief .bq-att button{border:0;background:none;color:var(--muted);font-size:1rem;padding:.2rem .5rem;cursor:pointer}
+  .brief .bq-log li img.bq-shot{display:block;max-width:12rem;max-height:12rem;border-radius:.5rem;margin:0 0 .3rem}
   .brief .bq-log{list-style:none;margin:0 0 .5rem;padding:0;display:flex;flex-direction:column;gap:.4rem}
   .brief .bq-log:empty{margin:0}
   .brief .bq-log li{max-width:92%;padding:.45rem .7rem;border-radius:.75rem;font-size:.9375rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -70,8 +76,9 @@
       <li class="ai first" id="brief-msg"><h2 id="brief-headline"></h2><p id="brief-text"></p>
         <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><button type="button" class="toggle" id="brief-clear" title="Take today’s briefing out of the chat (it stays in History)">Clear</button><span class="small muted" id="brief-note"></span></div></li>
     </ol>
+    <div class="bq-att" id="brief-att" hidden><img alt="" id="brief-att-img"><span class="small muted">The owl will see this picture</span><button type="button" id="brief-att-x" aria-label="Remove the picture">✕</button></div>
     <form class="bq-form" id="brief-form" autocomplete="off">
-      <label class="bq-pic" title="Keep a picture in your notes"><input type="file" id="brief-pic" accept="image/*" aria-label="Keep a picture in your notes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
+      <label class="bq-pic" title="Show the owl a picture"><input type="file" id="brief-pic" accept="image/*" aria-label="Show the owl a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
       <input type="text" id="brief-q" name="q" placeholder="Message the owl…" maxlength="2000" aria-label="Message the agent" enterkeyhint="send">
       <button type="submit" class="toggle" id="brief-send">Send</button>
     </form>

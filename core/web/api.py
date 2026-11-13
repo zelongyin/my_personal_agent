@@ -506,12 +506,30 @@ def push_test(login: str = Depends(owner_login), c=Depends(conn)):
 
 
 class ChatIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field(default="", max_length=2000)
+    image: str | None = Field(default=None, max_length=8_000_000)  # a data: URL, shrunk on the phone before sending
     day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     appearance: dict[str, str] | None = None  # this device's look (pa.appearance), so the owl can change or restore it
 
 
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DATA_URL = re.compile(r"^data:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$")
+
+
+def _data_url(s: str | None) -> tuple[str, bytes] | None:
+    """(media type, bytes) from a picture's data: URL, or None; 422 if it is not an image."""
+    if not s:
+        return None
+    import base64
+    import binascii
+
+    m = DATA_URL.match(s)
+    if not m:
+        raise HTTPException(422, "send a JPEG, PNG, WebP or GIF picture")
+    try:
+        return m.group(1), base64.b64decode(m.group(2), validate=False)
+    except (binascii.Error, ValueError):
+        raise HTTPException(422, "that picture could not be read") from None
 
 
 def _chat_day(c, day: str | None) -> str | None:
@@ -537,7 +555,7 @@ def brief_ask(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.briefing import chat as bchat
 
     try:
-        return bchat.ask(c, _chat_day(c, m.day), m.text, login=login, appearance=m.appearance)
+        return bchat.ask(c, _chat_day(c, m.day), m.text, login=login, appearance=m.appearance, image=_data_url(m.image))
     except bchat.ChatError as e:
         raise HTTPException(422, str(e)) from e
     except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the thread intact)

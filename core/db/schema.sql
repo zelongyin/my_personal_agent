@@ -251,7 +251,8 @@ CREATE TABLE IF NOT EXISTS briefing_chat (
   tokens_in   INTEGER,
   tokens_out  INTEGER,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  archived_at TEXT  -- set when the owner starts a new conversation; the old one is kept as history
+  archived_at TEXT,  -- set when the owner starts a new conversation; the old one is kept as history
+  image       TEXT   -- a picture the owner sent with this turn (site-relative path under uploads/, private)
 );
 CREATE INDEX IF NOT EXISTS briefing_chat_day ON briefing_chat(day, id);
 

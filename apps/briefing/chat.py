@@ -56,9 +56,10 @@ NOTE_TOOL = {
         "properties": {
             "text": {"type": "string", "description": "The owner's words to keep, lightly cleaned; empty if it is only a link."},
             "url": {"type": "string", "description": "The link to keep, starting with http(s)://, or empty."},
+            "picture": {"type": "boolean", "description": "True to keep the picture they sent with this message in the notes too."},
             "reply": {"type": "string", "description": "One short sentence confirming what was saved."},
         },
-        "required": ["text", "url", "reply"],
+        "required": ["text", "url", "picture", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
@@ -197,7 +198,7 @@ def latest_day(conn: sqlite3.Connection) -> str | None:
 def turns(conn: sqlite3.Connection, day: str) -> list[dict]:
     """The current conversation of `day` (earlier ones, put away with New, are history)."""
     return [dict(r) for r in conn.execute(
-        "SELECT id, role, text, created_at FROM briefing_chat WHERE day = ? AND archived_at IS NULL ORDER BY id", (day,))]
+        "SELECT id, role, text, created_at, image FROM briefing_chat WHERE day = ? AND archived_at IS NULL ORDER BY id", (day,))]
 
 
 def new_thread(conn: sqlite3.Connection, day: str) -> int:
@@ -270,6 +271,7 @@ class Reply:
     settings: dict | None = None  # {key: value} or {"reset": True} when the model changed the device's look
     welcome: str | None = None  # the new welcome ("" = default) when the model changed it
     event: dict | None = None  # a drafted calendar change, written only when the owner confirms
+    keep_picture: bool = False  # save_note asked to keep this turn's picture
 
 
 def valid_settings(inp: dict) -> dict | None:
@@ -292,7 +294,7 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
 
 
 def _parse_all(resp) -> dict:
-    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None}, None
+    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None, "keep_picture": False}, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
@@ -307,13 +309,14 @@ def _parse_all(resp) -> dict:
                 text, url = clean(str(inp.get("text", ""))), str(inp.get("url", "")).strip()
                 url = url if URL_RE.match(url) else ""
                 out["note"] = (text, url) if text or url else None
+                out["keep_picture"] = bool(inp.get("picture"))
             elif b.name == SETTINGS_TOOL["name"]:
                 out["settings"] = valid_settings(inp)
             elif b.name == WELCOME_TOOL["name"]:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
             elif b.name == EVENT_TOOL["name"]:
                 out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "start", "end", "all_day", "location")}
-    if any(v is not None for k, v in out.items() if k != "test_steps") and reply:
+    if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture")) or out["keep_picture"]) and reply:
         texts.append(reply)
     out["text"] = clean(" ".join(texts))
     return out
@@ -377,7 +380,7 @@ class ClaudeChat:
         p = _parse_all(resp)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"])
+        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"])
 
 
 class MockChat:
@@ -385,7 +388,15 @@ class MockChat:
     BUILD_WORDS = ("add ", "build ", "change ", "make ", "fix ", "remove ", "move ")
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
-        q = messages[-1]["content"]
+        last = messages[-1]["content"]
+        if isinstance(last, list):  # a picture came with the question
+            q = " ".join(b.get("text", "") for b in last if b.get("type") == "text")
+            if any(b.get("type") == "image" for b in last):
+                if q.lower().startswith("keep"):
+                    return Reply("Kept it in your notes.", self.model, 0.001, 10, 5, note=("screenshot", ""), keep_picture=True)
+                return Reply(f"Mock: I see a picture with “{q}”.", self.model, 0.002, 1500, 5)
+        else:
+            q = last
         if q.lower().startswith("event:"):  # "event: 2026-11-20 14:00 Fridge check"
             d, s, title = (q[6:].strip().split(" ", 2) + ["", "", ""])[:3]
             return Reply("Drafted it; confirm below.", self.model, 0.001, 10, 5, event={"action": "add", "ref": 0, "calendar": "Gmail",
@@ -416,11 +427,34 @@ def welcome(conn: sqlite3.Connection) -> str:
     return kv_get(conn, "agent.welcome") or DEFAULT_WELCOME
 
 
+IMAGE_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+MAX_IMAGE = 5 * 1024 * 1024  # the Messages API's limit per image
+UPLOAD_ROOT: Path | None = None  # tests point this at a temporary folder
+
+
+def save_image(media: str, data: bytes) -> str:
+    """Keep a picture the owner sent in the chat under the private site's uploads/; returns its site-relative path."""
+    import datetime as dt
+    import secrets
+
+    if media not in IMAGE_EXT:
+        raise ChatError("send a JPEG, PNG, WebP or GIF picture")
+    if len(data) > MAX_IMAGE:
+        raise ChatError("that picture is over 5 MB")
+    rel = Path("uploads") / f"chat-{dt.datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}{IMAGE_EXT[media]}"
+    dest = Path(UPLOAD_ROOT or settings().paths.site_private) / rel  # private site only; never in the public build
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    return str(rel)
+
+
 def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = False, login: str = "",
-        appearance: dict | None = None) -> dict:
+        appearance: dict | None = None, image: tuple[str, bytes] | None = None) -> dict:
     """Answer one question about `day`'s briefing, store both turns, return the thread state plus the reply.
     If the model filed a build request, it is written to the inbox with context and `request_filed` holds its id."""
     q = clean(question)[:MAX_QUESTION]
+    if not q and image:
+        q = "(a picture)"
     if not q:
         raise ChatError("ask something first")
     row = conn.execute("SELECT * FROM briefings WHERE day = ?", (day,)).fetchone() if day else None
@@ -437,10 +471,18 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
               {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": {"type": "ephemeral"}},
               {"type": "text", "text": "<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in APPEARANCE_KEYS)
                + f"\nYour current welcome line: {welcome(conn)}\n</device>"}]
-    messages = [{"role": "user" if t["role"] == "owner" else "assistant", "content": t["text"]} for t in hist]
-    messages.append({"role": "user", "content": q})
+    messages = [{"role": "user" if t["role"] == "owner" else "assistant",
+                 "content": t["text"] + ("\n[a picture came with this message; it is not shown again]" if t.get("image") else "")} for t in hist]
+    path = save_image(*image) if image else None
+    if image:
+        import base64
+        messages.append({"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": image[0], "data": base64.b64encode(image[1]).decode()}},
+            {"type": "text", "text": q}]})
+    else:
+        messages.append({"role": "user", "content": q})
     r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn)
-    conn.execute("INSERT INTO briefing_chat(day, role, text) VALUES (?, 'owner', ?)", (day, q))
+    conn.execute("INSERT INTO briefing_chat(day, role, text, image) VALUES (?, 'owner', ?, ?)", (day, q, path))
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",
                  (day, r.text, r.model, r.cost_usd, r.tokens_in, r.tokens_out))
     conn.commit()
@@ -448,7 +490,11 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     saved = None
     if r.note:
         text, url = r.note
-        saved = conn.execute("INSERT INTO notes(kind, text, url, door) VALUES (?,?,?,?)", ("link" if url else "text", text or None, url or None, "chat")).lastrowid
+        if r.keep_picture and path:  # the picture itself goes to the notes, with the owner's words as its caption
+            saved = conn.execute("INSERT INTO notes(kind, text, file_path, mime, door) VALUES ('image', ?, ?, ?, 'chat')",
+                                 (text or None, path, image[0])).lastrowid
+        else:
+            saved = conn.execute("INSERT INTO notes(kind, text, url, door) VALUES (?,?,?,?)", ("link" if url else "text", text or None, url or None, "chat")).lastrowid
         conn.commit()
     if r.welcome is not None:
         from core.db import kv_set

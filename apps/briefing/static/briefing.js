@@ -77,7 +77,11 @@
     speak();
   }, true);
   // Follow-up thread: GET/POST/DELETE api/brief/chat (apps/briefing/chat.py). Same model and material as the briefing.
-  function bubble(cls, t) { var li = document.createElement("li"); li.className = cls; li.textContent = t; logEl.appendChild(li); return li; }
+  function bubble(cls, t, img) {
+    var li = document.createElement("li"); li.className = cls; li.textContent = t;
+    if (img) { var im = document.createElement("img"); im.className = "bq-shot"; im.alt = "Your picture"; im.src = img; li.insertBefore(im, li.firstChild); }
+    logEl.appendChild(li); return li;
+  }
   function foot(j) {
     var parts = [];
     parts.push('<a href="#" data-act="history">History</a>');
@@ -95,7 +99,7 @@
   function renderChat(j) {
     Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });  // the owl's welcome and the briefing stay first
     var wel = document.getElementById("brief-welcome"); if (wel && j.welcome) wel.textContent = j.welcome;
-    (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.text); });
+    (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.image && t.text === "(a picture)" ? "" : t.text, t.image ? root + t.image : null); });
     foot(j); signal(j);
   }
   function loadChat() {
@@ -105,14 +109,14 @@
   }
   if (form) form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var q = qEl.value.trim();
-    if (!q || sendBtn.disabled) return;
+    var q = qEl.value.trim(), img = shot;
+    if ((!q && !img) || sendBtn.disabled) return;
     stop();
-    bubble("me", q);
-    var w = bubble("ai wait", "Thinking…");
-    qEl.value = ""; sendBtn.disabled = true;
+    bubble("me", q, img);
+    var w = bubble("ai wait", img ? "Looking…" : "Thinking…");
+    qEl.value = ""; sendBtn.disabled = true; attach(null);
     w.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
+    fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q, image: img, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (x.ok) {
@@ -122,9 +126,9 @@
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
           if (x.j.event_draft) eventCard(x.j.event_draft);  // a calendar change to confirm
         }
-        else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Something went wrong."; qEl.value = q; }
+        else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
       })
-      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; })
+      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   });
   // a calendar change the owl drafted: written to the owner's Google calendar only when they tap the button
@@ -180,22 +184,37 @@
     });
     li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
-  // a picture goes straight to the owner's notes (the Feedback tab's timeline), captioned with whatever is typed
-  var pic = document.getElementById("brief-pic");
+  // a picture rides along with the next message: shrunk here (long edge 1568 px, JPEG) so the owl can read it cheaply
+  var pic = document.getElementById("brief-pic"), att = document.getElementById("brief-att"), shot = null;
+  function attach(url) {
+    shot = url;
+    if (!att) return;
+    att.hidden = !url;
+    if (!url) qEl.placeholder = "Message the owl…";
+    document.getElementById("brief-att-img").src = url || "";
+  }
+  var attX = document.getElementById("brief-att-x");
+  if (attX) attX.addEventListener("click", function () { attach(null); qEl.focus({ preventScroll: true }); });
+  function shrink(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.85));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); bad(new Error("unreadable")); };
+      im.src = url;
+    });
+  }
   if (pic) pic.addEventListener("change", function () {
     var file = pic.files && pic.files[0];
+    pic.value = "";
     if (!file) return;
-    var up = new FormData(); up.append("file", file); up.append("text", qEl.value.trim());
-    bubble("me", "📷 " + (qEl.value.trim() || file.name));
-    var w = bubble("ai wait", "Keeping it…");
-    fetch(api + "notes/upload", { method: "POST", body: up })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (x) {
-        if (x.ok) { w.className = "ai"; w.textContent = "Kept the picture in your notes."; qEl.value = ""; }
-        else { w.className = "ai err"; w.textContent = (x.j && x.j.detail) || "Couldn’t keep that picture."; }
-      })
-      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; })
-      .then(function () { pic.value = ""; });
+    shrink(file).then(function (d) { attach(d); qEl.placeholder = "Ask about the picture…"; qEl.focus({ preventScroll: true }); })
+      .catch(function () { cnote.textContent = "Couldn’t read that picture."; });
   });
   // New: put this conversation away (kept in History) and start fresh under the briefing
   var newBtn = document.getElementById("brief-new"), hist = document.getElementById("brief-hist");
