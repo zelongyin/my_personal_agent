@@ -8,6 +8,7 @@
     <h3 class="title"><button type="button" class="open" aria-haspopup="dialog">{{ m.title }}</button>{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
   </div></div>
   {% if m.summary %}<div class="sumrow"><p class="reason">{{ m.summary }}</p></div>{% endif %}
+  {% if m.ev %}<p class="ml-ev{{ ' ok' if m.ev_ok }}"><b>{{ m.ev.title }}</b> · {{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}<span class="st">{{ m.ev_state }}</span></p>{% endif %}
   <template class="mailbody">{{ m.body or '(no text in this message)' }}</template>
   <div class="actions" role="group" aria-label="Feedback">
     <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Reopen' if m.status == 'done' else 'Done' }}</button>
@@ -34,12 +35,20 @@
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
+.ml-ev{margin:.3rem 0 0;padding:.4rem .6rem;border:1px dashed var(--line);border-radius:.5rem;font-size:.875rem;line-height:1.4}
+.ml-ev.ok{border-style:solid;border-color:var(--ok)}
+.ml-ev .st{display:block;color:var(--muted);font:500 .75rem/1.4 var(--ui)}
+.ml-ev.ok .st{color:var(--ok)}
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
 <h1>Work</h1>
 {% include "_worknav.html" %}
 <p class="sub">Priority mail first; the rest is folded below.</p>
 
+{% if events %}
+<div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
+<section id="ml-events">{% for m in events %}{{ card(m) }}{% endfor %}</section>
+{% endif %}
 <div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
 <section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
 

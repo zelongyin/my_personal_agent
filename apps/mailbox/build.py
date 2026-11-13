@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -47,7 +48,27 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         r["done_when"] = _local(r["done_at"], tz)
         r["body"] = (r.get("body_text") or "")[:20000]
     open_rows = [r for r in rows if r["status"] == "open"]
+    # messages the triage found a dated event in (today or later), with what became of it (apps/mailbox/events.py)
+    outcome = {r["item_id"]: dict(r) for r in conn.execute("SELECT item_id, google_id, note FROM mail_events")}
+    today = dt.datetime.now(tz).date().isoformat()
+    events = []
+    for r in rows:
+        if not r.get("event"):
+            continue
+        try:
+            ev = json.loads(r["event"])
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if ev.get("date", "") < today:
+            continue
+        o = outcome.get(r["item_id"])
+        state = ("waiting for the “From mail” calendar" if o is None else "on your From mail calendar" if o["google_id"]
+                 else "already on a calendar" if (o.get("note") or "").startswith("already") else "not written: " + (o.get("note") or ""))
+        day = dt.date.fromisoformat(ev["date"])
+        when = ("Today" if ev["date"] == today else day.strftime("%a %b %-d")) + (f" {ev['start']}" + (f"–{ev['end']}" if ev.get("end") else "") if ev.get("start") else ", all day")
+        events.append({**r, "ev": ev, "ev_when": when, "ev_state": state, "ev_ok": bool(o and o["google_id"])})
     ctx = {
+        "events": events,
         "priority": [r for r in open_rows if (r["priority"] or 0) >= thr],
         "inbox": [r for r in open_rows if (r["priority"] or 0) < thr],
         "done": [r for r in rows if r["status"] == "done"],
