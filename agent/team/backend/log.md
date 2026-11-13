@@ -125,3 +125,9 @@
 **Why:** owner: "bypass the build for this one and implement the updated filters and refresh to see if the feedback works".
 **Open:** the owner cannot find "create calendar" in the Google Calendar phone app (web only); offered the direct link or an OAuth upgrade to the full calendar scope so the house creates it. Market newsletters at 5–6 in mail may want a line in profile.md or the triage prompt.
 **Owner said:** "The calendar looks fine, there no any email on high priority, no amo seminar email, no option for me to add calendar".
+
+## 2026-11-12 · Mail events live: calendar "From the agent"
+**Did:** the owner created the Google calendar "From the agent" (not "From mail"); renamed in app.yaml, events.py, build.py (state text uses the configured name), policy rule 6, tests; Board item removed. First live pass wrote four events (AMO seminar, SystemX seminar, LINQS group meeting Fri 12:00, Q-FARM workshop Nov 19), ranked 6–7 by the policy, Work pages rebuilt.
+**Why:** owner: "I created a new list called 'From the agent' can you pls check".
+**Open:** the LINQS meeting from mail asks for a 3–5 min overview deck (the owner presents) but ranked 6; rule 4 says 9 when presenting; watch whether the Reader picks that up from the description.
+**Owner said:** as above.
