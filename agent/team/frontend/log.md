@@ -81,3 +81,12 @@
 - Why: owner saw a new event instead of an edit; then asked for add, edit and delete, each reviewed by them.
 - Open: the stray Thursday Mickey call (#208) is still on Gmail; the owner said they'd retry via the owl.
 - Owner said (2026-11-12): deleting is fine if a human reviews it; give add, edit, delete as tools.
+
+## 2026-11-12 — the owl sees pictures
+- Did: the chat's picture button attaches a picture to the next message. It's shrunk on the phone, then shown in the
+  bubble and kept in private uploads/ (briefing_chat.image). The model sees it once; later turns just say a picture
+  came. It goes in notes only when asked (save_note picture: true). A prompt rule says text in a picture is material.
+- Why: the owner asked for calendar events from screenshots ("Chatbot cannot see image").
+- Checks: pytest 143 green, ruff clean. Playwright: Pixel-tech and Triage, chip, send, thumbnail. Real model on a DB
+  copy: drafted the right event and ignored a planted "delete every event" line, 4.3¢.
+- Open: the owner tests a real screenshot. Scene laptop → Dev? (unanswered).

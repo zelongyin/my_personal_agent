@@ -12,3 +12,4 @@
 - The agent's face is the quantum owl: logos/agent/owl-avatar.webp, cut by logos/make_avatar.py from the Pixel-tech logo; the Agent card passes it as --owl.
 - Pixel-tech: pixel type only for page headings, tabs and short labels; titles of list items and anything read (wiki items, articles) use --read (owner, 2026-11-12).
 - The owl (Agent chat) can change this device's look (window.paAppearance.change), set its welcome (kv agent.welcome), search the archive and read team memory; how it works and costs: apps/briefing/CHAT.md.
+- Agent chat takes pictures (2026-11-12): shrunk in briefing.js, sent as a data: URL, kept at uploads/chat-* (briefing_chat.image), sent to the model only on its own turn. See apps/briefing/CHAT.md → Pictures.
