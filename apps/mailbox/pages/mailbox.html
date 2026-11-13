@@ -40,9 +40,10 @@
 .ml.is-done .title a{color:var(--muted)}
 .ml .actions{flex-wrap:nowrap}
 /* where the card has a column under the score, Done and feedback sit there instead of on their own line */
-html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml{grid-template-areas:"score head" "actions reason" "actions more" ". links"}
-html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions{flex-direction:column;align-items:stretch;align-self:start;gap:.45rem;margin-top:.5rem;padding:0 var(--px,0) calc(var(--px,0) * 3)}
-html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions>button{min-height:2.4rem;padding:0;width:100%;font-size:.8125rem}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml{grid-template-areas:"score head" "actions head" "actions reason" "actions more" ". links";grid-template-rows:min-content auto auto 1fr auto}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions{flex-direction:column;align-items:stretch;align-self:start;gap:.35rem;margin:.45rem 0 0;padding:0 0 calc(var(--px,0px) * 2)}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions>button{min-height:0;height:1.9rem;width:100%;padding:0;font-size:.75rem;letter-spacing:0}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions>.fb-btn svg{width:1rem;height:1rem}
 .ml .fb-btn{display:grid;place-items:center;width:2.4rem;padding:0;color:var(--muted)}
 .ml .fb-btn svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* feedback icon: grey = none yet; outlined in colour = saved, waiting for the next mail check to learn it;
