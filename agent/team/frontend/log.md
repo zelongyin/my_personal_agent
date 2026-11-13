@@ -108,3 +108,6 @@
 - Note: CJK titles render blank in this container's headless Chromium (no font); fine on the phone.
 - Also (same day): Mail cards' Useful / Not useful / Why? moved into a pop-out behind one icon (.fb-btn/.fb-pop in
   mailbox.html), still inside .actions so app.js wiring is unchanged. Owner: "feedback display … can be a single icon".
+- Also: the Mail page's "Events in your mail" is now a compact list (.ml-evlist; build adds ev_day/ev_time/ev_on and
+  sorts soonest first), 5 rows plus Show N more. It used to be full cards, so priority mail started at 3,752 px; now 575.
+  The owner meant this section by "calendar page event part", not the overview card.
