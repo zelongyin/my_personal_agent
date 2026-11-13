@@ -106,3 +106,5 @@
   green calendar glyph after the title on the overview and the Mail page.
 - Why: the owner wants priority mail sooner and to know which mails already made an event.
 - Note: CJK titles render blank in this container's headless Chromium (no font); fine on the phone.
+- Also (same day): Mail cards' Useful / Not useful / Why? moved into a pop-out behind one icon (.fb-btn/.fb-pop in
+  mailbox.html), still inside .actions so app.js wiring is unchanged. Owner: "feedback display … can be a single icon".
