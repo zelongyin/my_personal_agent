@@ -14,7 +14,7 @@ priority_threshold: 7           # >= this → "Priority" section
 alert_threshold: 8              # >= this → push notification to the installed app (no email)
 alert_email: false              # owner: no alert emails
 events_from_mail: true          # a dated event the triage finds in a message (seminar, deadline, appointment) is written to the calendar below
-events_calendar: From mail      # a Google calendar the owner created once; the house writes into it (apps/mailbox/events.py), never into the main one
+events_calendar: From the agent # a Google calendar the owner created once; the house writes into it (apps/mailbox/events.py), never into the main one
 news_from_newsletters: true     # export article links from newsletters into the digest's News tab
 news_max_links: 20
 budgets:

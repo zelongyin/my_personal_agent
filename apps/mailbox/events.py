@@ -1,4 +1,4 @@
-"""Events announced in mail → the owner's "From mail" Google calendar (apps/mailbox/app.yaml: events_calendar).
+"""Events announced in mail → the owner's "From the agent" Google calendar (apps/mailbox/app.yaml: events_calendar).
 
 The triage (Reader, no tools) may attach one dated event to a message (triage.MailEvent). This module, plain code, writes
 each such event once through apps/calendar/write.py (the same path the owl's confirmed drafts take, recorded in
@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 from apps.calendar import write
 from core.config import settings
 
-DEFAULT_CALENDAR = "From mail"
+DEFAULT_CALENDAR = "From the agent"
 
 
 def pending(conn: sqlite3.Connection) -> list[sqlite3.Row]:

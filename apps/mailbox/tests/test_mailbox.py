@@ -197,7 +197,7 @@ def test_mail_events_go_to_the_from_mail_calendar_once(conn, monkeypatch):
     class Fake(FakeGoogle):
         def _get(self, path, **params):
             j = super()._get(path, **params)
-            j["items"].append({"id": "frommail-id", "accessRole": "owner", "summary": "From mail"})
+            j["items"].append({"id": "frommail-id", "accessRole": "owner", "summary": "From the agent"})
             return j
 
     write.CLIENT = Fake()
@@ -215,7 +215,7 @@ def test_mail_events_go_to_the_from_mail_calendar_once(conn, monkeypatch):
         monkeypatch.setattr(cbuild, "build", lambda *a, **k: [])
         policy.RANKER = policy.MockPolicy()
         try:
-            n, errors = events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None)
+            n, errors = events.to_calendar(conn, {"events_calendar": "From the agent"}, dry=False, log=lambda *_: None)
         finally:
             policy.RANKER = None
         assert (n, errors) == (1, [])
@@ -224,17 +224,17 @@ def test_mail_events_go_to_the_from_mail_calendar_once(conn, monkeypatch):
         assert body["location"] == "Varian 355" and body["description"].startswith("From mail: [amo-seminars] Seminar Announcement")
         rows = {r["item_id"]: dict(r) for r in conn.execute("SELECT * FROM mail_events")}
         assert rows[1]["google_id"] == "new-ev" and rows[2]["note"] == "already on a calendar" and rows[3]["note"] == "past"
-        assert conn.execute("SELECT calendar, summary FROM events").fetchone()[:] == ("Google · From mail", "AMO seminar: Scarlett Yu")
+        assert conn.execute("SELECT calendar, summary FROM events").fetchone()[:] == ("Google · From the agent", "AMO seminar: Scarlett Yu")
         assert conn.execute("SELECT by_login FROM event_writes").fetchone()[0] == "mailbox"
         # nothing pending any more; a second pass writes nothing
-        assert events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None) == (0, [])
+        assert events.to_calendar(conn, {"events_calendar": "From the agent"}, dry=False, log=lambda *_: None) == (0, [])
         # the calendar does not exist yet: a clear error, the message stays pending for the next run
         write.CLIENT = FakeGoogle()
         conn.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (4, 'mailbox', 'gmail', 'x4', 'u', 'Talk', 'h4')")
         conn.execute("INSERT INTO mail(item_id, account, uidvalidity, uid, from_addr, event) VALUES (4, 'me@example.com', 1, 4, 'a@b', ?)",
                      (json.dumps({**ev, "title": "Another talk"}),))
         conn.commit()
-        n, errors = events.to_calendar(conn, {"events_calendar": "From mail"}, dry=False, log=lambda *_: None)
+        n, errors = events.to_calendar(conn, {"events_calendar": "From the agent"}, dry=False, log=lambda *_: None)
         assert n == 0 and "create it once in Google Calendar" in errors[0] and len(events.pending(conn)) == 1
     finally:
         write.CLIENT = None

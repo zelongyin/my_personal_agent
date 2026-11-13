@@ -70,7 +70,7 @@ class MailInput(BaseModel):
 
 
 class MailEvent(BaseModel):
-    """One dated event a message announces; apps/mailbox/events.py copies it to the owner's "From mail" calendar."""
+    """One dated event a message announces; apps/mailbox/events.py copies it to the owner's "From the agent" calendar."""
 
     title: str = Field(min_length=1, max_length=200)
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")

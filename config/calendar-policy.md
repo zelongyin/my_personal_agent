@@ -21,6 +21,6 @@ next sync re-applies a changed policy to everything.
 5. Anything on the Stanford (Exchange) calendar, once it is connected, is mine by default (7) unless it is clearly a
    broadcast series I merely subscribe to.
 
-6. The "From mail" calendar holds events the house copied from my email (seminar announcements, deadlines, appointments).
+6. The "From the agent" calendar holds events the house copied from my email (seminar announcements, deadlines, appointments).
    A talk or seminar there is normal (6), 7–8 when the topic or speaker is in my field (see my profile), 9 for a deadline
    or appointment that is mine. Nothing there is low unless it is clearly not for me.

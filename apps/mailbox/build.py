@@ -50,6 +50,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     open_rows = [r for r in rows if r["status"] == "open"]
     # messages the triage found a dated event in (today or later), with what became of it (apps/mailbox/events.py)
     outcome = {r["item_id"]: dict(r) for r in conn.execute("SELECT item_id, google_id, note FROM mail_events")}
+    cal_name = str(c.get("events_calendar") or "From the agent")
     today = dt.datetime.now(tz).date().isoformat()
     events = []
     for r in rows:
@@ -62,7 +63,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         if ev.get("date", "") < today:
             continue
         o = outcome.get(r["item_id"])
-        state = ("waiting for the “From mail” calendar" if o is None else "on your From mail calendar" if o["google_id"]
+        state = (f"waiting for the “{cal_name}” calendar" if o is None else f"on your “{cal_name}” calendar" if o["google_id"]
                  else "already on a calendar" if (o.get("note") or "").startswith("already") else "not written: " + (o.get("note") or ""))
         day = dt.date.fromisoformat(ev["date"])
         when = ("Today" if ev["date"] == today else day.strftime("%a %b %-d")) + (f" {ev['start']}" + (f"–{ev['end']}" if ev.get("end") else "") if ev.get("start") else ", all day")

@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             cost = res.cost_usd
             log(f"  triage: {len(res.rows)} of {len(ids)} with {res.model}, ${cost:.4f}" + (f"; {res.n_invalid} invalid, {res.n_missing} missing" if res.n_invalid or res.n_missing else ""))
             errors += [f"triage: {e}" for e in res.errors]
-        try:  # dated events the triage found in mail → the owner's "From mail" calendar
+        try:  # dated events the triage found in mail → the owner's "From the agent" calendar
             n_ev, ev_errors = events.to_calendar(conn, c, args.dry, site_root=site, log=log)
             errors += ev_errors
             if n_ev:
