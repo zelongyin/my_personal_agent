@@ -46,12 +46,19 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     tz = ZoneInfo(s.tz)
-    last_run = conn.execute("SELECT * FROM runs WHERE app='markets' ORDER BY started_at DESC LIMIT 1").fetchone()
+    last_run = conn.execute("SELECT * FROM runs WHERE app='markets' AND status != 'failed'"
+                            " ORDER BY started_at DESC LIMIT 1").fetchone()
     digest = news_section(conn)
+    updated_at = ""
+    if last_run:
+        t = dt.datetime.fromisoformat(last_run["started_at"].replace("Z", "+00:00")).astimezone(tz)
+        # intraday runs land every 10 minutes, so show the clock once it is today's
+        updated_at = t.strftime("%H:%M") if t.date() == dt.datetime.now(tz).date() else t.date().isoformat()
     ctx = {
         "rows": rows(conn), "public": False, "tab": "markets", "root": "", "archived": False,
         "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"), "built_at": dt.datetime.now(tz).strftime("%H:%M"),
         "last_run": dict(last_run) if last_run else None, "sections": None, "day": None,
+        "updated_at": updated_at,
         **digest,
     }
     return web_build.write(priv / "markets.html", e.get_template("markets.html").render(**ctx))

@@ -1,0 +1,14 @@
+[Unit]
+Description=pa markets intraday: last price for the watchlist while the US market is open
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+# Writes only today's row in `prices`; the 14:30 run still posts the official close.
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.markets.run --intraday
+TimeoutStartSec=300
+Nice=10

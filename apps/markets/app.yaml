@@ -1,6 +1,8 @@
 name: markets
 title: Markets
 schedule: "14:30"               # after the US close (13:00 PT); Alpha Vantage posts the day's bar shortly after
+intraday: "every 10 min, 06:30-13:00 Mon-Fri"   # ops/systemd/markets-intraday.timer; `run --intraday`,
+                                #   last price into today's row only. 9 symbols x 40 firings = 360/800 credits.
 entry: apps.markets.run:main
 pages:
   - route: /markets.html         # private only

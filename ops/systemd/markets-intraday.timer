@@ -1,0 +1,15 @@
+[Unit]
+Description=pa markets intraday every 10 min, 06:30-13:00 America/Los_Angeles, weekdays (apps/markets/app.yaml)
+
+[Timer]
+# 40 firings a session: 06:30/40/50, then every 10 min to 12:50, then the close at 13:00.
+# 9 symbols x 1 credit = 360 of the 800 daily Twelve Data credits. A holiday costs 1 request, not 9:
+# the run stops as soon as the provider says the exchange is shut.
+OnCalendar=Mon-Fri *-*-* 06:30..50/10 America/Los_Angeles
+OnCalendar=Mon-Fri *-*-* 07..12:00/10 America/Los_Angeles
+OnCalendar=Mon-Fri *-*-* 13:00 America/Los_Angeles
+Persistent=false
+AccuracySec=20s
+
+[Install]
+WantedBy=timers.target

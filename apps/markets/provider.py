@@ -6,12 +6,14 @@
 from __future__ import annotations
 
 import datetime as dt
+import time
 from dataclasses import dataclass
 
 import httpx
 
 AV_URL = "https://www.alphavantage.co/query"
 TD_URL = "https://api.twelvedata.com/time_series"
+TD_QUOTE = "https://api.twelvedata.com/quote"
 KEY_ENV = {"alphavantage": "ALPHAVANTAGE_API_KEY", "twelvedata": "TWELVEDATA_API_KEY"}
 
 
@@ -23,6 +25,17 @@ class Bar:
     low: float
     close: float
     volume: int
+
+
+@dataclass(frozen=True)
+class Quote:
+    """One symbol's last price while the session runs."""
+
+    symbol: str
+    price: float
+    previous_close: float | None
+    at: str           # exchange-local stamp the provider put on it
+    market_open: bool
 
 
 class ProviderError(RuntimeError):
@@ -81,6 +94,45 @@ class TwelveData:
             raise ProviderError("TWELVEDATA_API_KEY is not set in .env")
         self.key = api_key
         self.transport = transport
+
+    # One credit per symbol and 8 a minute on the basic plan, so a longer watchlist goes in chunks a minute
+    # apart. Measured 2026-11-12: a 9-symbol batch returns 429, an 8-symbol one does not.
+    batch = 8
+    batch_pause = 61.0
+
+    def fetch_quotes(self, symbols: list[str], sleep=time.sleep) -> list[Quote]:
+        """Last price for each symbol, in as few requests as the per-minute credit cap allows.
+
+        Stops after the first chunk when it says the exchange is shut, so a holiday costs one request
+        rather than one per symbol."""
+        out: list[Quote] = []
+        chunks = [symbols[i:i + self.batch] for i in range(0, len(symbols), self.batch)]
+        for n, chunk in enumerate(chunks):
+            if n:
+                sleep(self.batch_pause)
+            with httpx.Client(timeout=30, transport=self.transport) as c:
+                r = c.get(TD_QUOTE, params={"symbol": ",".join(chunk), "apikey": self.key})
+            try:
+                data = r.json()
+            except ValueError as e:
+                raise ProviderError(f"quote: HTTP {r.status_code}, not JSON") from e
+            if isinstance(data, dict) and data.get("status") == "error":
+                msg = str(data.get("message") or data)[:160]
+                raise (RateLimited if data.get("code") == 429 else ProviderError)(f"quote: {msg}")
+            # one symbol comes back flat, several come back keyed by symbol
+            rows = list(data.values()) if len(chunk) > 1 else [data]
+            for v in rows:
+                if not isinstance(v, dict) or v.get("status") == "error" or v.get("close") in (None, ""):
+                    continue
+                try:
+                    out.append(Quote(v["symbol"], float(v["close"]),
+                                     float(v["previous_close"]) if v.get("previous_close") else None,
+                                     str(v.get("datetime") or ""), bool(v.get("is_market_open"))))
+                except (KeyError, ValueError):
+                    continue
+            if out and not any(q.market_open for q in out):
+                break
+        return out
 
     def fetch_daily(self, symbol: str, full: bool = False) -> list[Bar]:
         params = {"symbol": symbol, "interval": "1day", "outputsize": 5000 if full else 100, "apikey": self.key}

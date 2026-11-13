@@ -92,23 +92,63 @@ def refresh(conn: sqlite3.Connection, symbols: list[str], provider, pause: float
     return n, errors
 
 
+def intraday(conn: sqlite3.Connection, symbols: list[str], provider, log=log) -> tuple[int, list[str], bool]:
+    """Write each symbol's last price into today's row. Returns (written, errors, market_was_open).
+
+    Nothing is written when the exchange is shut: the 14:30 run owns the real close, and a stale quote
+    must not overwrite it. That also makes holidays and early closes a no-op without a calendar."""
+    if not hasattr(provider, "fetch_quotes"):
+        return 0, [f"{provider.name} has no intraday quotes"], False
+    quotes = provider.fetch_quotes(symbols)
+    if not quotes:
+        return 0, ["no quotes returned"], False
+    if not any(q.market_open for q in quotes):
+        log("  market closed; nothing written")
+        return 0, [], False
+    n = 0
+    for q in quotes:
+        day = (q.at or "")[:10] or dt.date.today().isoformat()
+        store.upsert_quote(conn, q.symbol, day, q.price)
+        n += 1
+    missing = sorted(set(symbols) - {q.symbol for q in quotes})
+    log(f"  {n} symbols priced, latest stamp {max(q.at for q in quotes)}")
+    return n, ([f"no quote for {', '.join(missing)}"] if missing else []), True
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--symbol", help="refresh one symbol only")
     ap.add_argument("--db", default=None)
     ap.add_argument("--site", default=None)
     ap.add_argument("--backfill", action="store_true", help="redo the full-history pull even if done before")
+    ap.add_argument("--intraday", action="store_true",
+                    help="market hours: refresh today's last price only (no history, no backfill)")
     args = ap.parse_args(argv)
     conn = db.connect(args.db)
     db.init(conn)
     cfg = store.load_cfg()
     symbols = [args.symbol.upper()] if args.symbol else [w["symbol"] for w in cfg.get("watchlist", [])]
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, 'daily')", (APP,))
+    kind = "intraday" if args.intraday else "daily"
+    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, kind))
     conn.commit()
     run_id = cur.lastrowid
-    log(f"markets run {run_id}: {len(symbols)} symbols")
+    log(f"markets {kind} run {run_id}: {len(symbols)} symbols")
     try:
         provider, history = providers(cfg)
+        if args.intraday:
+            from pathlib import Path
+
+            n, errors, open_now = intraday(conn, symbols, provider, log=log)
+            errors = [scrub(e) for e in errors]
+            if open_now:
+                build(conn, site_root=Path(args.site) if args.site else None, log=log)
+            status = "ok" if not errors else ("failed" if n == 0 else "partial")
+            conn.execute("UPDATE runs SET finished_at=?, status=?, n_items=?, n_new=?, error=? WHERE id=?",
+                         (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, len(symbols), n,
+                          " | ".join(errors) or None, run_id))
+            conn.commit()
+            log(f"markets {kind} run {run_id} {status}: {n} prices")
+            return 0 if status != "failed" else 1
         n, errors = 0, []
         if history:
             n, errors = backfill(conn, symbols, history, force=args.backfill, log=log)

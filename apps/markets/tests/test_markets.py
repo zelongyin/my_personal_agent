@@ -153,3 +153,66 @@ def test_watchlist_reorder_keeps_unnamed_at_the_end(tmp_path):
     wl = store.reorder(["nvda", "SPY"], f)
     assert [w["symbol"] for w in wl] == ["NVDA", "SPY", "QQQ", "IBM"] and wl[2]["name"] == "Nasdaq"
     assert [w["symbol"] for w in store.watchlist(f)] == ["NVDA", "SPY", "QQQ", "IBM"]
+
+
+# --- intraday refresh during market hours -------------------------------------------------------------
+
+def quote_payload(symbols, price=100.0, open_now=True):
+    def one(sym, i):
+        return {"symbol": sym, "close": f"{price + i:.2f}", "previous_close": f"{price:.2f}",
+                "datetime": "2026-11-13", "is_market_open": open_now}
+    if len(symbols) == 1:
+        return one(symbols[0], 0)
+    return {s: one(s, i) for i, s in enumerate(symbols)}
+
+
+def quote_transport(open_now=True, seen=None):
+    def handler(req: httpx.Request) -> httpx.Response:
+        syms = req.url.params["symbol"].split(",")
+        if seen is not None:
+            seen.append(syms)
+        return httpx.Response(200, json=quote_payload(syms, open_now=open_now))
+    return httpx.MockTransport(handler)
+
+
+def test_quotes_are_batched_to_the_per_minute_credit_cap():
+    from apps.markets.provider import TwelveData
+
+    seen, naps = [], []
+    td = TwelveData("k", quote_transport(seen=seen))
+    syms = [f"S{i}" for i in range(9)]
+    quotes = td.fetch_quotes(syms, sleep=naps.append)
+    assert [len(c) for c in seen] == [8, 1]          # 9 symbols = 9 credits, over the cap of 8 a minute
+    assert naps == [td.batch_pause]                   # one pause, between the two chunks
+    assert [q.symbol for q in quotes] == syms
+
+
+def test_a_shut_exchange_costs_one_request_and_writes_nothing(tmp_path):
+    from apps.markets import run as mrun
+    from apps.markets.provider import TwelveData
+
+    seen = []
+    td = TwelveData("k", quote_transport(open_now=False, seen=seen))
+    conn = db.connect(str(tmp_path / "t.sqlite"))
+    db.init(conn)
+    n, errors, open_now = mrun.intraday(conn, [f"S{i}" for i in range(9)], td, log=lambda *_: None)
+    assert (n, errors, open_now) == (0, [], False)
+    assert len(seen) == 1                             # stopped after the first chunk
+    assert conn.execute("SELECT COUNT(*) FROM prices").fetchone()[0] == 0
+
+
+def test_intraday_updates_todays_row_without_losing_the_days_range(tmp_path):
+    from apps.markets import run as mrun
+    from apps.markets.provider import Bar, TwelveData
+
+    conn = db.connect(str(tmp_path / "t.sqlite"))
+    db.init(conn)
+    store.upsert_bars(conn, "SPY", [Bar("2026-11-13", 90.0, 95.0, 88.0, 94.0, 10)])
+    td = TwelveData("k", quote_transport())           # quote returns 100.00 for the first symbol
+    n, errors, open_now = mrun.intraday(conn, ["SPY"], td, log=lambda *_: None)
+    assert (n, errors, open_now) == (1, [], True)
+    r = conn.execute("SELECT open, high, low, close FROM prices WHERE symbol='SPY'").fetchone()
+    assert r["close"] == 100.0        # last price so far
+    assert r["high"] == 100.0         # the day's high widened
+    assert r["low"] == 88.0           # the low and the open are kept
+    assert r["open"] == 90.0

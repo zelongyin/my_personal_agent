@@ -71,3 +71,11 @@ items:
   role: backend
   since: 2026-11-12
   note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers.
+- id: markets-intraday-enable
+  title: Switch on the 10-minute price refresh
+  text: 'Run once to start intraday prices: sudo systemctl enable --now markets-intraday.timer (the unit is
+    already installed; the NOPASSWD list in ops/deploy/sudoers-pa does not cover enabling a new timer).'
+  who: owner
+  role: backend
+  since: 2026-11-12
+  note: Adding markets-intraday.timer to the sudoers enable line would let `make install-units` do it next time.

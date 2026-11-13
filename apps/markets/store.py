@@ -69,6 +69,20 @@ def upsert_bars(conn: sqlite3.Connection, symbol: str, bars: list[Bar]) -> int:
     return conn.total_changes - before
 
 
+def upsert_quote(conn: sqlite3.Connection, symbol: str, date: str, price: float) -> None:
+    """Write the last price into today's row: `close` is "so far" until the daily run posts the real close.
+
+    Widens the day's high and low as the session goes; `open` is whatever the first write of the day set."""
+    conn.execute(
+        "INSERT INTO prices(symbol, date, open, high, low, close, volume) VALUES (?,?,?,?,?,?,0)"
+        " ON CONFLICT(symbol, date) DO UPDATE SET close=excluded.close,"
+        " high=MAX(COALESCE(prices.high, excluded.close), excluded.close),"
+        " low=MIN(COALESCE(prices.low, excluded.close), excluded.close)",
+        (symbol, date, price, price, price, price),
+    )
+    conn.commit()
+
+
 def series(conn: sqlite3.Connection, symbol: str, limit: int = 1500) -> tuple[list[str], list[float]]:
     rows = conn.execute("SELECT date, close FROM prices WHERE symbol = ? ORDER BY date DESC LIMIT ?", (symbol, limit)).fetchall()
     rows.reverse()

@@ -76,3 +76,16 @@ picks are the single Nvidia leadership story under different headlines. Rarity-w
 it needs the owner's call because looser merging can hide a real story. Today's email is 63 KB; Gmail clips
 at about 102 KB, so a bigger day could be truncated.
 **Owner said:** "research news and market news should be separated in general".
+
+## 2026-11-12 · games session as resource manager — intraday prices every 10 minutes
+**Did:** `TwelveData.fetch_quotes` (batched `/quote`, 8 symbols a minute, stops early when the exchange is
+shut), `store.upsert_quote` (today's row only: keeps open, widens high/low, close is "so far"),
+`apps.markets.run --intraday` recording a run of kind `intraday`, and `ops/systemd/markets-intraday.{service,
+timer}` firing 40 times a session. markets.html shows the clock in "updated" once the latest run is today's.
+Units copied to /etc/systemd/system and daemon-reload done; the timer is **not enabled** — the NOPASSWD list
+does not cover enabling a new one (Board: `markets-intraday-enable`). `make install-units` now lists it.
+**Why:** owner asked whether prices could refresh more often in market hours; measured the plan (8/min,
+800/day) and they chose 10 minutes from the costed options.
+**Open:** owner runs `sudo systemctl enable --now markets-intraday.timer`. Quote freshness during live
+trading is unverified (market was shut); check on the first open morning.
+**Owner said:** chose "every 10 minutes" over 15, 5 and leaving it daily.

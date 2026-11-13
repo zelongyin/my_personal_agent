@@ -90,7 +90,7 @@
 {% endfor %}
 {% endif %}
 
-<p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ last_run.started_at[:10] }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.{% if sec %} Market feeds are the ones marked <b>markets</b> in Sources on the News tab.{% endif %}</p>
+<p class="stats">{{ rows|length }} symbols{% if last_run %}, updated {{ updated_at }}{% if last_run.status != 'ok' %} (last run {{ last_run.status }}: {{ last_run.error }}){% endif %}{% endif %}.{% if sec %} Market feeds are the ones marked <b>markets</b> in Sources on the News tab.{% endif %}</p>
 {% endblock %}
 {% block footer %}Figures and moving averages computed locally from daily closes; not investment advice · built {{ built_at }}{% endblock %}
 {% block scripts %}

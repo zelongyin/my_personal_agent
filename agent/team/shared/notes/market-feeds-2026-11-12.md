@@ -102,3 +102,24 @@ ranked list; both now read per section, in the order research → markets → ne
 - **The daily email** had one "In this issue" index, one run of write-ups and one "Also worth a glance". All
   three are grouped by section now, the glance list capped at eight per section, and "Rate in app" links to
   the item's own tab. Each section dict carries `picks` (6+) and `glance` (4-5).
+
+## Intraday prices (owner chose 10 minutes, 2026-11-12)
+
+The Twelve Data key is on the **basic** plan: **8 credits a minute, 800 a day**, measured from `/api_usage`.
+One credit per symbol. The per-minute cap binds long before the daily one: a 9-symbol `/quote` batch returns
+429, an 8-symbol one does not, so a longer watchlist goes in chunks about a minute apart.
+
+`markets-intraday.timer` fires 40 times a session (06:30/40/50, every 10 min to 12:50, then 13:00, Mon-Fri)
+and `apps.markets.run --intraday` writes each last price into **today's row only** — `store.upsert_quote`
+keeps the open, widens high and low, and sets `close` to "so far". The 14:30 run still posts the real close.
+9 symbols x 40 = 360 of 800 credits, leaving room to roughly double the watchlist.
+
+Holidays and early closes need no calendar: the provider's `is_market_open` is checked, nothing is written
+when the exchange is shut, and `fetch_quotes` stops after the first chunk in that case, so a closed day costs
+one request rather than nine. Verified live with the market shut: 1 second, 1 credit, no rows touched.
+
+Unverified until a session is open: how fresh the quotes are on this plan. The last 1-minute bar today was
+15:59 ET, the closing minute, so there is no sign of a long delay. Worth a look on the first live morning.
+
+While the market is open the indicators run on a partial day, so RSI and the moving averages drift during the
+session and settle at the close. That is normal for a live chart but it is a change from daily-only figures.
