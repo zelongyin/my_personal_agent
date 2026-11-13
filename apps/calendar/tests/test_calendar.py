@@ -265,3 +265,28 @@ def test_one_account_down_does_not_unrank_the_others(tmp_path, monkeypatch):
     run = conn.execute("SELECT status, error FROM runs WHERE app = 'calendar' ORDER BY id DESC LIMIT 1").fetchone()
     assert run["status"] == "partial" and "Stanford: ConnectError" in run["error"]
     assert conn.execute("SELECT count(*) FROM events WHERE priority IS NULL").fetchone()[0] == 0  # ranked despite the failing account
+
+
+def test_evening_push_sends_tomorrows_first_event_once(tmp_path, monkeypatch):
+    from apps.calendar import notify
+    from core.notify import push
+    sent = []
+    monkeypatch.setattr(push, "send", lambda conn, title, body, url="", tag="", log=print: (sent.append((title, body, url, tag)), (1, 0))[1])
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    today = dt.date(2026, 11, 12)
+    store.replace(conn, "Google · Gmail", ical.events(fixture(today), LA))  # fridge cooldown all day tomorrow, group meeting today, talk next week
+    conn.execute("INSERT INTO events(calendar, uid, summary, location, all_day, start_utc, end_utc, priority) VALUES"
+                 " ('Google · Plassys', 'p1', 'NYA Al', '', 0, '2026-11-13T15:00:00Z', '2026-11-13T17:00:00Z', 2),"
+                 " ('Stanford · Work', 's1', 'Q-farm', 'Shriram 262', 0, '2026-11-13T17:30:00Z', '2026-11-13T18:30:00Z', 7)")
+    conn.commit()
+    cfg = {"evening_push": "21:00", "low_threshold": 5}
+    assert notify.evening_push(conn, cfg, LA, now=dt.datetime(2026, 11, 12, 20, 59, tzinfo=LA)) is None and not sent  # too early
+    text = notify.evening_push(conn, cfg, LA, now=dt.datetime(2026, 11, 12, 21, 5, tzinfo=LA))
+    assert text == "Tomorrow first: 09:30 Q-farm · Shriram 262 (Work), then 1 more"  # the 07:00 Plassys run is low and skipped
+    assert sent == [("Friday", text, "work-calendar.html", "calendar-evening")]
+    assert notify.evening_push(conn, cfg, LA, now=dt.datetime(2026, 11, 12, 23, 50, tzinfo=LA)) is None and len(sent) == 1  # once a day
+    assert notify.evening_push(conn, {"evening_push": None}, LA, now=dt.datetime(2026, 11, 13, 22, 0, tzinfo=LA)) is None  # off
+    conn.execute("DELETE FROM events")
+    conn.commit()
+    assert notify.evening_push(conn, cfg, LA, now=dt.datetime(2026, 11, 13, 21, 5, tzinfo=LA)) == "Tomorrow: nothing on your calendar."

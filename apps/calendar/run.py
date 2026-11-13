@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from core import db
 from core.config import ROOT, scrub, secret, settings
 
-from . import ical, policy, store
+from . import ical, notify, policy, store
 from .build import build
 from .caldav import CalDAVError, Calendar, Client
 
@@ -157,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
                      (status, n, len(pol.rows), pol.tokens_in, pol.tokens_out, pol.cost_usd, err, run_id))
         conn.commit()
         build(conn, site_root=site_root, log=log)
+        try:
+            notify.evening_push(conn, cfg, tz, dry=args.dry, log=log)
+        except Exception as e:  # noqa: BLE001  (a push problem never fails the sync)
+            log(f"  evening push FAILED: {scrub(f'{type(e).__name__}: {e}')}")
         log(f"calendar run {run_id} {status}: {n} events" + (f" ({err})" if err else ""))
         return 0 if status == "ok" else 1
     except Exception as e:  # noqa: BLE001  (a run must record its failure)

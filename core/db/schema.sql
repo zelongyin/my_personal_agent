@@ -317,3 +317,12 @@ CREATE TABLE IF NOT EXISTS mail_events (
   note        TEXT,                       -- why nothing was written, when google_id is ''
   at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- The calendar's once-a-day pushes (apps/calendar/notify.py): one row per local day and kind, so a notice is never repeated.
+CREATE TABLE IF NOT EXISTS calendar_notices (
+  day         TEXT NOT NULL,
+  kind        TEXT NOT NULL,                 -- evening
+  text        TEXT,
+  sent_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (day, kind)
+);
