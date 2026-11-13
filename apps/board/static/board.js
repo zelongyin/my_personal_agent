@@ -48,6 +48,11 @@
         '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
         (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
+        ((it.commands || []).length ? '<ol class="bi-cmds">' + it.commands.map(function (c) {
+          return '<li>' + (c.why ? '<span class="bi-why">' + esc(c.why) + (c.optional ? ' <i>(optional)</i>' : "") + '</span>' : "") +
+            '<code>' + esc(c.run) + '</code>' +
+            '<button type="button" class="bi-copy" data-run="' + esc(c.run) + '">Copy</button></li>';
+        }).join("") + '</ol>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
         '<form class="rv bi-form"><input type="text" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item">' +
         '<button type="submit" data-w="0">Reply</button><button type="submit" data-w="1">Add to agents’ work</button></form>' +
@@ -57,6 +62,15 @@
     count.textContent = items.length ? "(" + items.length + ")" : "";
     signed("board", items.map(function (it) { return it.id + ":" + it.title + ":" + (it.replies || []).length; }).join("|"));
   }
+  // copy a command to the clipboard; falls back to selecting it when the browser refuses
+  board.addEventListener("click", function (e) {
+    var b = e.target.closest(".bi-copy"); if (!b) return;
+    e.preventDefault();
+    var run = b.dataset.run, done = function (ok) { b.textContent = ok ? "Copied" : "Select it"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(run).then(function () { done(true); }, function () { done(false); });
+    else { try { var r = document.createRange(); r.selectNodeContents(b.previousElementSibling); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); done(true); } catch (x) { done(false); } }
+  });
+
   board.addEventListener("submit", function (e) {
     var form = e.target.closest(".bi-form"), li = e.target.closest("li[data-id]");
     if (!form || !li) return;
@@ -92,7 +106,12 @@
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who">' + esc(it.who) + '</span>' +
         '<span class="bi-title">' + (open ? dot("ideas", it.id) : "") + code(it.title || it.text) + '</span>' + act + '</summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
-        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") + more + '</div></details></li>';
+        (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
+        ((it.commands || []).length ? '<ol class="bi-cmds">' + it.commands.map(function (c) {
+          return '<li>' + (c.why ? '<span class="bi-why">' + esc(c.why) + (c.optional ? ' <i>(optional)</i>' : "") + '</span>' : "") +
+            '<code>' + esc(c.run) + '</code>' +
+            '<button type="button" class="bi-copy" data-run="' + esc(c.run) + '">Copy</button></li>';
+        }).join("") + '</ol>' : "") + more + '</div></details></li>';
     }).join("");
     iempty.hidden = sugg.length > 0;
     var open = sugg.filter(function (s) { return s.status === "open"; }).length;

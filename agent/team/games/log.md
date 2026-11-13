@@ -89,3 +89,16 @@ does not cover enabling a new one (Board: `markets-intraday-enable`). `make inst
 **Open:** owner runs `sudo systemctl enable --now markets-intraday.timer`. Quote freshness during live
 trading is unverified (market was shut); check on the first open morning.
 **Owner said:** chose "every 10 minutes" over 15, 5 and leaving it daily.
+
+## 2026-11-12 · games session as resource manager — owner commands live on the board
+**Did:** board items gained a `commands:` list of {run, why, optional}; `apps/board/board.py` parses it (a bare
+string is taken as the command), `board.js` renders each as copyable code with its reason above and a Copy
+button, `app.css` styles it. Moved every command the owner needs out of prose and into that field: the two
+new timers (`make install-units`, then a `list-timers` check), the optional profile.md edit, and a disk check
+on the backup item. Verified it fits unclipped in all seven styles.
+**Why:** owner: "For all commands I need to run: can you push them to the board and add briefly explanation?"
+**Found and fixed:** `wiki/board.yaml` had `note:` twice on `taste-distill`, so YAML silently kept the last
+and the backend session's note was already lost; restored it merged, and `board.repeated_keys()` now reports
+repeats so `make site` logs them instead of losing an agent's text in silence.
+**Open:** nothing. The owner still has `make install-units` to run; it is now item one on the board.
+**Owner said:** commands belong on the board with a brief explanation, not inside a sentence.

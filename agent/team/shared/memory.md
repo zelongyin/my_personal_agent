@@ -17,3 +17,6 @@
   journals, Markets for market and economy feeds (shown under the prices), News for everything else. Within a tab it is
   one aggregated list ranked by taste, never split further by topic or watchlist. Breadth of sources is wanted; the
   filter narrows, not the layout. The owner chose the Markets split on 2026-11-12, replacing the earlier one-panel rule.
+- A command only the owner can run goes in that board item's `commands:` list ({run, why, optional}), never buried
+  in the item's prose: Home shows each one as copyable code with its one-line reason above it. Owner asked for this
+  on 2026-11-12. `make site` warns when `wiki/board.yaml` has a key written twice, which used to lose a note in silence.

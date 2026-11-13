@@ -57,3 +57,31 @@ def test_board_titles_and_replies(tmp_path):
         board.reply("zzz", "hi", path=f)
     with pytest.raises(ValueError):
         board.reply("a", "   ", path=f)
+
+
+def test_commands_are_parsed_with_their_explanation(tmp_path):
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  text: Switch it on\n  who: owner\n  commands:\n"
+                 "  - run: make install-units\n    why: Installs the units\n"
+                 "  - run: df -h /\n    why: How much room is left\n    optional: true\n"
+                 "  - 'systemctl list-timers'\n  - run: '   '\n")
+    cmds = bbuild.items(f)[0]["commands"]
+    assert [c["run"] for c in cmds] == ["make install-units", "df -h /", "systemctl list-timers"]  # blank dropped
+    assert cmds[0]["why"] == "Installs the units" and cmds[0]["optional"] is False
+    assert cmds[1]["optional"] is True and cmds[2]["why"] == ""
+
+
+def test_items_without_commands_still_carry_the_field(tmp_path):
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  text: Just a note\n  who: agent\n")
+    assert bbuild.items(f)[0]["commands"] == []
+
+
+def test_a_key_written_twice_is_reported_rather_than_lost(tmp_path):
+    """Several agents edit wiki/board.yaml; a second `note:` used to replace the first in silence."""
+    from apps.board import board
+
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  text: t\n  note: first\n  note: second\n")
+    assert board.repeated_keys(f) == ["note"]
+    assert board.repeated_keys(tmp_path / "missing.yaml") == []

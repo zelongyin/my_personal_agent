@@ -16,6 +16,8 @@ from core.config import ROOT
 
 FILE = ROOT / "wiki" / "board.yaml"
 FIELDS = ("id", "title", "text", "who", "since", "note", "role")  # role: the team role that posted it (gets the owner's replies)
+# `commands:` — the shell lines only the owner can run, each with one line saying what it does. Home shows them
+# as copyable code under the item, so a command never has to be dug out of a sentence.
 
 
 def title_of(text: str, limit: int = 60) -> str:
@@ -24,6 +26,53 @@ def title_of(text: str, limit: int = 60) -> str:
     if len(t) <= limit:
         return t
     return t[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+class _DupLoader(yaml.SafeLoader):
+    """Records repeated keys instead of silently keeping the last one."""
+
+    duplicates: list[str]
+
+
+def _mapping(loader: _DupLoader, node, deep: bool = False) -> dict:
+    out: dict = {}
+    for k, v in node.value:
+        key = loader.construct_object(k, deep=deep)
+        if key in out:
+            loader.duplicates.append(str(key))
+        out[key] = loader.construct_object(v, deep=deep)
+    return out
+
+
+_DupLoader.add_constructor("tag:yaml.org,2002:map", _mapping)
+
+
+def repeated_keys(path: Path | None = None) -> list[str]:
+    """Keys written twice in one item. Several agents edit this file, and a second `note:` silently replaced the
+    first until this check existed; `build()` logs whatever it finds."""
+    path = path or FILE
+    if not path.exists():
+        return []
+    loader = _DupLoader(path.read_text(encoding="utf-8"))
+    loader.duplicates = []
+    try:
+        loader.get_single_data()
+    finally:
+        loader.dispose()
+    return loader.duplicates
+
+
+def commands_of(it: dict) -> list[dict]:
+    """`commands:` as [{run, why, optional}]. A bare string is taken as the command, with no explanation."""
+    out = []
+    for c in it.get("commands") or []:
+        run, why, opt = (c, "", False) if isinstance(c, str) else (
+            c.get("run") if isinstance(c, dict) else None, (isinstance(c, dict) and c.get("why")) or "",
+            bool(isinstance(c, dict) and c.get("optional")))
+        run = " ".join(str(run or "").split())
+        if run:
+            out.append({"run": run, "why": " ".join(str(why or "").split()), "optional": opt})
+    return out
 
 
 def load(path: Path | None = None) -> list[dict]:
@@ -39,6 +88,7 @@ def load(path: Path | None = None) -> list[dict]:
         d["id"] = d["id"] or f"item-{n + 1}"
         d["who"] = d["who"] if d["who"] in ("owner", "agent") else "agent"
         d["title"] = d["title"] or title_of(d["text"])
+        d["commands"] = commands_of(it)
         d["replies"] = [{"text": str(r.get("text") or "").strip(), "on": str(r.get("on") or ""), "work": bool(r.get("work"))}
                         for r in (it.get("replies") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
         out.append(d)

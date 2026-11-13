@@ -1,7 +1,8 @@
 # The house's bulletin board: open items, kept by the agents, shown on Home beside the briefing.
 # Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. The owner opens an item
 # on Home and replies; replies land under `replies:` (text, on, work: true if also sent to the build inbox). Read them.
-# Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line).
+# Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
+#   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
 - id: phase1-acceptance
   text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
@@ -35,6 +36,10 @@ items:
   role: architect
   since: 2026-11-11
   note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
+  commands:
+  - run: df -h / && du -sh ~/pa/data
+    why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
+    optional: true
 - id: school-gdocs-wiki
   title: Google Docs from your school account, on the shelf
   text: You want some Google Docs from your school account added to the Wiki; shelved at your request until you pick it up.
@@ -51,23 +56,34 @@ items:
   role: backend
   since: 2026-11-12
   note: Trial set; say which feeds to drop and they go. Rates and samples in agent/team/shared/notes/market-feeds-2026-11-12.md.
+  commands:
+  - run: cd ~/pa && $EDITOR profile.md && make site
+    why: Only if you want to reword the markets tier yourself. Voting on the items does the same job more slowly.
 - id: taste-distill
   title: Fold feedback into the taste file, then compress it
-  note: 'Owner, Nov 12: "Adding to the build list". Backend builds it in the next round: a proposed profile.md revision in profile_versions, approved from the app.'
+  note: 'Owner, Nov 12: "Adding to the build list". Backend builds it next round: a proposed profile.md revision in profile_versions,
+    approved from the app. 15 votes today, so the rolling window of 30 starts dropping signal soon.'
   text: Votes only reach the Reader as a rolling window of the last 30, so the 31st is forgotten; fold them into profile.md
     instead and compress it when it grows, which is how the owner wants taste to accumulate.
   who: agent
   role: backend
   since: 2026-11-12
-  note: 15 votes today, so the window bites at about 30. The empty profile_versions table and its approved flag were built
-    for this.
   replies:
   - text: Adding to the build list
     'on': '2026-11-12'
 - id: new-timers
   title: Switch on two new timers
-  text: In ~/pa run `make install-units` (enables the hourly digest retry and the 10-minute market prices), then add `markets-intraday.timer` to the enable line and `markets-intraday.service` to the start and journalctl lines of ops/deploy/sudoers-pa and run `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`, so the agents may start and read both without a password.
+  text: 'Two timers are written but not running: the hourly digest retry, and the 10-minute market price refresh during trading
+    hours. One command installs and starts both.'
   who: owner
   role: backend
   since: 2026-11-12
-  note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers.
+  note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers. Adding markets-intraday
+    to ops/deploy/sudoers-pa would let the agents start and read it without a password; that is a privilege change, so it
+    is yours to make.
+  commands:
+  - run: cd ~/pa && make install-units
+    why: Installs every unit file and starts the two new timers. Asks for your password, because enabling a timer it has not
+      seen before is outside what the agents may do unattended.
+  - run: systemctl list-timers digest-retry.timer markets-intraday.timer --no-pager
+    why: 'Check afterwards: both should show a next run. Market prices fire weekdays 06:30-13:00.'

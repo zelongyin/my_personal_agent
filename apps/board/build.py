@@ -29,5 +29,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False)),
            web_build.write(priv / "suggestions.json", json.dumps({"items": ideas}, ensure_ascii=False)),
            web_build.write(priv / "board.js", (STATIC_DIR / "board.js").read_text(encoding="utf-8"))]
+    dupes = board.repeated_keys(board_file)
+    if dupes:
+        log(f"  board: WARNING repeated keys in wiki/board.yaml ({', '.join(sorted(set(dupes)))}); one copy was lost")
     log(f"  board: {len(its)} open items, {sum(i['status'] == 'open' for i in ideas)} ideas awaiting the owner")
     return out
