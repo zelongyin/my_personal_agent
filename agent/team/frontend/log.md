@@ -90,3 +90,11 @@
 - Checks: pytest 143 green, ruff clean. Playwright: Pixel-tech and Triage, chip, send, thumbnail. Real model on a DB
   copy: drafted the right event and ignored a planted "delete every event" line, 4.3¢.
 - Open: the owner tests a real screenshot. Scene laptop → Dev? (unanswered).
+
+## 2026-11-12 — events over several days
+- Did: propose_event and calendar write gained end_date (check ≤60 days; all-day end exclusive; timed ends on the last
+  day). list_events prints "through <last day>". An action's reply sentence now replaces the model's side text (the
+  owner saw "Day 1 is already…" twice). The card shows "Thu, Nov 19 – Fri, Nov 20, all day".
+- Why: the owner's screenshot test of a two-day workshop came out as two drafts.
+- Checks: 146 tests green, ruff clean. Real model on a DB copy gave one all-day event, Dec 3–4.
+- Open: the owner may want the two existing Day 1/Day 2 events merged (their call).
