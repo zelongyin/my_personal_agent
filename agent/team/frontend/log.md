@@ -120,3 +120,4 @@
 - Owner said: the red dot read as "feedback applied"; wants saved vs reflected told apart, and space saved without
   losing anything.
 - Also: Work subtabs reordered to Overview · Mail · Calendar · To-do (owner asked).
+- Also: the stacked Done/feedback now start just under the score (areas "score head" / "actions head" …, rows min-content auto auto 1fr auto), score-wide, 1.9rem tall.
