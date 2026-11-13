@@ -10,11 +10,14 @@
   {% if m.summary or m.ev %}<div class="sumrow">{% if m.summary %}<p class="reason">{{ m.summary }}</p>{% endif %}
   {% if m.ev %}<p class="ml-ev{{ ' ok' if m.ev_ok }}"><b>{{ m.ev.title }}</b> · {{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}<span class="st">{{ m.ev_state }}</span></p>{% endif %}</div>{% endif %}
   <template class="mailbody">{{ m.body or '(no text in this message)' }}</template>
-  <div class="actions" role="group" aria-label="Feedback">
+  <div class="actions" role="group" aria-label="Done and feedback">
     <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Reopen' if m.status == 'done' else 'Done' }}</button>
-    <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
-    <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
-    <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
+    <button type="button" class="fb-btn" aria-expanded="false" aria-label="Feedback on this message" title="Feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path class="up" d="M9 11.5l2 2 4-4.5"/><path class="down" d="M9.5 8.5l5 5M14.5 8.5l-5 5"/></svg></button>
+    <div class="fb-pop" hidden>
+      <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
+      <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
+      <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
+    </div>
   </div>
 </article>
 {% endmacro %}
@@ -34,6 +37,16 @@
 .ml-dlg .bd p,.ml-dlg .bd ul,.ml-dlg .bd ol{margin:0 0 .75em}.ml-dlg .bd ul,.ml-dlg .bd ol{padding-left:1.25rem}.ml-dlg .bd h3,.ml-dlg .bd h4,.ml-dlg .bd h5{margin:1em 0 .4em;font:700 1rem/1.3 var(--font)}.ml-dlg .bd h4,.ml-dlg .bd h5{font-size:.9375rem}.ml-dlg .bd hr{border:0;border-top:1px solid var(--line);margin:.9em 0}.ml-dlg .bd code{font-size:.875em}.ml-dlg .bd a{color:var(--accent)}.ml-dlg .bd blockquote{margin:0 0 .75em;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}
+.ml .actions{position:relative;flex-wrap:nowrap}
+.ml .fb-btn{display:grid;place-items:center;width:2.4rem;padding:0;color:var(--muted)}
+.ml .fb-btn svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ml .fb-btn .up,.ml .fb-btn .down{display:none}
+.ml[data-verdict="1"] .fb-btn{color:var(--ok);border-color:var(--ok)}.ml[data-verdict="1"] .fb-btn .up{display:inline}
+.ml[data-verdict="-1"] .fb-btn{color:var(--bad);border-color:var(--bad)}.ml[data-verdict="-1"] .fb-btn .down{display:inline}
+.ml .fb-btn{position:relative}.ml .fb-btn.has-note::after{content:"";position:absolute;top:.3rem;right:.3rem;width:.42rem;height:.42rem;border-radius:50%;background:var(--accent)}
+.ml .fb-pop{position:absolute;z-index:5;left:0;right:0;top:calc(100% + .35rem);display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--card);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.25)}
+.ml .fb-pop[hidden]{display:none}
+.ml .fb-pop .note{flex:1 1 100%;min-width:0}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
 .ml-ev{align-self:stretch;margin:.3rem 0 0;padding:.4rem .6rem;border:1px dashed var(--line);border-radius:.5rem;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
 .ml-ev.ok{border-style:solid;border-color:var(--ok)}
@@ -93,6 +106,20 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
       catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
     });
   });
+  // Feedback lives behind one icon per message: it opens a small pop-out with Useful / Not useful and a note
+  // (app.js saves them as before). A tap elsewhere or Esc closes it; the icon shows the vote and a dot for a note.
+  function closePops(except){ document.querySelectorAll('.ml .fb-pop:not([hidden])').forEach(function(p){ if(p!==except){ p.hidden=true; p.parentElement.querySelector('.fb-btn').setAttribute('aria-expanded','false'); } }); }
+  function noteDot(card){ var n=card.querySelector('input.note'), b=card.querySelector('.fb-btn'); if(n&&b) b.classList.toggle('has-note', !!n.value.trim()); }
+  document.querySelectorAll('.card.ml').forEach(function(card){
+    var b=card.querySelector('.fb-btn'), pop=card.querySelector('.fb-pop'), note=card.querySelector('input.note');
+    if(!b||!pop) return;
+    b.addEventListener('click', function(e){ e.stopPropagation(); var open=pop.hidden; closePops(pop); pop.hidden=!open; b.setAttribute('aria-expanded', String(open)); });
+    pop.addEventListener('click', function(e){ e.stopPropagation(); if(e.target.closest('button[data-verdict]')) setTimeout(function(){ if(document.activeElement!==note){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }, 350); });
+    if(note){ note.addEventListener('input', function(){ noteDot(card); }); note.addEventListener('keydown', function(e){ if(e.key==='Enter'){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }); }
+    new MutationObserver(function(){ noteDot(card); }).observe(card, {attributes:true, attributeFilter:['data-verdict']});
+  });
+  document.addEventListener('click', function(){ closePops(null); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePops(null); });
   // The message itself: tap the subject and the body opens in a box; X, a tap outside or Esc closes it.
   var dlg=document.getElementById('ml-dlg');
   function esc(t){ return t.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
