@@ -71,7 +71,10 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
                        "ev_day": "Today" if ev["date"] == today else day.strftime("%a %b %-d"), "ev_time": ev.get("start") or "all day",
                        "ev_on": bool(o and (o["google_id"] or (o.get("note") or "").startswith("already")))})
     events.sort(key=lambda m: (m["ev"]["date"], m["ev"].get("start") or ""))  # soonest first
+    # the last triage that called the model: votes and notes older than it were in its examples (triage.examples)
+    learned = conn.execute("SELECT started_at FROM runs WHERE app='mailbox' AND status='ok' AND cost_usd > 0 ORDER BY started_at DESC LIMIT 1").fetchone()
     ctx = {
+        "learned_at": learned[0] if learned else "",
         "events": events,
         "priority": [r for r in open_rows if (r["priority"] or 0) >= thr],
         "inbox": [r for r in open_rows if (r["priority"] or 0) < thr],

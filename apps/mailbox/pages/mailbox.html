@@ -11,12 +11,13 @@
   {% if m.ev %}<p class="ml-ev{{ ' ok' if m.ev_ok }}"><b>{{ m.ev.title }}</b> · {{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}<span class="st">{{ m.ev_state }}</span></p>{% endif %}</div>{% endif %}
   <template class="mailbody">{{ m.body or '(no text in this message)' }}</template>
   <div class="actions" role="group" aria-label="Done and feedback">
-    <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Reopen' if m.status == 'done' else 'Done' }}</button>
-    <button type="button" class="fb-btn" aria-expanded="false" aria-label="Feedback on this message" title="Feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path class="up" d="M9 11.5l2 2 4-4.5"/><path class="down" d="M9.5 8.5l5 5M14.5 8.5l-5 5"/></svg></button>
+    <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Undo' if m.status == 'done' else 'Done' }}</button>
+    <button type="button" class="fb-btn" aria-expanded="false" aria-label="Feedback on this message" title="Feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path class="up" d="M9 11.5l2 2 4-4.5"/><path class="down" d="M9.5 8.5l5 5M14.5 8.5l-5 5"/><path class="lines" d="M8 9h8M8 12.5h5"/></svg></button>
     <div class="fb-pop" hidden>
       <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
       <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
       <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
+      <p class="fb-st"></p>
     </div>
   </div>
 </article>
@@ -37,14 +38,22 @@
 .ml-dlg .bd p,.ml-dlg .bd ul,.ml-dlg .bd ol{margin:0 0 .75em}.ml-dlg .bd ul,.ml-dlg .bd ol{padding-left:1.25rem}.ml-dlg .bd h3,.ml-dlg .bd h4,.ml-dlg .bd h5{margin:1em 0 .4em;font:700 1rem/1.3 var(--font)}.ml-dlg .bd h4,.ml-dlg .bd h5{font-size:.9375rem}.ml-dlg .bd hr{border:0;border-top:1px solid var(--line);margin:.9em 0}.ml-dlg .bd code{font-size:.875em}.ml-dlg .bd a{color:var(--accent)}.ml-dlg .bd blockquote{margin:0 0 .75em;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
 .ml .done-btn{font-weight:600}.ml .done-btn[aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 .ml.is-done .title a{color:var(--muted)}
-.ml .actions{position:relative;flex-wrap:nowrap}
+.ml .actions{flex-wrap:nowrap}
+/* where the card has a column under the score, Done and feedback sit there instead of on their own line */
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml{grid-template-areas:"score head" "actions reason" "actions more" ". links"}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions{flex-direction:column;align-items:stretch;align-self:start;gap:.45rem;margin-top:.5rem;padding:0 var(--px,0) calc(var(--px,0) * 3)}
+html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[data-style=swiss]) .card.ml>.actions>button{min-height:2.4rem;padding:0;width:100%;font-size:.8125rem}
 .ml .fb-btn{display:grid;place-items:center;width:2.4rem;padding:0;color:var(--muted)}
 .ml .fb-btn svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ml .fb-btn .up,.ml .fb-btn .down{display:none}
-.ml[data-verdict="1"] .fb-btn{color:var(--ok);border-color:var(--ok)}.ml[data-verdict="1"] .fb-btn .up{display:inline}
-.ml[data-verdict="-1"] .fb-btn{color:var(--bad);border-color:var(--bad)}.ml[data-verdict="-1"] .fb-btn .down{display:inline}
-.ml .fb-btn{position:relative}.ml .fb-btn.has-note::after{content:"";position:absolute;top:.3rem;right:.3rem;width:.42rem;height:.42rem;border-radius:50%;background:var(--accent)}
-.ml .fb-pop{position:absolute;z-index:5;left:0;right:0;top:calc(100% + .35rem);display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--card);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.25)}
+/* feedback icon: grey = none yet; outlined in colour = saved, waiting for the next mail check to learn it;
+   filled = the triage has learned it. Green tick useful, red cross not useful, lines a note only. */
+.ml .fb-btn .up,.ml .fb-btn .down,.ml .fb-btn .lines{display:none}
+.ml[data-verdict="1"] .fb-btn .up,.ml[data-verdict="-1"] .fb-btn .down,.ml[data-fb]:not([data-verdict="1"]):not([data-verdict="-1"]) .fb-btn .lines{display:inline}
+.ml[data-fb] .fb-btn{--fbc:var(--accent)}.ml[data-fb][data-verdict="1"] .fb-btn{--fbc:var(--ok)}.ml[data-fb][data-verdict="-1"] .fb-btn{--fbc:var(--bad)}
+.ml[data-fb="saved"] .fb-btn{color:var(--fbc);outline:1.5px dashed var(--fbc);outline-offset:-4px}
+.ml[data-fb="learned"] .fb-btn{color:var(--fbc);background:color-mix(in oklab,var(--fbc) 22%,var(--card))}
+.ml .fb-st{flex:1 1 100%;margin:0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.ml .fb-st:empty{display:none}
+.ml .fb-pop{position:absolute;z-index:5;left:.5rem;right:.5rem;top:0;display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--card);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.25)}
 .ml .fb-pop[hidden]{display:none}
 .ml .fb-pop .note{flex:1 1 100%;min-width:0}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
@@ -55,10 +64,10 @@
 .ml-evlist{list-style:none;margin:0 0 .4rem;padding:0;border:1px solid var(--line);border-radius:.7rem;background:var(--card)}
 .ml-evlist li+li{border-top:1px solid var(--line)}
 .ml-evlist li[hidden]{display:none}
-.ml-evlist .row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:5.6rem 3rem 1fr auto;gap:.4rem;align-items:baseline;padding:.45rem .7rem;cursor:pointer;font-size:.9375rem;line-height:1.3}
+.ml-evlist .row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:5.2rem 2.9rem 1fr auto;gap:.4rem;align-items:baseline;padding:.45rem .7rem;cursor:pointer;font-size:.9375rem;line-height:1.3}
 .ml-evlist .row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ml-evlist .d,.ml-evlist .h{color:var(--muted);font:500 .8125rem/1.3 var(--ui);white-space:nowrap}
-.ml-evlist .ti{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ml-evlist .ti{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .ml-evlist .wait{color:var(--muted);font:600 .875rem/1 var(--ui)}
 .ml-evlist .more{padding:0 .7rem .55rem;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
 .ml-evlist .more p{margin:.1rem 0}.ml-evlist .more .st{color:var(--muted);font:500 .8125rem/1.4 var(--ui)}.ml-evlist li.on .more .st{color:var(--ok)}
@@ -74,7 +83,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
 <ol class="ml-evlist" id="ml-events">{% for m in events %}<li class="{{ 'on' if m.ev_on }}"{% if loop.index > 5 %} hidden data-more{% endif %}>
-  <button type="button" class="row" aria-expanded="false"><span class="d">{{ m.ev_day }}</span><span class="h">{{ m.ev_time }}</span><span class="ti">{{ m.ev.title }}</span>{% if m.ev_on %}<svg class="oncal" viewBox="0 0 16 16" role="img" aria-label="On your calendar"><title>On your calendar</title><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3M5.5 10.5l1.7 1.6 3.3-3.3"/></svg>{% else %}<span class="wait" title="{{ m.ev_state }}">…</span>{% endif %}</button>
+  <button type="button" class="row" aria-expanded="false"><span class="d">{{ m.ev_day }}</span><span class="h">{{ m.ev_time }}</span><span class="ti" title="{{ m.ev.title }}">{{ m.ev.title }}</span>{% if m.ev_on %}<svg class="oncal" viewBox="0 0 16 16" role="img" aria-label="On your calendar"><title>On your calendar</title><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3M5.5 10.5l1.7 1.6 3.3-3.3"/></svg>{% else %}<span class="wait" title="{{ m.ev_state }}">…</span>{% endif %}</button>
   <div class="more" hidden><p>{{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}</p><p class="st">{{ m.ev_state|capitalize }}</p><p class="src">From {{ m.from_name or m.from_addr }}: <a href="#m{{ m.item_id }}" data-open="{{ m.item_id }}">{{ m.title }}</a></p></div>
 </li>{% endfor %}</ol>
 {% if events|length > 5 %}<button type="button" class="toggle ml-evall" id="ml-evall">Show {{ events|length - 5 }} more</button>{% endif %}
@@ -114,12 +123,12 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     var n=document.querySelectorAll('#ml-done .card').length; document.getElementById('ml-done-count').textContent='('+n+')';
     var k=document.querySelectorAll('#ml-inbox .card').length; document.getElementById('ml-inbox-count').textContent='('+k+')';
   }
-  function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Reopen':'Done'; card.classList.toggle('is-done', done); place(card); }
+  function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Undo':'Done'; card.classList.toggle('is-done', done); place(card); }
   document.querySelectorAll('.card.ml').forEach(function(card){
     card.querySelector('.done-btn').addEventListener('click', async function(){
       var b=this, done=b.dataset.done!=='1';
       try{ var r=await fetch(api+'mail/'+card.dataset.id+'/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:done})}); if(!r.ok) throw new Error(r.status); var j=await r.json(); paint(card, j.status==='done'); }
-      catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Reopen':'Done'; },1500); }
+      catch(e){ b.textContent='offline'; setTimeout(function(){ b.textContent=b.dataset.done==='1'?'Undo':'Done'; },1500); }
     });
   });
   // Events found in mail: one line each (soonest first); a tap shows where, its state and the message it came from
@@ -132,18 +141,38 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     a.addEventListener('click', function(e){ e.preventDefault(); btn.click(); });
   });
   var evall=document.getElementById('ml-evall');
-  if(evall) evall.addEventListener('click', function(){ document.querySelectorAll('#ml-events li[data-more]').forEach(function(li){ li.hidden=false; }); evall.remove(); });
+  if(evall){ var evN=evall.textContent; evall.addEventListener('click', function(){
+    var show=evall.dataset.open!=='1'; evall.dataset.open=show?'1':'0';
+    document.querySelectorAll('#ml-events li[data-more]').forEach(function(li){ li.hidden=!show; });
+    evall.textContent=show?'Show less':evN;
+    if(!show) document.getElementById('ml-events').scrollIntoView({block:'nearest'});
+  }); }
   // Feedback lives behind one icon per message: it opens a small pop-out with Useful / Not useful and a note
   // (app.js saves them as before). A tap elsewhere or Esc closes it; the icon shows the vote and a dot for a note.
   function closePops(except){ document.querySelectorAll('.ml .fb-pop:not([hidden])').forEach(function(p){ if(p!==except){ p.hidden=true; p.parentElement.querySelector('.fb-btn').setAttribute('aria-expanded','false'); } }); }
-  function noteDot(card){ var n=card.querySelector('input.note'), b=card.querySelector('.fb-btn'); if(n&&b) b.classList.toggle('has-note', !!n.value.trim()); }
+  var learnedAt={{ learned_at|tojson }}, fbAt={};
+  function fbState(card){  // none / saved (waiting for the next mail check) / learned (an earlier triage used it)
+    var n=card.querySelector('input.note'), v=+(card.dataset.verdict||0), has=v!==0||!!(n&&n.value.trim()), st=card.querySelector('.fb-st');
+    var at=fbAt[card.dataset.id]||'';
+    var s=!has?'':(at&&learnedAt&&at<learnedAt)?'learned':'saved';
+    if(s) card.dataset.fb=s; else delete card.dataset.fb;
+    if(st) st.textContent=s==='learned'?'Learned: the mail triage has used this.':s==='saved'?'Saved. The next mail check will learn from it.':'';
+  }
+  function noteDot(card){ fbState(card); }
+  fetch(api+'feedback',{cache:'no-store'}).then(function(r){ return r.ok?r.json():{}; }).then(function(j){
+    Object.keys(j).forEach(function(k){ fbAt[k]=(j[k].at||'').replace(' ','T'); });
+    document.querySelectorAll('.card.ml').forEach(fbState);
+  }).catch(function(){});
   document.querySelectorAll('.card.ml').forEach(function(card){
     var b=card.querySelector('.fb-btn'), pop=card.querySelector('.fb-pop'), note=card.querySelector('input.note');
     if(!b||!pop) return;
-    b.addEventListener('click', function(e){ e.stopPropagation(); var open=pop.hidden; closePops(pop); pop.hidden=!open; b.setAttribute('aria-expanded', String(open)); });
-    pop.addEventListener('click', function(e){ e.stopPropagation(); if(e.target.closest('button[data-verdict]')) setTimeout(function(){ if(document.activeElement!==note){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }, 350); });
+    b.addEventListener('click', function(e){ e.stopPropagation(); var open=pop.hidden; closePops(pop);
+      if(open){ var cr=card.getBoundingClientRect(), br=b.getBoundingClientRect(); pop.style.top=(br.bottom-cr.top+6)+'px'; }
+      pop.hidden=!open; b.setAttribute('aria-expanded', String(open)); });
+    pop.addEventListener('click', function(e){ e.stopPropagation(); if(e.target.closest('button[data-verdict]')) card._voted=true; if(e.target.closest('button[data-verdict]')) setTimeout(function(){ if(document.activeElement!==note){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }, 350); });
     if(note){ note.addEventListener('input', function(){ noteDot(card); }); note.addEventListener('keydown', function(e){ if(e.key==='Enter'){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }); }
-    new MutationObserver(function(){ noteDot(card); }).observe(card, {attributes:true, attributeFilter:['data-verdict']});
+    new MutationObserver(function(){ if(card._voted){ card._voted=false; fbAt[card.dataset.id]=new Date().toISOString(); } fbState(card); }).observe(card, {attributes:true, attributeFilter:['data-verdict']});
+    if(note) note.addEventListener('change', function(){ fbAt[card.dataset.id]=new Date().toISOString(); fbState(card); });
   });
   document.addEventListener('click', function(){ closePops(null); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePops(null); });

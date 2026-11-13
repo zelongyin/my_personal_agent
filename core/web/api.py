@@ -90,9 +90,9 @@ def me(login: str = Depends(owner_login)):
 
 @app.get("/api/feedback")
 def feedback_state(login: str = Depends(owner_login), c=Depends(conn)):
-    """Current feedback as {item_id: {verdict, note}}; the static page applies these on load."""
-    return {str(r["item_id"]): {"verdict": r["verdict"], "note": r["note"] or ""}
-            for r in c.execute("SELECT item_id, verdict, note FROM feedback")}
+    """Current feedback as {item_id: {verdict, note, at}}; the static page applies these on load."""
+    return {str(r["item_id"]): {"verdict": r["verdict"], "note": r["note"] or "", "at": r["created_at"]}
+            for r in c.execute("SELECT item_id, verdict, note, created_at FROM feedback")}
 
 
 @app.post("/api/feedback")
