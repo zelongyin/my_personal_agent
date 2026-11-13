@@ -119,3 +119,9 @@
 **Why:** owner: seminar announcements in mail should land on the calendar at once, in a calendar other than the default.
 **Open:** once the calendar exists the next half-hour run writes the waiting event; watch for duplicates between announcement and reminder mails (dedupe is title+start, so a reworded reminder could slip through); consider a push when a mail event lands.
 **Owner said:** "when such events are in the mail box, add it to the calendar so that I'll see immediately. Consider a new calendar name in Google Calendar other than the default."
+
+## 2026-11-12 · Mail: "Events in your mail" section; re-triage on the owner's feedback (`54e779c`)
+**Did:** the Mail page lists messages with a found event and its state (waiting for the calendar / written / already there). At the owner's request re-triaged all 170 open messages with their five new votes as examples ($0.025): the voted senders rose (Entegris 5→7, AMO seminar 5→7, SystemX 4→6, LinkedIn reply 6→8, IT incident 6→8, linqsmail 6→7); qfarm stayed 6. Side effect: GuruFocus/moomoo market newsletters rose 1–2 → 5–6 because profile.md now carries the game manager's "Markets and the economy (4–7)" tier, which the mail triage also reads.
+**Why:** owner: "bypass the build for this one and implement the updated filters and refresh to see if the feedback works".
+**Open:** the owner cannot find "create calendar" in the Google Calendar phone app (web only); offered the direct link or an OAuth upgrade to the full calendar scope so the house creates it. Market newsletters at 5–6 in mail may want a line in profile.md or the triage prompt.
+**Owner said:** "The calendar looks fine, there no any email on high priority, no amo seminar email, no option for me to add calendar".
