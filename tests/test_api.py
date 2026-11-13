@@ -94,7 +94,7 @@ def test_vote_is_one_row_per_item_and_clearing_deletes(client):
         assert client.post("/api/feedback", json={"item_id": 1, "verdict": v}, headers=OWNER).status_code == 200
     votes = [e for e in client.get("/api/timeline", headers=OWNER).json() if e["type"] == "vote"]
     assert len(votes) == 1 and votes[0]["verdict"] == 1
-    assert client.get("/api/feedback", headers=OWNER).json() == {"1": {"verdict": 1, "note": ""}}
+    assert {k: {f: v[f] for f in ("verdict", "note")} for k, v in client.get("/api/feedback", headers=OWNER).json().items()} == {"1": {"verdict": 1, "note": ""}}
     client.post("/api/feedback", json={"item_id": 1, "verdict": 0}, headers=OWNER)
     assert [e for e in client.get("/api/timeline", headers=OWNER).json() if e["type"] == "vote"] == []
 
@@ -103,9 +103,9 @@ def test_note_persists_across_votes_and_note_only_rows(client):
     client.post("/api/feedback", json={"item_id": 1, "verdict": 1}, headers=OWNER)
     client.post("/api/feedback", json={"item_id": 1, "verdict": 1, "note": "IBM is great"}, headers=OWNER)
     client.post("/api/feedback", json={"item_id": 1, "verdict": -1}, headers=OWNER)            # vote tap keeps the note
-    assert client.get("/api/feedback", headers=OWNER).json() == {"1": {"verdict": -1, "note": "IBM is great"}}
+    assert {k: {f: v[f] for f in ("verdict", "note")} for k, v in client.get("/api/feedback", headers=OWNER).json().items()} == {"1": {"verdict": -1, "note": "IBM is great"}}
     client.post("/api/feedback", json={"item_id": 1, "verdict": 0}, headers=OWNER)             # clear vote, note stays
-    assert client.get("/api/feedback", headers=OWNER).json() == {"1": {"verdict": 0, "note": "IBM is great"}}
+    assert {k: {f: v[f] for f in ("verdict", "note")} for k, v in client.get("/api/feedback", headers=OWNER).json().items()} == {"1": {"verdict": 0, "note": "IBM is great"}}
     client.post("/api/feedback", json={"item_id": 1, "verdict": 0, "note": ""}, headers=OWNER)  # clear everything
     assert client.get("/api/feedback", headers=OWNER).json() == {}
 
