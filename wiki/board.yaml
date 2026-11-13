@@ -64,18 +64,10 @@ items:
   replies:
   - text: Adding to the build list
     'on': '2026-11-12'
-- id: digest-retry-units
-  title: Install the digest retry timer
-  text: Run `make install-units` in ~/pa, then `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`, so the hourly digest retry (digest-retry.timer) is live and the agents may start it.
+- id: new-timers
+  title: Switch on two new timers
+  text: In ~/pa run `make install-units` (enables the hourly digest retry and the 10-minute market prices), then add `markets-intraday.timer` to the enable line and `markets-intraday.service` to the start and journalctl lines of ops/deploy/sudoers-pa and run `sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c`, so the agents may start and read both without a password.
   who: owner
   role: backend
   since: 2026-11-12
   note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers.
-- id: markets-intraday-enable
-  title: Switch on the 10-minute price refresh
-  text: 'Run once to start intraday prices: sudo systemctl enable --now markets-intraday.timer (the unit is
-    already installed; the NOPASSWD list in ops/deploy/sudoers-pa does not cover enabling a new timer).'
-  who: owner
-  role: backend
-  since: 2026-11-12
-  note: Adding markets-intraday.timer to the sudoers enable line would let `make install-units` do it next time.
