@@ -119,3 +119,4 @@
   mailbox runs record cost, not tokens). /api/feedback GET adds `at`.
 - Owner said: the red dot read as "feedback applied"; wants saved vs reflected told apart, and space saved without
   losing anything.
+- Also: Work subtabs reordered to Overview · Mail · Calendar · To-do (owner asked).
