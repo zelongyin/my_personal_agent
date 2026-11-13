@@ -41,7 +41,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     tz = ZoneInfo(s.tz)
-    rows = store.listing(conn)
+    rows = store.mark_on_calendar(conn, store.listing(conn))
     thr = int(c.get("priority_threshold", 7))
     for r in rows:
         r["when"] = _local(r["published_at"], tz)

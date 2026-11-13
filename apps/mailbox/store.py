@@ -132,6 +132,19 @@ def set_status(conn: sqlite3.Connection, item_id: int, done: bool, with_copies: 
     return dict(r) if r else {}
 
 
+def on_calendar(conn: sqlite3.Connection) -> set[int]:
+    """Messages whose event is on a calendar: written to it by the house, or found there already."""
+    return {r[0] for r in conn.execute("SELECT item_id FROM mail_events WHERE google_id <> '' OR note LIKE 'already%'")}
+
+
+def mark_on_calendar(conn: sqlite3.Connection, rows: list[dict]) -> list[dict]:
+    """Set `on_cal` on each listed row (a folded copy counts for the row it was folded into)."""
+    ids = on_calendar(conn)
+    for r in rows:
+        r["on_cal"] = r["item_id"] in ids or any(i in ids for i in r.get("copy_ids") or [])
+    return rows
+
+
 def listing(conn: sqlite3.Connection, limit_done: int = 60) -> list[dict]:
     """Newest first; copies of one message (see `dupe_key`) folded into one row with `copies`."""
     rows = conn.execute(

@@ -123,7 +123,7 @@ def overview(conn: sqlite3.Connection, ds: list[dict], tz: ZoneInfo) -> dict:
         from apps.mailbox import build as mbuild
         from apps.mailbox import store as mstore
         thr = int(mbuild.cfg().get("priority_threshold", 7))
-        for r in mstore.listing(conn):
+        for r in mstore.mark_on_calendar(conn, mstore.listing(conn)):
             if r["status"] == "open" and (r["priority"] or 0) >= thr:
                 mail.append({**r, "when": mbuild._local(r["published_at"], tz)})
     except Exception:  # noqa: BLE001  (no mail set up, or a broken row: the card says nothing is waiting)

@@ -5,7 +5,7 @@
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
   <div class="head"><div class="lead">
     <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %} <span class="when">{{ m.when }}</span></div>
-    <h3 class="title"><button type="button" class="open" aria-haspopup="dialog">{{ m.title }}</button>{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
+    <h3 class="title"><button type="button" class="open" aria-haspopup="dialog">{{ m.title }}</button>{% if m.on_cal %} <svg class="oncal" viewBox="0 0 16 16" role="img" aria-label="Its event is on your calendar"><title>Its event is on your calendar</title><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3M5.5 10.5l1.7 1.6 3.3-3.3"/></svg>{% endif %}{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
   </div></div>
   {% if m.summary or m.ev %}<div class="sumrow">{% if m.summary %}<p class="reason">{{ m.summary }}</p>{% endif %}
   {% if m.ev %}<p class="ml-ev{{ ' ok' if m.ev_ok }}"><b>{{ m.ev.title }}</b> · {{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}<span class="st">{{ m.ev_state }}</span></p>{% endif %}</div>{% endif %}
@@ -39,6 +39,7 @@
 .ml-ev.ok{border-style:solid;border-color:var(--ok)}
 .ml-ev .st{display:block;color:var(--muted);font:500 .75rem/1.4 var(--ui)}
 .ml-ev.ok .st{color:var(--ok)}
+.oncal{display:inline-block;width:.95em;height:.95em;vertical-align:-.1em;fill:none;stroke:var(--ok);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1.2 var(--ui);color:var(--muted)}
 </style>
 <h1>Work</h1>
