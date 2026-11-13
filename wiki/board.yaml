@@ -87,3 +87,8 @@ items:
       seen before is outside what the agents may do unattended.
   - run: systemctl list-timers digest-retry.timer markets-intraday.timer --no-pager
     why: 'Check afterwards: both should show a next run. Market prices fire weekdays 06:30-13:00.'
+  - run: sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c
+    why: Optional, after you add markets-intraday.timer to the enable line and markets-intraday.service to the start and
+      journalctl lines of ops/deploy/sudoers-pa yourself. It lets the agents start and read the intraday unit without a
+      password; the digest-retry entries are already in the file.
+    optional: true
