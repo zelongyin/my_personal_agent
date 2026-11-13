@@ -98,3 +98,11 @@
 - Why: the owner's screenshot test of a two-day workshop came out as two drafts.
 - Checks: 146 tests green, ruff clean. Real model on a DB copy gave one all-day event, Dec 3–4.
 - Open: the owner may want the two existing Day 1/Day 2 events merged (their call).
+
+## 2026-11-13 — compact Work overview, on-calendar mark on mail
+- Did: the overview calendar card shows upcoming events only, one line each (start time, ellipsis), "N earlier today",
+  and Next on one line. Cards are tighter, with › in the header instead of an "Open …" line. Priority mail shows 4 rows,
+  title clamped to 2 lines. mailbox.store.on_calendar/mark_on_calendar (mail_events google_id or "already") feed a
+  green calendar glyph after the title on the overview and the Mail page.
+- Why: the owner wants priority mail sooner and to know which mails already made an event.
+- Note: CJK titles render blank in this container's headless Chromium (no font); fine on the phone.
