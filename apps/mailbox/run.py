@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     conn.commit()
     run_id = cur.lastrowid
     errors: list[str] = []
-    n_new, cost = 0, 0.0
+    n_new, cost, tok_in, tok_out = 0, 0.0, 0, 0
     log(f"mailbox run {run_id}{' (dry)' if args.dry else ''}")
     try:
         account, password = secret("GMAIL_ADDRESS"), secret("GMAIL_APP_PASSWORD")
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
             _, version = triage.system_prompt(conn)
             res = reader.triage(triage.inputs_for(conn, ids))
             store.apply_triage(conn, run_id, res.rows, res.model, version)
-            cost = res.cost_usd
+            cost, tok_in, tok_out = res.cost_usd, res.tokens_in, res.tokens_out
             log(f"  triage: {len(res.rows)} of {len(ids)} with {res.model}, ${cost:.4f}" + (f"; {res.n_invalid} invalid, {res.n_missing} missing" if res.n_invalid or res.n_missing else ""))
             errors += [f"triage: {e}" for e in res.errors]
         try:  # dated events the triage found in mail → the owner's "From the agent" calendar
@@ -141,8 +141,8 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  alert: {n_alert} key message(s)")
         build(conn, site_root=site, log=log)
         status = "ok" if not errors else ("partial" if n_new or ids else "failed")
-        conn.execute("UPDATE runs SET finished_at=?, status=?, n_new=?, cost_usd=?, error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, n_new, cost, " | ".join(errors) or None, run_id))
+        conn.execute("UPDATE runs SET finished_at=?, status=?, n_new=?, cost_usd=?, tokens_in=?, tokens_out=?, error=? WHERE id=?",
+                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, n_new, cost, tok_in, tok_out, " | ".join(errors) or None, run_id))
         conn.commit()
         log(f"mailbox run {run_id} {status}: {n_new} new" + (f" — {' | '.join(errors)}" if errors else ""))
         return 0 if status != "failed" else 1
