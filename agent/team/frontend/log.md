@@ -121,3 +121,6 @@
   losing anything.
 - Also: Work subtabs reordered to Overview · Mail · Calendar · To-do (owner asked).
 - Also: the stacked Done/feedback now start just under the score (areas "score head" / "actions head" …, rows min-content auto auto 1fr auto), score-wide, 1.9rem tall.
+
+## 2026-11-13 — calendar List view as one agenda
+- Did: work_calendar.html List view uses one .ag panel with .ag-dh date strips (id d<day> kept for the month jump) and hairline rows. The .cal-day panels are gone. Owner asked for an "official agenda" look.
