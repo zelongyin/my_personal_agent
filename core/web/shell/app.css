@@ -468,5 +468,6 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .bi-cmds{list-style:none;margin:.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:.5rem}
 .bi-cmds li{display:grid;grid-template-columns:1fr auto;gap:.25rem .5rem;align-items:center}
 .bi-why{grid-column:1/-1;font-size:.8125rem;color:var(--muted)}
-.bi-cmds code{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.4rem;background:var(--card);font-size:.8125rem}
-.bi-copy{border:1px solid var(--line);border-radius:.4rem;background:transparent;color:var(--fg);padding:.4rem .6rem;font:inherit;font-size:.8125rem;white-space:nowrap}
+/* a tint of the ink, not --card: in dark mode --card equals the page behind it and the box vanishes */
+.bi-cmds code{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:.45rem .55rem;border-radius:.4rem;background:var(--card);background:color-mix(in oklab,var(--fg) 9%,var(--card));border:1px solid var(--line);border-color:color-mix(in oklab,var(--fg) 52%,transparent);font-size:.8125rem}
+.bi-copy{border:1px solid var(--line);border-color:color-mix(in oklab,var(--fg) 52%,transparent);border-radius:.4rem;background:transparent;color:var(--fg);padding:.4rem .6rem;font:inherit;font-size:.8125rem;white-space:nowrap}
