@@ -111,3 +111,11 @@
 - Also: the Mail page's "Events in your mail" is now a compact list (.ml-evlist; build adds ev_day/ev_time/ev_on and
   sorts soonest first), 5 rows plus Show N more. It used to be full cards, so priority mail started at 3,752 px; now 575.
   The owner meant this section by "calendar page event part", not the overview card.
+
+## 2026-11-13 — Mail page round 2
+- Did: reverted the overview calendar card (kept the mail mark). Mail events list: 2-line titles, Show more/less.
+  Mail cards: Done/Undo + feedback icon stacked under the score (pixel-tech/triage/instrument/swiss), no action row.
+  Feedback icon states: dashed = saved; filled = learned (vote older than the last mailbox run with cost_usd > 0;
+  mailbox runs record cost, not tokens). /api/feedback GET adds `at`.
+- Owner said: the red dot read as "feedback applied"; wants saved vs reflected told apart, and space saved without
+  losing anything.
