@@ -238,3 +238,21 @@ def test_mail_events_go_to_the_from_mail_calendar_once(conn, monkeypatch):
         assert n == 0 and "create it once in Google Calendar" in errors[0] and len(events.pending(conn)) == 1
     finally:
         write.CLIENT = None
+
+
+def test_mail_event_dedupe_matches_a_same_time_event_with_a_shared_word(conn):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    from apps.mailbox import events
+    tz = ZoneInfo("America/Los_Angeles")
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES"
+                 " ('Google · LINQS Meetings Calendar', 'l1', 'Group Meeting', 0, '2026-11-13T20:00:00Z', '2026-11-13T22:00:00Z'),"
+                 " ('Stanford · Work', 's1', 'CQED Journal Club', 0, '2026-11-13T20:00:00Z', '2026-11-13T21:00:00Z')")
+    conn.commit()
+    assert events.already_there(conn, {"title": "LINQS group meeting: project overviews", "date": "2026-11-13", "start": "12:00"}, tz)
+    assert events.already_there(conn, {"title": "group meeting", "date": "2026-11-13", "start": "12:00"}, tz)
+    assert not events.already_there(conn, {"title": "AMO seminar: Scarlett Yu", "date": "2026-11-13", "start": "12:00"}, tz)  # same time, nothing in common
+    assert not events.already_there(conn, {"title": "Group Meeting", "date": "2026-11-13", "start": "13:00"}, tz)  # other time
+    assert not events.already_there(conn, {"title": "Group retreat", "date": "2026-11-13", "start": ""}, tz)  # all-day: exact title only
+    assert dt.date.fromisoformat("2026-11-13")

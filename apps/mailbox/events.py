@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -32,11 +33,23 @@ def _start_utc(ev: dict, tz: ZoneInfo) -> str:
     return dt.datetime.fromisoformat(f"{ev['date']}T{ev['start']}:00").replace(tzinfo=tz).astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _words(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z\u4e00-\u9fff]+", (s or "").lower()) if len(w) > 2}
+
+
 def already_there(conn: sqlite3.Connection, ev: dict, tz: ZoneInfo) -> bool:
-    """The same title at the same start on any calendar (a reminder of an announced seminar, a Stanford calendar entry)."""
-    row = conn.execute("SELECT 1 FROM events WHERE lower(trim(summary)) = lower(trim(?)) AND start_utc = ? LIMIT 1",
-                       (ev["title"], _start_utc(ev, tz))).fetchone()
-    return row is not None
+    """Already on a calendar: the same title at the same start (a reminder of an announced seminar), or a timed event
+    at the same start whose title shares a word ("Group Meeting" on the LINQS calendar vs "LINQS group meeting: project
+    overviews" from its mail). Two unrelated events at one time with no word in common are both kept."""
+    start = _start_utc(ev, tz)
+    rows = conn.execute("SELECT summary FROM events WHERE start_utc = ?", (start,)).fetchall()
+    mine = _words(ev["title"])
+    for r in rows:
+        if (r["summary"] or "").strip().lower() == ev["title"].strip().lower():
+            return True
+        if ev.get("start") and mine & _words(r["summary"]):
+            return True
+    return False
 
 
 def _record(conn: sqlite3.Connection, item_id: int, calendar: str, ev: dict, google_id: str = "", note: str | None = None) -> None:
