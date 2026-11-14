@@ -304,8 +304,10 @@
     if (m.role === "owner") {
       li = bubble("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null);
       if (m.reaction) li.dataset.react = m.reaction;
+    } else if (m.role === "house") {   // a system line (memory noted, trial notices): small text, no bubble
+      li = bubble("note", m.text);
     } else {
-      li = bubble(m.role === "house" ? "ai sys" : "ai", m.text);
+      li = bubble("ai", m.text);
       if (m.role === "agent") { var t = document.createElement("span"); t.className = "bq-t"; t.textContent = hm(m.created_at); li.appendChild(t); }
       if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }
       li._fb = m.feedback || null; badge(li, li._fb);
@@ -369,7 +371,7 @@
     viewing = t; box.classList.add("past"); box.classList.remove("hist-open"); if (hist) hist.hidden = true;
     Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });
     var when = new Date(t.ended).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    bubble("ai sys", "A past chat, put away " + when + ".");
+    bubble("note", "A past chat, put away " + when + ".");
     (t.messages || []).forEach(function (m) { activeBubble(m, false, true); });
     if (bar) bar.textContent = "Past chat";
     logEl.scrollTop = 0;

@@ -408,5 +408,36 @@ CREATE TABLE IF NOT EXISTS active_memory (            -- the owl's memory doc: w
   source      TEXT NOT NULL DEFAULT 'chat',  -- chat (the owner said it to the owl) | owner (typed in Settings) | distill (folded from feedback)
   origin      TEXT,                          -- the owner's message it came from
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  retired_at  TEXT                           -- forgotten: kept for the record, no longer in the prompt
+  retired_at  TEXT,                          -- forgotten or replaced: kept for the record, no longer in the prompt
+  kind        TEXT NOT NULL DEFAULT 'rule',  -- rule (one wish) | skill (a playbook for one kind of news) | summary (the short global memory)
+  name        TEXT,                          -- the skill's kind of news (seminars, papers…), 'global' for the summary
+  run_id      INTEGER,                       -- the memory update (active_distills) that wrote it; NULL when the owner or the chat did
+  retired_by  INTEGER                        -- the memory update that retired it; undoing that update brings it back
+);
+CREATE TABLE IF NOT EXISTS active_ratings (           -- every rating the owner gives, appended, never changed: the latest per message counts
+  id          INTEGER PRIMARY KEY,
+  message_id  INTEGER NOT NULL REFERENCES active_messages(id),
+  verdict     INTEGER NOT NULL DEFAULT 0,    -- 1 useful, -1 not, 0 a comment only; 0 with no comment takes the rating back
+  note        TEXT,
+  model       TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS active_ratings_msg ON active_ratings (message_id, id);
+CREATE TABLE IF NOT EXISTS active_distills (          -- each automatic memory update: what it read and changed, and whether it was undone
+  id          INTEGER PRIMARY KEY,
+  model       TEXT,
+  n_ratings   INTEGER NOT NULL DEFAULT 0,
+  note        TEXT,                          -- one line for the owner: what changed and why
+  proposal    TEXT,                          -- the model's answer as it came (JSON)
+  status      TEXT NOT NULL DEFAULT 'applied',  -- applied | undone | failed
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  undone_at   TEXT
+);
+CREATE TABLE IF NOT EXISTS active_distill_inputs (    -- which ratings a memory update folded (they leave the waiting pile; undo returns them)
+  run_id      INTEGER NOT NULL REFERENCES active_distills(id),
+  rating_id   INTEGER NOT NULL REFERENCES active_ratings(id),
+  PRIMARY KEY (run_id, rating_id)
 );

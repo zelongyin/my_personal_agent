@@ -22,7 +22,7 @@ from core.llm.reader import DATA_PREAMBLE
 
 from . import sources, store
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v2.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v3.md"
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -129,8 +129,23 @@ def compact_profile(text: str, limit: int = 2400) -> str:
 
 
 def memory_text(conn) -> str:
-    rules = store.memory(conn) if conn is not None else []
-    return "\n".join(f"- {m['text']}" for m in rules) or "Nothing yet."
+    """The summary and the rules, for the cached part of the prompt."""
+    if conn is None:
+        return "Nothing yet."
+    summ, rules = store.summary(conn), store.memory(conn)
+    lines = ([f"Summary: {summ}"] if summ else []) + [f"- {m['text']}" for m in rules]
+    return "\n".join(lines) or "Nothing yet."
+
+
+def skills_text(conn, items: list[dict]) -> str:
+    """The playbooks for the kinds of news on this page only ('' when none apply or none exist yet)."""
+    from . import distill
+
+    want: set[str] = set()
+    for it in items:
+        want |= distill.kinds_of(it)
+    have = store.skills(conn)
+    return "\n\n".join(f"## {n}\n{have[n]['text']}" for n in store.SKILLS if n in want and n in have)
 
 
 def system_prompt(c: dict, conn=None) -> tuple[str, str]:
@@ -201,6 +216,9 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
         parts.append("<opened>\n" + "\n\n".join(f"{it['ref']}: {it['detail']}" for it in look) + "\n</opened>")
     if u.get("left"):
         parts.append("<left>\n" + "\n".join(f"- {x}" for x in u["left"]) + "\n</left>")
+    sk = skills_text(conn, shown)
+    if sk:
+        parts.append("<skills>\n" + sk + "\n</skills>")
     fb = feedback_text(conn)
     if fb:
         parts.append("<feedback>\n" + fb + "\n</feedback>")
@@ -215,10 +233,11 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
 # ---- the model ----------------------------------------------------------------------------------------------------
 
 class ClaudeThinker:
-    def __init__(self, model: str, effort: str, max_tokens: int, fallbacks: str, prices: dict, api_key: str):
+    def __init__(self, model: str, effort: str, max_tokens: int, fallbacks: str, prices: dict, api_key: str, schema: dict | None = None):
         import anthropic
 
         self.model, self.effort, self.max_tokens, self.fallbacks, self.prices = model, effort, max_tokens, fallbacks, prices
+        self.schema = schema or SCHEMA  # the memory update (distill.py) brings its own
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
         self.bad_request = anthropic.BadRequestError
 
@@ -228,7 +247,7 @@ class ClaudeThinker:
         kw: dict = dict(model=self.model, max_tokens=self.max_tokens,
                         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
                         messages=[{"role": "user", "content": user}],
-                        output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": SCHEMA}})
+                        output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": self.schema}})
         if self.fallbacks:
             try:
                 resp = self.client.beta.messages.create(**kw, betas=["server-side-fallback-2026-07-01"], fallbacks=self.fallbacks)

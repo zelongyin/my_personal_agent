@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.auth
-from apps.active import compare, loop, reply, sources, store, think
+from apps.active import compare, distill, loop, reply, sources, store, think
 from apps.briefing import chat as bchat
 from core import db
 from core.web import api
@@ -494,4 +494,77 @@ def test_api_feedback_and_memory(client):
     assert client.post("/api/active/memory", json={"text": "shorter please"}, headers=OWNER).status_code == 422
     rid = j["rules"][0]["id"]
     assert client.delete(f"/api/active/memory/{rid}", headers=OWNER).json()["rules"] == []
+
+
+def test_ratings_are_appended_never_overwritten(conn):
+    mid = store.add_message(conn, "agent", "Smith talks Friday.")
+    store.set_feedback(conn, mid, 1, "good")
+    store.set_feedback(conn, mid, -1, "on second thought, not my field")
+    rows = conn.execute("SELECT verdict, note FROM active_ratings WHERE message_id = ? ORDER BY id", (mid,)).fetchall()
+    assert [(r["verdict"], r["note"]) for r in rows] == [(1, "good"), (-1, "on second thought, not my field")]
+    assert store.thread(conn)[0]["feedback"] == {"verdict": -1, "note": "on second thought, not my field"}
+    store.set_feedback(conn, mid, 0, "")
+    assert "feedback" not in store.thread(conn)[0] and conn.execute("SELECT COUNT(*) FROM active_ratings").fetchone()[0] == 3
+
+
+def _rate_many(conn, n: int) -> list[int]:
+    """n rated owl messages, the first about a paper (its update holds a paper item)."""
+    u = store.new_update(conn, "pick", [{"key": "item:1", "ref": "p1", "kind": "pick", "fp": "1", "line": "paper · score 9 · Solid neon"}], NOW)
+    ids = []
+    for i in range(n):
+        mid = store.add_message(conn, "agent", f"Piece {i} about something.", update_id=u["id"] if i == 0 else None, refs=["item:1"] if i == 0 else None)
+        store.set_feedback(conn, mid, -1 if i % 2 else 1, "too long" if i == 0 else "")
+        ids.append(mid)
+    return ids
+
+
+def test_the_memory_updates_itself_at_15_ratings_and_can_be_undone(conn):
+    on(conn)
+    c = store.cfg()
+    _rate_many(conn, 14)
+    assert distill.maybe(conn, c, distiller=distill.MockDistiller()) is None  # 14 wait: not yet
+    before = [tuple(r) for r in conn.execute("SELECT id, message_id, verdict, note FROM active_ratings ORDER BY id")]
+    store.set_feedback(conn, store.add_message(conn, "agent", "One more."), 1)
+    out = distill.maybe(conn, c, distiller=distill.MockDistiller())
+    assert out["status"] == "applied" and store.waiting_count(conn) == 0
+    assert [m["text"] for m in store.memory(conn)] == ["too long"] and store.memory(conn)[0]["source"] == "distill"
+    assert store.summary(conn) == "Wants fewer, sharper messages." and "papers" in store.skills(conn)
+    assert store.thread(conn)[-1]["role"] == "house" and store.thread(conn)[-1]["text"].startswith("Memory updated from 15 ratings")
+    assert "Summary: Wants fewer, sharper messages." in think.memory_text(conn)
+    paper = [{"kind": "pick", "line": "paper · score 8 · Fluxonium"}]
+    assert "## papers" in think.skills_text(conn, paper) and think.skills_text(conn, [{"kind": "market", "line": "markets · NVDA"}]) == ""
+    assert [tuple(r) for r in conn.execute("SELECT id, message_id, verdict, note FROM active_ratings ORDER BY id")][:14] == before  # untouched
+    assert distill.undo(conn, out["run"])["status"] == "undone"
+    assert store.memory(conn) == [] and store.summary(conn) == "" and store.skills(conn) == {} and store.waiting_count(conn) == 15
+    assert conn.execute("SELECT COUNT(*) FROM active_memory").fetchone()[0] == 3  # the undone versions stay on record
+
+
+def test_a_second_update_keeps_the_first_versions(conn):
+    on(conn)
+    c = store.cfg()
+    _rate_many(conn, 15)
+    first = distill.maybe(conn, c, distiller=distill.MockDistiller())
+    conn.execute("DELETE FROM kv WHERE key = ?", (distill.TRY_KEY,))
+    conn.commit()
+    _rate_many(conn, 15)
+    second = distill.maybe(conn, c, distiller=distill.MockDistiller())
+    assert second["status"] == "applied" and second["run"] != first["run"]
+    versions = conn.execute("SELECT run_id, retired_by FROM active_memory WHERE kind = 'skill' ORDER BY id").fetchall()
+    assert [(v["run_id"], v["retired_by"]) for v in versions] == [(first["run"], second["run"]), (second["run"], None)]
+    assert distill.undo(conn, second["run"]) and store.skills(conn)["papers"]["run_id"] == first["run"]  # the first version is back
+
+
+def test_api_undo_newest_first(client):
+    from core import db as cdb
+    c = cdb.connect()
+    store.set_on(c, True)
+    _rate_many(c, 15)
+    r1 = distill.run(c, store.cfg(), distiller=distill.MockDistiller())["run"]
+    _rate_many(c, 15)
+    r2 = distill.run(c, store.cfg(), distiller=distill.MockDistiller())["run"]
+    c.close()
+    j = client.get("/api/active/memory", headers=OWNER).json()
+    assert j["waiting"] == 0 and [r["id"] for r in j["runs"]] == [r2, r1] and j["skills"][0]["name"] == "papers"
+    assert client.post(f"/api/active/memory/undo/{r1}", headers=OWNER).status_code == 409
+    assert client.post(f"/api/active/memory/undo/{r2}", headers=OWNER).json()["waiting"] == 15
 

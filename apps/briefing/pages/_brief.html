@@ -141,6 +141,10 @@
   .act-eye[aria-pressed=true] .off{display:block}
   .act-eye.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
   .c1>.brief.act.act-hidden{display:none}
+  /* system lines (owner, 2026-11-14: "system lines, no message bubbles, very small font"): memory notes, trial notices */
+  .brief.act .bq-log li.note{align-self:center;max-width:94%;margin:.05rem 0;padding:.05rem .4rem;border:0;border-radius:0;background:none;box-shadow:none;
+    font:400 .6875rem/1.35 var(--ui);color:var(--muted);text-align:center;white-space:normal}
+  .c1>.brief.act .bq-log li.note{color:rgba(244,239,228,.82);text-shadow:0 1px 3px rgba(0,0,0,.75)}
   /* rating the owl's messages (owner, 2026-11-14): tap one for 👍 👎, a comment, Share */
   .brief.act .bq-log li.rate{cursor:pointer}
   .brief.act .bq-log li[data-fbi]::after{content:attr(data-fbi);position:absolute;right:-.45rem;bottom:-.55rem;padding:0 .18rem;font-size:.95rem;line-height:1.3;

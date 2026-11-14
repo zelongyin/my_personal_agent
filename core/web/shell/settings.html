@@ -141,11 +141,16 @@
     <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
   <p class="am-line" id="am-line"></p>
   <div class="am-acts"><button type="button" id="am-look">Look now</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
-  <details id="am-mem"><summary>The owl's memory: your standing wishes, and your latest ratings</summary>
-    <p class="small muted">The owl follows these whenever it speaks up. Tell it in the chat (“don't send me this kind of thing”) or add one here.</p>
-    <ol class="am-log" id="am-rules"></ol>
+  <details id="am-mem"><summary>The owl's memory: summary, wishes, skills, ratings, and its updates</summary>
+    <p class="small muted">The owl follows these whenever it speaks up. Tell it in the chat (“don't send me this kind of thing”) or add a wish here. Every
+      version is kept: a removed wish can be restored, and an automatic update can be undone.</p>
+    <p class="small"><b>Summary</b> (read on every look):</p><p class="small" id="am-summary"></p>
+    <p class="small"><b>Wishes</b></p><ol class="am-log" id="am-rules"></ol>
     <form class="am-acts" id="am-add"><input type="text" maxlength="240" placeholder="e.g. Skip department colloquia outside QEC" aria-label="A wish for the owl" style="flex:1 1 12rem;min-height:2rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:16px var(--ui)"><button type="submit">Add</button></form>
-    <p class="small"><b>Ratings</b> (the latest reach the owl on every look):</p><ol class="am-log" id="am-fb"></ol>
+    <p class="small"><b>Skills</b> (one per kind of news, read only when that kind is on the page):</p><ol class="am-log" id="am-skills"></ol>
+    <p class="small"><b>Ratings waiting</b> <span id="am-wait"></span></p><ol class="am-log" id="am-fb"></ol>
+    <p class="small"><b>Updates</b></p><ol class="am-log" id="am-runs"></ol>
+    <p class="small"><b>Removed wishes</b></p><ol class="am-log" id="am-retired"></ol>
   </details>
   <details id="am-cmp" class="am-cmp"><summary>Opus vs Sonnet: both answers side by side</summary><div id="am-cmp-body"><p class="small muted">Loading…</p></div></details>
   <details id="am-nb"><summary>Lab notebook: every model call and what came of it</summary><ol class="am-log" id="am-log"></ol></details>
@@ -212,10 +217,24 @@
     function drawMem(j) {
       if (!j) return;
       var src = { chat: "said in the chat", owner: "added here", distill: "from your ratings" };
+      function day(s) { return new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+      document.getElementById("am-summary").textContent = j.summary || "Nothing yet: the first update writes it, after " + j.every + " ratings.";
       document.getElementById("am-rules").innerHTML = (j.rules || []).map(function (r) {
-        return '<li><span class="am-k">' + esc(src[r.source] || r.source) + " · " + esc(new Date(r.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })) +
+        return '<li><span class="am-k">' + esc(src[r.source] || r.source) + " · " + esc(day(r.created_at)) +
           '</span><q>' + esc(r.text) + '</q><button type="button" class="small" data-drop="' + r.id + '" aria-label="Remove this wish">Remove</button></li>';
       }).join("") || '<li class="muted">Nothing yet.</li>';
+      document.getElementById("am-skills").innerHTML = (j.skills || []).map(function (k) {
+        return '<li><details><summary><b>' + esc(k.name) + '</b> <span class="am-k">' + esc(day(k.created_at)) + '</span></summary><p class="small">' + esc(k.text) + "</p></details></li>";
+      }).join("") || '<li class="muted">None yet.</li>';
+      document.getElementById("am-wait").textContent = "(" + j.waiting + " of " + j.every + "; the owl updates its memory at " + j.every + ")";
+      var latest = (j.runs || []).filter(function (r) { return r.status === "applied"; })[0];
+      document.getElementById("am-runs").innerHTML = (j.runs || []).map(function (r) {
+        return '<li><span class="am-k">' + esc(day(r.created_at)) + " · " + r.n_ratings + " ratings · " + esc(r.status) + " · " + c(r.cost_usd || 0) + "</span>" +
+          (r.note ? "<q>" + esc(r.note) + "</q>" : "") + (latest && latest.id === r.id ? '<button type="button" class="small" data-undo="' + r.id + '">Undo</button>' : "") + "</li>";
+      }).join("") || '<li class="muted">None yet.</li>';
+      document.getElementById("am-retired").innerHTML = (j.retired || []).map(function (r) {
+        return '<li><span class="am-k">removed ' + esc(day(r.retired_at)) + '</span><q>' + esc(r.text) + '</q><button type="button" class="small" data-restore="' + r.id + '">Restore</button></li>';
+      }).join("") || '<li class="muted">None.</li>';
       var mark = { "1": "👍", "-1": "👎", "0": "💬" };
       document.getElementById("am-fb").innerHTML = (j.feedback || []).map(function (f) {
         return "<li><span class=\"am-k\">" + (mark[String(f.verdict)] || "💬") + " " + esc(new Date(f.created_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })) +
@@ -229,6 +248,13 @@
     document.getElementById("am-mem").addEventListener("toggle", function (e) { if (e.target.open) mem().catch(function () {}); });
     document.getElementById("am-rules").addEventListener("click", function (e) {
       var b = e.target.closest("button[data-drop]"); if (b) mem("DELETE", "/" + b.dataset.drop).catch(function (x) { alert("Not removed: " + x.message); });
+    });
+    document.getElementById("am-retired").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-restore]"); if (b) mem("POST", "/" + b.dataset.restore + "/restore").catch(function (x) { alert("Not restored: " + x.message); });
+    });
+    document.getElementById("am-runs").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-undo]");
+      if (b && confirm("Undo this memory update? Its changes are reverted and its ratings wait for the next one.")) mem("POST", "/undo/" + b.dataset.undo).catch(function (x) { alert("Not undone: " + x.message); });
     });
     document.getElementById("am-add").addEventListener("submit", function (e) {
       e.preventDefault(); var inp = e.target.querySelector("input"), v = inp.value.trim(); if (!v) return;

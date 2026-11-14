@@ -805,12 +805,20 @@ def active_feedback(m: ActiveFeedbackIn, login: str = Depends(owner_login), c=De
     return {"message": msg}
 
 
+def _memory_state(c) -> dict:
+    from apps.active import distill, store
+
+    every = int(store.sub(store.cfg(), "distill").get("every", 15))
+    retired = [m for m in store.memory(c, include_retired=True) if m["retired_at"]][-15:]
+    return {"summary": store.summary(c), "rules": store.memory(c), "max": store.MEMORY_MAX,
+            "skills": [{"name": n, **v} for n, v in store.skills(c).items()], "feedback": store.recent_feedback(c, 30),
+            "waiting": store.waiting_count(c), "every": every, "runs": distill.runs(c), "retired": list(reversed(retired))}
+
+
 @app.get("/api/active/memory")
 def active_memory(login: str = Depends(owner_login), c=Depends(conn)):
-    """The owl's memory doc (the owner's standing wishes) and the latest ratings not yet folded into it."""
-    from apps.active import store
-
-    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+    """The owl's memory: its summary, rules and skills, the ratings waiting for the next update, and the updates so far."""
+    return _memory_state(c)
 
 
 @app.post("/api/active/memory")
@@ -818,8 +826,8 @@ def active_memory_add(m: ActiveMemoryIn, login: str = Depends(owner_login), c=De
     from apps.active import store
 
     if store.remember(c, m.text, source="owner") is None:
-        raise HTTPException(422, "already there in other words, or the memory doc is full")
-    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+        raise HTTPException(422, "already there in other words, or the rules are full")
+    return _memory_state(c)
 
 
 @app.delete("/api/active/memory/{rule_id}")
@@ -828,7 +836,29 @@ def active_memory_drop(rule_id: int, login: str = Depends(owner_login), c=Depend
 
     if store.forget(c, rule_id) is None:
         raise HTTPException(404, "no such rule")
-    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+    return _memory_state(c)
+
+
+@app.post("/api/active/memory/{rule_id}/restore")
+def active_memory_restore(rule_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.active import store
+
+    if store.restore(c, rule_id) is None:
+        raise HTTPException(422, "not a retired rule, or the rules are full")
+    return _memory_state(c)
+
+
+@app.post("/api/active/memory/undo/{run_id}")
+def active_memory_undo(run_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    """Undo a memory update (the latest one first): its versions are retired, the ones it replaced come back."""
+    from apps.active import distill
+
+    latest = c.execute("SELECT MAX(id) FROM active_distills WHERE status = 'applied'").fetchone()[0]
+    if latest != run_id:
+        raise HTTPException(409, "undo the newest memory update first")
+    if distill.undo(c, run_id) is None:
+        raise HTTPException(404, "no such update")
+    return _memory_state(c)
 
 
 @app.get("/api/active/compare")

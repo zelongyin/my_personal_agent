@@ -37,6 +37,10 @@ MIGRATIONS = [
     ("active_calls", "said", "TEXT"),  # apps/active compare trial (2026-11-14): what each model wrote
     ("active_calls", "pair_id", "INTEGER"),
     ("active_calls", "prompt", "TEXT"),
+    ("active_memory", "kind", "TEXT NOT NULL DEFAULT 'rule'"),  # apps/active memory doc, versioned (2026-11-14)
+    ("active_memory", "name", "TEXT"),
+    ("active_memory", "run_id", "INTEGER"),
+    ("active_memory", "retired_by", "INTEGER"),
 ]
 
 

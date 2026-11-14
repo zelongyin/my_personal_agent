@@ -16,7 +16,7 @@ import time
 
 from core.config import ROOT
 
-from . import compare, sources, store, think
+from . import compare, distill, sources, store, think
 from . import reply as _reply  # noqa: F401  (loaded with the loop at API start, so a running API never mixes old and new code)
 
 LOCK = ROOT / "data" / "active.lock"
@@ -153,6 +153,7 @@ def _main(log=print) -> None:
         try:
             compare.ended(conn, c, log=log)  # one push when a trial's period is over, whether or not the mode is on
             if store.is_on(conn):
+                distill.maybe(conn, c, log=log)  # enough ratings waiting: fold them into the memory (one call)
                 out = tick(conn, c=c, provider=provider)
                 if out.get("did") == "step":
                     log(f"active: update {out.get('update')} ({out.get('model')}) → {out.get('outcome')}"
