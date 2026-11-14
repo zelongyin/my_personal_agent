@@ -89,7 +89,7 @@ def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=l
     today = dt.datetime.now(tz).date()
     start = dt.datetime.combine(today - dt.timedelta(days=int(cfg.get("days_back", 1))), dt.time.min, tz)
     end = dt.datetime.combine(today + dt.timedelta(days=int(cfg.get("days_ahead", 14)) + 1), dt.time.min, tz)
-    n, errors, seen = 0, [], []
+    n, errors, seen, own = 0, [], [], []
     many = len(clients) > 1
     for client in clients:
         label = getattr(client, "label", "")
@@ -106,12 +106,16 @@ def sync(conn: sqlite3.Connection, clients: list, cfg: dict, tz: ZoneInfo, log=l
                 k = store.replace(conn, name, evs, hrefs)
                 n += k
                 seen.append(name)
+                if getattr(cal, "own", False):
+                    own.append(name)
                 log(f"  {name}: {k} events in the window")
             except Exception as e:  # noqa: BLE001
                 errors.append(f"{name}: {scrub(f'{type(e).__name__}: {e}' if not isinstance(e, CalDAVError) else str(e))}")
                 log(f"  {name}: FAILED {errors[-1]}")
     if not seen and not errors:
         errors.append("no event calendars matched apps/calendar/app.yaml: accounts/calendars/exclude")
+    if seen and not errors:
+        store.set_own(conn, own)
     if seen and not errors:  # a renamed or removed calendar leaves rows behind; drop them, but only after a clean run
         gone = [c for c in store.calendars_seen(conn) if c not in seen]
         for c in gone:

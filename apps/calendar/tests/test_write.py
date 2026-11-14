@@ -137,3 +137,13 @@ def test_events_the_owner_made_are_never_set_aside(conn):
     conn.execute("UPDATE events SET priority = 2 WHERE summary = 'Seminar'")
     seminar = next(r for r in store.listing(conn, dt.date(2026, 11, 20), dt.date(2026, 11, 20), LA) if r["summary"] == "Seminar")
     assert seminar["priority"] == 2  # the house's own adds from mail are still ranked by the policy
+
+
+def test_everything_on_the_owners_own_calendars_stays(conn):
+    from apps.calendar import store
+    for cal, uid in (("Google · Plassys", "p"), ("Google · From the agent", "m"), ("Google · LINQS Meetings Calendar", "l")):
+        conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href, priority) VALUES (?, ?, ?, 0, '2026-11-20T20:00:00Z', '2026-11-20T21:00:00Z', ?, 2)",
+                     (cal, uid, uid, uid))
+    store.set_own(conn, ["Google · Plassys", "Google · From the agent"])  # the house's mail calendar is never counted as the owner's
+    pr = {r["summary"]: r["priority"] for r in store.listing(conn, dt.date(2026, 11, 20), dt.date(2026, 11, 20), LA)}
+    assert pr == {"p": store.OWNER_MADE_FLOOR, "m": 2, "l": 2}

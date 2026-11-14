@@ -58,6 +58,37 @@ def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: di
 OWNER_MADE_FLOOR = 7  # the least priority an event the owner made or changed can have (above the set-aside threshold)
 
 
+PREFIX_GOOGLE = "Google · "  # how the sync names Google calendars
+OWN_KEY = "calendar.own"  # kv: JSON list of the owner's own calendars, as named in `events`, written by each clean sync
+
+
+def house_calendar() -> str:
+    """The calendar the mailbox fills with events found in mail ("Google · From the agent"): the house's, not the owner's."""
+    try:
+        from apps.mailbox import build as mbuild
+        return PREFIX_GOOGLE + str(mbuild.cfg().get("events_calendar") or "From the agent")
+    except Exception:  # noqa: BLE001
+        return PREFIX_GOOGLE + "From the agent"
+
+
+def set_own(conn: sqlite3.Connection, names: list[str]) -> None:
+    import json
+
+    from core import db
+    db.kv_set(conn, OWN_KEY, json.dumps(sorted(n for n in names if n != house_calendar())))
+
+
+def own_calendars(conn: sqlite3.Connection) -> set[str]:
+    """The owner's own calendars: everything on them is the owner's doing, so the policy never sets it aside."""
+    import json
+
+    from core import db
+    try:
+        return set(json.loads(db.kv_get(conn, OWN_KEY) or "[]"))
+    except (sqlite3.OperationalError, ValueError):
+        return set()
+
+
 def owner_made(conn: sqlite3.Connection) -> set[str]:
     """Google ids of events the owner added or changed by confirming a draft (event_writes with their login; the mailbox's own adds, by_login "mailbox", still go through the policy)."""
     try:
@@ -74,11 +105,11 @@ def listing(conn: sqlite3.Connection, day_from: dt.date, day_to: dt.date, tz: Zo
     rows = conn.execute("SELECT * FROM events WHERE (all_day = 0 AND start_utc < ? AND coalesce(end_utc, start_utc) >= ?)"
                         " OR (all_day = 1 AND start_utc <= ? AND coalesce(end_utc, start_utc) > ?) ORDER BY all_day DESC, start_utc",
                         (hi, lo, day_to.isoformat(), day_from.isoformat())).fetchall()
-    mine = owner_made(conn)
+    mine, own = owner_made(conn), own_calendars(conn)
     out = []
     for r in rows:
         d = dict(r)
-        if d.get("href") and d["href"] in mine:  # the owner asked for it: never set aside, whatever the policy scored
+        if d["calendar"] in own or (d.get("href") and d["href"] in mine):  # the owner's own: never set aside, whatever the policy scored
             d["mine"] = True
             if d.get("priority") is not None:
                 d["priority"] = max(d["priority"], OWNER_MADE_FLOOR)
