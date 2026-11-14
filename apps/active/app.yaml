@@ -13,11 +13,13 @@ loop:
   clock_minutes: 5               # a look on the clock alone: events starting soon, to-dos due today
   gap_seconds: 25                # between two pieces when the owl says "now"
   hold_after_owner_seconds: 90   # no unprompted piece right after the owner wrote
+  min_gap_minutes: 45            # between two batches of news that spoke, unless something is urgent (owner: ~8 a day)
+  urgent_rank: 80                # an item ranked this high can't wait: an event starting soon, mail of priority 8 or more
   quiet_hours: ["00:30", "06:30"]  # local; nothing is said in between, new things wait for the morning
 limits:
-  pieces_per_update: 5           # the owner's cap: one burst of new information gets at most five pieces
+  pieces_per_update: 3           # one batch of news gets at most three (the owner's first cap was five)
   steps_per_update: 8            # model calls per update (pieces plus looks)
-  pieces_per_day: 30
+  pieces_per_day: 8              # the owner, 2026-11-14: "something like 8 throughout the whole day"
   cost_cap_usd_day: 0.30         # all thinking steps of a local day
   reply_cost_cap_usd_day: 0.30   # all answers to the owner's follow-ups of a local day
   max_words: 35                  # a piece longer than this is cut to its first two sentences, or dropped

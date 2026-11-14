@@ -394,3 +394,19 @@ CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for c
   prompt      TEXT,                          -- during a trial, the step's data page, so each pair can be read with what it saw
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+CREATE TABLE IF NOT EXISTS active_feedback (          -- the owner's rating of one owl message, with an optional comment
+  message_id  INTEGER PRIMARY KEY REFERENCES active_messages(id),
+  verdict     INTEGER NOT NULL DEFAULT 0,    -- 1 useful, -1 not, 0 a comment only
+  note        TEXT,
+  model       TEXT,                          -- which model wrote the message (the trial can count ratings per model)
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  folded_at   TEXT                           -- set when a distilling step has folded it into active_memory (planned)
+);
+CREATE TABLE IF NOT EXISTS active_memory (            -- the owl's memory doc: what the owner wants volunteered, and how
+  id          INTEGER PRIMARY KEY,
+  text        TEXT NOT NULL,                 -- one rule, in plain words ("Skip department colloquia outside QEC")
+  source      TEXT NOT NULL DEFAULT 'chat',  -- chat (the owner said it to the owl) | owner (typed in Settings) | distill (folded from feedback)
+  origin      TEXT,                          -- the owner's message it came from
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  retired_at  TEXT                           -- forgotten: kept for the record, no longer in the prompt
+);

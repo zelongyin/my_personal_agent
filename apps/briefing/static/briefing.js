@@ -236,6 +236,12 @@
     fetch(api + (active ? "active/history" : "brief/chat/history"), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { threads: [] }; })
       .then(function (j) {
         var th = j.threads || [];
+        if (active) { pastList = th; hist.innerHTML = th.length ? th.map(function (t, i) {   // active mode: each opens in the chat itself
+          var first = (t.turns.find(function (x) { return x.role === "owner"; }) || t.turns[0] || { text: "" }).text;
+          var when = new Date(t.ended).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+          return '<button type="button" class="act-past" data-i="' + i + '"><b>' + esc(when) + '</b> ' + esc(first.length > 70 ? first.slice(0, 68) + "…" : first) + '</button>';
+        }).join("") : '<p class="muted">No earlier conversations yet. Refresh keeps the current one here.</p>';
+          hist.hidden = false; box.classList.add("hist-open"); return; }
         hist.innerHTML = th.length ? th.map(function (t) {
           var first = (t.turns.find(function (x) { return x.role === "owner"; }) || t.turns[0] || { text: "" }).text;
           var when = new Date(t.ended).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -293,7 +299,7 @@
     if (!owl || owl.classList.contains("talking")) return;
     owl.classList.add("talking"); setTimeout(function () { if (!box.classList.contains("speaking")) owl.classList.remove("talking"); }, 1800);
   }
-  function activeBubble(m, fresh) {
+  function activeBubble(m, fresh, past) {
     var li;
     if (m.role === "owner") {
       li = bubble("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null);
@@ -301,11 +307,89 @@
     } else {
       li = bubble(m.role === "house" ? "ai sys" : "ai", m.text);
       if (m.role === "agent") { var t = document.createElement("span"); t.className = "bq-t"; t.textContent = hm(m.created_at); li.appendChild(t); }
+      if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }
+      li._fb = m.feedback || null; badge(li, li._fb);
     }
+    li._text = m.text; li._role = m.role; li._at = m.created_at;
     li.dataset.id = m.id;
     if (fresh) li.classList.add("fresh");
     return li;
   }
+  function badge(li, fb) {   // 👍 / 👎 / 💬 on the bubble, and the owner's comment under its text
+    li.querySelectorAll(".bq-fbn").forEach(function (x) { x.remove(); });
+    if (!fb || (!fb.verdict && !fb.note)) { delete li.dataset.fbi; return; }
+    li.dataset.fbi = fb.verdict > 0 ? "👍" : fb.verdict < 0 ? "👎" : "💬";
+    if (fb.note) { var n = document.createElement("span"); n.className = "bq-fbn"; n.textContent = "Your note: " + fb.note; li.appendChild(n); }
+  }
+  function share(text, title) {   // the phone's share sheet; copied when the browser has none
+    if (navigator.share) { navigator.share({ title: title || "From the owl", text: text }).catch(function () {}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { cnote.textContent = "Copied, ready to paste."; });
+  }
+  function rateRow(li) {   // tap an owl message: 👍 👎, a comment, share
+    var was = li.nextElementSibling && li.nextElementSibling.classList.contains("fb-row");
+    logEl.querySelectorAll("li.fb-row").forEach(function (x) { x.remove(); });
+    if (was) return;
+    var fb = li._fb || { verdict: 0, note: "" }, row = document.createElement("li");
+    row.className = "fb-row";
+    row.innerHTML = '<button type="button" data-v="1" aria-label="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful">👎</button>' +
+      '<input type="text" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message" enterkeyhint="send">' +
+      '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>';
+    var inp = row.querySelector("input");
+    inp.value = fb.note || "";
+    row.querySelectorAll("button[data-v]").forEach(function (b) { if (b.dataset.v === String(fb.verdict)) b.setAttribute("aria-pressed", "true"); });
+    li.after(row);
+    function send(v) {
+      fetch(api + "active/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message_id: Number(li.dataset.mid), verdict: v, note: inp.value.trim() }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { li._fb = j.message.feedback || null; badge(li, li._fb); row.remove(); })
+        .catch(function () { cnote.textContent = "Couldn’t save that rating."; });
+    }
+    row.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-v]");
+      if (!b) return;
+      e.stopPropagation();
+      if (b.dataset.v === "share") { share(li._text); return; }
+      if (b.dataset.v === "note") { send(fb.verdict || 0); return; }
+      var v = Number(b.dataset.v);
+      send(fb.verdict === v ? 0 : v);   // the same thumb again takes it back
+    });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(fb.verdict || 0); } });
+    row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  logEl.addEventListener("click", function (e) {
+    if (!active || viewing) return;
+    var li = e.target.closest("li.rate");
+    if (!li || e.target.closest("a,button,input")) return;
+    rateRow(li);
+  });
+  // a past chat, shown as it looked, read-only, with Share (for passing it on) and Back
+  var viewing = null, pastList = [];
+  function openPast(t) {
+    viewing = t; box.classList.add("past"); box.classList.remove("hist-open"); if (hist) hist.hidden = true;
+    Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });
+    var when = new Date(t.ended).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    bubble("ai sys", "A past chat, put away " + when + ".");
+    (t.messages || []).forEach(function (m) { activeBubble(m, false, true); });
+    if (bar) bar.textContent = "Past chat";
+    logEl.scrollTop = 0;
+  }
+  function transcript(t) {
+    var who = { agent: "Owl", reply: "Owl", owner: "Me", house: "Note" };
+    return (t.messages || []).filter(function (m) { return !m.preview || m.role !== "house"; }).map(function (m) {
+      return who[m.role] + ": " + m.text + (m.reaction ? " [" + m.reaction + "]" : "");
+    }).join("\n\n");
+  }
+  if (hist) hist.addEventListener("click", function (e) {
+    var b = e.target.closest("button.act-past");
+    if (b && pastList[Number(b.dataset.i)]) openPast(pastList[Number(b.dataset.i)]);
+  });
+  var shareBtn = document.getElementById("act-share"), backBtn = document.getElementById("act-back");
+  if (shareBtn) shareBtn.addEventListener("click", function () {
+    if (!viewing) return;
+    share(transcript(viewing), "Chat with the owl, " + new Date(viewing.ended).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+  });
+  if (backBtn) backBtn.addEventListener("click", function () { viewing = null; box.classList.remove("past"); loadActive(); });
   function activeFoot(j) {
     var t = j.today || {}, usd = (t.think_usd || 0) + (t.reply_usd || 0);
     cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "");
@@ -322,7 +406,7 @@
       .then(function (j) { if (!j) return; if (!j.enabled) { setActive(false); return; } renderActive(j); }).catch(function () {});
   }
   function poll() {
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || viewing) return;
     fetch(api + "active?after=" + lastId, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;

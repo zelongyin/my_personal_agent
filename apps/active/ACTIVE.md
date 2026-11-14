@@ -22,7 +22,12 @@ the plan and the trial log are on the Dev page `wiki/notes/active-agent.md`; thi
   `speaker` is shown, the other is kept as kind `shadow` / `reply_shadow` with `pair_id`. Its own budget (push at `warn_at`,
   stop at `budget_usd`), its own daily caps, and one push when the period ends. Messages with model `preview` are shown
   but never part of the owl's memory.
-- API: `GET /api/active`, `POST /api/active/{mode,say,refresh,file,look}`, `GET /api/active/{history,log,compare}`.
+- Feedback and memory: `active_feedback` (one rating + comment per owl message; the latest 10 unfolded go into each
+  step as `<feedback>`), `active_memory` (the owner's standing wishes, at most 30, in the cached system prompt as
+  `<memory>`). The answering model adds or drops lines with `[remember: …]` / `[forget: …]` in its answer (no extra call);
+  each change is posted in the chat. The distilling step that folds ratings into the doc is planned (Dev note).
+- API: `GET /api/active`, `POST /api/active/{mode,say,refresh,file,look,feedback}`, `GET /api/active/{history,log,compare}`,
+  `GET/POST /api/active/memory`, `DELETE /api/active/memory/{id}`.
 
 ## By hand
 `python -m apps.active.run --show` prints what a step would see now (no model call); `--once` takes one real step

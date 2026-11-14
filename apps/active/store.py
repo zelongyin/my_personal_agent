@@ -86,15 +86,83 @@ PREVIEW = "preview"  # model of messages placed by hand to show the chat (a test
 
 
 def _msg(r: sqlite3.Row) -> dict:
-    return {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
-            "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW}
+    d = {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
+         "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW}
+    if "fb_verdict" in r.keys() and (r["fb_verdict"] is not None or r["fb_note"]):
+        d["feedback"] = {"verdict": r["fb_verdict"] or 0, "note": r["fb_note"] or ""}
+    return d
+
+
+MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note FROM active_messages m"
+           " LEFT JOIN active_feedback f ON f.message_id = m.id")
 
 
 def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[dict]:
     """The current chat (Refresh puts it away), oldest first; only messages after `after` when given."""
-    rows = conn.execute("SELECT * FROM active_messages WHERE archived_at IS NULL AND id > ? ORDER BY id DESC LIMIT ?",
-                        (after, limit)).fetchall()
+    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.id > ? ORDER BY m.id DESC LIMIT ?", (after, limit)).fetchall()
     return [_msg(r) for r in reversed(rows)]
+
+
+# ---- the owner's feedback, and the owl's memory doc ------------------------------------------------------------------
+
+def set_feedback(conn: sqlite3.Connection, mid: int, verdict: int, note: str = "") -> dict | None:
+    """Rate one owl message (1 useful, -1 not, 0 a comment only) with an optional comment; again replaces it.
+    verdict 0 with no comment removes the rating. Returns the message, or None when it is not the owl's."""
+    r = conn.execute("SELECT id, model FROM active_messages WHERE id = ? AND role IN ('agent', 'reply')", (mid,)).fetchone()
+    if r is None:
+        return None
+    note = " ".join((note or "").split())[:500]
+    if not verdict and not note:
+        conn.execute("DELETE FROM active_feedback WHERE message_id = ?", (mid,))
+    else:
+        conn.execute("INSERT INTO active_feedback(message_id, verdict, note, model) VALUES (?,?,?,?) ON CONFLICT(message_id) DO UPDATE SET"
+                     " verdict = excluded.verdict, note = excluded.note, created_at = excluded.created_at, folded_at = NULL",
+                     (mid, verdict, note or None, r["model"]))
+    conn.commit()
+    row = conn.execute(MSG_SQL + " WHERE m.id = ?", (mid,)).fetchone()
+    return _msg(row)
+
+
+def recent_feedback(conn: sqlite3.Connection, n: int = 10) -> list[dict]:
+    """The latest ratings not yet folded into the memory doc, newest first, with what was rated."""
+    return [dict(r) for r in conn.execute(
+        "SELECT f.message_id, f.verdict, f.note, f.created_at, m.text, m.role FROM active_feedback f JOIN active_messages m ON m.id = f.message_id"
+        " WHERE f.folded_at IS NULL ORDER BY f.created_at DESC LIMIT ?", (n,))]
+
+
+def memory(conn: sqlite3.Connection, include_retired: bool = False) -> list[dict]:
+    q = "SELECT id, text, source, origin, created_at, retired_at FROM active_memory"
+    return [dict(r) for r in conn.execute(q + ("" if include_retired else " WHERE retired_at IS NULL") + " ORDER BY id")]
+
+
+MEMORY_MAX = 30  # lines in the prompt; past this a new rule waits for the distilling step (wiki/notes/active-agent.md)
+
+
+def remember(conn: sqlite3.Connection, text: str, source: str = "chat", origin: str = "") -> dict | None:
+    """Add one rule to the owl's memory doc; None when it is empty, already there in other words, or the doc is full."""
+    text = " ".join((text or "").split()).strip(" .")[:240]
+    if len(text) < 4:
+        return None
+    live = memory(conn)
+    if len(live) >= MEMORY_MAX or any(overlap(text, m["text"]) >= 0.8 for m in live):
+        return None
+    mid = conn.execute("INSERT INTO active_memory(text, source, origin) VALUES (?,?,?)", (text, source, (origin or "")[:500] or None)).lastrowid
+    conn.commit()
+    return dict(conn.execute("SELECT id, text, source, origin, created_at, retired_at FROM active_memory WHERE id = ?", (mid,)).fetchone())
+
+
+def forget(conn: sqlite3.Connection, what: str | int) -> dict | None:
+    """Retire one rule, by id or by its words (the closest live rule, if close enough). Returns it, or None."""
+    live = memory(conn)
+    if isinstance(what, int) or str(what).isdigit():
+        hit = next((m for m in live if m["id"] == int(what)), None)
+    else:
+        scored = sorted(((overlap(str(what), m["text"]), m) for m in live), key=lambda x: -x[0])
+        hit = scored[0][1] if scored and scored[0][0] >= 0.5 else None
+    if hit:
+        conn.execute("UPDATE active_memory SET retired_at = ? WHERE id = ?", (iso(utcnow()), hit["id"]))
+        conn.commit()
+    return hit
 
 
 def set_reaction(conn: sqlite3.Connection, mid: int, emoji: str) -> None:
@@ -111,16 +179,17 @@ def refresh(conn: sqlite3.Connection) -> int:
 
 
 def history(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
-    """Chats put away by Refresh, newest first: [{ended, turns: [{role, text, created_at}]}] (the old chat's shape)."""
-    rows = conn.execute("SELECT archived_at, role, text, created_at, reaction FROM active_messages WHERE archived_at IS NOT NULL"
-                        " ORDER BY archived_at DESC, id").fetchall()
+    """Chats put away by Refresh, newest first: [{ended, turns: [{role, text, created_at}], messages: [...]}]. `turns` is the
+    old chat's shape (owner | agent); `messages` are full chat messages, so a past chat can be shown as it looked."""
+    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NOT NULL ORDER BY m.archived_at DESC, m.id").fetchall()
     out: list[dict] = []
     for r in rows:
         if not out or out[-1]["ended"] != r["archived_at"]:
             if len(out) == limit:
                 break
-            out.append({"ended": r["archived_at"], "turns": []})
+            out.append({"ended": r["archived_at"], "turns": [], "messages": []})
         out[-1]["turns"].append({"role": "owner" if r["role"] == "owner" else "agent", "text": r["text"], "created_at": r["created_at"]})
+        out[-1]["messages"].append(_msg(r))
     return out
 
 
@@ -169,6 +238,11 @@ def remember_topic(conn: sqlite3.Connection, key: str, title: str, gist: str, re
     conn.commit()
 
 
+def pieces_since(conn: sqlite3.Connection, since: dt.datetime) -> int:
+    return int(conn.execute("SELECT COUNT(*) FROM active_messages WHERE role = 'agent' AND created_at >= ? AND COALESCE(model, '') != ?",
+                            (iso(since), PREVIEW)).fetchone()[0])
+
+
 def recent_pieces(conn: sqlite3.Connection, n: int = 30) -> list[str]:
     return [r[0] for r in conn.execute("SELECT text FROM active_messages WHERE role = 'agent' AND COALESCE(model, '') != ?"
                                        " ORDER BY id DESC LIMIT ?", (PREVIEW, n))]
@@ -213,8 +287,16 @@ def save_update(conn: sqlite3.Connection, u: dict) -> None:
 
 
 def close_update(conn: sqlite3.Connection, u: dict, note: str) -> None:
+    """End a batch. Everything in it counts as seen, shown or not: with a few messages a day, the owl picks the best of a
+    batch and lets the rest go, instead of working through a long tail in batch after batch."""
+    mark_seen(conn, u.get("items") or [])
     u.update(status="done", end_note=note, finished_at=iso(utcnow()), next_at=None)
     save_update(conn, u)
+
+
+def last_finished(conn: sqlite3.Connection) -> dt.datetime | None:
+    r = conn.execute("SELECT MAX(finished_at) FROM active_updates WHERE status = 'done' AND pieces > 0").fetchone()
+    return parse(r[0]) if r and r[0] else None
 
 
 # ---- cost and the lab notebook --------------------------------------------------------------------------------------

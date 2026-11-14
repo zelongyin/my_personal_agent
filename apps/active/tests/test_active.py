@@ -185,8 +185,9 @@ def test_caps_per_update_and_per_day(conn):
         when += dt.timedelta(minutes=1)
         if store.open_update(conn) is None:
             break
-    assert store.today(conn, when)["pieces"] == 5
+    assert store.today(conn, when)["pieces"] == int(REAL["limits"]["pieces_per_update"])
     assert conn.execute("SELECT end_note FROM active_updates").fetchone()[0] == "cap"
+    assert sources.fresh(conn, sources.collect(conn, when)) == []  # a closed batch counts as seen, shown or not
     conn.execute("DELETE FROM active_seen")
     conn.execute("UPDATE active_calls SET cost_usd = 5")
     conn.commit()
@@ -400,4 +401,97 @@ def test_the_owl_can_react_and_answer(conn, monkeypatch):
     out = reply.say(conn, "and on tantalum?")
     assert out["reaction"] is None and out["reply"] == "Odd marker."
     assert reply.split_reaction("Plain answer.") == (None, "Plain answer.") and reply.split_reaction("🎉") == ("🎉", "")
+
+
+def test_ratings_reach_the_owl_and_comments_stay(conn):
+    on(conn)
+    mid = store.add_message(conn, "agent", "Another one for the weekend pile: a long paper you will not read.")
+    assert store.set_feedback(conn, store.add_message(conn, "owner", "hi"), 1) is None  # only the owl's messages
+    conn.execute("UPDATE active_messages SET created_at = ? WHERE role = 'owner'", (_iso(NOW - dt.timedelta(hours=1)),))  # not "just now"
+    m = store.set_feedback(conn, mid, -1, "too long, and not my field")
+    assert m["feedback"] == {"verdict": -1, "note": "too long, and not my field"} and store.thread(conn)[0]["feedback"]["verdict"] == -1
+    t = Scripted({"say": "", "next": "done"})
+    loop.tick(conn, NOW, thinker=t)
+    assert "<feedback>\n- 👎 “Another one for the weekend pile" in t.seen[0] and "their comment: too long, and not my field" in t.seen[0]
+    assert "Today: 1 of at most 8, so 7 left." in t.seen[0]  # its own earlier message counts
+    store.set_feedback(conn, mid, 0, "")
+    assert store.recent_feedback(conn) == [] and "feedback" not in store.thread(conn)[0]
+
+
+def test_memory_doc_from_chat_and_settings(conn, monkeypatch):
+    on(conn)
+    answers = iter(["[react: 🫡] [remember: Skip department colloquia outside QEC] Got it, no more of those.",
+                    "[forget: skip colloquia outside QEC] Fine, they're back."])
+
+    class Memo(bchat.MockChat):
+        def reply(self, system, messages, conn=None):
+            seen_system.append(system[-1]["text"])
+            r = super().reply(system, messages, conn)
+            r.text = next(answers)
+            return r
+
+    seen_system: list[str] = []
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Memo())
+    out = reply.say(conn, "don't send me department colloquia unless they're about QEC")
+    assert out["reply"] == "Got it, no more of those." and out["reaction"]["emoji"] == "🫡"
+    assert [m["text"] for m in store.memory(conn)] == ["Skip department colloquia outside QEC"]
+    assert store.memory(conn)[0]["origin"].startswith("don't send me")
+    assert out["memory"] == ["Noted for the future: “Skip department colloquia outside QEC”."]
+    assert store.thread(conn)[-1]["role"] == "house" and "Noted for the future" in store.thread(conn)[-1]["text"]
+    system, _ = think.system_prompt(store.cfg(), conn)
+    assert "<memory>\n- Skip department colloquia outside QEC\n</memory>" in system
+    out = reply.say(conn, "actually, colloquia are fine again")
+    assert "<memory>\n- Skip department colloquia outside QEC" in seen_system[-1]  # it saw its doc
+    assert store.memory(conn) == [] and out["memory"][0].startswith("Dropped from my memory")
+    assert store.remember(conn, "More on TWPAs", source="owner")["source"] == "owner"
+    assert store.remember(conn, "more on TWPAs!", source="owner") is None  # already there in other words
+    assert store.forget(conn, store.memory(conn)[0]["id"]) and store.memory(conn) == []
+
+
+def test_batches_are_paced_unless_urgent(conn):
+    on(conn)
+    loop.tick(conn, NOW, thinker=Scripted({"say": "Smith talks Friday; I'd go.", "topic": "qfarm", "refs": ["m1"]}))
+    assert store.last_finished(conn) is not None
+    later = NOW + dt.timedelta(minutes=10)
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, abstract, content_hash, raw) VALUES"
+                 " ('digest','arxiv','c','u9','A fluxonium readout trick','Abstract.','h9','{}')")
+    iid = conn.execute("SELECT MAX(id) FROM items").fetchone()[0]
+    rid = conn.execute("SELECT MAX(id) FROM runs").fetchone()[0]
+    conn.execute("INSERT INTO scores(item_id, run_id, score, reason, tags, model, prompt_version) VALUES (?, ?, 7, 'Readout.', '[]', 'mock', '1')", (iid, rid))
+    conn.commit()
+    loop._state.update(last_run=None, last_clock=None)
+    assert loop.tick(conn, later, thinker=Scripted({"say": "x"}))["did"] == "waiting"  # a paper can wait for the next batch
+    u = store.open_update(conn)
+    assert store.parse(u["next_at"]) >= store.last_finished(conn) + dt.timedelta(minutes=40)
+    conn.execute("INSERT INTO events(calendar, uid, summary, start_utc, end_utc, priority) VALUES ('Google · Gmail','ev9','Fridge warm-up', ?, ?, 8)",
+                 (_iso(later + dt.timedelta(minutes=30)), _iso(later + dt.timedelta(minutes=60))))
+    conn.commit()
+    loop._state.update(last_run=None, last_clock=None)
+    out = loop.tick(conn, later, thinker=Scripted({"say": "Fridge warm-up in 30 minutes.", "topic": "warmup", "refs": ["s1"]}))
+    assert out["did"] == "step" and out["outcome"] == "said"  # starting soon: urgent, no waiting
+
+
+def test_history_keeps_whole_messages(conn):
+    mid = store.add_message(conn, "agent", "Smith talks Friday.")
+    store.set_feedback(conn, mid, 1, "good one")
+    store.add_message(conn, "owner", "ok")
+    store.refresh(conn)
+    h = store.history(conn)[0]
+    assert [m["role"] for m in h["messages"]] == ["agent", "owner"] and h["messages"][0]["feedback"]["note"] == "good one"
+    assert [t["role"] for t in h["turns"]] == ["agent", "owner"]
+
+
+def test_api_feedback_and_memory(client):
+    from core import db as cdb
+    c = cdb.connect()
+    mid = store.add_message(c, "agent", "Smith talks Friday.")
+    c.close()
+    assert client.post("/api/active/feedback", json={"message_id": 999, "verdict": 1}, headers=OWNER).status_code == 404
+    j = client.post("/api/active/feedback", json={"message_id": mid, "verdict": -1, "note": "not my field"}, headers=OWNER).json()
+    assert j["message"]["feedback"] == {"verdict": -1, "note": "not my field"}
+    j = client.post("/api/active/memory", json={"text": "Shorter, please"}, headers=OWNER).json()
+    assert [r["text"] for r in j["rules"]] == ["Shorter, please"] and j["feedback"][0]["note"] == "not my field"
+    assert client.post("/api/active/memory", json={"text": "shorter please"}, headers=OWNER).status_code == 422
+    rid = j["rules"][0]["id"]
+    assert client.delete(f"/api/active/memory/{rid}", headers=OWNER).json()["rules"] == []
 

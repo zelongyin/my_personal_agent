@@ -80,6 +80,24 @@ The owner's go: "an opus + sonnet comparison makes sense, can use 3 days and see
 - **First pair** (a copy of the database, Saturday 08:10): Opus: "Uli moved your wet-bench flexcorr training to Thu Nov 19, 9:30–11:30 at SNF and wants a confirmation. Your calendar looks clear then, so I'd reply today." (2.6¢). Sonnet: "Uli moved your wet-bench flexcorr training to Thursday Nov 19, 9:30 to 11:30 at the SNF wet bench. I'd confirm the new slot with her today, so it doesn't slip." (1.3¢). Opus's "your calendar looks clear then" is not on its page, which covers only three days ahead: a small invented fact. The prompt stays as it is during the trial, so both models are judged on the same one.
 - **A first follow-up by Opus** (a copy, 9¢ as the day's first question): asked about the solid-neon trick, it corrected the earlier Sonnet answer in the preview, which had claimed temperature and power dependence the abstract does not give.
 
+## Feedback and memory (2026-11-14)
+
+- **Rating.** Tap any of the owl's messages on Home: 👍, 👎, a comment, or Share. The latest ten ratings, comments included, go into every look.
+- **Memory doc.** The owner's standing wishes ("don't send me this kind of thing", "keep them shorter") live in the owl's memory doc. The owl reads it on every look (prompt think.v2), and the answering model sees it too. Telling the owl in the chat adds a line, with no extra model call (it writes `[remember: …]` in its answer); each change is posted in the chat, and Settings → Agent → "The owl's memory" lists, adds and removes them. At most 30 lines.
+- **Fewer messages.** At most 8 a day and 3 per batch of news; batches that speak are at least 45 minutes apart unless something is urgent (an event starting soon, mail of priority 8 or more); a finished batch lets the rest of its items go. The step tells the owl how many it has left today.
+
+### Plan: keeping feedback small as it grows (to discuss)
+
+Three tiers, each smaller and longer-lived than the one before:
+
+1. **Ratings** (raw): every 👍/👎 and comment, kept for good. Only the ten latest not yet folded reach the owl.
+2. **Memory doc** (rules): one plain line per standing wish, at most 30, in the cached part of the prompt (about 600 tokens).
+3. **Skills** (playbooks): a short paragraph per kind of news, for example "Seminars: speaker and date first; say go or skip by how close it is to QEC or superconducting hardware; skip department colloquia". Each is only sent when that kind is on the page, so the prompt stays small as skills grow.
+
+A **distilling step** folds tier 1 into tiers 2 and 3. It runs when 15 ratings are waiting, or weekly on Sunday evening beside the diary. It is one model call (about 2 to 4¢, Sonnet) that reads the doc, the skills and the waiting ratings, and proposes edits: add, merge, sharpen or drop rules, and write or update a skill. Edits are checked before they apply and posted in the chat like any change, so they can be undone, and the ratings it used are marked folded. Only the owner's own material is distilled, never fetched content. The same machinery could later do the Board's `taste-distill` for `profile.md`.
+
+Open questions: weekly or every 15 ratings? Should distilled changes wait for the owner's OK, or apply and show? Are skills per kind of news (seminars, papers, markets, mail) the right cut?
+
 ## To review and decide
 
 - **Model.** Decided by the trial above (Opus 5.5 or Sonnet 5.5; Haiku 5.5 was ruled out as too generic for opinions).
@@ -93,3 +111,4 @@ The owner's go: "an opus + sonnet comparison makes sense, can use 3 days and see
 - 2026-11-14: built and tested on a copy (prompt think.v1); off until the owner switches it on.
 - 2026-11-14: the owner switched it on. Opus vs Sonnet trial set up for three days, $3 budget, a push at $2.40.
 - 2026-11-14: the owner asked to show Opus by default and keep both models' histories; Sonnet now runs aside for every look and every question; a push when the trial ends. The test conversation was put in the chat as a preview (kept out of the owl's memory).
+- 2026-11-14 midday: ratings with comments, the memory doc (chat-editable), prompt think.v2 (memory, ratings, the day's count) for both models; at most 8 a day, 3 per batch, batches 45 minutes apart unless urgent; past chats open in the chat and can be shared. Morning so far: 11 pieces from 15 looks, two of them repeats of the preview, which the owl could not see by design.

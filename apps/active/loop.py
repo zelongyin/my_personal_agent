@@ -66,13 +66,21 @@ def notice(conn, now: dt.datetime, c: dict) -> dict | None:
     if not [it for it in new if not it.get("minor")]:  # only low-priority things: note them as seen, say nothing
         store.mark_seen(conn, new)
         return None
+    loop = store.sub(c, "loop")
+    urgent = any(it.get("rank", 0) >= float(loop.get("urgent_rank", 80)) and not it.get("minor") for it in new)
     if u:
         u["items"] = u["items"] + _refs(u, new)
         u["trigger"] = ", ".join(sorted(set((u.get("trigger") or "").split(", ")) | set(kinds) - {""}))
-        u["next_at"] = store.iso(min(store.parse(u.get("next_at")) or now, now))
+        if urgent:  # something that can't wait pulls the next step forward
+            u["next_at"] = store.iso(min(store.parse(u.get("next_at")) or now, now))
         store.save_update(conn, u)
         return u
-    return store.new_update(conn, ", ".join(kinds), _refs(None, new), now)
+    start = now
+    last = store.last_finished(conn)
+    gap = dt.timedelta(minutes=int(loop.get("min_gap_minutes", 45)))
+    if not urgent and last and now - last < gap:  # a few messages a day: let news gather between batches
+        start = last + gap
+    return store.new_update(conn, ", ".join(kinds), _refs(None, new), start)
 
 
 def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = None, force: bool = False, shadow=None,

@@ -784,6 +784,53 @@ def active_look(login: str = Depends(owner_login), c=Depends(conn)):
     return store.state(c)
 
 
+class ActiveFeedbackIn(BaseModel):
+    message_id: int
+    verdict: int = Field(default=0, ge=-1, le=1)  # 1 useful, -1 not, 0 a comment only (0 and no comment removes it)
+    note: str = Field(default="", max_length=500)
+
+
+class ActiveMemoryIn(BaseModel):
+    text: str = Field(min_length=4, max_length=240)
+
+
+@app.post("/api/active/feedback")
+def active_feedback(m: ActiveFeedbackIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Rate one of the owl's messages, with an optional comment; its next looks read the latest ratings."""
+    from apps.active import store
+
+    msg = store.set_feedback(c, m.message_id, m.verdict, m.note)
+    if msg is None:
+        raise HTTPException(404, "not one of the owl's messages")
+    return {"message": msg}
+
+
+@app.get("/api/active/memory")
+def active_memory(login: str = Depends(owner_login), c=Depends(conn)):
+    """The owl's memory doc (the owner's standing wishes) and the latest ratings not yet folded into it."""
+    from apps.active import store
+
+    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+
+
+@app.post("/api/active/memory")
+def active_memory_add(m: ActiveMemoryIn, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.active import store
+
+    if store.remember(c, m.text, source="owner") is None:
+        raise HTTPException(422, "already there in other words, or the memory doc is full")
+    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+
+
+@app.delete("/api/active/memory/{rule_id}")
+def active_memory_drop(rule_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.active import store
+
+    if store.forget(c, rule_id) is None:
+        raise HTTPException(404, "no such rule")
+    return {"rules": store.memory(c), "max": store.MEMORY_MAX, "feedback": store.recent_feedback(c, 30)}
+
+
 @app.get("/api/active/compare")
 def active_compare(login: str = Depends(owner_login), c=Depends(conn)):
     """The Opus vs Sonnet trial: spend against its budget, each model's numbers, the latest pairs side by side."""

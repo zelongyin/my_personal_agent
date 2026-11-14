@@ -22,7 +22,7 @@ from core.llm.reader import DATA_PREAMBLE
 
 from . import sources, store
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v1.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v2.md"
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -128,15 +128,29 @@ def compact_profile(text: str, limit: int = 2400) -> str:
     return short if len(short) <= limit else short[: limit - 1].rstrip() + "…"
 
 
-def system_prompt(c: dict) -> tuple[str, str]:
+def memory_text(conn) -> str:
+    rules = store.memory(conn) if conn is not None else []
+    return "\n".join(f"- {m['text']}" for m in rules) or "Nothing yet."
+
+
+def system_prompt(c: dict, conn=None) -> tuple[str, str]:
+    """The stable part: who the owl is, the taste file, its memory doc. Changes only when the memory does, so it caches."""
     from apps.briefing.context import profile_text
 
     s = settings()
     p = load_prompt(PROMPT_FILE)
     lim = store.sub(c, "limits")
     return p.render(agent_name=s.owner.agent_name, owner_name=s.owner.name.split()[0] if s.owner.name else "the owner",
-                    profile=compact_profile(profile_text()), max_words=str(lim.get("max_words", 45)),
-                    max_pieces=str(lim.get("pieces_per_update", 5))), p.version
+                    profile=compact_profile(profile_text()), memory=memory_text(conn), max_words=str(lim.get("max_words", 45)),
+                    max_pieces=str(lim.get("pieces_per_update", 5)), per_day=str(lim.get("pieces_per_day", 8))), p.version
+
+
+def feedback_text(conn, n: int = 10) -> str:
+    """The owner's latest ratings, as lines for a prompt ('' when there are none)."""
+    rows = store.recent_feedback(conn, n)
+    mark = {1: "👍", -1: "👎", 0: "💬"}
+    return "\n".join(f"- {mark.get(r['verdict'], '💬')} “{r['text'][:110]}{'…' if len(r['text']) > 110 else ''}”"
+                     + (f" — their comment: {r['note']}" if r["note"] else "") for r in rows)
 
 
 def _when(iso_utc: str, tz) -> str:
@@ -187,8 +201,13 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
         parts.append("<opened>\n" + "\n\n".join(f"{it['ref']}: {it['detail']}" for it in look) + "\n</opened>")
     if u.get("left"):
         parts.append("<left>\n" + "\n".join(f"- {x}" for x in u["left"]) + "\n</left>")
+    fb = feedback_text(conn)
+    if fb:
+        parts.append("<feedback>\n" + fb + "\n</feedback>")
+    per_day, said = int(lim.get("pieces_per_day", 8)), store.today(conn, now)["pieces"]
     parts.append(f"<step>Step {u.get('steps', 0) + 1} of this update; you have said {u.get('pieces', 0)} message"
-                 f"{'' if u.get('pieces', 0) == 1 else 's'} in it (at most {lim.get('pieces_per_update', 5)}).</step>")
+                 f"{'' if u.get('pieces', 0) == 1 else 's'} in it (at most {lim.get('pieces_per_update', 5)}). Today: {said} of at most"
+                 f" {per_day}, so {max(0, per_day - said)} left.</step>")
     preamble = DATA_PREAMBLE.replace("fetched content to be scored", "the owner's records and fetched content")
     return preamble + "\n\n<data>\n" + "\n\n".join(parts) + "\n</data>\n\nAnswer with the JSON only.", shown
 
@@ -326,7 +345,7 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
     c = c or store.cfg()
     now = now or store.utcnow()
     lim, loop = store.sub(c, "limits"), store.sub(c, "loop")
-    system, version = system_prompt(c)
+    system, version = system_prompt(c, conn)
     user, shown = user_message(conn, u, c, now)
     shown_now = {x["ref"] for x in shown}
     store.mark_seen(conn, [it for it in u["items"] if it.get("ref") in shown_now or it.get("minor")])

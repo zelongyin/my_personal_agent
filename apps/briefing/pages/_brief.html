@@ -141,6 +141,26 @@
   .act-eye[aria-pressed=true] .off{display:block}
   .act-eye.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
   .c1>.brief.act.act-hidden{display:none}
+  /* rating the owl's messages (owner, 2026-11-14): tap one for 👍 👎, a comment, Share */
+  .brief.act .bq-log li.rate{cursor:pointer}
+  .brief.act .bq-log li[data-fbi]::after{content:attr(data-fbi);position:absolute;right:-.45rem;bottom:-.55rem;padding:0 .18rem;font-size:.95rem;line-height:1.3;
+    border-radius:999px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+  .brief.act .bq-log li[data-fbi]{margin-bottom:.35rem}
+  .brief.act .bq-log .bq-fbn{display:block;margin-top:.25rem;font:italic 400 .75rem/1.3 var(--ui);color:var(--muted)}
+  section.brief.act .bq-log li.fb-row{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;align-self:flex-start;max-width:96%;margin:-.1rem 0 .1rem;padding:0;
+    background:none;border:0;box-shadow:none;white-space:normal}
+  .brief.act .bq-log li.fb-row button{min-height:2rem;min-width:2.2rem;padding:0 .6rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);
+    color:var(--fg);font:500 .8125rem/1 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
+  .brief.act .bq-log li.fb-row button[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
+  .brief.act .bq-log li.fb-row input{flex:1 1 9rem;min-width:0;min-height:2rem;padding:0 .7rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--card) 96%,transparent);
+    color:var(--fg);font:16px var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  /* a past chat opened from History: read-only, Share and Back instead of the composer and Refresh */
+  .brief.act #act-share,.brief.act #act-back{display:none}
+  .brief.act.past #act-share,.brief.act.past #act-back{display:inline-block}
+  .brief.act.past #act-refresh,.brief.act.past .bq-form,.brief.act.past .bq-att{display:none}
+  .brief.act .bq-hist .act-past{display:block;width:100%;margin:0 0 .35rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:.7rem;background:var(--bg);
+    color:var(--fg);font:400 .875rem/1.35 var(--ui);text-align:left;cursor:pointer}
+  .brief.act .bq-hist .act-past b{display:block;font:600 .75rem/1.3 var(--ui);color:var(--muted)}
   </style>
   <div class="bh"><div class="bq-who"><b>{{ agent_name }}</b><span class="bd" id="brief-day">Agent</span></div><button type="button" class="toggle bq-new" id="brief-new" title="Start a new conversation; this one is kept in History">New</button></div>
   <div class="bq" id="brief-chat">
@@ -149,7 +169,7 @@
       <li class="ai first" id="brief-msg"><h2 id="brief-headline"></h2><p id="brief-text"></p>
         <div class="ba"><button type="button" class="toggle" id="brief-listen">Listen</button><button type="button" class="toggle" id="brief-clear" title="Take today’s briefing out of the chat (it stays in History)">Clear</button><span class="small muted" id="brief-note"></span></div></li>
     </ol>
-    <div class="act-bar" id="act-bar"><a class="act-chip" href="{{ root }}settings.html#agent-mode" title="Active agent, beta: Settings">Beta</a><span class="act-st" id="act-st"></span><button type="button" id="act-refresh" title="Blank the chat; it is kept in History and the owl remembers what it said">Refresh</button></div>
+    <div class="act-bar" id="act-bar"><a class="act-chip" href="{{ root }}settings.html#agent-mode" title="Active agent, beta: Settings">Beta</a><span class="act-st" id="act-st"></span><button type="button" id="act-refresh" title="Blank the chat; it is kept in History and the owl remembers what it said">Refresh</button><button type="button" id="act-share" title="Share this chat as text">Share</button><button type="button" id="act-back" title="Back to the current chat">Back</button></div>
     <div class="bq-att" id="brief-att" hidden><img alt="" id="brief-att-img"><span class="small muted">The owl will see this picture</span><button type="button" id="brief-att-x" aria-label="Remove the picture">✕</button></div>
     <form class="bq-form" id="brief-form" autocomplete="off">
       <label class="bq-pic" title="Show the owl a picture"><input type="file" id="brief-pic" accept="image/*" aria-label="Show the owl a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>

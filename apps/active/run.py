@@ -24,7 +24,7 @@ def main(argv: list[str]) -> int:
         for it in new[:40]:
             print(("   " if it.get("minor") else " * ") + it["line"])
         u = {"id": 0, "items": loop._refs(None, new), "steps": 0, "pieces": 0}
-        system, version = think.system_prompt(c)
+        system, version = think.system_prompt(c, conn)
         user, shown = think.user_message(conn, u, c, store.utcnow())
         print(f"\n--- prompt {version}: system {len(system)} chars, step {len(user)} chars, {len(shown)} lines shown ---\n")
         print(user)
