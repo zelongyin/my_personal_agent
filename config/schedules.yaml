@@ -1,0 +1,2 @@
+# Schedules the owner paused in Settings (core/schedules.py). A paused run exits at once; its timer keeps firing.
+paused: []

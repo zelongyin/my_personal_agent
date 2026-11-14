@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db
+from core import db, schedules
 from core.config import ROOT, settings
 from core.items import utcnow
 
@@ -58,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
     path = out_dir / f"{day}.md"
     if path.exists() and not args.force:
         log(f"diary for {day} exists at {path}; nothing to do (--force to rewrite)")
+        return 0
+    if not args.dry and not getattr(args, "force", False) and not schedules.enabled("diary"):
+        log("diary: paused in Settings; nothing run")
         return 0
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
     conn.commit()

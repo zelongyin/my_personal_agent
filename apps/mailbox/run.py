@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from core import db
+from core import db, schedules
 from core.config import secret
 from core.items import utcnow
 
@@ -97,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
     conn = db.connect(db_path)
     db.init(conn)
     c = cfg()
+    if not args.dry and not schedules.enabled("mailbox"):
+        log("mailbox: paused in Settings; nothing run")
+        return 0
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
     conn.commit()
     run_id = cur.lastrowid

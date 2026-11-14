@@ -16,7 +16,7 @@ import sqlite3
 import sys
 import time
 
-from core import db
+from core import db, schedules
 from core.config import scrub, secret
 from core.items import get_watermark, set_watermark, utcnow
 
@@ -129,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = store.load_cfg()
     symbols = [args.symbol.upper()] if args.symbol else [w["symbol"] for w in cfg.get("watchlist", [])]
     kind = "intraday" if args.intraday else "daily"
+    if not schedules.enabled("markets-intraday" if kind == "intraday" else "markets"):
+        log(f"markets: {kind} paused in Settings; nothing run")
+        return 0
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, kind))
     conn.commit()
     run_id = cur.lastrowid

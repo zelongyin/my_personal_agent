@@ -21,6 +21,10 @@ def _protect_real_config(monkeypatch, tmp_path):
         monkeypatch.setattr(gbuild, "CFG", tmp_path / "unused-games.yaml")
     except ImportError:
         pass
+    # the owner's pause list is never written by a test
+    from core import schedules
+
+    monkeypatch.setattr(schedules, "FILE", tmp_path / "unused-schedules.yaml")
     # the owner's to-do file is never read or written by a test
     from apps.todo import todo
 

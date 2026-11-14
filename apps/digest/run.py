@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db
+from core import db, schedules
 from core.config import ROOT, secret, settings
 from core.items import get_watermark, load_items, set_watermark, unscored_ids, upsert_items, utcnow
 from core.notify import email as notify_email
@@ -131,6 +131,9 @@ def main(argv: list[str] | None = None) -> int:
             log("retry: every source is fine; nothing to do")
             return 0
     kind = "retry" if args.retry else "dry" if args.dry else "daily"
+    if not args.dry and not schedules.enabled("digest-retry" if args.retry else "digest"):
+        log(f"{'digest-retry' if args.retry else 'digest'}: paused in Settings; nothing run")
+        return 0
     run_id = start_run(conn, kind)
     now = utcnow()
     log(f"run {run_id} ({kind}) started · db {db_path or s.paths.db}" + (f" · retrying {', '.join(sorted(only))}" if only else ""))

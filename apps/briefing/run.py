@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db
+from core import db, schedules
 from core.config import settings
 from core.items import utcnow
 
@@ -49,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.force and conn.execute("SELECT 1 FROM briefings WHERE day = ?", (day,)).fetchone():
         log(f"briefing for {day} exists; nothing to do (use --force to rewrite)")
         build(conn, site_root=site, log=log)
+        return 0
+    if not args.dry and not getattr(args, "force", False) and not schedules.enabled("briefing"):
+        log("briefing: paused in Settings; nothing run")
         return 0
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
     conn.commit()

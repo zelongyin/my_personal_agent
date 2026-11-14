@@ -274,6 +274,11 @@ def remind(conn: sqlite3.Connection, now: dt.datetime | None = None, dry: bool =
 def main(argv: list[str]) -> int:
     cmd = argv[1] if len(argv) > 1 else "pending"
     dry = "--dry" in argv
+    if cmd == "remind" and not dry:
+        from core import schedules
+        if not schedules.enabled("construction"):
+            print("construction reminder: paused in Settings; nothing run")
+            return 0
     conn = db.connect()
     db.init(conn)
     if cmd == "pending":

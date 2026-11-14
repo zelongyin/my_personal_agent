@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from core import db
+from core import db, schedules
 from core.config import ROOT, scrub, secret, settings
 
 from . import ical, notify, policy, store
@@ -134,6 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     db.init(conn)
     cfg = store.load_cfg()
     site_root = Path(args.site) if args.site else (ROOT / "data" / "site-dry" if args.dry else None)
+    if not args.dry and not schedules.enabled("calendar"):
+        log("calendar: paused in Settings; nothing run")
+        return 0
     cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
     conn.commit()
     run_id = cur.lastrowid

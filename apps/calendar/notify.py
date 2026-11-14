@@ -9,6 +9,8 @@ import datetime as dt
 import sqlite3
 from zoneinfo import ZoneInfo
 
+from core import schedules
+
 from . import store
 
 
@@ -38,7 +40,7 @@ def evening_text(first: dict | None, n: int, day: dt.date) -> str:
 def evening_push(conn: sqlite3.Connection, cfg: dict, tz: ZoneInfo, now: dt.datetime | None = None, dry: bool = False, log=print) -> str | None:
     """Send tonight's notice if it is time and it has not gone yet. Returns the text sent, else None."""
     at = cfg.get("evening_push")
-    if not at:
+    if not at or not schedules.enabled("calendar-evening"):
         return None
     now = now or dt.datetime.now(tz)
     if now.time() < dt.time.fromisoformat(str(at)):

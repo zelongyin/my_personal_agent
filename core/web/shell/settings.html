@@ -2,7 +2,7 @@
 {% block title %}Settings · {{ agent_name }}{% endblock %}
 {% block body %}
 <h1>Settings</h1>
-<p class="sub">How the agent looks on this device. You can also ask the owl on Home, like “make the text bigger” or “put my settings back”.</p>
+<p class="sub">How the agent looks on this device, what it spends, and when it runs. You can also ask the owl on Home, like “make the text bigger” or “pause the market prices”.</p>
 <form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
   <section class="set-card"><h2 class="set-h">Look</h2>
   <fieldset><legend>Style</legend>
@@ -114,6 +114,68 @@
   </fieldset>
   </section>
 </form>
+<section class="set-card" id="spend">
+  <h2 class="set-h">Spend</h2>
+  <p class="sp-line" id="sp-line"></p>
+  <div class="sp-wrap"><table class="sp" id="sp-table"><caption class="vh">API spend by day and furniture, in dollars</caption></table></div>
+  <p class="small muted">Every model call records its tokens and dollars; this is the sum, in dollars, by local day. The daily cap is in <code>config/settings.yaml</code>.</p>
+</section>
+<section class="set-card" id="schedules">
+  <h2 class="set-h">Schedules</h2>
+  <ul class="sch" id="sch-list"></ul>
+  <p class="small muted" id="sch-note">Pause takes effect at once: the timer still fires, the run exits. A changed time is written to the app’s file and its timer; it reaches systemd after <code>make install-units</code>.</p>
+</section>
+<script type="application/json" id="sp-data">{{ costs|tojson }}</script>
+<script type="application/json" id="sch-data">{{ schedules|tojson }}</script>
+<script>
+// Spend and Schedules: drawn from the data built into the page, then refreshed from the API; schedule changes POST and redraw.
+(function () {
+  var root = document.body.dataset.root || "", api = root + "api/";
+  var costs = JSON.parse(document.getElementById("sp-data").textContent || "null"), sch = JSON.parse(document.getElementById("sch-data").textContent || "null");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function usd(x) { return x >= 1 ? "$" + x.toFixed(2) : x > 0 ? (x * 100).toFixed(1) + "¢" : "–"; }
+  function drawCosts() {
+    if (!costs) return;
+    var line = document.getElementById("sp-line"), t = document.getElementById("sp-table");
+    line.innerHTML = "Today <b>" + usd(costs.spent.today) + "</b> · last 7 days <b>" + usd(costs.spent.week) + "</b> · this month <b>" + usd(costs.spent.month) + "</b>" +
+      (costs.caps && costs.caps.daily ? ' <span class="muted">(cap $' + costs.caps.daily + "/day)</span>" : "");
+    var apps = costs.apps.slice(0, 6), h = "<thead><tr><th>Day</th>" + apps.map(function (a) { return "<th>" + esc(costs.labels[a] || a) + "</th>"; }).join("") + "<th>Total</th></tr></thead><tbody>";
+    costs.days.slice(0, 10).forEach(function (d) {
+      var dt = new Date(d.day + "T00:00:00"), lab = d.day === costs.today ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+      h += "<tr><th>" + esc(lab) + "</th>" + apps.map(function (a) { return "<td>" + usd(d.apps[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(d.total) + "</b></td></tr>";
+    });
+    h += "</tbody><tfoot><tr><th>" + costs.window_days + " days</th>" + apps.map(function (a) { return "<td>" + usd(costs.by_app[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(costs.spent.days) + "</b></td></tr></tfoot>";
+    t.innerHTML = h;
+  }
+  function drawSch() {
+    if (!sch) return;
+    var ul = document.getElementById("sch-list"), pend = (sch.pending || []).length;
+    ul.innerHTML = sch.items.map(function (it) {
+      var state = !it.unit ? "" : !it.timer_installed ? '<span class="sch-st off">not installed</span>' : !it.timer_enabled ? '<span class="sch-st off">timer off</span>' : it.next ? '<span class="sch-st">next ' + esc(it.next) + "</span>" : "";
+      var last = it.last_run ? '<span class="sch-st' + (it.last_run.status === "ok" ? "" : " warn") + '">last ' + esc(it.last_run.status) + "</span>" : "";
+      var edit = it.editable ? '<form class="sch-edit"><input type="text" name="schedule" value="' + esc(it.value || "") + '" placeholder="' + (it.id === "calendar-evening" ? "HH:MM or off" : "HH:MM or *:MM/15") + '" aria-label="Time for ' + esc(it.title) + '"><button type="submit">Save</button></form>' : "";
+      return '<li class="sch-it" data-id="' + esc(it.id) + '"' + (it.enabled ? "" : ' data-paused="1"') + '>' +
+        '<label class="sch-sw"><input type="checkbox"' + (it.enabled ? " checked" : "") + ' aria-label="' + esc(it.title) + ' on"><span></span></label>' +
+        '<div class="sch-b"><div class="sch-t"><b>' + esc(it.title) + "</b> <span class=\"sch-when\">" + esc(it.schedule) + "</span>" + (it.pending ? ' <span class="sch-st warn">apply pending</span>' : "") + "</div>" +
+        '<p class="sch-what">' + esc(it.what) + "</p><div class=\"sch-meta\">" + state + last + "</div>" + edit + "</div></li>";
+    }).join("");
+    document.getElementById("sch-note").innerHTML = (pend ? '<b>' + pend + ' change' + (pend > 1 ? "s" : "") + ' waiting:</b> run <code>cd ~/pa && make install-units</code> to hand them to systemd. ' : "") +
+      "Pause takes effect at once: the timer still fires, the run exits. A changed time is written to the app’s file and its timer; it reaches systemd after <code>make install-units</code>.";
+  }
+  function post(id, body) {
+    return fetch(api + "schedules/" + encodeURIComponent(id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
+      .then(function (j) { sch = j; drawSch(); })
+      .catch(function (e) { alert("Not saved: " + e.message); drawSch(); });
+  }
+  var list = document.getElementById("sch-list");
+  list.addEventListener("change", function (e) { var cb = e.target.closest('input[type=checkbox]'), li = e.target.closest("li[data-id]"); if (cb && li) post(li.dataset.id, { enabled: cb.checked }); });
+  list.addEventListener("submit", function (e) { var f = e.target.closest(".sch-edit"), li = e.target.closest("li[data-id]"); if (!f || !li) return; e.preventDefault(); post(li.dataset.id, { schedule: f.schedule.value.trim() }); });
+  drawCosts(); drawSch();
+  fetch(api + "costs", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { costs = j; drawCosts(); } }).catch(function () {});
+  fetch(api + "schedules", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { sch = j; drawSch(); } }).catch(function () {});
+})();
+</script>
 {% set sample = top[0] if top else (items[0] if items else none) %}
 {% if sample %}
 <h2 class="set-h set-h-out">Preview: today’s top item</h2>

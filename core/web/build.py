@@ -283,7 +283,14 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
     ctx0 = context(conn, all_days[0], all_days)
     ctx0["build_id"] = build_id
     out.append(write(priv / "feedback.html", e.get_template("feedback.html").render(**ctx0, public=False, tab="feedback", root="", archived=False)))
-    out.append(write(priv / "settings.html", e.get_template("settings.html").render(**ctx0, public=False, tab="settings", root="", archived=False)))
+    from core import costs as costs_mod
+    from core import schedules as schedules_mod
+    try:
+        extra = {"costs": costs_mod.summary(conn), "schedules": {"items": schedules_mod.listing(conn), "pending": schedules_mod.pending()}}
+    except Exception as ex:  # noqa: BLE001  (the page still builds; the API fills the panels live)
+        log(f"  settings: spend/schedules not built: {type(ex).__name__}: {ex}")
+        extra = {"costs": None, "schedules": None}
+    out.append(write(priv / "settings.html", e.get_template("settings.html").render(**ctx0, **extra, public=False, tab="settings", root="", archived=False)))
     for root_dir in (priv, pub):
         for old, new in REDIRECTS.items():
             out.append(write(root_dir / old, f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={new}"><a href="{new}">{new}</a>'))

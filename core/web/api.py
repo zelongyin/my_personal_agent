@@ -397,6 +397,46 @@ def mail_done(item_id: int, d: DoneIn, login: str = Depends(owner_login), c=Depe
     return {"ok": True, "item_id": item_id, **r}
 
 
+@app.get("/api/costs")
+def costs_get(login: str = Depends(owner_login), c=Depends(conn)):
+    """API spend by local day and furniture (core/costs.py), for Settings and the owl."""
+    from core import costs
+
+    return costs.summary(c)
+
+
+class ScheduleIn(BaseModel):
+    enabled: bool | None = None
+    schedule: str | None = Field(default=None, max_length=40)  # HH:MM, *:MM/NN, or "off" for the evening push
+
+
+@app.get("/api/schedules")
+def schedules_get(login: str = Depends(owner_login), c=Depends(conn)):
+    """Every recurring schedule with its time, pause state and systemd state (core/schedules.py)."""
+    from core import schedules
+
+    return {"items": schedules.listing(c), "pending": schedules.pending()}
+
+
+@app.post("/api/schedules/{sid}")
+def schedules_post(sid: str, m: ScheduleIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Pause or resume a schedule (applies at once), or change its time (app.yaml and the timer file; systemd picks it up
+    after the owner runs make install-units, which the reply names in `apply`)."""
+    from core import schedules
+
+    out: dict = {}
+    try:
+        if m.enabled is not None:
+            out["paused"] = schedules.set_enabled(sid, m.enabled)
+        if m.schedule is not None:
+            out.update(schedules.set_schedule(sid, m.schedule))
+    except KeyError:
+        raise HTTPException(404, "no such schedule") from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"ok": True, **out, "items": schedules.listing(c), "pending": schedules.pending()}
+
+
 class TodoIn(BaseModel):
     action: str = Field(pattern=r"^(toggle|add|edit|remove)$")
     line: int | None = Field(default=None, ge=0)
