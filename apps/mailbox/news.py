@@ -48,8 +48,11 @@ def kind_for(from_addr: str | None, list_id: str | None, from_name: str | None, 
     names = {(list_display(list_id or "") or "").lower(), (from_name or "").lower()} - {""}
     for key, kind in kinds.items():
         k = str(key).strip().lower()
-        if k and (k == addr or domain == k or domain.endswith("." + k) or k in names) and str(kind) in KINDS:
-            return str(kind)
+        # YAML reads a bare `off` (and `no`, `false`) as the boolean, so accept that as "off" rather than
+        # silently ignoring the line the owner wrote.
+        want = "off" if kind is False else str(kind).strip().lower()
+        if k and (k == addr or domain == k or domain.endswith("." + k) or k in names) and want in KINDS:
+            return want
     return "news"
 
 

@@ -20,5 +20,10 @@ news_max_links: 20
 newsletter_kinds:               # which tab a sender's links go to: news (default) | markets | research | off (mailbox only);
   gurufocus.com: markets        # keys: address, domain, list or sender name. Stock newsletters, off News (2026-11-14)
   moomoo.com: markets
+  # Marketing and recruiter mail: the links are not reading material (2026-11-14, 14-day counts in brackets)
+  CVS ExtraCare: "off"            # [9] retail offers
+  AAA: "off"                      # [5] membership and roadside offers
+  IBM Talent Acquisition: "off"   # [4] recruiter mail
+  noreply: "off"                  # [1] unnamed sender, no useful links
 budgets:
   run_cost_cap_usd: 0.2

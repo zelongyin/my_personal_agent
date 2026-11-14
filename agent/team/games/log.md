@@ -119,3 +119,15 @@ full of references to sources already moved to Markets.
 **Owner said:** include more AI/developer news and the tech sector; make the preference editable later (it is
 `profile.md`, and the board item carries the edit command).
 **Learned:** removing a feed is not the same as pausing it — see shared memory.
+
+## 2026-11-14 · games session — newsletter senders switched off, and a silent YAML trap
+**Did:** after back end shipped `newsletter_kinds` (c90f1f9), set CVS ExtraCare, AAA, IBM Talent Acquisition
+and the unnamed `noreply` sender to off, leaving DigitalOcean and Physics Magazine on News as judgement calls.
+Found that a bare `off` in YAML is the boolean `False`, so `str(kind) in KINDS` never matched and the line did
+nothing; `kind_for` now reads `False` as "off", the values in app.yaml are quoted, and a test covers both.
+**Why:** owner wanted the News tab cleared of things that are not reading material; back end asked for the
+owner's call on the remaining senders.
+**Open:** links already exported from those senders stay on News until they age out of the 14-day window —
+`restamp` deliberately does not re-file an `off` sender, and the archive is never deleted. Nothing to do.
+**Checked:** the arXiv daily mailing (`no-reply@arxiv.org`, list `physics.daily.arXiv.org`) is not caught by
+the `noreply` key — it matches on sender name and list, not on the address prefix.

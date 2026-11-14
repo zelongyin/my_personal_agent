@@ -281,3 +281,17 @@ def test_newsletter_kinds_file_a_sender_elsewhere_or_off(conn):
     assert news.export(conn, client=None, log=lambda *_: None, kinds={"promo": "off"}) == 0  # off: kept in the mailbox only
     assert conn.execute("SELECT news_at FROM mail WHERE item_id=?", (ids[0],)).fetchone()[0]
 
+
+
+def test_a_bare_off_in_yaml_is_honoured_not_silently_dropped():
+    """YAML 1.1 reads `off` as the boolean False; kind_for must still treat it as off."""
+    import yaml
+
+    from apps.mailbox.news import kind_for
+
+    kinds = yaml.safe_load("CVS ExtraCare: off\nquoted: 'off'\ngurufocus.com: markets\n")
+    assert kinds["CVS ExtraCare"] is False                       # this is what tripped it up
+    assert kind_for("deals@cvs.com", None, "CVS ExtraCare", kinds) == "off"
+    assert kind_for("a@b.com", None, "quoted", kinds) == "off"
+    assert kind_for("x@gurufocus.com", None, "GuruFocus", kinds) == "markets"
+    assert kind_for("someone@example.com", None, "Nobody", kinds) == "news"
