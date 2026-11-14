@@ -21,4 +21,6 @@
   in the item's prose: Home shows each one as copyable code with its one-line reason above it. Owner asked for this
   on 2026-11-12. `make site` warns when `wiki/board.yaml` has a key written twice, which used to lose a note in silence.
 - Active agent (beta, `apps/active`, off by default; Settings → Agent switches it): when on, Home's Agent card moves onto the lab scene as see-through bubbles (`.brief.act`, placed by the inline script in `apps/briefing/pages/_brief.html`), the welcome hides and the Agent pill goes; its chat lives in `active_*` tables. Off = the old card exactly.
-
+- Pause a feed, do not remove it, when its items should stop appearing on a tab: `tab_of` reads the kind from the
+  live config and falls back to the kind stamped on the item at fetch time, so removing a feed sends its archived
+  items back to whichever tab they were first filed under. Paused keeps the routing and stops new fetches.

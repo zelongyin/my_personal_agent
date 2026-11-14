@@ -32,4 +32,7 @@ tags:                           # labels the Reader may assign (ported from arxi
   - Algorithms & applications
   - Quantum science
   - AI & agents
+  - AI models & evals        # releases, capability and evaluation results
+  - Dev tools                # languages, editors, CI, agent and coding tooling
+  - Semiconductors & compute # chips, foundries, accelerators, data-centre power
   - Other

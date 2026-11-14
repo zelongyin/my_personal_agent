@@ -102,3 +102,20 @@ and the backend session's note was already lost; restored it merged, and `board.
 repeats so `make site` logs them instead of losing an agent's text in silence.
 **Open:** nothing. The owner still has `make install-units` to run; it is now item one on the board.
 **Owner said:** commands belong on the board with a brief explanation, not inside a sentence.
+
+## 2026-11-14 · games session as resource manager — AI/dev/tech taste, and the News tab cleaned out
+**Read at start:** `shared/memory.md`, `games/memory.md`, the last three handoffs; board and ideas had no
+games items.
+**Did:** added an "AI, developer tools and the tech sector (4-7)" tier to `profile.md` with an exclusion line,
+three Reader tags in `apps/digest/app.yaml`, and nine AI/developer/tech feeds; A/B scored it on real items
+(AI mean 2.12 → 3.50, quantum unchanged). Re-kinded five journal feeds to research and five business desks to
+markets, paused four that duplicated Markets, fixed the Markets suggestions to `kind: markets`, and grouped
+the Sources list by destination tab with counts. News went 78 → 35 items a day.
+**Why:** owner asked for more AI/developer and tech-sector news in the preference, and said the News tab was
+full of references to sources already moved to Markets.
+**Open:** GuruFocus, a stock newsletter, is still 7 items a day on News; newsletters are routed by
+`apps/mailbox/news.py` with no per-sender kind, so that is backend's. Guardian Business left on Markets at
+61 items for 5 picks — one tap to pause if the owner wants it gone.
+**Owner said:** include more AI/developer news and the tech sector; make the preference editable later (it is
+`profile.md`, and the board item carries the edit command).
+**Learned:** removing a feed is not the same as pausing it — see shared memory.

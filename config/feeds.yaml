@@ -22,7 +22,6 @@ rss:
   kind: news
 - name: Anthropic news (third-party mirror; Anthropic publishes no feed)
   url: https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml
-  enabled: false
   kind: news
 - name: Quantum Frontiers (Caltech IQIM)
   url: https://quantumfrontiers.com/feed/
@@ -33,19 +32,19 @@ rss:
   kind: news
 - name: PRX Quantum
   url: http://feeds.aps.org/rss/recent/prxquantum.xml
-  kind: news
+  kind: research
 - name: Physical Review Letters
   url: http://feeds.aps.org/rss/recent/prl.xml
-  kind: news
+  kind: research
 - name: Quantum (journal)
   url: https://quantum-journal.org/feed/
-  kind: news
+  kind: research
 - name: npj Quantum Information
   url: https://www.nature.com/npjqi.rss
-  kind: news
+  kind: research
 - name: Nature Physics
   url: https://www.nature.com/nphys.rss
-  kind: news
+  kind: research
 - name: Google DeepMind blog
   url: https://deepmind.google/blog/rss.xml
   kind: news
@@ -103,18 +102,46 @@ rss:
 - name: Interconnects (Nathan Lambert)
   url: https://www.interconnects.ai/feed
   kind: news
-- name: WSJ Business
-  url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
-  kind: news
-- name: CNBC Business News
-  url: https://www.cnbc.com/id/10001147/device/rss/rss.html
-  kind: news
-- name: CNBC Finance
-  url: https://www.cnbc.com/id/10000664/device/rss/rss.html
-  kind: news
-- name: CNBC Investing
-  url: https://www.cnbc.com/id/15839069/device/rss/rss.html
-  kind: news
 - name: Guardian Business
   url: https://www.theguardian.com/uk/business/rss
+  kind: markets
+- name: MIT News · AI
+  url: https://news.mit.edu/rss/topic/artificial-intelligence2
   kind: news
+- name: Platformer
+  url: https://www.platformer.news/rss/
+  kind: news
+- name: The Pragmatic Engineer
+  url: https://newsletter.pragmaticengineer.com/feed
+  kind: news
+- name: GitHub blog
+  url: https://github.blog/feed/
+  kind: news
+- name: Martin Fowler
+  url: https://martinfowler.com/feed.atom
+  kind: news
+- name: Ars Technica
+  url: https://feeds.arstechnica.com/arstechnica/index
+  kind: news
+- name: Semiconductor Engineering
+  url: https://semiengineering.com/feed/
+  kind: news
+- name: MIT Technology Review
+  url: https://www.technologyreview.com/feed/
+  kind: news
+- name: WSJ Business
+  url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
+  kind: markets
+  enabled: false
+- name: CNBC Business News
+  url: https://www.cnbc.com/id/10001147/device/rss/rss.html
+  kind: markets
+  enabled: false
+- name: CNBC Finance
+  url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+  kind: markets
+  enabled: false
+- name: CNBC Investing
+  url: https://www.cnbc.com/id/15839069/device/rss/rss.html
+  kind: markets
+  enabled: false

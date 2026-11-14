@@ -39,10 +39,32 @@ These are news items, not papers. Judge them as an investor reading before the o
 - Score 5-6: the daily market wrap and the reason given for the move; rates, credit and the dollar; a well-argued piece on where the cycle or a big theme is heading; central-bank and official research worth ten minutes.
 - Score 4: routine business and corporate news, earnings from companies off the watchlist, policy and regulation at one remove.
 
+<!-- AI / developer / tech tier, drafted by the agent on 2026-11-14 at the owner's request. These tier blocks are
+     the knobs: edit the lines, not the code. Scores here stop at 7 so quantum work keeps the top of the page. -->
+
+**AI, developer tools and the tech sector (4-7)**
+
+News and posts, not papers. Judge them as a working physicist who builds their own tooling and follows the
+industry that supplies their compute.
+
+- Score 7: a frontier model release or a capability or evaluation result that would change what they reach for
+  (Claude, GPT, Gemini, a strong open-weight model); agent and coding practice they could use this week — Claude
+  Code, MCP, agent frameworks, evals, context engineering, autonomous coding; AI turned on physics and the lab,
+  such as machine learning for calibration, control, decoding or device design, autonomous labs, and AI for
+  materials and chemistry; semiconductors and compute that bear on their watchlist — NVIDIA and its rivals, TSMC
+  and foundry capacity, HBM and accelerators, export controls, data-centre build-out and the power behind it.
+- Score 5-6: a solid engineering write-up on building with models (retrieval, fine-tuning, serving, cost,
+  reliability); developer tooling they actually use (Python, git, editors, CI, performance work); a considered
+  piece on where the AI industry or the chip cycle is heading, with evidence in it.
+- Score 4: routine product launches and funding rounds, company blog posts with no result, policy and regulation
+  at one remove, general consumer technology.
+
 ## Don't want to see
 
 **Score low (0-3)**
 - Abstract quantum information theory or foundations of quantum mechanics with no link to technology.
 - Speculative application papers, e.g. quantum machine learning or optimization proposals tested only on toy simulations, with no hardware demonstration and no credible path to one.
 - Optics, applied physics or mesoscopic physics papers with no quantum angle: classical photonics, lasers, metamaterials, classical acoustics, electronic transport, materials growth.
+- AI coverage with nothing in it: hype and "this changes everything" takes, leaderboard chatter with no
+  method, funding and valuation gossip, cryptocurrency and web3, consumer gadget reviews and launch rumours.
 - Stock promotion and listicles ("3 stocks to buy now"), price-target churn, cryptocurrency price commentary, personal-finance and retirement advice, and market news with no fact in it beyond the price move.

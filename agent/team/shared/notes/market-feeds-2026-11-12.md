@@ -123,3 +123,28 @@ Unverified until a session is open: how fresh the quotes are on this plan. The l
 
 While the market is open the indicators run on a partial day, so RSI and the moving averages drift during the
 session and settle at the close. That is normal for a live chart but it is a change from daily-only figures.
+
+## AI, developer and tech sources, and the News/Markets cleanup (2026-11-14)
+
+**Taste.** `profile.md` gained an "AI, developer tools and the tech sector (4-7)" tier, capped at 7 like the
+markets tier so quantum keeps the top of the page, plus an exclusion line for hype, leaderboard chatter,
+funding gossip, crypto and gadget reviews. Three Reader tags added: AI models & evals, Dev tools,
+Semiconductors & compute. Checked by scoring the same 16 real items under the old and new file: AI items rose
+from a mean of 2.12 to 3.50 with every one same-or-up, quantum unchanged at 5.38 with the same four picks. A
+first run against a different batch looked like quantum had dropped; it had not, that was batch composition.
+
+**Added** (probed 2026-11-14, items/day over the previous week): Ars Technica 2.9 · Semiconductor Engineering
+1.4 · MIT Technology Review 1.4 · MIT News AI 1.0 · Martin Fowler 0.6 · GitHub blog 0.4 · Platformer 0.3 ·
+The Pragmatic Engineer 0.3, and the Anthropic mirror re-enabled. Blocked to a plain client: IEEE Spectrum and
+Import AI (403); gone: The Batch, Meta AI, Mistral (404). Suggestions group "AI, developers & tech" holds the
+high-volume ones left off: The Register and Tom's Hardware at 7/day, TechCrunch, LWN, InfoQ, The Verge.
+
+**Why the News tab was crowded.** Half of it was business copy. WSJ Business ran 85 items in 7 days for 2
+picks and Guardian Business 61 for 5, against WSJ Markets at 60 for 15. They were on News because the Markets
+& economy suggestions still said `kind: news` — that group now says `markets`, so adding one lands correctly.
+The five journal feeds (PRX Quantum, PRL, Quantum, npj QI, Nature Physics) were also filed as news and now say
+research. WSJ Business and the three thin CNBC desks are **paused**, not removed. News fell 78 → 35 items.
+
+**Still on News and arguably not news:** GuruFocus, a stock-screening newsletter, 7 items a day. It arrives by
+email, so `apps/mailbox/news.py` exports it with `kind: "news"` hard-coded and no per-sender setting exists.
+Routing newsletters by sender is a backend job; nothing in the feed config can reach it.

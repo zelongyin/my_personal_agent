@@ -6,7 +6,8 @@
 items:
 - id: template-next
   title: Template track
-  text: Template track next — systemd units templated for forks (waits for your go, it touches ops/systemd), a tier-0 test on a clean clone, settings.example.yaml, a fresh-history public repo when publishing.
+  text: Template track next — systemd units templated for forks (waits for your go, it touches ops/systemd), a tier-0 test
+    on a clean clone, settings.example.yaml, a fresh-history public repo when publishing.
   who: agent
   role: backend
   since: 2026-11-10
@@ -41,16 +42,18 @@ items:
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
     to share them to your Gmail.
 - id: markets-taste
-  title: Reword the markets tier in profile.md
-  text: Thirteen finance feeds now run; the markets scoring tier in profile.md was drafted by the agent, so reword it in your
-    own words (or just vote on the items and the Reader follows the votes).
+  title: Reword the two news tiers in profile.md
+  text: 'profile.md now has two tiers the agent drafted rather than you: Markets and the economy, and AI, developer tools
+    and the tech sector. Reword either in your own words, or just vote and the Reader follows your votes.'
   who: owner
   role: backend
   since: 2026-11-12
-  note: Trial set; say which feeds to drop and they go. Rates and samples in agent/team/shared/notes/market-feeds-2026-11-12.md.
+  note: 'Both cap at 7 so quantum keeps the top of the page. Scored A/B on real items: AI items rose from a mean of 2.1 to
+    3.5 while quantum stayed at 5.4. Sources and rates in agent/team/shared/notes/market-feeds-2026-11-12.md.'
   commands:
   - run: cd ~/pa && $EDITOR profile.md && make site
-    why: Only if you want to reword the markets tier yourself. Voting on the items does the same job more slowly.
+    why: Edit the tier lines, not the code. Takes effect on the next 06:00 digest.
+    optional: true
 - id: taste-distill
   title: Fold feedback into the taste file, then compress it
   note: 'Owner, Nov 12: "Adding to the build list". Backend builds it next round: a proposed profile.md revision in profile_versions,
@@ -80,21 +83,27 @@ items:
   - run: systemctl list-timers digest-retry.timer markets-intraday.timer --no-pager
     why: 'Check afterwards: both should show a next run. Market prices fire weekdays 06:30-13:00.'
   - run: sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c
-    why: Optional, after you add markets-intraday.timer to the enable line and markets-intraday.service to the start and
-      journalctl lines of ops/deploy/sudoers-pa yourself. It lets the agents start and read the intraday unit without a
-      password; the digest-retry entries are already in the file.
+    why: Optional, after you add markets-intraday.timer to the enable line and markets-intraday.service to the start and journalctl
+      lines of ops/deploy/sudoers-pa yourself. It lets the agents start and read the intraday unit without a password; the
+      digest-retry entries are already in the file.
     optional: true
 - id: active-agent-try
   title: Owl trial, Opus vs Sonnet, until Tue
-  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers every look and question beside it, kept in the database. Settings → Agent shows both side by side.
+  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers
+    every look and question beside it, kept in the database. Settings → Agent shows both side by side.
   who: agent
   role: backend
   since: '2026-11-14'
-  note: 'A push when it ends: then ask the back end to review. Budget $3 (both models and the answers): a push at $2.40, a stop at $3 until you raise it. Plan and log: Dev → Notes → Active agent.'
+  note: 'A push when it ends: then ask the back end to review. Budget $3 (both models and the answers): a push at $2.40, a
+    stop at $3 until you raise it. Plan and log: Dev → Notes → Active agent.'
 - id: push-off
   title: Turn on notifications on your phone
-  text: No device is subscribed to the house's push, so mail alerts, the evening calendar push and the owl trial's notices reach no one; in the installed app open Work → Mail and tap Turn on notifications.
+  text: No device is subscribed to the house's push, so mail alerts, the evening calendar push and the owl trial's notices
+    reach no one; in the installed app open Work → Mail and tap Turn on notifications.
   who: owner
   role: backend
   since: '2026-11-14'
   note: The trial's budget warning and its end are also posted in the Home chat, so you see them either way.
+  replies:
+  - text: Done. Add turn on notification to settings, not mail.
+    'on': '2026-11-14'

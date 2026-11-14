@@ -185,12 +185,18 @@
         const r = await fetch(api + "sources", { cache: "no-store" });
         if (!r.ok) throw new Error(r.status);
         const d = await r.json();
-        list.innerHTML = d.rss.map((f) =>
+        // grouped by the tab the feed feeds, so it is obvious which ones are not News at all
+        const row = (f) =>
           `<div class="src ${f.enabled ? "" : "off"}" data-url="${esc(f.url)}">` +
           `<div class="nm"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a> <button class="kind" data-act="kind" data-kind="${f.kind}">${f.kind}</button></div>` +
           `<div class="cnt">${f.today} today · ${f.total} all</div>` +
           `<div class="act"><button data-act="${f.enabled ? "off" : "on"}">${f.enabled ? "pause" : "resume"}</button><button data-act="rm">remove</button></div>` +
-          `<div class="url">${esc(f.url)}</div></div>`).join("") || '<p class="muted small">No feeds.</p>';
+          `<div class="url">${esc(f.url)}</div></div>`;
+        const WHERE = { news: "News · this tab", markets: "Markets · shown under the prices", research: "Research · with the arXiv papers" };
+        list.innerHTML = Object.keys(WHERE).map((k) => {
+          const g = d.rss.filter((f) => (f.kind || "news") === k);
+          return g.length ? `<div class="sg-group">${esc(WHERE[k])} <span class="muted">${g.length}</span></div>` + g.map(row).join("") : "";
+        }).join("") || '<p class="muted small">No feeds.</p>';
         sugg.innerHTML = d.suggested.map((g) => `<div class="sg-group">${esc(g.group)}</div>` + g.feeds.map((f) =>
           `<div class="src" data-url="${esc(f.url)}" data-name="${esc(f.name)}" data-kind="${esc(f.kind || "news")}"><div class="nm">${esc(f.name)} <span class="kind">${esc(f.kind || "news")}</span></div>` +
           `<div class="cnt"></div><div class="act"><button data-act="add">add</button></div><div class="why">${esc(f.why || "")}</div></div>`).join("")).join("")
