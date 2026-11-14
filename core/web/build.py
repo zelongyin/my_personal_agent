@@ -134,6 +134,10 @@ def tab_of(item: dict, kinds: dict[str, str]) -> str:
         kind = kinds.get(item["extra"].get("feed", "")) or item["extra"].get("kind") or "news"
         if kind in ("research", "markets"):
             return kind
+    if item["source"] == "newsletter":  # links from newsletter mail: the kind the mailbox stamped (apps/mailbox app.yaml newsletter_kinds)
+        kind = item["extra"].get("kind") or "news"
+        if kind in ("research", "markets"):
+            return kind
     return "news"
 
 

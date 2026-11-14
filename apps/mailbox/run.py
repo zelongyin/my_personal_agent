@@ -136,9 +136,13 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  events FAILED: {e}")
         if c.get("news_from_newsletters", True):
             with httpx.Client(headers={"User-Agent": "pa-mailbox/0.1 (+newsletter links)"}) as client:
-                n_news = news.export(conn, int(c.get("news_max_links", 20)), client=None if args.dry else client, log=log)
+                n_news = news.export(conn, int(c.get("news_max_links", 20)), client=None if args.dry else client, log=log,
+                                     kinds=c.get("newsletter_kinds") or {})
             if n_news:
                 log(f"  news: {n_news} article links queued for the digest")
+            moved = news.restamp(conn, c.get("newsletter_kinds") or {})
+            if moved:
+                log(f"  news: {moved} earlier links re-filed by newsletter_kinds")
         n_alert = alert(conn, c, args.dry, log=log)
         if n_alert:
             log(f"  alert: {n_alert} key message(s)")

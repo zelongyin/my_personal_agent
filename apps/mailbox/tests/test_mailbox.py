@@ -1,6 +1,7 @@
 """Mailbox furniture: parsing, storage, triage parsing, newsletter export, dry pipeline, API."""
 from __future__ import annotations
 
+import json
 from email.message import EmailMessage
 
 import pytest
@@ -256,3 +257,27 @@ def test_mail_event_dedupe_matches_a_same_time_event_with_a_shared_word(conn):
     assert not events.already_there(conn, {"title": "Group Meeting", "date": "2026-11-13", "start": "13:00"}, tz)  # other time
     assert not events.already_there(conn, {"title": "Group retreat", "date": "2026-11-13", "start": ""}, tz)  # all-day: exact title only
     assert dt.date.fromisoformat("2026-11-13")
+
+
+def test_newsletter_kinds_file_a_sender_elsewhere_or_off(conn):
+    from core.web.build import tab_of
+
+    assert news.kind_for("gurufocus@gurufocus.com", "", "GuruFocus", {"gurufocus.com": "markets"}) == "markets"
+    assert news.kind_for("no_reply@marketing.us.moomoo.com", "", "Moomoo US", {"moomoo.com": "markets"}) == "markets"  # a parent domain
+    assert news.kind_for("a@b.com", '"Example News" <l.x>', "", {"example news": "off"}) == "off"  # by list name
+    assert news.kind_for("a@b.com", "", "", {"other.com": "markets"}) == "news"
+    ids = store.save(conn, "me@gmail.com", "INBOX", [imap.parse_message(message(mid="<n@x>", list_id='"Example News" <l.x>', html=HTML), 3, 9)])
+    conn.execute("UPDATE mail SET kind='newsletter', priority=3 WHERE item_id=?", (ids[0],))
+    conn.commit()
+    assert news.export(conn, client=None, log=lambda *_: None, kinds={"news.example.com": "markets", "example news": "markets"}) == 2
+    raw = json.loads(conn.execute("SELECT raw FROM items WHERE source='newsletter' LIMIT 1").fetchone()["raw"])
+    assert raw["extra"]["kind"] == "markets" and tab_of({"source": "newsletter", "extra": raw["extra"]}, {}) == "markets"
+    assert news.restamp(conn, {"example news": "research"}) == 2 and news.restamp(conn, {"example news": "research"}) == 0
+    raw = json.loads(conn.execute("SELECT raw FROM items WHERE source='newsletter' LIMIT 1").fetchone()["raw"])
+    assert tab_of({"source": "newsletter", "extra": raw["extra"]}, {}) == "research"
+    ids = store.save(conn, "me@gmail.com", "INBOX", [imap.parse_message(message(mid="<m@x>", list_id='"Promo" <p.x>', html=HTML), 4, 9)])
+    conn.execute("UPDATE mail SET kind='newsletter', priority=2 WHERE item_id=?", (ids[0],))
+    conn.commit()
+    assert news.export(conn, client=None, log=lambda *_: None, kinds={"promo": "off"}) == 0  # off: kept in the mailbox only
+    assert conn.execute("SELECT news_at FROM mail WHERE item_id=?", (ids[0],)).fetchone()[0]
+
