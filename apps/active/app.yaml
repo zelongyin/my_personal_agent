@@ -37,7 +37,8 @@ packet:                          # what one step sees: a line per new item, neve
 memory:
   topics: 24                     # topics listed as already raised
   topic_days: 14
-  thread: 8                      # last messages of the chat a step sees
+  thread: 5                      # last messages of the chat a step sees, each cut to thread_chars (what was said is in <covered>)
+  thread_chars: 140
   similar: 0.6                   # word overlap with a recent piece above which a new one counts as a repeat
 reply:
   thread: 16                     # messages of the chat sent with a follow-up question (the old chat's model answers)

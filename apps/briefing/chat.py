@@ -10,6 +10,7 @@ own words that are stored.
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -273,6 +274,7 @@ class Reply:
     welcome: str | None = None  # the new welcome ("" = default) when the model changed it
     event: dict | None = None  # a drafted calendar change, written only when the owner confirms
     keep_picture: bool = False  # save_note asked to keep this turn's picture
+    thought: str = ""  # a readable summary of the model's reasoning (thinking display "summarized"), for review
 
 
 def valid_settings(inp: dict) -> dict | None:
@@ -362,15 +364,21 @@ class ClaudeChat:
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts."""
-        msgs, cost, tin, tout = list(messages), 0.0, 0, 0
+        msgs, cost, tin, tout, thought = list(messages), 0.0, 0, 0, []
         tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL]
         for n in range(MAX_ROUNDS):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
                                                tools=tools,  # the last round must answer: no more tools
                                                tool_choice={"type": "auto", "disable_parallel_tool_use": True} if n < MAX_ROUNDS - 1 else {"type": "none"},
+                                               thinking={"type": "adaptive", "display": "summarized"},  # visibility only, billed the same
                                                output_config={"effort": self.effort})
             cost += usage_cost(resp.usage, self.prices)
-            tin, tout = tin + resp.usage.input_tokens, tout + resp.usage.output_tokens
+            tin = tin + resp.usage.input_tokens + (getattr(resp.usage, "cache_creation_input_tokens", 0) or 0)  # cache writes are input too
+            tout = tout + resp.usage.output_tokens
+            thought += [(getattr(b, "thinking", "") or "").strip() for b in resp.content if getattr(b, "type", "") == "thinking"]
+            used = [f"{b.name}({json.dumps(b.input, ensure_ascii=False)[:80]})" for b in resp.content if getattr(b, "type", "") == "tool_use"]
+            if used:
+                thought.append("[looked up: " + ", ".join(used) + "]")
             if resp.stop_reason == "refusal":
                 break
             reads = [b for b in resp.content if getattr(b, "type", "") == "tool_use" and b.name in READ_TOOLS]
@@ -381,7 +389,8 @@ class ClaudeChat:
         p = _parse_all(resp)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
-        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"])
+        return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
+                     "\n".join(x for x in thought if x))
 
 
 class MockChat:

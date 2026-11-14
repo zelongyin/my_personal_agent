@@ -41,6 +41,8 @@ MIGRATIONS = [
     ("active_memory", "name", "TEXT"),
     ("active_memory", "run_id", "INTEGER"),
     ("active_memory", "retired_by", "INTEGER"),
+    ("active_calls", "answer", "TEXT"),  # apps/active traces (2026-11-14): the whole answer and a summary of the reasoning
+    ("active_calls", "thought", "TEXT"),
 ]
 
 

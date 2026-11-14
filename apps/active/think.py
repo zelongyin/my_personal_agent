@@ -95,6 +95,7 @@ class Call:
     tokens_out: int = 0
     cost_usd: float = 0.0
     stop: str = ""
+    thought: str = ""    # a readable summary of its reasoning (thinking display "summarized"; billed the same as hidden)
 
 
 # ---- what the model sees ------------------------------------------------------------------------------------------
@@ -181,13 +182,14 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
     local = now.astimezone(tz)
     parts = [f"<now>{local.strftime('%A %-d %B %Y, %H:%M')} ({settings().tz})"
              + (f"; quiet hours {quiet[0]}–{quiet[1]}" if len(quiet) == 2 else "") + "</now>"]
-    msgs = [m for m in store.thread(conn) if not m.get("preview")][-int(mem.get("thread", 8)):]  # a hand-placed preview is not its memory
-    if msgs:
+    msgs = [m for m in store.thread(conn) if not m.get("preview")][-int(mem.get("thread", 5)):]  # a hand-placed preview is not its memory
+    if msgs:  # the last few lines of the chat, cut short: what was said is in <covered> by topic
         who = {"agent": "you", "reply": "you", "owner": "owner", "house": "house"}
-        parts.append("<thread>\n" + "\n".join(f"{_when(m['created_at'], tz)} {who[m['role']]}: {m['text']}"
+        cut = int(mem.get("thread_chars", 140))
+        parts.append("<thread>\n" + "\n".join(f"{_when(m['created_at'], tz)} {who[m['role']]}: {m['text'][:cut]}{'…' if len(m['text']) > cut else ''}"
                                                + (f" [{m['reaction']}]" if m.get("reaction") else "") for m in msgs) + "\n</thread>")
     cov = store.covered(conn, int(mem.get("topic_days", 14)), int(mem.get("topics", 24)))
-    parts.append("<covered>\n" + ("\n".join(f"- {t['key']} · {t['title']}: \"{t['gist']}\" ({_when(t['last_at'], tz)})" for t in cov)
+    parts.append("<covered>\n" + ("\n".join(f"- {t['key']} · {t['title']} ({_when(t['last_at'], tz)})" for t in cov)
                                   or "nothing yet") + "\n</covered>")
     open_items = [it for it in u["items"] if not it.get("cited")]
     shown = [it for it in open_items if not it.get("minor")][: int(pk.get("max_lines", 16))]
@@ -247,6 +249,7 @@ class ClaudeThinker:
         kw: dict = dict(model=self.model, max_tokens=self.max_tokens,
                         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
                         messages=[{"role": "user", "content": user}],
+                        thinking={"type": "adaptive", "display": "summarized"},  # keep a summary of the reasoning, for review
                         output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": self.schema}})
         if self.fallbacks:
             try:
@@ -262,9 +265,10 @@ class ClaudeThinker:
         served = getattr(resp, "model", "") or self.model
         prices = self.prices.get(served) or self.prices.get(self.model) or {}
         text = next((b.text for b in resp.content if getattr(b, "type", "") == "text"), "")
+        thought = "\n".join((getattr(b, "thinking", "") or "").strip() for b in resp.content if getattr(b, "type", "") == "thinking").strip()
         return Call(text=text, model=served, tokens_in=u.input_tokens + (getattr(u, "cache_creation_input_tokens", 0) or 0),
                     tokens_cached=getattr(u, "cache_read_input_tokens", 0) or 0, tokens_out=u.output_tokens,
-                    cost_usd=usage_cost(u, prices), stop=str(resp.stop_reason or ""))
+                    cost_usd=usage_cost(u, prices), stop=str(resp.stop_reason or ""), thought=thought)
 
 
 class MockThinker:
@@ -280,7 +284,8 @@ class MockThinker:
             ref, rest = first.split(" ", 1)
             out = {"say": f"Mock: {rest[:120]}", "topic": f"mock-{ref}-{abs(hash(rest)) % 9973}", "title": rest[:30], "refs": [ref],
                    "changed": "", "look": [], "next": "done", "minutes": 0, "left": []}
-        return Call(text=json.dumps(out), model=self.model, tokens_in=len(system + user) // 4, tokens_out=60, cost_usd=0.0)
+        return Call(text=json.dumps(out), model=self.model, tokens_in=len(system + user) // 4, tokens_out=60, cost_usd=0.0,
+                    thought="Mock: picked the first new line.")
 
 
 def make_thinker(dry: bool, c: dict, model: str | None = None):
@@ -379,7 +384,7 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
         s_read = _read(conn, s_call, u, shown, c) if s_call else (None, "error", s_err)  # judged before the live piece exists
     else:
         call, err = _ask(thinker, system, user)
-    prompt = user if shadow is not None else None  # kept during a trial, so each pair can be read with what it saw
+    prompt = user  # the page it saw, kept for every look (with the answer and the reasoning summary) for review
     if call is None:
         lid = store.record_call(conn, "think", "error", update_id=u["id"], model=getattr(thinker, "model", ""), prompt_version=version,
                                 note=err, prompt=prompt)
@@ -396,7 +401,7 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
                  tokens_out=call.tokens_out, cost_usd=call.cost_usd)
     t, outcome, why = _read(conn, call, u, shown, c)
     if t is None:
-        lid = store.record_call(conn, "think", "invalid", update_id=u["id"], note=why, prompt=prompt, **meter)
+        lid = store.record_call(conn, "think", "invalid", update_id=u["id"], note=why, prompt=prompt, answer=call.text, thought=call.thought, **meter)
         if shadow is not None:
             _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""))
         store.close_update(conn, u, "invalid")
@@ -414,7 +419,7 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
                 it["cited"] = True  # a later step of this update moves on to the rest
     nxt = "now" if t.look and t.next == "done" else t.next  # it asked to read something: let it
     lid = store.record_call(conn, "think", outcome, update_id=u["id"], message_id=mid, topic=t.topic or None, note=_note(why, t),
-                            said=t.say or None, prompt=prompt, **meter)
+                            said=t.say or None, prompt=prompt, answer=call.text, thought=call.thought, **meter)
     if shadow is not None:
         _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""))
     u["steps"] = u.get("steps", 0) + 1
@@ -434,11 +439,47 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
             "cost_usd": call.cost_usd + (s_call.cost_usd if shadow is not None and s_call else 0.0), "model": call.model}
 
 
-def _record_shadow(conn, u: dict, call: Call | None, read: tuple, pair_id: int, version: str, model: str) -> None:
+def _record_shadow(conn, u: dict, call: Call | None, read: tuple, pair_id: int, version: str, model: str, kind: str = "shadow") -> None:
     t, outcome, why = read
     if call is None:
-        store.record_call(conn, "shadow", "error", update_id=u["id"], model=model, prompt_version=version, note=why, pair_id=pair_id)
+        store.record_call(conn, kind, "error", update_id=u["id"] or None, model=model, prompt_version=version, note=why, pair_id=pair_id)
         return
-    store.record_call(conn, "shadow", outcome, update_id=u["id"], model=call.model, prompt_version=version, topic=(t.topic if t else None) or None,
+    store.record_call(conn, kind, outcome, update_id=u["id"] or None, model=call.model, prompt_version=version, topic=(t.topic if t else None) or None,
                       note=_note(why, t), said=(t.say if t else None) or None, pair_id=pair_id, tokens_in=call.tokens_in,
-                      tokens_cached=call.tokens_cached, tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+                      tokens_cached=call.tokens_cached, tokens_out=call.tokens_out, cost_usd=call.cost_usd, answer=call.text, thought=call.thought)
+
+
+def test_step(conn, items: list[dict], thinker, shadow=None, c: dict | None = None, now: dt.datetime | None = None) -> dict:
+    """A look for testing: the same page and models as a real step, recorded as kind `test`, with nothing posted, seen
+    or remembered (it neither counts toward the day nor toward the trial). Returns both answers."""
+    c = c or store.cfg()
+    now = now or store.utcnow()
+    u = {"id": 0, "items": items, "steps": 0, "pieces": 0}
+    system, version = system_prompt(c, conn)
+    user, shown = user_message(conn, u, c, now)
+    if shadow is not None:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            f1, f2 = ex.submit(_ask, thinker, system, user), ex.submit(_ask, shadow, system, user)
+            (call, err), (s_call, s_err) = f1.result(), f2.result()
+    else:
+        (call, err), (s_call, s_err) = _ask(thinker, system, user), (None, "")
+    out = {"system_chars": len(system), "page_chars": len(user), "shown": len(shown)}
+    if call is None:
+        out["error"] = err
+        return out
+    t, outcome, why = _read(conn, call, u, shown, c)
+    lid = store.record_call(conn, "test", outcome, model=call.model, prompt_version=version, topic=(t.topic if t else None) or None,
+                            note="test look; " + _note(why, t), said=(t.say if t else None) or None, prompt=user, answer=call.text,
+                            thought=call.thought, tokens_in=call.tokens_in, tokens_cached=call.tokens_cached, tokens_out=call.tokens_out,
+                            cost_usd=call.cost_usd)
+    out["live"] = {"id": lid, "model": call.model, "outcome": outcome, "say": t.say if t else "", "thought": call.thought,
+                   "answer": call.text, "cost_usd": call.cost_usd, "tokens": (call.tokens_in, call.tokens_cached, call.tokens_out)}
+    if shadow is not None:
+        s_read = _read(conn, s_call, u, shown, c) if s_call else (None, "error", s_err)
+        _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""), kind="test")
+        st = s_read[0]
+        out["shadow"] = {"model": getattr(s_call, "model", ""), "outcome": s_read[1], "say": st.say if st else "",
+                         "thought": s_call.thought if s_call else "", "answer": s_call.text if s_call else "",
+                         "cost_usd": s_call.cost_usd if s_call else 0, "tokens": (s_call.tokens_in, s_call.tokens_cached, s_call.tokens_out) if s_call else ()}
+    return out

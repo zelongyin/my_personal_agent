@@ -391,7 +391,9 @@ CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for c
   cost_usd    REAL NOT NULL DEFAULT 0,
   said        TEXT,                          -- what the model wrote (posted or not); a trial's shadow keeps its would-be piece here
   pair_id     INTEGER,                       -- for kind shadow: the speaking call it was asked beside
-  prompt      TEXT,                          -- during a trial, the step's data page, so each pair can be read with what it saw
+  prompt      TEXT,                          -- what it was given: the step's data page, or the owner's question
+  answer      TEXT,                          -- the model's whole answer as it came (the JSON of a look)
+  thought     TEXT,                          -- a readable summary of its reasoning (thinking display "summarized")
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE TABLE IF NOT EXISTS active_feedback (          -- the owner's rating of one owl message, with an optional comment

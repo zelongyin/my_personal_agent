@@ -869,6 +869,17 @@ def active_compare(login: str = Depends(owner_login), c=Depends(conn)):
     return compare.summary(c, store.cfg())
 
 
+@app.get("/api/active/call/{call_id}")
+def active_call(call_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    """One model call in full, for the lab notebook: what it saw, its reasoning summary, its answer, and its pair."""
+    from apps.active import store
+
+    d = store.call_detail(c, call_id)
+    if d is None:
+        raise HTTPException(404, "no such call")
+    return d
+
+
 @app.get("/api/active/log")
 def active_log(login: str = Depends(owner_login), c=Depends(conn)):
     """The experiment's notebook: every model call and what came of it, the topics raised, the latest updates."""

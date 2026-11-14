@@ -362,11 +362,11 @@ def last_finished(conn: sqlite3.Connection) -> dt.datetime | None:
 def record_call(conn: sqlite3.Connection, kind: str, outcome: str, *, update_id: int | None = None, message_id: int | None = None,
                 model: str | None = None, prompt_version: str | None = None, topic: str | None = None, note: str | None = None,
                 tokens_in: int = 0, tokens_cached: int = 0, tokens_out: int = 0, cost_usd: float = 0.0, said: str | None = None,
-                pair_id: int | None = None, prompt: str | None = None) -> int:
+                pair_id: int | None = None, prompt: str | None = None, answer: str | None = None, thought: str | None = None) -> int:
     cid = conn.execute("INSERT INTO active_calls(kind, outcome, update_id, message_id, model, prompt_version, topic, note, tokens_in,"
-                       " tokens_cached, tokens_out, cost_usd, said, pair_id, prompt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       " tokens_cached, tokens_out, cost_usd, said, pair_id, prompt, answer, thought) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        (kind, outcome, update_id, message_id, model, prompt_version, topic, (note or "")[:500] or None, tokens_in,
-                        tokens_cached, tokens_out, round(cost_usd, 6), said, pair_id, prompt)).lastrowid
+                        tokens_cached, tokens_out, round(cost_usd, 6), said, pair_id, prompt, answer, thought or None)).lastrowid
     conn.commit()
     return int(cid)
 
@@ -391,7 +391,20 @@ def notebook(conn: sqlite3.Connection, limit: int = 40) -> list[dict]:
                         " ORDER BY c.id DESC LIMIT ?", (limit,)).fetchall()
     return [{"id": r["id"], "at": r["created_at"], "kind": r["kind"], "outcome": r["outcome"], "topic": r["topic"], "note": r["note"],
              "said": r["said"], "model": r["model"], "tokens_in": r["tokens_in"], "tokens_cached": r["tokens_cached"],
-             "tokens_out": r["tokens_out"], "cost_usd": r["cost_usd"]} for r in rows]
+             "tokens_out": r["tokens_out"], "cost_usd": r["cost_usd"], "pair_id": r["pair_id"],
+             "trace": bool(r["prompt"] or r["answer"] or r["thought"])} for r in rows]
+
+
+def call_detail(conn: sqlite3.Connection, cid: int) -> dict | None:
+    """One model call in full: what it saw, its reasoning summary, its answer, and the call answered beside it."""
+    r = conn.execute("SELECT * FROM active_calls WHERE id = ?", (cid,)).fetchone()
+    if r is None:
+        return None
+    d = dict(r)
+    pair = conn.execute("SELECT id, kind, model, outcome, said, thought, answer, cost_usd FROM active_calls WHERE pair_id = ? OR id = ?",
+                        (cid, r["pair_id"] or -1)).fetchall()
+    d["pairs"] = [dict(x) for x in pair if x["id"] != cid]
+    return d
 
 
 WORD = re.compile(r"[\w']+", re.UNICODE)

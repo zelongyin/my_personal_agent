@@ -568,3 +568,50 @@ def test_api_undo_newest_first(client):
     assert client.post(f"/api/active/memory/undo/{r1}", headers=OWNER).status_code == 409
     assert client.post(f"/api/active/memory/undo/{r2}", headers=OWNER).json()["waiting"] == 15
 
+
+def test_the_page_is_lean_and_every_look_keeps_its_trace(conn):
+    on(conn)
+    store.remember_topic(conn, "qfarm-smith", "Q-FARM seminar", "Jon Smith gives the Q-FARM seminar Friday, a long sentence " * 3, ["mail:3"])
+    store.add_message(conn, "agent", "A long earlier message " + "with many words " * 20)
+    conn.execute("UPDATE active_messages SET created_at = ?", (_iso(NOW - dt.timedelta(hours=2)),))
+    conn.commit()
+    loop.tick(conn, NOW, thinker=think.MockThinker())
+    row = conn.execute("SELECT prompt, answer, thought FROM active_calls WHERE kind = 'think'").fetchone()
+    assert "- qfarm-smith · Q-FARM seminar (" in row["prompt"] and "a long sentence" not in row["prompt"]  # covered: title only
+    assert "with many words with many words" in row["prompt"] and "…" in row["prompt"]  # the thread, cut short
+    assert row["answer"].startswith("{") and row["thought"] == "Mock: picked the first new line."
+    d = store.call_detail(conn, conn.execute("SELECT id FROM active_calls").fetchone()[0])
+    assert d["prompt"] == row["prompt"] and d["pairs"] == []
+
+
+def test_a_test_look_posts_nothing_and_counts_for_nothing(conn):
+    on(conn)
+    items = loop._refs(None, [i.as_dict() for i in sources.collect(conn, NOW)])
+    out = think.test_step(conn, items, think.MockThinker(), think.MockThinker(), store.cfg(), NOW)
+    assert out["live"]["say"].startswith("Mock:") and out["shadow"]["outcome"] == "said"
+    rows = conn.execute("SELECT kind, pair_id, prompt, thought FROM active_calls ORDER BY id").fetchall()
+    assert [r["kind"] for r in rows] == ["test", "test"] and rows[1]["pair_id"] and rows[0]["thought"]
+    assert store.thread(conn) == [] and store.today(conn, NOW)["pieces"] == 0 and sources.fresh(conn, sources.collect(conn, NOW))
+    assert compare.summary(conn, trial_cfg())["pairs"] == []  # not trial data
+
+
+def test_answers_get_a_slim_context_and_a_test_question_writes_nothing(conn, monkeypatch):
+    seen = {}
+
+    class Spy(bchat.MockChat):
+        def reply(self, system, messages, conn=None):
+            seen["system"] = system
+            r = super().reply(system, messages, conn)
+            r.thought = "Mock reasoning."
+            return r
+
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Spy())
+    conn.execute("INSERT INTO briefings(day, headline, text) VALUES (?, 'Quiet Saturday', '1. Nothing urgent.')",
+                 (dt.datetime.now(store.tz()).date().isoformat(),))
+    conn.commit()
+    out = reply.test_ask(conn, "what's on Monday?")
+    text = "".join(b["text"] for b in seen["system"])
+    assert "<briefing day=" in text and "Quiet Saturday" in text and "<data>\n" not in text and "Fluxonium" not in text  # no material block
+    assert "look it up with" in text and out["live"]["thought"] == "Mock reasoning."
+    assert store.thread(conn) == [] and conn.execute("SELECT kind, prompt FROM active_calls").fetchone()["kind"] == "test"
+
