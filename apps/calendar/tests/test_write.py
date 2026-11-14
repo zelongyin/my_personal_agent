@@ -121,3 +121,19 @@ def test_an_event_over_several_days_is_one_event(conn):
     assert conn.execute("SELECT end_utc FROM events WHERE summary = 'Workshop'").fetchone()[0] == "2026-11-21"
     write.apply(conn, {"action": "add", "title": "Trip", "date": "2026-11-19", "end_date": "2026-11-21", "start": "18:00", "end": "09:00"})
     assert write.CLIENT.calls[-1][2]["end"]["dateTime"] == "2026-11-21T09:00:00"
+
+
+def test_events_the_owner_made_are_never_set_aside(conn):
+    from apps.calendar import store
+    ids = iter(["g-fab", "g-seminar"])
+    write.CLIENT.write = lambda method, path, body: {"id": (i := next(ids)), "iCalUID": i + "@google.com", "etag": "e"}  # one id per event
+    write.apply(conn, {"action": "add", "title": "Fab start", "date": "2026-11-20", "start": "19:00", "end": "22:00"}, login="owner@example.com")
+    conn.execute("UPDATE events SET priority = 2 WHERE summary = 'Fab start'")
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href, priority) VALUES ('Google · Gmail', 'x', 'Spam', 0, '2026-11-20T20:00:00Z', '2026-11-20T21:00:00Z', 'other', 2)")
+    rows = {r["summary"]: r for r in store.listing(conn, dt.date(2026, 11, 20), dt.date(2026, 11, 20), LA)}
+    assert rows["Fab start"]["priority"] == store.OWNER_MADE_FLOOR and rows["Fab start"]["mine"]
+    assert rows["Spam"]["priority"] == 2 and not rows["Spam"].get("mine")
+    write.apply(conn, {"action": "add", "title": "Seminar", "date": "2026-11-20", "start": "10:00"}, login="mailbox")
+    conn.execute("UPDATE events SET priority = 2 WHERE summary = 'Seminar'")
+    seminar = next(r for r in store.listing(conn, dt.date(2026, 11, 20), dt.date(2026, 11, 20), LA) if r["summary"] == "Seminar")
+    assert seminar["priority"] == 2  # the house's own adds from mail are still ranked by the policy

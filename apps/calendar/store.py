@@ -55,6 +55,17 @@ def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: di
     return n
 
 
+OWNER_MADE_FLOOR = 7  # the least priority an event the owner made or changed can have (above the set-aside threshold)
+
+
+def owner_made(conn: sqlite3.Connection) -> set[str]:
+    """Google ids of events the owner added or changed by confirming a draft (event_writes with their login; the mailbox's own adds, by_login "mailbox", still go through the policy)."""
+    try:
+        return {r[0] for r in conn.execute("SELECT google_id FROM event_writes WHERE by_login IS NOT NULL AND by_login <> 'mailbox' AND action IN ('add','edit') AND google_id <> ''")}
+    except sqlite3.OperationalError:  # an old database without event_writes
+        return set()
+
+
 def listing(conn: sqlite3.Connection, day_from: dt.date, day_to: dt.date, tz: ZoneInfo | None = None) -> list[dict]:
     """Events touching the local days [day_from, day_to], with local start/end and a `day` key per occurrence day."""
     tz = tz or ZoneInfo(settings().tz)
@@ -63,9 +74,14 @@ def listing(conn: sqlite3.Connection, day_from: dt.date, day_to: dt.date, tz: Zo
     rows = conn.execute("SELECT * FROM events WHERE (all_day = 0 AND start_utc < ? AND coalesce(end_utc, start_utc) >= ?)"
                         " OR (all_day = 1 AND start_utc <= ? AND coalesce(end_utc, start_utc) > ?) ORDER BY all_day DESC, start_utc",
                         (hi, lo, day_to.isoformat(), day_from.isoformat())).fetchall()
+    mine = owner_made(conn)
     out = []
     for r in rows:
         d = dict(r)
+        if d.get("href") and d["href"] in mine:  # the owner asked for it: never set aside, whatever the policy scored
+            d["mine"] = True
+            if d.get("priority") is not None:
+                d["priority"] = max(d["priority"], OWNER_MADE_FLOOR)
         if d["all_day"]:
             d["start"] = dt.date.fromisoformat(d["start_utc"])
             d["end"] = dt.date.fromisoformat(d["end_utc"]) if d["end_utc"] else d["start"] + dt.timedelta(days=1)
