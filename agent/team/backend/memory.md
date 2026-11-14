@@ -3,7 +3,7 @@
 ## State of the house (2026-11-11)
 - Furniture live: digest (06:00), briefing (06:20, Sonnet, follow-up chat under the card capped $0.30/day, ~$0.01 a turn after the first), mailbox (every 30 min, Gmail IMAP read-only, Haiku triage, push for priority ≥ 8), markets (14:30, Twelve Data primary; Alpha Vantage is rate-limited and only a fallback), diary (23:30, Sonnet, ~$0.015 an entry, writes `wiki/diary/<day>.md`), board (static, from `wiki/board.yaml`). See [[pa-phase1-status-2026-11-09]].
 - All nine systemd units are enabled; the sudoers whitelist `ops/deploy/sudoers-pa` was installed 2026-11-11, so `make install-units`, service restarts and `journalctl -u` run without a password.
-- Phase 1 acceptance: three unattended days starting 2026-11-11.
+- Phase 1 acceptance passed: 2026-11-11 to 11-13 ran unattended (11-12's digest partial: arXiv listed nothing on Veterans Day); Board item removed 2026-11-14.
 - SSH to pa-node-1 accepts the `zelong-home` key and the owner's MacBook key (added 2026-11-11); password auth and Tailscale SSH are off.
 - Stanford mail: Office 365 tenant blocks IMAP and app registrations; the owner has not decided on forwarding. Gmail is read over IMAP with an app password.
 - A claude.ai subscription cannot power the app (no API); the pipeline uses the Console key, the construction builder uses the Claude Code login.
@@ -32,3 +32,6 @@
 - Calendar pushes live in `apps/calendar/notify.py`, gated by `calendar_notices` (day, kind); evening_push 21:00 in app.yaml.
 - Board items: owner commands go in `commands:` [{run, why, optional}], never in prose; never add a key a second time to an item (PyYAML keeps the last; `make site` now warns).
 - Schedules: `core/schedules.py` REGISTRY is the one list of timers; a new piece of furniture adds a row there and calls `schedules.enabled(id)` first thing in its run. Costs: `core/costs.py` (`/api/costs`), Agent chat and build rounds included.
+- Active agent (beta, 2026-11-14, `apps/active`, see its ACTIVE.md and Dev note `wiki/notes/active-agent.md`): kv `active.enabled` (off by default, Settings → Agent); a loop thread inside pa-api (`core/web/serve.py`) looks when a run finishes or every 5 min, steps batches of new items (own tables `active_*`, never briefing_chat), prompt `think.v1`, Opus 5.5 low effort with server-side fallbacks, ~1–2.6¢ a step, caps 5/batch, 30/day, $0.30/day think + $0.30 answers. Follow-ups reuse `apps/briefing/chat.py` unmodified. Model choice is the owner's (Board `active-agent-try`).
+- roles.yaml `sessions:` lists are tried in written order (first live name wins); keep the current session first. Home screenshots: `uv run --no-project --with playwright` with `executable_path` ~/.cache/ms-playwright/chromium_headless_shell-1248 (no emoji font there).
+

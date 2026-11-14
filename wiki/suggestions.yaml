@@ -13,8 +13,9 @@ items:
   who: architect
   since: '2026-11-12'
   note: No change in behaviour. It is step one of three toward pieces that plug in at one place; the note lists all three.
-  status: open
+  status: 'yes'
   reply: ''
+  replied: '2026-11-12'
 - id: calendar-standard-recurrence
   title: Use the usual library for repeating events
   text: Replace the calendar's hand-written recurrence rules (apps/calendar/rrule.py) with python-dateutil's rule engine,
@@ -23,5 +24,13 @@ items:
   who: architect
   since: '2026-11-12'
   note: None of your six repeating events is affected today. It adds one long-established library.
-  status: open
+  status: 'yes'
   reply: ''
+  replied: '2026-11-12'
+- id: owl-reactions
+  title: Your 👍 or 👎 on the owl's thoughts teaches it
+  text: Let a tap of 👍 or 👎 on each of the active owl's thoughts tell it what is worth saying, the way your votes teach the Reader; the last few reactions would ride along in its prompt.
+  who: backend
+  since: '2026-11-14'
+  note: A small addition to the active agent (beta). Nothing changes while it is off.
+  status: open

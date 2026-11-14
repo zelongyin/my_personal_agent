@@ -4,11 +4,6 @@
 # Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
 #   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
-- id: phase1-acceptance
-  text: Phase 1 acceptance — three unattended days; day 1 is Wed Nov 11 (digest 06:00, briefing 06:20, markets 14:30).
-  who: agent
-  role: backend
-  since: 2026-11-10
 - id: systemd-templates
   text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
   who: agent
@@ -92,3 +87,10 @@ items:
       journalctl lines of ops/deploy/sudoers-pa yourself. It lets the agents start and read the intraday unit without a
       password; the digest-retry entries are already in the file.
     optional: true
+- id: active-agent-try
+  title: Try the active agent (beta)
+  text: Switch on Settings → Agent (beta) and the owl speaks up over the Home scene when news comes in, a few short thoughts at a time; switch it off and the usual Agent card is back as it was.
+  who: owner
+  role: backend
+  since: '2026-11-14'
+  note: 'Your brief, the plan and the first trial: Dev → Notes → Active agent. Thinking runs Claude Opus 5.5 (about 1 to 2.6¢ a step, capped at $0.30 a day); reply here if you want Sonnet 5.5 (half the price) or Haiku 5.5 (a fortieth). Quiet 00:30–06:30.'

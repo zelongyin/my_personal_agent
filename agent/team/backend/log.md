@@ -143,3 +143,16 @@
 **Why:** owner: a current API cost estimate per day on what; the list of recurring schedules to check, turn on/off or reconfigure (owl too → the API is there; the front end can add a chat tool).
 **Open:** a time change needs `make install-units` (owner); the owl has no schedule/cost tool yet (front end's area); markets-intraday and digest-retry still show "not installed"/"timer off" until the owner installs them.
 **Owner said:** "current API cost estimate that shows up in settings"; "list of recurring schedules in settings that I (and the agent owl) can check and selectively turn on or off or reconfigure".
+
+## 2026-11-13 · back end (session pa-14): status, and Board replies reach the current session (`d41f899`)
+**Did:** read the house and gave the owner the backend status. Found reply routing picked a role's session in `claude agents` order, not roles.yaml's, so replies went to the old idle backend session; `find_socket` now tries names in written order. Added pa-14 to backend and the live names of the front end ("261109 front end") and games ("261109 game and resource") sessions, whose replies reached no session at all.
+**Why:** owner asked this session's name be added so Board replies reach it live.
+**Open:** nothing.
+**Owner said:** "keep messages short and lead with the result"; commit by path after make test && make lint; ask before ops/, .env, deletions, spend over $1.
+
+## 2026-11-14 · back end (session pa-14): Active agent (beta) (`08430fb`)
+**Did:** `apps/active`: the owl notices new or changed items (mail, events, starting soon, to-dos due, digest picks, big watchlist moves, the briefing; key + fingerprint each, `active_seen`), explores each batch in steps (prompt `think.v1`, Opus 5.5 low effort, JSON out + pydantic + guards: 35 words, no topic twice without `changed`, word overlap, refs on the page), at most 5 pieces per batch. Loop = a thread in pa-api, idle while kv `active.enabled` is off. Owner messages: an acknowledgement gets 👍 with no model call (unless the owl just offered more); others go to the Agent chat's engine with this chat as the conversation and the pieces' sources in `<pieces>`. Home: the card moves onto the lab as glass bubbles, Refresh archives; Settings → Agent (beta) switch + lab notebook; Spend counts it. Dev note with the owner's brief verbatim. Trial on a DB copy: 4 good pieces then done; ~2.6¢ first step, ~1¢ cached; reply 4.6¢; total trial spend $0.26.
+**Why:** the owner's "Active agent mode" brief (wiki/notes/active-agent.md).
+**Open:** owner switches it on and judges; model choice (Opus 5.5 vs Sonnet/Haiku) is theirs (Board `active-agent-try`); Idea `owl-reactions` (👍/👎 on pieces as feedback); mail-vs-"From the agent" calendar duplicates; the loop could move to its own unit later (ops/, owner's go). Build round #3 failed 2026-11-14 02:19 (nominal $10.13 under the login): construction's.
+**Owner said:** "Make this mode possible to roll back without influencing the current states of the agent"; "capped at 5 pieces per update"; "Allow the agent to STOP RESPONDING on very brief no-follow up user messages"; "save it somewhere in the dev pages".
+

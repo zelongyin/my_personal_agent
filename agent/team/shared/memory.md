@@ -20,3 +20,5 @@
 - A command only the owner can run goes in that board item's `commands:` list ({run, why, optional}), never buried
   in the item's prose: Home shows each one as copyable code with its one-line reason above it. Owner asked for this
   on 2026-11-12. `make site` warns when `wiki/board.yaml` has a key written twice, which used to lose a note in silence.
+- Active agent (beta, `apps/active`, off by default; Settings → Agent switches it): when on, Home's Agent card moves onto the lab scene as see-through bubbles (`.brief.act`, placed by the inline script in `apps/briefing/pages/_brief.html`), the welcome hides and the Agent pill goes; its chat lives in `active_*` tables. Off = the old card exactly.
+
