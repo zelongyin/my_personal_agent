@@ -7,10 +7,16 @@
   var list = document.getElementById("board-list"), empty = document.getElementById("board-empty"), count = document.getElementById("bb-count");
   var ilist = document.getElementById("ideas-list"), iempty = document.getElementById("ideas-empty"), icount = document.getElementById("ideas-count");
   var items = [], sugg = [], hasBrief = false, choice = null;
+  var page = document.body.dataset.tab === "board";  // Dev → Board (board.html): both lists, no switch
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function cleared() { return brief && brief.dataset.day && ls("brief-cleared") === brief.dataset.day; }
   function act() { return document.documentElement.classList.contains("pa-active"); }  // active mode: the chat lives on the lab
   function show(which) {
+    if (page) {
+      sw.hidden = true; sw.style.display = "none"; board.hidden = false; ideas.hidden = false;  // .bb-switch's display:flex beats [hidden]
+      ["board", "ideas"].forEach(function (c) { if (sigs[c] !== undefined) ls("pa.seen." + c, sigs[c]); });
+      return;
+    }
     if (which === "brief" && (act() || !(hasBrief && !cleared()))) which = "board";
     if (brief && !act()) brief.hidden = which !== "brief";
     var ab = sw.querySelector('button[data-card="brief"]'); if (ab) ab.hidden = act();
@@ -25,7 +31,7 @@
   function star(card) {
     var btn = sw.querySelector('button[data-card="' + card + '"]'), sig = sigs[card];
     if (!btn || sig === undefined) return;
-    var open = btn.getAttribute("aria-pressed") === "true" && !sw.hidden;
+    var open = (btn.getAttribute("aria-pressed") === "true" && !sw.hidden) || (page && card !== "brief");  // on Dev → Board both are open
     if (open) ls("pa.seen." + card, sig);
     var fresh = !open && sig !== "" && ls("pa.seen." + card) !== sig, el = btn.querySelector(".star");
     if (fresh && !el) btn.insertAdjacentHTML("afterbegin", '<span class="star" aria-hidden="true">★</span><span class="vh">New: </span>');

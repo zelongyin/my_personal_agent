@@ -66,7 +66,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 .c1-best[hidden]{display:none}
 
 /* the speech bubble */
-.c1-bubble{position:absolute;z-index:6;max-width:72%;margin:0;padding:.55rem .7rem .6rem;background:var(--card);color:var(--fg);
+.c1-bubble{position:absolute;z-index:6;max-width:min(72%,calc(100vw - 2rem));margin:0;padding:.55rem .7rem .6rem;background:var(--card);color:var(--fg);
   font:500 .8125rem/1.35 var(--read);box-shadow:var(--pb),0 6px 0 0 rgba(0,0,0,.25);animation:c1-pop .22s ease-out}
 .c1-bubble b{display:block;margin-bottom:.2rem;font:700 .8125rem/1.2 var(--pixel);color:var(--accent)}
 .c1-bubble a{display:block;color:var(--fg);font-weight:650;text-decoration:underline;text-underline-offset:.15em}
@@ -103,10 +103,10 @@ span.c1-obj{cursor:default;pointer-events:none}
    avatar, in tighter type. :root raises these over the card's own rules in apps/briefing/pages/_brief.html. */
 :root.pa-active body:has(.c1>.brief.act){overflow-x:clip}
 :root.pa-active .c1:has(>.brief.act){
-  --c1h:max(calc(100vw * 1448 / 1086), calc(100svh - var(--c1top, 8rem) - 5.9rem - env(safe-area-inset-bottom)));
+  --c1h:max(calc(100vw * 1448 / 1086), calc(var(--vh, 100svh) - var(--c1top, 8rem) - var(--c1bot, 6rem)));
   --c1w:max(100vw, calc(var(--c1h) * 1086 / 1448));
   --c1crop:calc((var(--c1w) - 100vw) / 2);
-  width:var(--c1w);max-width:none;height:var(--c1h);aspect-ratio:auto;margin:0 0 .6rem calc(50% - var(--c1w) / 2);
+  width:var(--c1w);max-width:none;height:var(--c1h);aspect-ratio:auto;margin:0 0 0 calc(50% - var(--c1w) / 2);
   border-radius:0;box-shadow:none}
 :root.pa-active .c1>section.brief.act{top:0;left:var(--c1crop);right:var(--c1crop);padding-inline:.7rem}
 :root.pa-active .c1>button.act-eye{right:calc(var(--c1crop) + .7rem)}
@@ -130,3 +130,9 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>section.brief.act .bq-log li.ai:has(+ li.ai)::before{visibility:hidden}
 :root.pa-active .c1>section.brief.act #brief-msg h2{color:#f4efe4}
 :root.pa-active .c1>section.brief.act .act-bar .act-st,:root.pa-active .c1>section.brief.act .bq-foot,:root.pa-active .c1>section.brief.act .bq-foot a{color:#f4efe4;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* the experiment is the chat (owner, 2026-11-14): with the chat on the lab, Home shows the lab alone. Board and Ideas
+   live on Dev → Board; the digest has its own tabs */
+:root.pa-active body[data-tab=home]:has(.c1>.brief.act) main>:not(.c1):not(script):not(template),
+:root.pa-active body[data-tab=home]:has(.c1>.brief.act)>footer{display:none}
+:root.pa-active body[data-tab=home]:has(.c1>.brief.act) main{margin-bottom:0}
+:root.pa-active body[data-tab=home]:has(.c1>.brief.act){padding-bottom:var(--c1bot,6rem)}  /* the lab ends where the section bar begins */

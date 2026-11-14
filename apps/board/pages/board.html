@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{# Dev → Board: the bulletin board and the agents' Ideas on one page (owner, 2026-11-14: in Active mode Home is the
+   chat alone). The same lists as on Home, filled by board.js from board.json, suggestions.json and the API. #}
+{% block title %}Board · Dev · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Board</h1>
+<p class="sub">Open items from the agents, and their ideas for you to judge.</p>
+{% include "_board.html" %}
+{% endblock %}
+{% block scripts %}<script src="{{ root }}board.js" defer></script>{% endblock %}
+{% block footer %}Private. Built {{ built_at }}.{% endblock %}

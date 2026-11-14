@@ -21,7 +21,8 @@
     bubble.hidden = false;
     const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect();
     const left = r.left - s.left + r.width / 2 - bubble.offsetWidth / 2;
-    bubble.style.left = Math.max(8, Math.min(s.width - bubble.offsetWidth - 8, left)) + "px";
+    const vl = Math.max(0, -s.left), vr = Math.min(s.width, document.documentElement.clientWidth - s.left);  // the part on screen (Active mode crops the sides)
+    bubble.style.left = Math.max(vl + 8, Math.min(vr - bubble.offsetWidth - 8, left)) + "px";
     const above = r.top - s.top - bubble.offsetHeight - 10;
     bubble.style.top = (above >= 8 ? above : Math.min(s.height - bubble.offsetHeight - 8, r.bottom - s.top + 10)) + "px";  // below if no room above
     clearTimeout(hide);
@@ -150,7 +151,15 @@
 
   // coming back with the Back button shows the lab again, with the door shut and no card open
   // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts
-  const top = () => document.documentElement.style.setProperty("--c1top", Math.round(scene.getBoundingClientRect().top + scrollY) + "px");
+  // Active mode fills the screen between the tabs and the section bar with the lab (scene.css): where it starts, and
+  // how much the bottom bar keeps
+  const top = () => {
+    const st = document.documentElement.style;
+    st.setProperty("--c1top", Math.round(scene.getBoundingClientRect().top + scrollY) + "px");
+    const nav = document.querySelector("nav.sections");
+    st.setProperty("--c1bot", nav ? Math.ceil(nav.getBoundingClientRect().height) + "px" : getComputedStyle(document.body).paddingBottom);
+    st.setProperty("--vh", innerHeight + "px");
+  };
   top(); addEventListener("resize", top); addEventListener("load", top);
   addEventListener("pageshow", () => {
     scene.querySelectorAll(".open").forEach((f) => f.classList.remove("open"));

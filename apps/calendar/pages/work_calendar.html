@@ -24,6 +24,16 @@
 .cal-ev .kind{margin-left:.35rem;cursor:default;white-space:nowrap;vertical-align:.05em}
 .cal-ev.past{opacity:.55}
 .cal-ev.now{box-shadow:inset 3px 0 0 var(--accent)}.cal-ev.now .when{color:var(--accent)}
+.cal-ev{cursor:pointer}
+.cal-ev:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-ev .ev-more{grid-column:1/-1;margin:.15rem 0 .1rem;padding:.45rem .6rem;border-left:2px solid var(--accent);background:color-mix(in oklab,var(--fg) 4%,var(--card));font-size:.875rem;line-height:1.4}
+.cal-ev .ev-more[hidden]{display:none}
+.cal-ev .ev-more p{margin:0 0 .3rem}.cal-ev .ev-more p:last-child{margin:0}
+.cal-ev .ev-meta{color:var(--muted);font:500 .8125rem/1.35 var(--ui)}
+.cal-ev .ev-desc{white-space:pre-line;overflow-wrap:anywhere;max-height:16rem;overflow:auto}
+.cal-ev .ev-none{color:var(--muted);font-style:italic}
+.cal-ev .ev-more a{color:var(--accent)}
+.cal-ev.past.open{opacity:1}
 .ag .cal-empty,.ag .cal-quiet{margin:0;padding:.4rem .8rem;color:var(--muted);font-size:.8125rem}
 .ag .cal-quiet{border-top:1px solid var(--line);font-style:italic}
 .cal-empty{margin:0;color:var(--muted);font-size:.9375rem}
@@ -78,9 +88,12 @@
     <h2 class="ag-dh{{ ' today' if loop.index0 == 0 }}" id="d{{ d.day }}">{{ d.label }} <span class="date">{{ d.date }}</span></h2>
     {% if d.events %}<ol>
     {% for e in d.events %}
-      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}">
+      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-expanded="false">
         <span class="when">{{ e.when }}</span>
         <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
+        <div class="ev-more" hidden><p class="ev-meta">{{ d.label }} {{ d.date }} · {{ e.when }} · {{ e.calendar|replace("Google · ", "")|replace("Stanford · ", "Stanford ") }}</p>
+          {% set desc = (e.description or '')|replace('<br>', '\n')|replace('<br/>', '\n')|replace('</p>', '\n')|striptags|trim %}
+          {% if desc %}<p class="ev-desc">{{ desc[:1500] }}{{ '…' if desc|length > 1500 }}</p>{% else %}<p class="ev-none">No description.</p>{% endif %}</div>
       </li>
     {% endfor %}
     </ol>{% else %}<p class="cal-empty">Nothing scheduled.</p>{% endif %}
@@ -135,6 +148,22 @@
   });
   var saved = null; try { saved = localStorage.getItem("pa.calview"); } catch (e) {}
   if (saved === "days" || saved === "month") show(saved);
+})();
+</script>
+<script>
+(function(){  // tap an event in the List for its preview: date, time, calendar and description (links tappable)
+  function linkify(p){
+    var text=p.textContent, re=/https?:\/\/[^\s<>"')\]]+/g, m, last=0, frag=document.createDocumentFragment();
+    while((m=re.exec(text))){ frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+      var a=document.createElement('a'); a.href=m[0]; a.textContent=m[0].length>48?m[0].slice(0,45)+'…':m[0]; a.target='_blank'; a.rel='noopener noreferrer'; frag.appendChild(a); last=m.index+m[0].length; }
+    frag.appendChild(document.createTextNode(text.slice(last))); p.textContent=''; p.appendChild(frag); p.dataset.linked='1';
+  }
+  function toggle(li){ var m=li.querySelector('.ev-more'); if(!m) return; var open=m.hidden; m.hidden=!open; li.classList.toggle('open',open); li.setAttribute('aria-expanded',String(open));
+    var d=m.querySelector('.ev-desc'); if(open&&d&&!d.dataset.linked) linkify(d); }
+  document.querySelectorAll('.ag .cal-ev').forEach(function(li){
+    li.addEventListener('click', function(e){ if(e.target.closest('a')) return; toggle(li); });
+    li.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(li); } });
+  });
 })();
 </script>
 {% endblock %}

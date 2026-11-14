@@ -13,6 +13,7 @@ from . import board, suggestions
 
 BOARD_FILE = board.FILE
 STATIC_DIR = Path(__file__).with_name("static")
+PAGES_DIR = Path(__file__).with_name("pages")
 
 
 def items(path: Path = BOARD_FILE) -> list[dict]:
@@ -29,6 +30,15 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False)),
            web_build.write(priv / "suggestions.json", json.dumps({"items": ideas}, ensure_ascii=False)),
            web_build.write(priv / "board.js", (STATIC_DIR / "board.js").read_text(encoding="utf-8"))]
+    # Dev → Board: both lists on their own page (in Active mode Home shows the chat alone)
+    import datetime as dt
+    e = web_build.env()
+    if str(PAGES_DIR) not in e.loader.searchpath:
+        e.loader.searchpath.insert(0, str(PAGES_DIR))
+    now = dt.datetime.now()
+    out.append(web_build.write(priv / "board.html", e.get_template("board.html").render(
+        public=False, section="dev", tab="board", root="", archived=False, sections=None, day=None,
+        build_id=now.strftime("%Y%m%d%H%M%S"), built_at=now.strftime("%H:%M"))))
     dupes = board.repeated_keys(board_file)
     if dupes:
         log(f"  board: WARNING repeated keys in wiki/board.yaml ({', '.join(sorted(set(dupes)))}); one copy was lost")
