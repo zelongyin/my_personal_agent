@@ -194,3 +194,9 @@
 **Open:** the owner's answers on the distilling plan (trigger, approval, skill cut); morning data: 11 pieces from 15 looks ($0.50 with both models); two repeated the preview (invisible to the owl by design). API credit $2.32: owner to top up.
 **Owner said:** "Something like 8 throughout the whole day might be fine. How much would that cost?"; "they should be extract as long term memories or skills eventually"; "This should be a quick operation so wouldn't cost much right?".
 
+## 2026-11-14 · back end (session pa-14): automatic, versioned memory updates (`06ef1c5`)
+**Did:** ratings moved to append-only `active_ratings` (nothing the owner gives is ever overwritten); `active_memory` became versioned (kind rule/skill/summary, run_id, retired_by; MIGRATIONS); `distill.py` + prompt distill.v1: at 15 waiting ratings one call (Opus 5.5, medium) proposes summary/rule/skill edits as JSON, checked and applied as new versions, inputs recorded in `active_distill_inputs`, a small system line posted; `undo` (newest first) restores the previous versions and returns its ratings to the pile; removed rules can be restored. Think prompt v3: summary + rules always, skills only for the kinds on the page. House messages render as `li.note`. Settings → Agent memory panel shows all of it with Restore/Undo. Real check on a DB copy: 11 rated messages → 3 rules, 4 skills, a summary, 3.6¢.
+**Why:** owner: "Each time - the memory updates is supposed to be automatic"; "Take effects automatically … with system lines, no message bubbles, very small font"; "The only things that must not be overwritten is the feedback data itself"; skills per kind, "a short global memory for the agent".
+**Open:** the first live update after 15 ratings; the DB has no off-droplet backup (Board backup-house); told the front end about `li.note`.
+**Owner said:** as above, plus "Can you confirm if the memory files changes are recorded so that we can roll back?"
+
