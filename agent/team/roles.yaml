@@ -15,9 +15,9 @@ exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
 # of aliases, since a session can show a different name to itself). The private API uses this to deliver an owner's
 # Board reply to the role's session inbox socket (core/notify/sessions.py).
 sessions:
-  backend: 261109 PA construction back end
-  frontend: [261109 PA construction front end, pa-09]
+  backend: [pa-14, 261109 back end, 261109 PA construction back end]
+  frontend: [261109 front end, 261109 PA construction front end, pa-09]
   wiki: 261110 wiki manager
   construction: 261110 feedback manager
-  games: 261109 game manager
+  games: [261109 game and resource, 261109 game manager]
   architect: architect

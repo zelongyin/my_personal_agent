@@ -82,13 +82,19 @@ def socket_dirs() -> list[Path]:
 
 
 def find_socket(role: str) -> str:
-    """The inbox socket of the session named for `role`, or "" when none is live."""
+    """The inbox socket of the session named for `role`, or "" when none is live.
+
+    The role's `sessions:` names are tried in the order roles.yaml writes them, so the first live
+    name there wins even when an older session of the same role is still running."""
     names = session_names().get(role, "")
-    names = {str(n).strip() for n in (names if isinstance(names, list) else [names]) if str(n).strip()}
+    names = [str(n).strip() for n in (names if isinstance(names, list) else [names]) if str(n).strip()]
     if not names:
         return ""
-    for a in local_sessions():
-        if str(a.get("name", "")).strip() in names:
+    live = local_sessions()
+    for name in names:
+        for a in live:
+            if str(a.get("name", "")).strip() != name:
+                continue
             for d in socket_dirs():
                 p = d / f"{a['pid']}.sock"
                 if p.exists():
