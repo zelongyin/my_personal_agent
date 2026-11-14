@@ -735,8 +735,14 @@ def active_say(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
         return reply.say(c, m.text, login=login, appearance=m.appearance, image=_data_url(m.image))
     except reply.ReplyError as e:
         raise HTTPException(422, str(e)) from e
-    except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the chat intact)
-        raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
+    except Exception as e:  # noqa: BLE001  (tell the owner what kind of failure it was; the chat stays intact)
+        import traceback
+
+        import anthropic
+        traceback.print_exc()  # into pa-api's journal, for whoever looks next
+        if isinstance(e, anthropic.APIError):
+            raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
+        raise HTTPException(500, f"the house hit an error ({type(e).__name__}); try again in a moment") from e
 
 
 @app.post("/api/active/refresh")

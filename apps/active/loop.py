@@ -17,6 +17,7 @@ import time
 from core.config import ROOT
 
 from . import compare, sources, store, think
+from . import reply as _reply  # noqa: F401  (loaded with the loop at API start, so a running API never mixes old and new code)
 
 LOCK = ROOT / "data" / "active.lock"
 _state = {"last_run": None, "last_clock": None}
