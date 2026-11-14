@@ -135,3 +135,4 @@
 
 ## 2026-11-14 — owner-made events never set aside
 - Did: store.owner_made/OWNER_MADE_FLOOR=7 in apps/calendar/store.py; listing bumps them. Cause: the policy (Haiku) scored "Fab start"/"Fab Ox-gen" 4 < low_threshold 5, so they sat in the folded set-aside list.
+- Also (owner): every event on the owner's own Google calendars (kv calendar.own from accessRole owner, minus "From the agent") is never set aside. Found apps/calendar/tests and apps/todo/tests missing from pytest testpaths and added them.
