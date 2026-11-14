@@ -212,8 +212,9 @@ def test_ack_gets_a_thumbs_up_without_a_model(conn, monkeypatch):
     monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: pytest.fail("no model call for an acknowledgement"))
     store.add_message(conn, "agent", "Jon Smith gives the Q-FARM seminar Friday. I'd go.")
     out = reply.say(conn, "ok sounds good 👍")
-    assert out["reaction"]["emoji"] == "👍" and [m["role"] for m in out["messages"]] == ["agent", "owner"]
-    assert out["messages"][-1]["reaction"] == "👍" and store.notebook(conn)[0]["outcome"] == "react"
+    assert out["reaction"]["emoji"] == "👌" and [m["role"] for m in out["messages"]] == ["agent", "owner"]
+    assert out["messages"][-1]["reaction"] == "👌" and store.notebook(conn)[0]["outcome"] == "react"
+    assert [reply.feeling(m) for m in ("thanks!", "haha", "wow", "bye", "will do", "ok")] == ["🙏", "😄", "🤩", "👋", "🫡", "👍"]
     assert not reply.is_ack("ok but when is it?") and reply.is_ack("Thanks!") and not reply.is_ack("yes")
 
 
@@ -274,7 +275,7 @@ def test_api_mode_say_refresh_and_log(client):
     assert client.get("/api/active", headers=OWNER).json()["enabled"] is False
     assert client.post("/api/active/mode", json={"enabled": True}, headers=OWNER).json()["enabled"] is True
     j = client.post("/api/active/say", json={"text": "thanks!"}, headers=OWNER).json()
-    assert j["reaction"]["emoji"] == "👍"
+    assert j["reaction"]["emoji"] == "🙏"
     j = client.post("/api/active/say", json={"text": "what is on today?"}, headers=OWNER).json()
     assert j["reply"].startswith("Mock answer") and len(j["messages"]) == 3
     after = j["messages"][-1]["id"]
@@ -379,4 +380,24 @@ def test_the_end_of_a_trial_is_pushed_once(conn, monkeypatch):
     assert compare.ended(conn, c, later) and not compare.ended(conn, c, later + dt.timedelta(hours=1))
     assert len(sent) == 1 and sent[0][0] == "Owl trial is over" and "Ask the back end to review" in sent[0][1]
     assert store.thread(conn)[-1]["role"] == "house" and "trial is over" in store.thread(conn)[-1]["text"]  # on Home too
+
+
+def test_the_owl_can_react_and_answer(conn, monkeypatch):
+    answers = iter(["[react: 🤩] And it costs almost nothing to try on your next cooldown.", "[react:🤔]", "[react: wow] Odd marker."])
+
+    class Feels(bchat.MockChat):
+        def reply(self, system, messages, conn=None):
+            r = super().reply(system, messages, conn)
+            r.text = next(answers)
+            return r
+
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Feels())
+    out = reply.say(conn, "oh that's interesting")
+    assert out["reaction"]["emoji"] == "🤩" and out["reply"] == "And it costs almost nothing to try on your next cooldown."
+    assert [(m["role"], m["reaction"]) for m in out["messages"]] == [("owner", "🤩"), ("reply", None)]
+    out = reply.say(conn, "hmm, would that work on aluminum?")
+    assert out["reaction"]["emoji"] == "🤔" and out["reply"] is None and out["messages"][-1]["role"] == "owner"
+    out = reply.say(conn, "and on tantalum?")
+    assert out["reaction"] is None and out["reply"] == "Odd marker."
+    assert reply.split_reaction("Plain answer.") == (None, "Plain answer.") and reply.split_reaction("🎉") == ("🎉", "")
 

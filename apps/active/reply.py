@@ -15,20 +15,39 @@ from core.llm.reader import DATA_PREAMBLE
 from . import store
 
 # words that close a thread; "yes", "sure" and the like are left out because after an offer they mean "go on"
-ACK_WORDS = (r"ok(?:ay)?|okey|k|kk|cool|nice|great|good|perfect|thanks?(?:\s+you)?|thank\s+u|thx|ty|got\s+it|sounds?\s+good|noted|"
-             r"alright|all\s+right|will\s+do|roger|done|lol|haha|wow|awesome|fine|understood|makes\s+sense|good\s+to\s+know|"
-             r"i\s+see|see\s+you|later|bye")
+ACK_WORDS = (r"ok(?:ay)?|okey|k|kk|cool|nice|great|good|perfect|excellent|thanks?(?:\s+(?:you|a\s+lot|so\s+much))?|thank\s+u|thx|ty|"
+             r"got\s+it|sounds?\s+good|noted|alright|all\s+right|will\s+do|roger|on\s+it|done|lol|lmao|haha+|hehe+|wow|whoa|awesome|"
+             r"amazing|love\s+it|lovely|fine|understood|makes\s+sense|good\s+to\s+know|i\s+see|see\s+you|later|bye|good\s*night|gn|"
+             r"oh|ah|aha")
+# the owl's feeling for a closing message: first match wins, 👍 otherwise (the owner asked for more than one emoji)
+FEELINGS = [
+    (re.compile(r"\b(?:thanks?|thank\s+(?:you|u)|thx|ty)\b|🙏", re.I), "🙏"),
+    (re.compile(r"\b(?:haha+|hehe+|lol|lmao)\b|😂|🤣|😄", re.I), "😄"),
+    (re.compile(r"\b(?:wow|whoa|awesome|amazing)\b|🤩|😮", re.I), "🤩"),
+    (re.compile(r"\b(?:love\s+it|lovely)\b|❤️|♥", re.I), "❤️"),
+    (re.compile(r"\b(?:good\s*night|gn)\b", re.I), "🌙"),
+    (re.compile(r"\b(?:bye|see\s+you|later)\b|👋", re.I), "👋"),
+    (re.compile(r"\b(?:will\s+do|roger|on\s+it)\b|🫡", re.I), "🫡"),
+    (re.compile(r"\b(?:makes\s+sense|good\s+to\s+know|i\s+see|aha)\b|💡", re.I), "💡"),
+    (re.compile(r"\b(?:nice|great|perfect|excellent|cool)\b|🙌|👏", re.I), "🙌"),
+    (re.compile(r"\b(?:sounds?\s+good|alright|all\s+right|fine)\b|👌", re.I), "👌"),
+]
+REACT = re.compile(r"^\s*\[\s*react\s*:\s*([^\]\s]{1,8})\s*\]\s*", re.I)  # the model's "[react: 😄]" before (or instead of) an answer
 OFFER = re.compile(r"\?\s*$|if you(?:'d| would)? (?:like|want)|want me to|shall i|should i|i can |i could |happy to|curious|"
                    r"want the|like the background|let me know", re.I)
-ACK_EMOJI = "👍🙏👌🙂😀😊❤️✅👏🎉🤝💯"
+ACK_EMOJI = "👍🙏👌🙂😀😊😄😂🤣🤩😮❤️♥✅👏🙌🎉🤝💯🫡💡👋"
 ACK = re.compile(rf"^(?:(?:{ACK_WORDS})|[{ACK_EMOJI}️])(?:[\s,.!~]+(?:(?:{ACK_WORDS})|[{ACK_EMOJI}️]))*[\s,.!~]*$", re.I)
 EMOJI_ONLY = re.compile(r"^[\U0001F300-\U0001FAFF☀-➿️‍\s]{1,8}$")
 ACTIVE_NOTE = (
     "Active mode (beta) is on. Here the assistant turns marked [unprompted] are short messages you volunteered when new "
     "data came in, and the owner is now talking to you about them. Keep the same voice: short (one to three sentences "
     "unless they ask for more), specific and opinionated: say what you think and what you would do. When they ask for "
-    "background you offered, give it from what you know and from <pieces>. If their message needs no answer at all (an "
-    "acknowledgement such as 'ok', 'thanks', 'sounds good'), reply with exactly one emoji, 👍, and nothing else.")
+    "background you offered, give it from what you know and from <pieces>. You have feelings and may show them: to react "
+    "to their message, start your answer with [react: X], X being one emoji that fits, such as 👍 agreed, 👌 sounds good, "
+    "😄 funny, 🤩 exciting, 😮 surprising, 🤔 worth a thought, 💡 good point, 🙏 thanks, ❤️ warm, 🎉 good news, 💪 you've got "
+    "this, 😅 oops, 😬 tricky, 🫡 on it, 🙌 nice, 👀 curious, 🔥 big, 🥲 bittersweet, 👋 bye. Then answer, or stop there "
+    "when their message needs no answer (an acknowledgement such as 'ok', 'thanks', 'sounds good'). React only when it "
+    "adds something; most answers need none.")
 
 
 class ReplyError(Exception):
@@ -37,6 +56,22 @@ class ReplyError(Exception):
 
 def is_ack(text: str) -> bool:
     return bool(ACK.match((text or "").strip()))
+
+
+def feeling(text: str) -> str:
+    """The emoji the owl puts on a closing message: thanks 🙏, laughter 😄, wow 🤩, bye 👋 … and 👍 otherwise."""
+    return next((emoji for rx, emoji in FEELINGS if rx.search(text or "")), "👍")
+
+
+def split_reaction(text: str) -> tuple[str | None, str]:
+    """(emoji or None, the rest) from a model answer: "[react: 😄] Glad you liked it." or a lone emoji."""
+    t = (text or "").strip()
+    m = REACT.match(t)
+    if m:  # a marker that is not an emoji is dropped, never shown
+        return (m.group(1) if EMOJI_ONLY.match(m.group(1)) else None), t[m.end():].strip()
+    if EMOJI_ONLY.match(t):
+        return t, ""
+    return None, t
 
 
 def offered(conn: sqlite3.Connection) -> bool:
@@ -107,11 +142,12 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         q = "(a picture)"
     if not q:
         raise ReplyError("say something first")
-    if not image and is_ack(q) and not offered(conn):  # nothing to answer: a thumbs-up, no model call
+    if not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
         mid = store.add_message(conn, "owner", q)
-        store.set_reaction(conn, mid, "👍")
-        store.record_call(conn, "reply", "react", message_id=mid, note="acknowledgement, no model call")
-        return {**store.state(conn), "reaction": {"id": mid, "emoji": "👍"}}
+        emoji = feeling(q)
+        store.set_reaction(conn, mid, emoji)
+        store.record_call(conn, "reply", "react", message_id=mid, note="acknowledgement, no model call", said=emoji)
+        return {**store.state(conn), "reaction": {"id": mid, "emoji": emoji}}
     c, chat_cfg = store.cfg(), bchat.cfg()
     lim = store.sub(c, "limits")
     from . import compare
@@ -146,14 +182,16 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     mid = store.add_message(conn, "owner", q, image=path)
     meter = dict(model=r.model, tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
     out: dict = {"reply": None, "reaction": None}
-    if EMOJI_ONLY.match(r.text or "") and not (r.request or r.event or r.note or r.settings):
-        store.set_reaction(conn, mid, r.text.strip())
-        lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose to react", said=r.text.strip(), prompt=q, **meter)
-        out["reaction"] = {"id": mid, "emoji": r.text.strip()}
+    emoji, text = split_reaction(r.text)
+    if emoji:  # the owl's feeling about their message, shown on it
+        store.set_reaction(conn, mid, emoji)
+        out["reaction"] = {"id": mid, "emoji": emoji}
+    if not text and not (r.request or r.event or r.note or r.settings):
+        lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose only to react", said=r.text.strip(), prompt=q, **meter)
     else:
-        rid = store.add_message(conn, "reply", r.text, **meter)
+        rid = store.add_message(conn, "reply", text or r.text, **meter)
         lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, **meter)
-        out["reply"] = r.text
+        out["reply"] = text or r.text
     if other:  # the other model answers the very same question, in the background; kept, never shown
         path_db = conn.execute("PRAGMA database_list").fetchone()["file"]
         compare.shadow_reply(path_db, system, messages, other, chat_cfg["effort"], lid, dry=dry, inline=dry)

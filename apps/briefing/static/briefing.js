@@ -260,17 +260,28 @@
   var active = document.documentElement.classList.contains("pa-active"), lastId = 0, slot = document.getElementById("brief-home");
   var bar = document.getElementById("act-st"), owl = null, poller = null;
   function hm(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
-  function place(on) {   // onto the lab when it is shown, back to the card slot otherwise
+  var eye = document.getElementById("act-eye");
+  function place(on) {   // onto the lab when it is shown, back to the card slot otherwise (the show/hide button goes along)
     var sc = document.querySelector(".c1");
-    if (on && sc && getComputedStyle(sc).display !== "none") { if (box.parentNode !== sc) sc.appendChild(box); }
-    else if (slot && box.previousElementSibling !== slot) slot.after(box);
+    if (on && sc && getComputedStyle(sc).display !== "none") { if (box.parentNode !== sc) sc.appendChild(box); if (eye && eye.parentNode !== sc) sc.appendChild(eye); }
+    else { if (slot && box.previousElementSibling !== slot) slot.after(box); if (eye && slot) box.after(eye); }
   }
+  function hideChat(hide) {   // the button at the lab's top right; remembered on this device
+    box.classList.toggle("act-hidden", hide);
+    try { localStorage.setItem("pa.active.hidden", hide ? "1" : "0"); } catch (e) { /* private mode */ }
+    if (!eye) return;
+    eye.setAttribute("aria-pressed", hide ? "true" : "false");
+    eye.setAttribute("aria-label", hide ? "Show the chat" : "Hide the chat"); eye.title = eye.getAttribute("aria-label");
+    if (!hide) { eye.classList.remove("has-new"); scrollEnd(); }
+  }
+  if (eye) eye.addEventListener("click", function () { hideChat(!box.classList.contains("act-hidden")); });
   function setActive(on) {
     if (on === active) return;
     active = on; lastId = 0;
     try { localStorage.setItem("pa.active", on ? "1" : "0"); } catch (e) { /* private mode */ }
     document.documentElement.classList.toggle("pa-active", on);
     box.classList.toggle("act", on); box.classList.remove("hist-open"); if (hist) hist.hidden = true;
+    if (!on) box.classList.remove("act-hidden");
     place(on);
     if (on) box.hidden = false; else if (!brief) box.hidden = true;
     document.dispatchEvent(new CustomEvent("pa:active", { detail: { on: on } }));
@@ -322,7 +333,7 @@
           activeBubble(m, true); lastId = Math.max(lastId, m.id); said = said || m.role === "agent";
         });
         activeFoot(j);
-        if (said) { scrollEnd(); talk(); }
+        if (said) { scrollEnd(); talk(); if (eye && box.classList.contains("act-hidden")) eye.classList.add("has-new"); }  // a dot while hidden
       }).catch(function () {});
   }
   function startPoll() { if (!poller) poller = setInterval(poll, 40000); }
