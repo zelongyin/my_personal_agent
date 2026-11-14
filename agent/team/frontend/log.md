@@ -132,3 +132,6 @@
 - Did: scene.css `:root.pa-active` rules: tall edge-to-edge lab (width/height from --c1h/--c1w, crop vars, body overflow-x clip), shade ::after, dark glass bubbles, avatar on the last of a run, tighter type. app.css: standalone .top padding .25rem. Did not touch _brief.html or briefing.js (backend pa-14 has uncommitted work there).
 - Gotcha: url() in a custom property resolves against the stylesheet that uses var(), so --owl must be used from _brief.html.
 - Also: Active chat made terminal-like (owner): a uniform dark shade (.62–.74) over the whole lab while the chat shows, owl lines with no bubble (draft cards keep a faint panel, the owner keeps an accent pill), and the log runs from top:0 with a .9rem fade.
+
+## 2026-11-14 — owner-made events never set aside
+- Did: store.owner_made/OWNER_MADE_FLOOR=7 in apps/calendar/store.py; listing bumps them. Cause: the policy (Haiku) scored "Fab start"/"Fab Ox-gen" 4 < low_threshold 5, so they sat in the folded set-aside list.
