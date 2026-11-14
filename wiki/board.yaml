@@ -88,9 +88,9 @@ items:
       password; the digest-retry entries are already in the file.
     optional: true
 - id: active-agent-try
-  title: Try the active agent (beta)
-  text: Switch on Settings → Agent (beta) and the owl speaks up over the Home scene when news comes in, a few short thoughts at a time; switch it off and the usual Agent card is back as it was.
-  who: owner
+  title: Owl trial, Opus vs Sonnet, until Tue
+  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 and Sonnet 5.5 both think on every look and take turns speaking. Settings → Agent shows them side by side; then pick one.
+  who: agent
   role: backend
   since: '2026-11-14'
-  note: 'Your brief, the plan and the first trial: Dev → Notes → Active agent. Thinking runs Claude Opus 5.5 (about 1 to 2.6¢ a step, capped at $0.30 a day); reply here if you want Sonnet 5.5 (half the price) or Haiku 5.5 (a fortieth). Quiet 00:30–06:30.'
+  note: 'Budget $3 (both models and the answers): a push at $2.40, and the owl stops at $3 until you raise it. Sonnet speaks alone after the trial until you choose. Plan and log: Dev → Notes → Active agent.'
