@@ -152,7 +152,7 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
     local = now.astimezone(tz)
     parts = [f"<now>{local.strftime('%A %-d %B %Y, %H:%M')} ({settings().tz})"
              + (f"; quiet hours {quiet[0]}–{quiet[1]}" if len(quiet) == 2 else "") + "</now>"]
-    msgs = store.thread(conn)[-int(mem.get("thread", 8)):]
+    msgs = [m for m in store.thread(conn) if not m.get("preview")][-int(mem.get("thread", 8)):]  # a hand-placed preview is not its memory
     if msgs:
         who = {"agent": "you", "reply": "you", "owner": "owner", "house": "house"}
         parts.append("<thread>\n" + "\n".join(f"{_when(m['created_at'], tz)} {who[m['role']]}: {m['text']}"

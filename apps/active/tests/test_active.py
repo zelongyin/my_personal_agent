@@ -330,3 +330,12 @@ def test_trial_budget_warns_once_then_stops(conn, monkeypatch):
     with pytest.raises(reply.ReplyError, match="budget"):
         reply.say(conn, "what about the seminar?", dry=True)
 
+
+def test_a_preview_shows_but_is_not_the_owls_memory(conn):
+    on(conn)
+    store.add_message(conn, "agent", "Smith talks Friday; I'd go, close to your readout work.", model=store.PREVIEW)
+    assert store.thread(conn)[0]["preview"] and store.recent_pieces(conn) == [] and store.today(conn, NOW)["pieces"] == 0
+    t = Scripted({"say": "Smith talks Friday; I'd go, close to your readout work.", "topic": "qfarm", "refs": ["m1"]})
+    assert loop.tick(conn, NOW, thinker=t)["outcome"] == "said"  # not refused as a repeat of the preview
+    assert "<thread>" not in t.seen[0]
+

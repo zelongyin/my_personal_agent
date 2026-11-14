@@ -82,9 +82,12 @@ def add_message(conn: sqlite3.Connection, role: str, text: str, *, topic: str | 
     return int(mid)
 
 
+PREVIEW = "preview"  # model of messages placed by hand to show the chat (a test's outputs): shown, never part of the owl's memory
+
+
 def _msg(r: sqlite3.Row) -> dict:
     return {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
-            "image": r["image"], "created_at": r["created_at"]}
+            "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW}
 
 
 def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[dict]:
@@ -167,7 +170,8 @@ def remember_topic(conn: sqlite3.Connection, key: str, title: str, gist: str, re
 
 
 def recent_pieces(conn: sqlite3.Connection, n: int = 30) -> list[str]:
-    return [r[0] for r in conn.execute("SELECT text FROM active_messages WHERE role = 'agent' ORDER BY id DESC LIMIT ?", (n,))]
+    return [r[0] for r in conn.execute("SELECT text FROM active_messages WHERE role = 'agent' AND COALESCE(model, '') != ?"
+                                       " ORDER BY id DESC LIMIT ?", (PREVIEW, n))]
 
 
 # ---- updates: one burst of new information --------------------------------------------------------------------------
@@ -230,7 +234,8 @@ def record_call(conn: sqlite3.Connection, kind: str, outcome: str, *, update_id:
 def today(conn: sqlite3.Connection, now: dt.datetime | None = None) -> dict:
     """The local day so far: pieces said, dollars spent thinking and answering."""
     since = day_start(now)
-    pieces = conn.execute("SELECT COUNT(*) FROM active_messages WHERE role = 'agent' AND created_at >= ?", (since,)).fetchone()[0]
+    pieces = conn.execute("SELECT COUNT(*) FROM active_messages WHERE role = 'agent' AND created_at >= ? AND COALESCE(model, '') != ?",
+                          (since, PREVIEW)).fetchone()[0]
     rows = conn.execute("SELECT kind, COALESCE(SUM(cost_usd), 0) AS usd, COUNT(*) AS n FROM active_calls WHERE created_at >= ?"
                         " GROUP BY kind", (since,)).fetchall()
     by = {r["kind"]: (float(r["usd"]), int(r["n"])) for r in rows}
