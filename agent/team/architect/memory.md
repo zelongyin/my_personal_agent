@@ -44,6 +44,9 @@
 - Owner's writing preference for the Blog (2026-11-11): human-like natural language. Plain first-person prose in full sentences, events from the week over abstractions, no slogans, fragments or "X, not Y" punchlines, Zelong in the third person with they/them, about the original length (1,600 to 2,000 words).
 - No apostrophes or quotes in `##` headings: the article's Contents list double-escapes them (wiki role's template; told in a handoff).
 
+## How the owner works with me
+- 2026-11-14 When the owner shares their thoughts or a conversation without asking for changes, they want my input in the chat, not files: "this is just chatting - you don't have lot write code, just tryna get some input on my thoughts". Write the Blog, Ideas or notes only when asked.
+
 ## Open questions
 - What the house is, in one sentence the owner accepts. Revised 2026-11-14 with the owner's own metaphor: "A house that belongs to me and can move, where the server, the models and the agents can all be replaced." Feature test: adds to the record, reads from it, or protects the rules. Background: [[what-are-we-building]].
 - Hands: answered in practice on 2026-11-11 (calendar drafts, the owner's tap, `event_writes` with before and after). Pattern for any further hand: a draft, the owner's tap, a ledger.
