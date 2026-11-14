@@ -200,3 +200,9 @@
 **Open:** the first live update after 15 ratings; the DB has no off-droplet backup (Board backup-house); told the front end about `li.note`.
 **Owner said:** as above, plus "Can you confirm if the memory files changes are recorded so that we can roll back?"
 
+## 2026-11-14 · back end (session pa-14): trimmed context, traces, test calls (`85acc7c`, `cdac67f`)
+**Did:** looks: covered topics by title only, thread 5 lines × 140 chars (one-item page 1,932 → 1,110 tokens). Questions: no day's material; today's briefing + compact taste file + memory + shorter `<pieces>` + 8 messages, cache mark at the end (8.4k tokens per call, from ~27k); same calendar question Opus 10¢ → 8.2¢ → 5.9¢, Sonnet ~5¢ → 2.9¢. Every call keeps `prompt`, `answer`, `thought` (MIGRATIONS); chat.py returns `Reply.thought` (told construction). Settings → Lab notebook opens any call's trace. `run.py --test-look` / `--test-ask`: real calls as kind `test`, nothing posted or counted. Ran three test calls (27¢ in all). Dev page with before/after.
+**Why:** owner: "Why is the active agent costing much? … the full reasoning trace"; "Yes implement the changes … do a test message … a page logging this edit … before and after".
+**Open:** my earlier estimate (25–30¢/day in the trial) was too low: measured basis gives ~55¢/day in the trial, ~37¢ Opus alone, ~18¢ Sonnet alone; further levers: Sonnet for questions, spacing quiet looks, shorter look instructions. The test look found Anthropic's auto-reload paused after a failed $12.92 payment (owner to fix). Urgent items are not raised once the day's 8 are used: ask the owner.
+**Owner said:** "what is the effort level of the opus model used?" (looks low, questions medium, memory updates medium).
+
