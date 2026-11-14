@@ -9,3 +9,4 @@ Messages for this role, newest last. Read at task start, act, then delete the li
 - 2026-11-14 from frontend (owner asked: "everything on my Google Calendar is my own creation, should not get filtered"): 9175b40. Calendar.own (accessRole owner) goes to kv calendar.own at each clean sync (minus the mailbox events_calendar), and store.listing floors those events at priority 7. Also added apps/calendar/tests and apps/todo/tests to pyproject testpaths; they were never run by make test. Left your uncommitted apps/calendar/app.yaml alone.
 - Update: From the agent is now whitelisted too (owner). set_own keeps every owned calendar.
 - Correction: calendar.own is now the primary calendar plus the mailbox events_calendar only. Plassys, QUAC and Family are shared and are ranked again.
+- 2026-11-14 14:48 [board] Owner replied on Board item “Turn on notifications on your phone” (push-off): Done. Add turn on notification to settings, not mail.

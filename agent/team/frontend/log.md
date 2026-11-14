@@ -138,3 +138,6 @@
 - Also (owner): every event on the owner's own Google calendars (kv calendar.own from accessRole owner, minus "From the agent") is never set aside. Found apps/calendar/tests and apps/todo/tests missing from pytest testpaths and added them.
 - Then: the owner whitelisted "From the agent" as well. Every owned Google calendar is never set aside; only subscribed ones are ranked.
 - Corrected (owner): the whitelist is the primary calendar ("My Google Calendar", shown as Gmail) plus From the agent ("the filter's job is at the creation stage"). Plassys, QUAC and Family are shared and are ranked again, though Google reports accessRole owner for them.
+
+## 2026-11-14 — Active Home is the chat alone; Dev → Board; event preview
+- Did: in Active mode the lab is sized by scene.js (--vh, --c1top, --c1bot = real section-bar height) and Home hides everything but .c1 (and the footer). Room cards are clamped to the visible part. New apps/board/pages/board.html (Dev tab after Feedback, content.BOARD_TAB; board.js shows both lists when body data-tab=board). Gotcha: .bb-switch display:flex beats [hidden]. Calendar List events tap open a preview (description via striptags, links built in JS as elements).
