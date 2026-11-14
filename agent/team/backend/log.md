@@ -175,3 +175,9 @@
 **Open:** owner turns notifications on (Work → Mail); the review when the owner asks after Tue 06:30.
 **Owner said:** as above.
 
+
+## 2026-11-14 · back end (session pa-14): the 04:01 AttributeError (`1926924`)
+**Did:** diagnosed the owner's "the model could not be reached: AttributeError": the message hit the old pa-api process during my restart; it lazily imported the new reply.py against its old compare.py (no reply_arms). The owl's reply module now loads with the loop at start; non-API errors are worded as house errors and their traceback goes to the journal. Replayed the message on a copy: fine.
+**Why:** owner asked what the error was.
+**Open:** restarts can still drop a message sent in the second the API is down (the page keeps the text to resend).
+**Owner said:** "What's this error".
