@@ -69,7 +69,7 @@ class Client:
             if c.get("hidden") or c.get("deleted"):
                 continue
             name = "Gmail" if c.get("primary") else (c.get("summaryOverride") or c.get("summary") or c["id"])  # the main calendar is named after the address
-            out.append(Calendar(name=name, url=c["id"], components=["VEVENT"], color=c.get("backgroundColor", ""), own=c.get("accessRole") == "owner"))
+            out.append(Calendar(name=name, url=c["id"], components=["VEVENT"], color=c.get("backgroundColor", ""), own=bool(c.get("primary"))))
         return out
 
     def events_parsed(self, cal: Calendar, start: dt.datetime, end: dt.datetime, tz: ZoneInfo) -> list[Event]:

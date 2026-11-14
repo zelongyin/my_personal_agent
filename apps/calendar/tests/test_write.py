@@ -144,6 +144,15 @@ def test_everything_on_the_owners_own_calendars_stays(conn):
     for cal, uid in (("Google · Plassys", "p"), ("Google · From the agent", "m"), ("Google · LINQS Meetings Calendar", "l")):
         conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href, priority) VALUES (?, ?, ?, 0, '2026-11-20T20:00:00Z', '2026-11-20T21:00:00Z', ?, 2)",
                      (cal, uid, uid, uid))
-    store.set_own(conn, ["Google · Plassys", "Google · From the agent"])  # the owl's own calendar counts as the owner's
+    store.set_own(conn, ["Google · Plassys"])  # stands in for the primary calendar here
     pr = {r["summary"]: r["priority"] for r in store.listing(conn, dt.date(2026, 11, 20), dt.date(2026, 11, 20), LA)}
-    assert pr == {"p": store.OWNER_MADE_FLOOR, "m": store.OWNER_MADE_FLOOR, "l": 2}  # subscribed calendars are still ranked
+    assert pr == {"p": store.OWNER_MADE_FLOOR, "m": store.OWNER_MADE_FLOOR, "l": 2}  # From the agent is never filtered again; others are ranked
+
+
+def test_only_the_primary_calendar_is_the_owners():
+    from apps.calendar import google
+    c = google.Client.__new__(google.Client)
+    c._get = lambda path, **kw: {"items": [{"id": "me", "primary": True, "accessRole": "owner"},
+                                            {"id": "q", "summary": "QUAC", "accessRole": "owner"},
+                                            {"id": "a", "summary": "From the agent", "accessRole": "owner"}]}
+    assert {x.name: x.own for x in c.calendars()} == {"Gmail": True, "QUAC": False, "From the agent": False}

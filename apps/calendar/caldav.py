@@ -23,7 +23,7 @@ class Calendar:
     url: str
     components: list[str] = field(default_factory=list)  # VEVENT, VTODO
     color: str = ""
-    own: bool = False  # the owner's own calendar (Google accessRole owner): its events are never set aside by the policy
+    own: bool = False  # the owner's own calendar (Google's primary, “My Google Calendar”, shown as Gmail): never set aside
 
     @property
     def has_events(self) -> bool:

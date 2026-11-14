@@ -61,15 +61,28 @@ OWNER_MADE_FLOOR = 7  # the least priority an event the owner made or changed ca
 OWN_KEY = "calendar.own"  # kv: JSON list of the owner's own calendars, as named in `events`, written by each clean sync
 
 
+def mail_calendar() -> str:
+    """The calendar the mail pipeline fills (apps/mailbox events_calendar), named as the sync names it."""
+    try:
+        from apps.mailbox import build as mbuild
+        return "Google · " + str(mbuild.cfg().get("events_calendar") or "From the agent")
+    except Exception:  # noqa: BLE001
+        return "Google · From the agent"
+
+
 def set_own(conn: sqlite3.Connection, names: list[str]) -> None:
     import json
 
     from core import db
-    db.kv_set(conn, OWN_KEY, json.dumps(sorted(names)))  # the owl's From the agent calendar counts too (owner, 2026-11-14)
+    # the primary calendar, plus the mail pipeline's: its events were already chosen when it made them, so they are not
+    # filtered again for display (owner, 2026-11-14). Shared calendars (Plassys, QUAC, Family) are still ranked.
+    db.kv_set(conn, OWN_KEY, json.dumps(sorted(set(names) | {mail_calendar()})))
 
 
 def own_calendars(conn: sqlite3.Connection) -> set[str]:
-    """The owner's own calendars: everything on them is the owner's doing, so the policy never sets it aside."""
+    """The owner's own calendar (Google's primary, where the owl writes by default): everything on it is the owner's
+    doing, so the policy never sets it aside; so is the mail pipeline's From the agent, filtered when it was made.
+    Shared calendars (Plassys, QUAC, Family) and subscribed ones are still ranked."""
     import json
 
     from core import db
