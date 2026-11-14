@@ -206,3 +206,9 @@
 **Open:** my earlier estimate (25–30¢/day in the trial) was too low: measured basis gives ~55¢/day in the trial, ~37¢ Opus alone, ~18¢ Sonnet alone; further levers: Sonnet for questions, spacing quiet looks, shorter look instructions. The test look found Anthropic's auto-reload paused after a failed $12.92 payment (owner to fix). Urgent items are not raised once the day's 8 are used: ask the owner.
 **Owner said:** "what is the effort level of the opus model used?" (looks low, questions medium, memory updates medium).
 
+## 2026-11-14 · back end (session pa-14): newsletter links by sender (`c90f1f9`)
+**Did:** `newsletter_kinds` (sender → news | markets | research | off) in apps/mailbox/app.yaml; export stamps the kind, `restamp` re-files earlier links each run, `off` exports nothing; `tab_of` now honours a newsletter item's kind (before, every newsletter link went to News regardless). GuruFocus and Moomoo → markets; 51 links re-filed; News now free of them. Told games and front end.
+**Why:** the games session (after its News clean-up for the owner, f9f50b3): GuruFocus was still 7 items a day on News with no per-sender setting.
+**Open:** CVS ExtraCare, AAA, IBM Talent Acquisition, DigitalOcean newsletters still export to News; the owner may set them off.
+**Owner said:** (via the games session) a cleaner News tab.
+
