@@ -9,9 +9,11 @@
   var items = [], sugg = [], hasBrief = false, choice = null;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function cleared() { return brief && brief.dataset.day && ls("brief-cleared") === brief.dataset.day; }
+  function act() { return document.documentElement.classList.contains("pa-active"); }  // active mode: the chat lives on the lab
   function show(which) {
-    if (which === "brief" && !(hasBrief && !cleared())) which = "board";
-    if (brief) brief.hidden = which !== "brief";
+    if (which === "brief" && (act() || !(hasBrief && !cleared()))) which = "board";
+    if (brief && !act()) brief.hidden = which !== "brief";
+    var ab = sw.querySelector('button[data-card="brief"]'); if (ab) ab.hidden = act();
     board.hidden = which !== "board";
     ideas.hidden = which !== "ideas";
     sw.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.card === which)); });
@@ -154,6 +156,7 @@
   document.addEventListener("pa:brief", function (e) { hasBrief = !!(e.detail && e.detail.day); pick(); });
   document.addEventListener("pa:brief-clear", function () { choice = null; pick(); });
   document.addEventListener("pa:agent", function (e) { signed("brief", (e.detail && e.detail.sig) || ""); });
+  document.addEventListener("pa:active", function () { choice = null; pick(); });  // briefing.js switched active mode
   // the live board (replies included) comes from the API; the build's board.json is the fallback
   fetch(api + "board", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })

@@ -326,3 +326,68 @@ CREATE TABLE IF NOT EXISTS calendar_notices (
   sent_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   PRIMARY KEY (day, kind)
 );
+
+-- Active agent (beta, apps/active): the owl volunteers short pieces on new data. Its own tables only, so switching the
+-- mode off (kv active.enabled) leaves the Agent chat (briefing_chat) exactly as it was. Private; never in the public build.
+CREATE TABLE IF NOT EXISTS active_messages (          -- the stacked chat over the Home scene
+  id          INTEGER PRIMARY KEY,
+  role        TEXT NOT NULL,                 -- agent (a piece it volunteered) | owner | reply (its answer) | house (a record line)
+  text        TEXT NOT NULL,
+  topic       TEXT,                          -- active_topics.key, for pieces
+  refs        TEXT,                          -- JSON list of source keys the piece rests on (mail:12, event:…)
+  reaction    TEXT,                          -- an emoji put on this message (the owl's 👍 on an owner's "ok")
+  update_id   INTEGER,
+  image       TEXT,                          -- site-relative path of a picture the owner sent
+  model       TEXT,
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  archived_at TEXT                           -- set by Refresh: kept, out of the chat
+);
+CREATE INDEX IF NOT EXISTS active_messages_live ON active_messages (archived_at, id);
+CREATE TABLE IF NOT EXISTS active_topics (            -- what the owl has already raised, so it does not say it twice
+  key         TEXT PRIMARY KEY,
+  title       TEXT,
+  gist        TEXT,                          -- the last thing it said on the topic
+  refs        TEXT,                          -- JSON list of source keys
+  n           INTEGER NOT NULL DEFAULT 1,    -- pieces on it
+  first_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS active_seen (              -- every source item the owl was shown, with what it looked like
+  key         TEXT PRIMARY KEY,              -- mail:<item>, event:<calendar>|<uid>|<rid>, item:<id>, px:<sym>:<date>, …
+  fp          TEXT NOT NULL,                 -- fingerprint of the material fields; a change makes the item new again
+  line        TEXT,                          -- the line it was shown as (so a change can say what it was)
+  seen_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS active_updates (           -- one burst of new information, explored in up to N pieces
+  id          INTEGER PRIMARY KEY,
+  trigger     TEXT,                          -- which sources brought it
+  items       TEXT NOT NULL DEFAULT '[]',    -- JSON [{key, ref, kind, line, detail}] shown in this update
+  left        TEXT,                          -- JSON: the owl's notes on what is still worth a piece
+  look        TEXT,                          -- JSON: refs it asked to read in full at the next step
+  pieces      INTEGER NOT NULL DEFAULT 0,
+  steps       INTEGER NOT NULL DEFAULT 0,
+  status      TEXT NOT NULL DEFAULT 'open',  -- open | done
+  next_at     TEXT,                          -- when the next step is due (UTC)
+  end_note    TEXT,                          -- why it ended: done | cap | budget | steps | off
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for cost and for reviewing the experiment
+  id          INTEGER PRIMARY KEY,
+  kind        TEXT NOT NULL,                 -- think | reply
+  update_id   INTEGER,
+  message_id  INTEGER,
+  model       TEXT,
+  prompt_version TEXT,
+  outcome     TEXT,                          -- said | quiet | repeat | invalid | error | reply | react
+  topic       TEXT,
+  note        TEXT,                          -- the guard's reason, the error, or what it decided next
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_cached INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

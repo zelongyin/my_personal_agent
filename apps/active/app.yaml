@@ -1,0 +1,41 @@
+name: active
+title: Active agent (beta)
+entry: apps.active.run          # python -m apps.active.run --dry | --once | --show  (the loop itself runs inside pa-api)
+pages: []                        # renders into Home's Agent chat (apps/briefing/pages/_brief.html), private only
+# On/off is the kv flag active.enabled (Settings → Agent, beta). Off = the Agent chat exactly as before; this piece's
+# tables (active_*) are its own, so switching it off or on never touches briefing_chat.
+model: claude-opus-5-5           # the thinking step (think.py): no tools, JSON out, validated with pydantic
+effort: low
+fallbacks: default               # server-side refusal fallback (beta server-side-fallback-2026-07-01); "" = off
+max_tokens: 2000
+loop:
+  poll_seconds: 30               # how often the loop in pa-api looks for a finished run (new information)
+  clock_minutes: 5               # a look on the clock alone: events starting soon, to-dos due today
+  gap_seconds: 25                # between two pieces when the owl says "now"
+  hold_after_owner_seconds: 90   # no unprompted piece right after the owner wrote
+  quiet_hours: ["00:30", "06:30"]  # local; nothing is said in between, new things wait for the morning
+limits:
+  pieces_per_update: 5           # the owner's cap: one burst of new information gets at most five pieces
+  steps_per_update: 8            # model calls per update (pieces plus looks)
+  pieces_per_day: 30
+  cost_cap_usd_day: 0.30         # all thinking steps of a local day
+  reply_cost_cap_usd_day: 0.30   # all answers to the owner's follow-ups of a local day
+  max_words: 35                  # a piece longer than this is cut to its first two sentences, or dropped
+packet:                          # what one step sees: a line per new item, never whole mailboxes
+  max_lines: 16
+  mail_hours: 24
+  mail_min_priority: 5           # lower ones are only counted
+  events_days: 3
+  soon_minutes: 75               # "starts soon" for timed events the policy did not set aside
+  picks_hours: 30
+  picks_min_score: 6
+  market_move_pct: 2.5
+  excerpt_chars: 220             # a short excerpt beside the most important items
+  detail_chars: 1200             # an item opened in full ("look")
+memory:
+  topics: 24                     # topics listed as already raised
+  topic_days: 14
+  thread: 8                      # last messages of the chat a step sees
+  similar: 0.6                   # word overlap with a recent piece above which a new one counts as a repeat
+reply:
+  thread: 16                     # messages of the chat sent with a follow-up question (the old chat's model answers)

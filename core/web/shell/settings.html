@@ -114,6 +114,60 @@
   </fieldset>
   </section>
 </form>
+<section class="set-card" id="agent-mode">
+  <style>
+  #agent-mode .am-beta{margin-left:.4rem;padding:.05rem .45rem;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font:600 .6875rem/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;vertical-align:.15em}
+  #agent-mode .am-line{margin:0;font-size:.875rem}
+  #agent-mode .am-acts{display:flex;gap:.4rem;flex-wrap:wrap}
+  #agent-mode .am-acts button{min-height:2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+  #agent-mode details summary{cursor:pointer;color:var(--muted);font-size:.875rem}
+  #agent-mode .am-log{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.45rem;font-size:.8125rem;line-height:1.4}
+  #agent-mode .am-log li{padding:.4rem .55rem;border:1px solid var(--line);border-radius:.55rem;background:var(--bg)}
+  #agent-mode .am-log .am-k{font:600 .6875rem/1.3 var(--ui);letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  #agent-mode .am-log .said .am-k{color:var(--accent)}
+  #agent-mode .am-log q{display:block;margin-top:.15rem;quotes:none;color:var(--fg)}
+  </style>
+  <h2 class="set-h">Agent<span class="am-beta">beta</span></h2>
+  <ul class="sch"><li class="sch-it" id="am-it"><label class="sch-sw"><input type="checkbox" id="am-on" aria-label="Active agent on"><span></span></label>
+    <div class="sch-b"><div class="sch-t"><b>Active agent</b></div>
+    <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
+  <p class="am-line" id="am-line"></p>
+  <div class="am-acts"><button type="button" id="am-look">Look now</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
+  <details id="am-nb"><summary>Lab notebook: every model call and what came of it</summary><ol class="am-log" id="am-log"></ol></details>
+  <script>
+  // Active agent (beta, apps/active): on/off, today's counts, and the notebook of calls, all from api/active*.
+  (function () {
+    var root = document.body.dataset.root || "", api = root + "api/";
+    var cb = document.getElementById("am-on"), line = document.getElementById("am-line"), log = document.getElementById("am-log");
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function c(x) { return x >= 1 ? "$" + x.toFixed(2) : (x * 100).toFixed(1) + "¢"; }
+    function draw(j) {
+      cb.checked = !!j.enabled; document.getElementById("am-it").toggleAttribute("data-paused", !j.enabled);
+      try { localStorage.setItem("pa.active", j.enabled ? "1" : "0"); } catch (e) { /* private mode */ }
+      var t = j.today || {};
+      line.innerHTML = (j.enabled ? "On. " : "Off. ") + "Today " + (t.pieces || 0) + " thought" + (t.pieces === 1 ? "" : "s") + ", " + c(t.think_usd || 0) +
+        " thinking, " + c(t.reply_usd || 0) + " answering <span class=\"muted\">(caps " + c(j.caps.cost_usd_day) + " and " + c(j.caps.reply_usd_day) +
+        " a day, " + j.caps.pieces_per_day + " thoughts; " + esc(j.model) + ")</span>" + (j.thinking ? " · thinking it over now" : "");
+      if (j.calls) log.innerHTML = j.calls.map(function (x) {
+        var when = new Date(x.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+        return '<li class="' + esc(x.outcome) + '"><span class="am-k">' + esc(when) + " · " + esc(x.kind) + " · " + esc(x.outcome) + (x.topic ? " · " + esc(x.topic) : "") +
+          " · " + c(x.cost_usd || 0) + " · " + (x.tokens_in + x.tokens_cached) + "→" + x.tokens_out + " tokens</span>" + (x.said ? "<q>" + esc(x.said) + "</q>" : "") +
+          (x.note ? '<span class="small muted">' + esc(x.note) + "</span>" : "") + "</li>";
+      }).join("") || '<li class="muted">No calls yet.</li>';
+    }
+    function load() { fetch(api + "active/log", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) draw(j); }).catch(function () {}); }
+    cb.addEventListener("change", function () {
+      fetch(api + "active/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: cb.checked }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { load(); })
+        .catch(function (e) { alert("Not saved: " + e.message); load(); });
+    });
+    document.getElementById("am-look").addEventListener("click", function () {
+      fetch(api + "active/look", { method: "POST" }).then(function () { line.textContent = "Asked the owl to look now; its thought shows on Home within a minute if something is worth it."; setTimeout(load, 45000); });
+    });
+    load();
+  })();
+  </script>
+</section>
 <section class="set-card" id="spend">
   <h2 class="set-h">Spend</h2>
   <p class="sp-line" id="sp-line"></p>

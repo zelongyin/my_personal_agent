@@ -34,6 +34,7 @@
     dayEl.textContent = "Briefing for " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     headline.textContent = b.headline; text.textContent = b.text;
     box.dataset.day = b.day;
+    if (msgEl) msgEl.classList.add("has");
     fold(ls("brief-folded") === b.day);   // New folded it earlier today on this device
     box.hidden = false;
     if (!canSpeak) btn.hidden = true;
@@ -103,6 +104,7 @@
     foot(j); signal(j);
   }
   function loadChat() {
+    if (active) { loadActive(); return; }
     if (!chatBox || !brief) return;
     fetch(api + "brief/chat?day=" + encodeURIComponent(brief.day), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (!j) { signal(null); return; } renderChat(j); }).catch(function () { signal(null); });
@@ -110,12 +112,13 @@
   if (form) form.addEventListener("submit", function (e) {
     e.preventDefault();
     var q = qEl.value.trim(), img = shot;
-    if ((!q && !img) || sendBtn.disabled) return;
+    if ((!q && !img) || sendBtn.disabled || (!brief && !active)) return;
     stop();
     bubble("me", q, img);
     var w = bubble("ai wait", img ? "Looking…" : "Thinking…");
     qEl.value = ""; sendBtn.disabled = true; attach(null);
     w.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (active) { sayActive(q, img, w); return; }
     fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q, image: img, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
@@ -175,8 +178,8 @@
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
       if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Not filed.</span>'; return; }
-      fetch(api + "brief/chat/file", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day: brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "" }) })
+      fetch(api + (active ? "active/file" : "brief/chat/file"), { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day: active ? undefined : brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "" }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
@@ -230,7 +233,7 @@
       .then(function () { newBtn.disabled = false; });
   });
   function showHistory() {
-    fetch(api + "brief/chat/history", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { threads: [] }; })
+    fetch(api + (active ? "active/history" : "brief/chat/history"), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { threads: [] }; })
       .then(function (j) {
         var th = j.threads || [];
         hist.innerHTML = th.length ? th.map(function (t) {
@@ -238,8 +241,9 @@
           var when = new Date(t.ended).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
           return '<details><summary>' + esc(when) + ' · ' + esc(first.length > 60 ? first.slice(0, 58) + "…" : first) + '</summary>' +
             t.turns.map(function (x) { return '<p><span class="who">' + (x.role === "owner" ? "You" : "Agent") + ':</span> ' + esc(x.text) + '</p>'; }).join("") + '</details>';
-        }).join("") : '<p class="muted">No earlier conversations yet. New keeps the current one here.</p>';
+        }).join("") : '<p class="muted">No earlier conversations yet. ' + (active ? "Refresh" : "New") + ' keeps the current one here.</p>';
         hist.hidden = false;
+        box.classList.toggle("hist-open", active);
       });
   }
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -248,7 +252,114 @@
     if (!a) return;
     e.preventDefault();
     if (hist.hidden) showHistory(); else hist.hidden = true;
+    box.classList.toggle("hist-open", active && !hist.hidden);
   });
+  // ---- Active mode (beta, apps/active): the owl's own short pieces, stacked on the Home scene -------------------------
+  // GET/POST api/active*. Off (the default) leaves everything above exactly as it was; on, this chat replaces the
+  // Agent card: the card sits on the lab (see _brief.html), the welcome hides, and follow-ups go to api/active/say.
+  var active = document.documentElement.classList.contains("pa-active"), lastId = 0, slot = document.getElementById("brief-home");
+  var bar = document.getElementById("act-st"), owl = null, poller = null;
+  function hm(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
+  function place(on) {   // onto the lab when it is shown, back to the card slot otherwise
+    var sc = document.querySelector(".c1");
+    if (on && sc && getComputedStyle(sc).display !== "none") { if (box.parentNode !== sc) sc.appendChild(box); }
+    else if (slot && box.previousElementSibling !== slot) slot.after(box);
+  }
+  function setActive(on) {
+    if (on === active) return;
+    active = on; lastId = 0;
+    try { localStorage.setItem("pa.active", on ? "1" : "0"); } catch (e) { /* private mode */ }
+    document.documentElement.classList.toggle("pa-active", on);
+    box.classList.toggle("act", on); box.classList.remove("hist-open"); if (hist) hist.hidden = true;
+    place(on);
+    if (on) box.hidden = false; else if (!brief) box.hidden = true;
+    document.dispatchEvent(new CustomEvent("pa:active", { detail: { on: on } }));
+    loadChat();
+    if (on) startPoll(); else stopPoll();
+  }
+  function talk() {   // the owl in the lab moves its beak a moment when it has something new
+    owl = owl || document.querySelector('.c1 [data-k="owl"]');
+    if (!owl || owl.classList.contains("talking")) return;
+    owl.classList.add("talking"); setTimeout(function () { if (!box.classList.contains("speaking")) owl.classList.remove("talking"); }, 1800);
+  }
+  function activeBubble(m, fresh) {
+    var li;
+    if (m.role === "owner") {
+      li = bubble("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null);
+      if (m.reaction) li.dataset.react = m.reaction;
+    } else {
+      li = bubble(m.role === "house" ? "ai sys" : "ai", m.text);
+      if (m.role === "agent") { var t = document.createElement("span"); t.className = "bq-t"; t.textContent = hm(m.created_at); li.appendChild(t); }
+    }
+    li.dataset.id = m.id;
+    if (fresh) li.classList.add("fresh");
+    return li;
+  }
+  function activeFoot(j) {
+    var t = j.today || {}, usd = (t.think_usd || 0) + (t.reply_usd || 0);
+    cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "");
+    if (bar) bar.textContent = j.thinking ? "Thinking it over…" : (t.pieces ? t.pieces + " thought" + (t.pieces === 1 ? "" : "s") + " today" : "Listening for news");
+  }
+  function scrollEnd() { logEl.scrollTop = logEl.scrollHeight; }
+  function renderActive(j) {
+    Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });
+    (j.messages || []).forEach(function (m) { activeBubble(m, false); lastId = Math.max(lastId, m.id); });
+    activeFoot(j); scrollEnd();
+  }
+  function loadActive() {
+    fetch(api + "active", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!j) return; if (!j.enabled) { setActive(false); return; } renderActive(j); }).catch(function () {});
+  }
+  function poll() {
+    if (!active || document.hidden) return;
+    fetch(api + "active?after=" + lastId, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        if (!j.enabled) { setActive(false); return; }
+        var said = false;
+        (j.messages || []).forEach(function (m) {
+          if (m.id <= lastId || logEl.querySelector('li[data-id="' + m.id + '"]')) return;
+          activeBubble(m, true); lastId = Math.max(lastId, m.id); said = said || m.role === "agent";
+        });
+        activeFoot(j);
+        if (said) { scrollEnd(); talk(); }
+      }).catch(function () {});
+  }
+  function startPoll() { if (!poller) poller = setInterval(poll, 40000); }
+  function stopPoll() { if (poller) { clearInterval(poller); poller = null; } }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  function sayActive(q, img, w) {
+    fetch(api + "active/say", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: q, image: img, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); return; }
+        renderActive(x.j);
+        if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
+        if (x.j.draft) draftCard(x.j.draft);
+        if (x.j.event_draft) eventCard(x.j.event_draft);
+        scrollEnd();
+      })
+      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })
+      .then(function () { sendBtn.disabled = false; });
+  }
+  var refreshBtn = document.getElementById("act-refresh");
+  if (refreshBtn) refreshBtn.addEventListener("click", function () {   // blank the chat; it is kept in History
+    if (!active || refreshBtn.disabled) return;
+    refreshBtn.disabled = true;
+    fetch(api + "active/refresh", { method: "POST" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { box.classList.remove("hist-open"); if (hist) hist.hidden = true; lastId = 0; renderActive(j); })
+      .catch(function () { cnote.textContent = "Couldn’t refresh."; })
+      .then(function () { refreshBtn.disabled = false; });
+  });
+  if (headline) headline.addEventListener("click", function () { if (active && msgEl) { msgEl.classList.toggle("open"); } });
+  // is the mode on? (the API is the truth; this device's memory only placed the card before the first paint)
+  fetch(api + "active", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j) return;
+      if (j.enabled !== active) setActive(!!j.enabled);
+      else if (active) { renderActive(j); startPoll(); }
+    }).catch(function () {});
   // For the scene's bubble: today's briefing, if any.
   window.paBriefing = { get: function () { return brief; }, speak: speak, stop: stop, speaking: function () { return canSpeak && speechSynthesis.speaking; } };
   if (canSpeak) speechSynthesis.onvoiceschanged = function () {};

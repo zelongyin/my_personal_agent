@@ -1,5 +1,5 @@
 """What the house spends on the API, by local day and by furniture, from `runs` (every model call records tokens and
-dollars there) plus the Agent chat's own table. Shown on Settings and returned by GET /api/costs."""
+dollars there) plus the Agent chat's and the active agent's own tables. Shown on Settings and returned by GET /api/costs."""
 from __future__ import annotations
 
 import datetime as dt
@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from core.config import settings
 
 LABELS = {"digest": "Digest", "briefing": "Briefing", "mailbox": "Mail", "calendar": "Calendar", "diary": "Diary", "markets": "Markets",
-          "chat": "Agent chat", "builds": "Build rounds"}
+          "chat": "Agent chat", "builds": "Build rounds", "active": "Active agent"}
 
 
 def _day(iso: str, tz: ZoneInfo) -> str:
@@ -35,6 +35,11 @@ def summary(conn: sqlite3.Connection, days: int = 14, today: dt.date | None = No
         add(_day(r["started_at"], tz), r["app"], r["cost_usd"], r["tokens_in"], r["tokens_out"])
     for r in conn.execute("SELECT created_at, cost_usd, tokens_in, tokens_out FROM briefing_chat WHERE created_at >= ? AND cost_usd > 0", (since,)):
         add(_day(r["created_at"], tz), "chat", r["cost_usd"], r["tokens_in"], r["tokens_out"])
+    try:  # the active agent (beta): its thinking steps and its answers, every call in active_calls
+        for r in conn.execute("SELECT created_at, cost_usd, tokens_in, tokens_out FROM active_calls WHERE created_at >= ? AND cost_usd > 0", (since,)):
+            add(_day(r["created_at"], tz), "active", r["cost_usd"], r["tokens_in"], r["tokens_out"])
+    except sqlite3.OperationalError:
+        pass
     try:
         for r in conn.execute("SELECT created_at, cost_usd FROM jobs WHERE created_at >= ? AND cost_usd > 0", (since,)):
             add(_day(r["created_at"], tz), "builds", r["cost_usd"], 0, 0)

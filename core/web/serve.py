@@ -42,7 +42,10 @@ def serve_static(block: bool = True) -> None:
 def serve_api() -> None:
     import uvicorn
 
+    from apps.active import loop
+
     s = settings()
+    loop.start_background(log=lambda m: print(m, flush=True))  # the active agent's loop (idle while the mode is off)
     uvicorn.run("core.web.api:app", host="127.0.0.1", port=int(s.web.api_port), log_level="info")
 
 

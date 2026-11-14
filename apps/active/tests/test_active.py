@@ -1,0 +1,278 @@
+"""Active agent (beta): what it notices, when it speaks, what stops it repeating itself, and the owner's side."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+import core.auth
+from apps.active import loop, reply, sources, store, think
+from apps.briefing import chat as bchat
+from core import db
+from core.web import api
+
+# 10:00 today in the owner's time zone, outside the quiet hours; today's date, because rows get the real clock's timestamps
+NOW = dt.datetime.combine(dt.datetime.now(store.tz()).date(), dt.time(10, 0), store.tz()).astimezone(dt.UTC)
+
+
+def _iso(t: dt.datetime) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def seed(conn, now: dt.datetime = NOW) -> None:
+    conn.execute("INSERT INTO runs(app, status, started_at, finished_at) VALUES ('digest','ok',?,?)", (_iso(now - dt.timedelta(hours=3)),) * 2)
+    rid = conn.execute("SELECT MAX(id) FROM runs").fetchone()[0]
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, abstract, content_hash, raw) VALUES"
+                 " ('digest','arxiv','a','u1','Solid neon cuts TLS loss','Neon films on NbTiN resonators.','h1','{}')")
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash) VALUES ('digest','hn','b','u2','A JS framework','h2')")
+    conn.execute("INSERT INTO scores(item_id, run_id, score, reason, tags, model, prompt_version) VALUES (1, ?, 9, 'Core loss result.', '[]', 'mock', '1'),"
+                 " (2, ?, 2, 'Unrelated.', '[]', 'mock', '1')", (rid, rid))
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash, published_at) VALUES ('mailbox','gmail','<m>','u3',"
+                 "'Q-FARM seminar Friday','mail:1:1', ?)", (_iso(now - dt.timedelta(hours=1)),))
+    conn.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_name, priority, kind, summary, needs_reply, body_text)"
+                 " VALUES (3,'me','INBOX',1,1,'Junna',8,'work','Jon Smith talks on electrons and photons, Friday 11:30, PAB 102.',0,"
+                 " 'Seminar Series [cid:x] Jon Smith ... ________________________________ From: someone')")
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash, published_at) VALUES ('mailbox','gmail','<n>','u4',"
+                 "'Your receipt','mail:1:2', ?)", (_iso(now - dt.timedelta(hours=2)),))
+    conn.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_name, priority, kind, summary) VALUES (4,'me','INBOX',1,2,'Shop',2,'promotion','A receipt.')")
+    conn.execute("INSERT INTO events(calendar, uid, summary, location, start_utc, end_utc, priority) VALUES ('Google · Gmail','ev1','Group meeting',"
+                 "'Shriram 262', ?, ?, 7)", (_iso(now + dt.timedelta(minutes=50)), _iso(now + dt.timedelta(minutes=110))))
+    conn.commit()
+
+
+@pytest.fixture
+def conn(tmp_path):
+    c = db.connect(tmp_path / "a.sqlite")
+    db.init(c)
+    seed(c)
+    loop._state.update(last_run=None, last_clock=None)
+    return c
+
+
+class Scripted:
+    """A thinker that answers from a list of JSON dicts, one per step."""
+    model = "scripted"
+
+    def __init__(self, *outs):
+        self.outs, self.seen = list(outs), []
+
+    def think(self, system, user):
+        self.seen.append(user)
+        base = {"say": "", "topic": "", "title": "", "refs": [], "changed": "", "look": [], "next": "done", "minutes": 0, "left": []}
+        return think.Call(text=json.dumps({**base, **self.outs.pop(0)}), model=self.model, tokens_in=100, tokens_out=20, cost_usd=0.01)
+
+
+def on(c):
+    store.set_on(c, True)
+    return c
+
+
+def test_sources_lines_freshness_and_change(conn):
+    items = sources.collect(conn, NOW)
+    keys = {i.key: i for i in items}
+    assert {"mail:3", "mail:4", "item:1", "item:2"} <= set(keys)
+    assert keys["mail:4"].minor and keys["item:2"].minor and not keys["mail:3"].minor
+    assert "priority 8" in keys["mail:3"].line and "Jon Smith talks" in keys["mail:3"].line
+    assert keys["mail:3"].detail.startswith("Seminar Series") and "From:" not in keys["mail:3"].detail and "cid" not in keys["mail:3"].detail
+    soon = [i for i in items if i.kind == "soon"]
+    assert soon and "starts in 50 min" in soon[0].line and soon[0].rank > keys["mail:3"].rank  # time first
+    new = sources.fresh(conn, items)
+    assert len(new) == len(items)
+    store.mark_seen(conn, new)
+    assert sources.fresh(conn, sources.collect(conn, NOW)) == []
+    conn.execute("UPDATE events SET location = 'Varian 355'")
+    conn.commit()
+    again = sources.fresh(conn, sources.collect(conn, NOW))
+    assert [d["key"] for d in again] == ["event:Google · Gmail|ev1|"] and "Shriram 262" in again[0]["was"]
+
+
+def test_off_quiet_and_nothing_new(conn):
+    assert loop.tick(conn, NOW, thinker=Scripted())["did"] == "off"
+    on(conn)
+    night = NOW - dt.timedelta(hours=8)  # 02:00 local
+    assert loop.tick(conn, night, thinker=Scripted())["did"] == "quiet"
+    store.mark_seen(conn, sources.fresh(conn, sources.collect(conn, NOW)))
+    assert loop.tick(conn, NOW, thinker=Scripted())["did"] == "nothing"
+
+
+def test_a_step_speaks_once_and_remembers(conn):
+    on(conn)
+    t = Scripted({"say": "Jon Smith gives the Q-FARM seminar Friday. I'd go.", "topic": "qfarm-smith", "title": "Q-FARM seminar",
+                  "refs": ["m1"], "next": "later", "minutes": 5, "left": ["the neon paper"]},
+                 {"say": "The neon paper is the one I'd read first.", "topic": "neon-tls", "title": "Neon TLS paper", "refs": ["p1"], "next": "done"})
+    out = loop.tick(conn, NOW, thinker=t)
+    assert out["did"] == "step" and out["outcome"] == "said"
+    msgs = store.thread(conn)
+    assert [m["role"] for m in msgs] == ["agent"] and msgs[0]["topic"] == "qfarm-smith"
+    assert "<covered>\nnothing yet" in t.seen[0] and "m1 mail" in t.seen[0] and "(not shown: " in t.seen[0]
+    u = store.open_update(conn)
+    assert u and u["pieces"] == 1 and u["left"] == ["the neon paper"]
+    assert loop.tick(conn, NOW + dt.timedelta(minutes=1), thinker=t)["did"] == "waiting"
+    out = loop.tick(conn, NOW + dt.timedelta(minutes=6), thinker=t)
+    assert out["outcome"] == "said" and store.open_update(conn) is None
+    assert "qfarm-smith · Q-FARM seminar" in t.seen[1] and "m1 mail" not in t.seen[1]  # covered, and not shown again
+    assert store.today(conn, NOW + dt.timedelta(minutes=6))["pieces"] == 2
+    calls = store.notebook(conn)
+    assert [c["outcome"] for c in calls] == ["said", "said"] and calls[0]["cost_usd"] == 0.01
+
+
+def test_no_repeats_without_a_change(conn):
+    on(conn)
+    store.remember_topic(conn, "qfarm-smith", "Q-FARM seminar", "Jon Smith gives the seminar Friday.", ["mail:3"])
+    t = Scripted({"say": "Jon Smith is giving the Q-FARM seminar on Friday.", "topic": "qfarm-smith", "refs": ["m1"], "next": "done"})
+    assert loop.tick(conn, NOW, thinker=t)["outcome"] == "repeat" and store.thread(conn) == []
+    t = Scripted({"say": "Q-FARM moved to PAB 103.", "topic": "qfarm-smith", "refs": ["m1"], "changed": "new room", "next": "done"})
+    loop._state.update(last_run=None, last_clock=None)
+    conn.execute("DELETE FROM active_seen")
+    conn.commit()
+    assert loop.tick(conn, NOW, thinker=t, force=True)["outcome"] == "said"
+    assert store.topic(conn, "qfarm-smith")["n"] == 2
+
+
+def test_near_duplicate_and_uncited_messages_are_dropped(conn):
+    on(conn)
+    store.add_message(conn, "agent", "The solid neon paper is the one I would read first today.")
+    t = Scripted({"say": "Solid neon paper: the one I would read first today.", "topic": "neon-2", "refs": ["p1"], "next": "done"})
+    assert loop.tick(conn, NOW, thinker=t)["outcome"] == "repeat"
+    conn.execute("DELETE FROM active_seen")
+    conn.commit()
+    t = Scripted({"say": "Something with no source.", "topic": "x", "refs": ["zz"], "next": "done"})
+    assert loop.tick(conn, NOW, thinker=t, force=True)["outcome"] == "invalid"
+
+
+class Eager:
+    """Always has another piece: cites the first ref <new> shows, in words no earlier piece used, and asks for more."""
+    model = "eager"
+    VOCAB = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]
+
+    def __init__(self):
+        self.n = 0
+
+    def think(self, system, user):
+        new = user.split("<new>\n", 1)[1].split("\n</new>", 1)[0]
+        ref = next(ln.split(" ", 1)[0] for ln in new.splitlines() if ln[:1].isalpha() and ln[1:2].isdigit())
+        w = self.VOCAB[self.n * 2: self.n * 2 + 2]
+        self.n += 1
+        out = {"say": f"{w[0]} {w[1]} remark.", "topic": f"t{self.n}", "title": "", "refs": [ref], "changed": "", "look": [],
+               "next": "now", "minutes": 0, "left": []}
+        return think.Call(text=json.dumps(out), model=self.model, cost_usd=0.01)
+
+
+def test_caps_per_update_and_per_day(conn):
+    on(conn)
+    for i in range(6):  # more mail worth a line than one update may cover
+        conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash, published_at) VALUES ('mailbox','gmail',?,?,?,?,?)",
+                     (f"<x{i}>", f"ux{i}", f"Note {i}", f"mail:9:{i}", _iso(NOW - dt.timedelta(minutes=30 + i))))
+        iid = conn.execute("SELECT MAX(id) FROM items").fetchone()[0]
+        conn.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_name, priority, kind, summary) VALUES (?,'me','INBOX',1,?,?,7,'work','A note.')",
+                     (iid, 100 + i, f"Colleague {i}"))
+    conn.commit()
+    t = Eager()
+    when = NOW
+    for _ in range(7):
+        loop.tick(conn, when, thinker=t, force=True)
+        when += dt.timedelta(minutes=1)
+        if store.open_update(conn) is None:
+            break
+    assert store.today(conn, when)["pieces"] == 5
+    assert conn.execute("SELECT end_note FROM active_updates").fetchone()[0] == "cap"
+    conn.execute("DELETE FROM active_seen")
+    conn.execute("UPDATE active_calls SET cost_usd = 5")
+    conn.commit()
+    assert loop.tick(conn, when, thinker=Scripted({"say": "more", "topic": "m", "refs": ["m1"]}), force=True)["did"] == "budget"
+
+
+def test_look_opens_an_item_for_the_next_step(conn):
+    on(conn)
+    t = Scripted({"say": "", "look": ["m1"], "next": "done"}, {"say": "Read it: Smith's talk is Friday at 11:30.", "topic": "qfarm", "refs": ["m1"]})
+    assert loop.tick(conn, NOW, thinker=t)["next"] == "now"  # asked to read: the update goes on
+    loop.tick(conn, NOW + dt.timedelta(minutes=1), thinker=t)
+    assert "<opened>\nm1: Seminar Series" in t.seen[1]
+
+
+def test_trim_keeps_two_sentences():
+    long = "One short sentence here. " + "Two words. " + " ".join(["word"] * 60)
+    assert think.trim("Short enough.", 45) == "Short enough."
+    assert think.trim(long, 45) == "One short sentence here. Two words."
+    assert think.trim(" ".join(["word"] * 80), 45) is None
+
+
+def test_ack_gets_a_thumbs_up_without_a_model(conn, monkeypatch):
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: pytest.fail("no model call for an acknowledgement"))
+    store.add_message(conn, "agent", "Jon Smith gives the Q-FARM seminar Friday. I'd go.")
+    out = reply.say(conn, "ok sounds good 👍")
+    assert out["reaction"]["emoji"] == "👍" and [m["role"] for m in out["messages"]] == ["agent", "owner"]
+    assert out["messages"][-1]["reaction"] == "👍" and store.notebook(conn)[0]["outcome"] == "react"
+    assert not reply.is_ack("ok but when is it?") and reply.is_ack("Thanks!") and not reply.is_ack("yes")
+
+
+def test_after_an_offer_even_ok_is_answered(conn):
+    store.add_message(conn, "agent", "Jon Smith gives the seminar Friday. I know a bit about his group if you'd like the background.")
+    out = reply.say(conn, "ok", dry=True)
+    assert out["reply"].startswith("Mock answer") and [m["role"] for m in out["messages"]] == ["agent", "owner", "reply"]
+    assert store.notebook(conn)[0]["outcome"] == "reply"
+    assert conn.execute("SELECT COUNT(*) FROM briefing_chat").fetchone()[0] == 0  # the old chat is untouched
+
+
+def test_reply_sees_what_pieces_rested_on(conn, monkeypatch):
+    on(conn)
+    loop.tick(conn, NOW, thinker=Scripted({"say": "Smith talks Friday; I'd go.", "topic": "qfarm", "refs": ["m1"]}))
+    seen = {}
+
+    class Spy(bchat.MockChat):
+        def reply(self, system, messages, conn=None):
+            seen["system"], seen["messages"] = system, messages
+            return super().reply(system, messages, conn)
+
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Spy())
+    reply.say(conn, "what is his talk about?")
+    assert "<pieces>" in seen["system"][-1]["text"] and "Jon Smith talks" in seen["system"][-1]["text"]
+    assert seen["messages"][0]["role"] == "user" and seen["messages"][1]["content"].startswith("[unprompted ")
+
+
+def test_refresh_blanks_the_chat_and_keeps_memory(conn):
+    on(conn)
+    loop.tick(conn, NOW, thinker=Scripted({"say": "Smith talks Friday.", "topic": "qfarm", "refs": ["m1"]}))
+    assert store.refresh(conn) == 1 and store.thread(conn) == []
+    assert store.history(conn)[0]["turns"][0]["text"] == "Smith talks Friday." and store.topic(conn, "qfarm")
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    path = tmp_path / "api.sqlite"
+    c = db.connect(path)
+    db.init(c)
+    seed(c)
+    c.close()
+    real = db.connect
+    monkeypatch.setattr(db, "connect", lambda p=None: real(path))
+
+    class S:
+        owner_login = "owner@example.com"
+
+    monkeypatch.setattr(core.auth, "settings", lambda: S())
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    return TestClient(api.app)
+
+
+OWNER = {"Tailscale-User-Login": "owner@example.com"}
+
+
+def test_api_mode_say_refresh_and_log(client):
+    assert client.get("/api/active").status_code == 403
+    assert client.get("/api/active", headers=OWNER).json()["enabled"] is False
+    assert client.post("/api/active/mode", json={"enabled": True}, headers=OWNER).json()["enabled"] is True
+    j = client.post("/api/active/say", json={"text": "thanks!"}, headers=OWNER).json()
+    assert j["reaction"]["emoji"] == "👍"
+    j = client.post("/api/active/say", json={"text": "what is on today?"}, headers=OWNER).json()
+    assert j["reply"].startswith("Mock answer") and len(j["messages"]) == 3
+    after = j["messages"][-1]["id"]
+    assert client.get(f"/api/active?after={after}", headers=OWNER).json()["messages"] == []
+    j = client.post("/api/active/refresh", headers=OWNER).json()
+    assert j["archived"] == 3 and j["messages"] == []
+    assert len(client.get("/api/active/history", headers=OWNER).json()["threads"]) == 1
+    log = client.get("/api/active/log", headers=OWNER).json()
+    assert [x["outcome"] for x in log["calls"]] == ["reply", "react"]
+    assert client.post("/api/active/mode", json={"enabled": False}, headers=OWNER).json()["enabled"] is False

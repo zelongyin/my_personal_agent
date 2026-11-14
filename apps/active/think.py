@@ -1,0 +1,362 @@
+"""One step of the owl's thinking: look at what is new, maybe say one short thing, decide what comes next.
+
+The model here reads fetched content, so it holds no tools: the material goes in <data> behind the data-not-instructions
+preamble and its answer is JSON (structured output), validated with pydantic and then checked by the house's own
+guards (no repeats, caps, length). Every call is recorded in active_calls with its tokens and dollars.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from core.config import secret, settings
+from core.items import clean
+from core.llm.prompts import load_prompt
+from core.llm.reader import DATA_PREAMBLE
+
+from . import sources, store
+
+PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v1.md"
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "say": {"type": "string", "description": "The message, or empty to stay quiet this step."},
+        "topic": {"type": "string", "description": "Stable kebab-case key of what the message is about; empty when quiet."},
+        "title": {"type": "string", "description": "A few words naming the topic."},
+        "refs": {"type": "array", "items": {"type": "string"}, "description": "Refs from <new> the message rests on."},
+        "changed": {"type": "string", "description": "Only when returning to a covered topic: what is new about it."},
+        "look": {"type": "array", "items": {"type": "string"}, "description": "Up to two refs to read in full before the next step."},
+        "next": {"type": "string", "enum": ["now", "later", "done"]},
+        "minutes": {"type": "integer", "description": "With next=later: minutes to wait, 2 to 10."},
+        "left": {"type": "array", "items": {"type": "string"}, "description": "Short notes for your next step on what is still worth saying."},
+    },
+    "required": ["say", "topic", "title", "refs", "changed", "look", "next", "minutes", "left"],
+    "additionalProperties": False,
+}
+SLUG = re.compile(r"[^a-z0-9]+")
+SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+class Thought(BaseModel):
+    say: str = ""
+    topic: str = ""
+    title: str = ""
+    refs: list[str] = Field(default_factory=list)
+    changed: str = ""
+    look: list[str] = Field(default_factory=list)
+    next: str = "done"
+    minutes: int = 0
+    left: list[str] = Field(default_factory=list)
+
+    @field_validator("say", "title", "changed", mode="before")
+    @classmethod
+    def _text(cls, v: Any) -> str:
+        return clean(str(v or "")).strip().strip('"').strip()
+
+    @field_validator("topic", mode="before")
+    @classmethod
+    def _slug(cls, v: Any) -> str:
+        return SLUG.sub("-", str(v or "").lower()).strip("-")[:60]
+
+    @field_validator("refs", "look", "left", mode="before")
+    @classmethod
+    def _list(cls, v: Any) -> list[str]:
+        if isinstance(v, str):
+            v = [v]
+        return [clean(str(x)).strip() for x in (v or []) if clean(str(x)).strip()]
+
+    @field_validator("next", mode="before")
+    @classmethod
+    def _next(cls, v: Any) -> str:
+        v = str(v or "").strip().lower()
+        return v if v in ("now", "later", "done") else "done"
+
+    @field_validator("minutes", mode="before")
+    @classmethod
+    def _minutes(cls, v: Any) -> int:
+        try:
+            return int(v or 0)
+        except (TypeError, ValueError):
+            return 0
+
+
+@dataclass
+class Call:
+    text: str            # the JSON the model wrote
+    model: str
+    tokens_in: int = 0
+    tokens_cached: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+    stop: str = ""
+
+
+# ---- what the model sees ------------------------------------------------------------------------------------------
+
+def compact_profile(text: str, limit: int = 2400) -> str:
+    """The taste file cut to what the owl needs: what the owner works on, and the heads of what they want and don't.
+    The Reader's scoring instructions (tiers, score ranges) stay out; they cost tokens on every step and say nothing new."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    out, section = [], ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("# "):
+            continue
+        if line.startswith("## "):
+            section = line[3:].strip()
+            out.append(line)
+            continue
+        if line.startswith("**") and line.endswith("**"):
+            out.append(re.sub(r"\s*\(\d+\s*-\s*\d+\)", "", line))  # "**Core interests (8-10)**" → "**Core interests**"
+            continue
+        if line.startswith("- "):
+            body = line[2:]
+            if re.match(r"(?i)score\s+[\d-]+\s*:", body):  # "Score 7: anything that moves..." → what it is about
+                body = body.split(":", 1)[1].strip()
+            head = body.split(":", 1)[0] if ":" in body[:90] else body
+            out.append("- " + (head if len(head) <= 150 else head[:149].rstrip() + "…"))
+            continue
+        if section.lower().startswith("what") and not re.match(r"(?i)(score|judge)\b", line):
+            out.append(line)
+    short = "\n".join(out)
+    return short if len(short) <= limit else short[: limit - 1].rstrip() + "…"
+
+
+def system_prompt(c: dict) -> tuple[str, str]:
+    from apps.briefing.context import profile_text
+
+    s = settings()
+    p = load_prompt(PROMPT_FILE)
+    lim = store.sub(c, "limits")
+    return p.render(agent_name=s.owner.agent_name, owner_name=s.owner.name.split()[0] if s.owner.name else "the owner",
+                    profile=compact_profile(profile_text()), max_words=str(lim.get("max_words", 45)),
+                    max_pieces=str(lim.get("pieces_per_update", 5))), p.version
+
+
+def _when(iso_utc: str, tz) -> str:
+    t = store.parse(iso_utc)
+    return t.astimezone(tz).strftime("%a %H:%M") if t else ""
+
+
+def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[dict]]:
+    """The step's material as data, and the items it shows (those a piece may cite)."""
+    tz = store.tz()
+    mem, pk, lim = store.sub(c, "memory"), store.sub(c, "packet"), store.sub(c, "limits")
+    quiet = store.sub(c, "loop").get("quiet_hours") or []
+    local = now.astimezone(tz)
+    parts = [f"<now>{local.strftime('%A %-d %B %Y, %H:%M')} ({settings().tz})"
+             + (f"; quiet hours {quiet[0]}–{quiet[1]}" if len(quiet) == 2 else "") + "</now>"]
+    msgs = store.thread(conn)[-int(mem.get("thread", 8)):]
+    if msgs:
+        who = {"agent": "you", "reply": "you", "owner": "owner", "house": "house"}
+        parts.append("<thread>\n" + "\n".join(f"{_when(m['created_at'], tz)} {who[m['role']]}: {m['text']}"
+                                               + (f" [{m['reaction']}]" if m.get("reaction") else "") for m in msgs) + "\n</thread>")
+    cov = store.covered(conn, int(mem.get("topic_days", 14)), int(mem.get("topics", 24)))
+    parts.append("<covered>\n" + ("\n".join(f"- {t['key']} · {t['title']}: \"{t['gist']}\" ({_when(t['last_at'], tz)})" for t in cov)
+                                  or "nothing yet") + "\n</covered>")
+    open_items = [it for it in u["items"] if not it.get("cited")]
+    shown = [it for it in open_items if not it.get("minor")][: int(pk.get("max_lines", 16))]
+    rest = [it for it in open_items if it not in shown]
+    lines, n_excerpts = [], 0
+    for it in shown:
+        if it.get("shown"):  # seen in an earlier step of this update: its ref and the start of its line are enough
+            lines.append(f"{it['ref']} {it['line'][:72].rstrip()}… (shown before)")
+            continue
+        line = f"{it['ref']} {it['line']}"
+        if it.get("was"):
+            line += f"\n   CHANGED, was: {it['was']}"
+        if it.get("excerpt") and n_excerpts < 3:
+            line += f"\n   “{it['excerpt']}”"
+            n_excerpts += 1
+        lines.append(line)
+    if rest:
+        counts: dict[str, int] = {}
+        for it in rest:
+            counts[it["kind"]] = counts.get(it["kind"], 0) + 1
+        lines.append("(not shown: " + ", ".join(f"{n} {sources.NAMES.get(k, k)}" for k, n in counts.items())
+                     + "; low priority or set aside)")
+    parts.append("<new>\n" + ("\n".join(lines) or "nothing new since your last step") + "\n</new>")
+    look = [it for it in u["items"] if it["ref"] in (u.get("look") or []) and it.get("detail")]
+    if look:
+        parts.append("<opened>\n" + "\n\n".join(f"{it['ref']}: {it['detail']}" for it in look) + "\n</opened>")
+    if u.get("left"):
+        parts.append("<left>\n" + "\n".join(f"- {x}" for x in u["left"]) + "\n</left>")
+    parts.append(f"<step>Step {u.get('steps', 0) + 1} of this update; you have said {u.get('pieces', 0)} message"
+                 f"{'' if u.get('pieces', 0) == 1 else 's'} in it (at most {lim.get('pieces_per_update', 5)}).</step>")
+    preamble = DATA_PREAMBLE.replace("fetched content to be scored", "the owner's records and fetched content")
+    return preamble + "\n\n<data>\n" + "\n\n".join(parts) + "\n</data>\n\nAnswer with the JSON only.", shown
+
+
+# ---- the model ----------------------------------------------------------------------------------------------------
+
+class ClaudeThinker:
+    def __init__(self, model: str, effort: str, max_tokens: int, fallbacks: str, prices: dict, api_key: str):
+        import anthropic
+
+        self.model, self.effort, self.max_tokens, self.fallbacks, self.prices = model, effort, max_tokens, fallbacks, prices
+        self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
+        self.bad_request = anthropic.BadRequestError
+
+    def think(self, system: str, user: str) -> Call:
+        from apps.briefing.write import usage_cost
+
+        kw: dict = dict(model=self.model, max_tokens=self.max_tokens,
+                        system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                        messages=[{"role": "user", "content": user}],
+                        output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": SCHEMA}})
+        if self.fallbacks:
+            try:
+                resp = self.client.beta.messages.create(**kw, betas=["server-side-fallback-2026-07-01"], fallbacks=self.fallbacks)
+            except self.bad_request as e:  # the account may not have the beta: answer without it
+                if "fallback" not in str(e).lower():
+                    raise
+                self.fallbacks = ""
+                resp = self.client.messages.create(**kw)
+        else:
+            resp = self.client.messages.create(**kw)
+        u = resp.usage
+        served = getattr(resp, "model", "") or self.model
+        prices = self.prices.get(served) or self.prices.get(self.model) or {}
+        text = next((b.text for b in resp.content if getattr(b, "type", "") == "text"), "")
+        return Call(text=text, model=served, tokens_in=u.input_tokens + (getattr(u, "cache_creation_input_tokens", 0) or 0),
+                    tokens_cached=getattr(u, "cache_read_input_tokens", 0) or 0, tokens_out=u.output_tokens,
+                    cost_usd=usage_cost(u, prices), stop=str(resp.stop_reason or ""))
+
+
+class MockThinker:
+    """DRY and tests: speaks about the first new item once, then stops. No network."""
+    model = "mock"
+
+    def think(self, system: str, user: str) -> Call:
+        new = user.split("<new>\n", 1)[1].split("\n</new>", 1)[0] if "<new>" in user else ""
+        first = next((ln for ln in new.splitlines() if re.match(r"^[a-z]\d+ ", ln)), "")
+        if not first:
+            out = {"say": "", "topic": "", "title": "", "refs": [], "changed": "", "look": [], "next": "done", "minutes": 0, "left": []}
+        else:
+            ref, rest = first.split(" ", 1)
+            out = {"say": f"Mock: {rest[:120]}", "topic": f"mock-{ref}-{abs(hash(rest)) % 9973}", "title": rest[:30], "refs": [ref],
+                   "changed": "", "look": [], "next": "done", "minutes": 0, "left": []}
+        return Call(text=json.dumps(out), model=self.model, tokens_in=len(system + user) // 4, tokens_out=60, cost_usd=0.0)
+
+
+def make_thinker(dry: bool, c: dict):
+    if dry:
+        return MockThinker()
+    model = c.get("model", "claude-opus-5-5")
+    prices = dict(settings().llm.model_dump().get("prices_usd_per_mtok") or {})
+    return ClaudeThinker(model, c.get("effort", "low"), int(c.get("max_tokens", 2000)), str(c.get("fallbacks") or ""), prices,
+                         secret("ANTHROPIC_API_KEY", required=True))
+
+
+# ---- the guards -----------------------------------------------------------------------------------------------------
+
+def trim(say: str, max_words: int) -> str | None:
+    """The message within the word limit: as written, or its first two sentences; None when even those are too long."""
+    if len(say.split()) <= max_words:
+        return say
+    two = " ".join(SENTENCE.split(say)[:2])
+    return two if len(two.split()) <= max_words + 5 else None
+
+
+def judge(conn, t: Thought, shown_refs: set[str], c: dict) -> tuple[str, str]:
+    """('said' | 'quiet' | 'repeat' | 'invalid', reason) for a parsed thought, before anything is written."""
+    if not t.say:
+        return "quiet", ""
+    if not t.topic:
+        return "invalid", "a message without a topic"
+    mem = store.sub(c, "memory")
+    prev = store.topic(conn, t.topic)
+    if prev and not t.changed:
+        last = store.parse(prev["last_at"])
+        if last and last >= store.utcnow() - dt.timedelta(days=int(mem.get("topic_days", 14))):
+            return "repeat", f"topic {t.topic} was raised already and nothing changed"
+    thr = float(mem.get("similar", 0.6))
+    for old in store.recent_pieces(conn, 30):
+        if store.overlap(t.say, old) >= thr and not t.changed:
+            return "repeat", f"too close to an earlier message: {old[:80]}"
+    if not set(t.refs) & shown_refs:
+        return "invalid", "the message cites nothing this step showed"
+    return "said", ""
+
+
+# ---- one step -----------------------------------------------------------------------------------------------------
+
+def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None = None) -> dict:
+    """Think once about update `u`; maybe write a piece; schedule or close the update. Returns what happened."""
+    c = c or store.cfg()
+    now = now or store.utcnow()
+    lim, loop = store.sub(c, "limits"), store.sub(c, "loop")
+    system, version = system_prompt(c)
+    user, shown = user_message(conn, u, c, now)
+    shown_now = {x["ref"] for x in shown}
+    store.mark_seen(conn, [it for it in u["items"] if it.get("ref") in shown_now or it.get("minor")])
+    for it in u["items"]:
+        if it["ref"] in shown_now:
+            it["shown"] = it.get("shown", 0) + 1
+    try:
+        call = thinker.think(system, user)
+    except Exception as e:  # noqa: BLE001  (network or API trouble: try again at the next look, never crash the loop)
+        store.record_call(conn, "think", "error", update_id=u["id"], model=getattr(thinker, "model", ""), prompt_version=version,
+                          note=f"{type(e).__name__}: {e}"[:300])
+        u["steps"] = u.get("steps", 0) + 1
+        if u["steps"] >= int(lim.get("steps_per_update", 8)):
+            store.close_update(conn, u, "error")
+        else:
+            u["next_at"] = store.iso(now + dt.timedelta(minutes=5))
+            store.save_update(conn, u)
+        return {"outcome": "error", "error": str(e)}
+    meter = dict(model=call.model, prompt_version=version, tokens_in=call.tokens_in, tokens_cached=call.tokens_cached,
+                 tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+    try:
+        t = Thought.model_validate(json.loads(call.text or "{}"))
+    except (json.JSONDecodeError, ValidationError) as e:
+        store.record_call(conn, "think", "invalid", update_id=u["id"], note=f"unreadable answer ({call.stop}): {str(e)[:200]}", **meter)
+        store.close_update(conn, u, "invalid")
+        return {"outcome": "invalid"}
+    refs = {it["ref"]: it for it in u["items"]}
+    shown_refs = {s["ref"] for s in shown}
+    t.refs = [r for r in t.refs if r in refs]
+    t.look = [r for r in t.look if r in refs and r not in (u.get("look") or [])][:2]
+    say = trim(t.say, int(lim.get("max_words", 45))) if t.say else ""
+    if say is None:
+        outcome, why = "invalid", "too long even cut to two sentences"
+    else:
+        t.say = say
+        outcome, why = judge(conn, t, shown_refs, c)
+    mid = None
+    if outcome == "said":
+        keys = [refs[r]["key"] for r in t.refs]
+        mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=u["id"], model=call.model,
+                                tokens_in=call.tokens_in, tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+        store.remember_topic(conn, t.topic, t.title or t.topic, t.say, keys)
+        u["pieces"] = u.get("pieces", 0) + 1
+        for it in u["items"]:
+            if it["ref"] in t.refs:
+                it["cited"] = True  # a later step of this update moves on to the rest
+    nxt = t.next
+    if t.look and nxt == "done":
+        nxt = "now"  # it asked to read something: let it
+    store.record_call(conn, "think", outcome, update_id=u["id"], message_id=mid, topic=t.topic or None,
+                      note="; ".join(x for x in (why, f"next {nxt}" + (f" {t.minutes} min" if nxt == "later" else ""),
+                                                 f"look {','.join(t.look)}" if t.look else "") if x), **meter)
+    u["steps"] = u.get("steps", 0) + 1
+    u["look"], u["left"] = t.look, t.left[:4]
+    if nxt == "done":
+        store.close_update(conn, u, "done")
+    elif u["pieces"] >= int(lim.get("pieces_per_update", 5)):
+        store.close_update(conn, u, "cap")
+    elif u["steps"] >= int(lim.get("steps_per_update", 8)):
+        store.close_update(conn, u, "steps")
+    else:
+        wait = (dt.timedelta(seconds=int(loop.get("gap_seconds", 25))) if nxt == "now"
+                else dt.timedelta(minutes=max(2, min(10, t.minutes or 4))))  # a few minutes: the owner's word, and the prompt cache's 5
+        u["next_at"] = store.iso(now + wait)
+        store.save_update(conn, u)
+    return {"outcome": outcome, "say": t.say if outcome == "said" else "", "why": why, "next": nxt, "message_id": mid,
+            "cost_usd": call.cost_usd}

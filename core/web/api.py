@@ -649,8 +649,13 @@ def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn
         cbuild.build(c, log=lambda *_: None)
     except Exception:  # noqa: BLE001  (the event is written; the pages catch up at the next sync)
         pass
+    from apps.active import reply as areply
+    from apps.active import store as astore
+
     d = _chat_day(c, None)  # tell the chat what now exists, so a later "move it" edits this event
-    if d:
+    if astore.is_on(c):  # active mode: the draft came from the active chat, so the line goes there
+        out["ref"] = areply.note_event(c, out)
+    elif d:
         out["ref"] = bchat.note_event(c, d, out)
     return out
 
@@ -681,6 +686,107 @@ def brief_clear(day: str | None = None, login: str = Depends(owner_login), c=Dep
 
     d = _chat_day(c, day)
     return {"ok": True, "removed": bchat.clear(c, d) if d else 0}
+
+
+# ---- active agent (beta): the owl volunteers short pieces on new data (apps/active) ---------------------------------
+
+class ActiveMode(BaseModel):
+    enabled: bool
+
+
+class ActiveDraftIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    summary: str = Field(min_length=1, max_length=1500)
+    test_steps: str = Field(default="", max_length=600)
+
+
+def _wake_loop() -> None:
+    """Ask the loop (a thread of this process, apps/active/loop.py) to look again at its next poll."""
+    from apps.active import loop
+
+    loop._state["last_clock"] = None
+
+
+@app.get("/api/active")
+def active_state(after: int = 0, login: str = Depends(owner_login), c=Depends(conn)):
+    """The active chat: on/off, its messages (after `after`), today's counts."""
+    from apps.active import store
+
+    return store.state(c, max(0, after))
+
+
+@app.post("/api/active/mode")
+def active_mode(m: ActiveMode, login: str = Depends(owner_login), c=Depends(conn)):
+    """Switch active mode on or off. Off leaves the Agent chat exactly as it was; the active chat is kept."""
+    from apps.active import store
+
+    store.set_on(c, m.enabled)
+    if m.enabled:
+        _wake_loop()
+    return store.state(c)
+
+
+@app.post("/api/active/say")
+def active_say(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner writes in the active chat: 👍 for a plain acknowledgement, otherwise the old chat's model answers."""
+    from apps.active import reply
+
+    try:
+        return reply.say(c, m.text, login=login, appearance=m.appearance, image=_data_url(m.image))
+    except reply.ReplyError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # noqa: BLE001  (API or network failure: tell the owner, keep the chat intact)
+        raise HTTPException(502, f"the model could not be reached: {type(e).__name__}") from e
+
+
+@app.post("/api/active/refresh")
+def active_refresh(login: str = Depends(owner_login), c=Depends(conn)):
+    """Blank the active chat; its messages are kept (History) and the owl remembers what it already said."""
+    from apps.active import store
+
+    n = store.refresh(c)
+    return {**store.state(c), "archived": n}
+
+
+@app.get("/api/active/history")
+def active_history(login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.active import store
+
+    return {"threads": store.history(c)}
+
+
+@app.post("/api/active/file")
+def active_file(m: ActiveDraftIn, login: str = Depends(owner_login), c=Depends(conn)):
+    from apps.active import reply
+
+    try:
+        return reply.file_draft(c, login, m.question, m.summary, m.test_steps)
+    except reply.ReplyError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.post("/api/active/look")
+def active_look(login: str = Depends(owner_login), c=Depends(conn)):
+    """Look now instead of at the next run: the loop notices and takes a due step within its poll interval."""
+    from apps.active import store
+
+    u = store.open_update(c)
+    if u:
+        u["next_at"] = store.iso(store.utcnow())
+        store.save_update(c, u)
+    _wake_loop()
+    return store.state(c)
+
+
+@app.get("/api/active/log")
+def active_log(login: str = Depends(owner_login), c=Depends(conn)):
+    """The experiment's notebook: every model call and what came of it, the topics raised, the latest updates."""
+    from apps.active import store
+
+    topics = [dict(r) for r in c.execute("SELECT key, title, gist, n, last_at FROM active_topics ORDER BY last_at DESC LIMIT 30")]
+    updates = [{k: r[k] for k in ("id", "trigger", "pieces", "steps", "status", "end_note", "created_at", "finished_at")}
+               for r in c.execute("SELECT * FROM active_updates ORDER BY id DESC LIMIT 15")]
+    return {**store.state(c), "calls": store.notebook(c), "topics": topics, "updates": updates}
 
 
 # ---- construction: the feedback inbox, batched into build rounds (core/construction.py) ----------------------------
