@@ -139,14 +139,14 @@ def _pieces(conn: sqlite3.Connection, msgs: list[dict]) -> str:
     """What the chat's pieces rested on: each piece's source lines and a short excerpt, as data."""
     rows = conn.execute("SELECT id, refs, update_id FROM active_messages WHERE role = 'agent' AND archived_at IS NULL"
                         " ORDER BY id DESC LIMIT 8").fetchall()
-    out, budget = [], 5000
+    out, budget = [], 2400
     for r in reversed(rows):
         u = store.get_update(conn, r["update_id"]) if r["update_id"] else None
         keys = json.loads(r["refs"] or "[]")
         for it in (u or {}).get("items", []):
             if it["key"] not in keys:
                 continue
-            text = f"- (message #{r['id']}) {it['line']}" + (f"\n  {it['detail'][:600]}" if it.get("detail") else "")
+            text = f"- (message #{r['id']}) {it['line']}" + (f"\n  {it['detail'][:300]}" if it.get("detail") else "")
             if len(text) > budget:
                 break
             budget -= len(text)
@@ -183,9 +183,12 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
     prompt = load_prompt(bchat.PROMPT_FILE)
     device = ("<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in bchat.APPEARANCE_KEYS)
               + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + memo_block(conn) + _pieces(conn, hist))
-    system = [{"type": "text", "text": prompt.render(profile=context.profile_text())},
-              {"type": "text", "text": _material(conn), "cache_control": {"type": "ephemeral"}},
-              {"type": "text", "text": device}]
+    from .think import compact_profile
+    # the cache mark sits on the last block: a question that looks something up makes a second call, which then reads
+    # the whole context from the cache instead of paying for it again (and so does a question asked within 5 minutes)
+    system = [{"type": "text", "text": prompt.render(profile=compact_profile(context.profile_text()))},
+              {"type": "text", "text": _material(conn)},
+              {"type": "text", "text": device, "cache_control": {"type": "ephemeral"}}]
     messages = _conversation(hist, store.tz())
     if image:
         import base64
