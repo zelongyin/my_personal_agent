@@ -137,3 +137,4 @@
 - Did: store.owner_made/OWNER_MADE_FLOOR=7 in apps/calendar/store.py; listing bumps them. Cause: the policy (Haiku) scored "Fab start"/"Fab Ox-gen" 4 < low_threshold 5, so they sat in the folded set-aside list.
 - Also (owner): every event on the owner's own Google calendars (kv calendar.own from accessRole owner, minus "From the agent") is never set aside. Found apps/calendar/tests and apps/todo/tests missing from pytest testpaths and added them.
 - Then: the owner whitelisted "From the agent" as well. Every owned Google calendar is never set aside; only subscribed ones are ranked.
+- Corrected (owner): the whitelist is the primary calendar ("My Google Calendar", shown as Gmail) plus From the agent ("the filter's job is at the creation stage"). Plassys, QUAC and Family are shared and are ranked again, though Google reports accessRole owner for them.
