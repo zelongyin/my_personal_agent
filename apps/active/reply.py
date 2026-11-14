@@ -117,7 +117,9 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     from . import compare
     if compare.budget(conn, c) == "over":
         raise ReplyError("the Opus vs Sonnet trial's budget is spent; raise compare.budget_usd in apps/active/app.yaml to go on")
-    cap = float(lim.get("reply_cost_cap_usd_day", 0.3))
+    trial = compare.trial(c)
+    model, other = compare.reply_arms(c, chat_cfg["model"])  # in a trial: the speaker answers, the other is kept aside
+    cap = float((trial or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
     if store.today(conn)["reply_usd"] >= cap:
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; the owl keeps posting until its own cap")
     tz = store.tz()
@@ -138,7 +140,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     else:
         messages.append({"role": "user", "content": q})
     try:
-        r = bchat.make_chat(dry, chat_cfg["model"], chat_cfg["effort"]).reply(system, messages, conn)
+        r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn)
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
     mid = store.add_message(conn, "owner", q, image=path)
@@ -146,12 +148,15 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     out: dict = {"reply": None, "reaction": None}
     if EMOJI_ONLY.match(r.text or "") and not (r.request or r.event or r.note or r.settings):
         store.set_reaction(conn, mid, r.text.strip())
-        store.record_call(conn, "reply", "react", message_id=mid, note="the model chose to react", **meter)
+        lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose to react", said=r.text.strip(), prompt=q, **meter)
         out["reaction"] = {"id": mid, "emoji": r.text.strip()}
     else:
         rid = store.add_message(conn, "reply", r.text, **meter)
-        store.record_call(conn, "reply", "reply", message_id=rid, **meter)
+        lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, **meter)
         out["reply"] = r.text
+    if other:  # the other model answers the very same question, in the background; kept, never shown
+        path_db = conn.execute("PRAGMA database_list").fetchone()["file"]
+        compare.shadow_reply(path_db, system, messages, other, chat_cfg["effort"], lid, dry=dry, inline=dry)
     saved = None
     if r.note:
         ntext, url = r.note

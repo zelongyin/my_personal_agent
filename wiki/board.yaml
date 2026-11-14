@@ -89,8 +89,8 @@ items:
     optional: true
 - id: active-agent-try
   title: Owl trial, Opus vs Sonnet, until Tue
-  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 and Sonnet 5.5 both think on every look and take turns speaking. Settings → Agent shows them side by side; then pick one.
+  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers every look and question beside it, kept in the database. Settings → Agent shows both side by side.
   who: agent
   role: backend
   since: '2026-11-14'
-  note: 'Budget $3 (both models and the answers): a push at $2.40, and the owl stops at $3 until you raise it. Sonnet speaks alone after the trial until you choose. Plan and log: Dev → Notes → Active agent.'
+  note: 'A push when it ends: then ask the back end to review. Budget $3 (both models and the answers): a push at $2.40, a stop at $3 until you raise it. Plan and log: Dev → Notes → Active agent.'

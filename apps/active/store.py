@@ -240,8 +240,9 @@ def today(conn: sqlite3.Connection, now: dt.datetime | None = None) -> dict:
                         " GROUP BY kind", (since,)).fetchall()
     by = {r["kind"]: (float(r["usd"]), int(r["n"])) for r in rows}
     think, shadow = by.get("think", (0.0, 0))[0], by.get("shadow", (0.0, 0))[0]
-    return {"pieces": int(pieces), "think_usd": round(think + shadow, 4), "shadow_usd": round(shadow, 4),  # thinking includes a trial's shadow
-            "reply_usd": round(by.get("reply", (0.0, 0))[0], 4), "calls": sum(n for _, n in by.values())}
+    rep, rep_shadow = by.get("reply", (0.0, 0))[0], by.get("reply_shadow", (0.0, 0))[0]
+    return {"pieces": int(pieces), "think_usd": round(think + shadow, 4), "shadow_usd": round(shadow, 4),  # a trial's shadow counts too
+            "reply_usd": round(rep + rep_shadow, 4), "reply_shadow_usd": round(rep_shadow, 4), "calls": sum(n for _, n in by.values())}
 
 
 def notebook(conn: sqlite3.Connection, limit: int = 40) -> list[dict]:
@@ -279,8 +280,9 @@ def state(conn: sqlite3.Connection, after: int = 0) -> dict:
     trial = {"models": t["models"], "until": iso(t["until"]), "spent_usd": round(compare.spent(conn, t), 4),
              "budget_usd": float(t.get("budget_usd") or 0)} if t else None
     cap = float((t or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))
+    rcap = float((t or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
     return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn),
-            "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap,
-                     "reply_usd_day": float(lim.get("reply_cost_cap_usd_day", 0.3))},
+            "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap, "reply_usd_day": rcap},
             "thinking": bool(u), "next_at": u.get("next_at") if u else None,
-            "model": " vs ".join(t["models"]) if t else compare.model_for(c), "trial": trial}
+            "model": (f"{compare.arms(c, 1)[0]} speaks, {compare.arms(c, 1)[1]} kept aside" if t.get("speaker") in t["models"]
+                      else " vs ".join(t["models"])) if t else compare.model_for(c), "trial": trial}

@@ -142,6 +142,7 @@ def _main(log=print) -> None:
                 cache[key] = think.make_thinker(False, c, model)
             return cache[key]
         try:
+            compare.ended(conn, c, log=log)  # one push when a trial's period is over, whether or not the mode is on
             if store.is_on(conn):
                 out = tick(conn, c=c, provider=provider)
                 if out.get("did") == "step":

@@ -2,8 +2,9 @@
 
 While a trial runs, every step goes to both models with the same prompt. One speaks in the chat; the other's answer is
 judged by the same guards and kept beside it in active_calls (kind `shadow`, `pair_id` = the speaking call), so each pair
-saw exactly the same page. The speaking model alternates by batch of news, so the owner reads both voices without knowing
-which is which. A trial has its own budget, counting everything the active agent spends from its start (both models and
+saw exactly the same page. `speaker` names the model that speaks (the owner chose Opus, 2026-11-14), or `alternate` takes
+turns by batch. The owner's follow-ups are answered the same way: the speaker's answer is shown, the other's kept
+(kind `reply_shadow`). When the period ends the phone gets one push, so the owner can ask for the review. A trial has its own budget, counting everything the active agent spends from its start (both models and
 the answers): one push to the phone at `warn_at` of it, and at the budget the owl stops until the owner raises it.
 """
 from __future__ import annotations
@@ -37,12 +38,74 @@ def model_for(c: dict, now: dt.datetime | None = None) -> str:
 
 
 def arms(c: dict, update_id: int, now: dt.datetime | None = None) -> tuple[str, str | None]:
-    """(speaking model, shadow model or None) for one batch of news: during a trial they alternate by batch."""
+    """(speaking model, shadow model or None) for one batch of news. During a trial the `speaker` model speaks and the
+    other is kept aside; with speaker `alternate` (or unset) they take turns by batch."""
     t = trial(c, now)
     if not t:
         return model_for(c, now), None
     a, b = t["models"]
+    if t.get("speaker") in (a, b):
+        return (t["speaker"], b if t["speaker"] == a else a)
     return (a, b) if update_id % 2 else (b, a)
+
+
+def reply_arms(c: dict, chat_model: str, now: dt.datetime | None = None) -> tuple[str, str | None]:
+    """Who answers the owner's follow-ups: in a trial the speaker (the other kept aside); after a trial its `after` model,
+    so the owl keeps one voice until the owner picks; with no trial, the Agent chat's own model."""
+    if trial(c, now):
+        return arms(c, 1, now)
+    return (str((c.get("compare") or {}).get("after") or chat_model), None)
+
+
+ENDED_KEY = "active.compare.ended"
+
+
+def ended(conn: sqlite3.Connection, c: dict, now: dt.datetime | None = None, log=print) -> bool:
+    """Once a trial's period is over, push to the phone once so the owner can ask for the review. True when it pushed."""
+    t = c.get("compare") or {}
+    until = store.parse(t.get("until"))
+    if not until or (now or store.utcnow()) < until:
+        return False
+    from core.db import kv_get, kv_set
+    if kv_get(conn, ENDED_KEY) == t.get("until"):
+        return False
+    kv_set(conn, ENDED_KEY, str(t.get("until")))
+    names = " vs ".join(m.replace("claude-", "").replace("-5-5", " 5.5").title() for m in (t.get("models") or []))
+    after = str(t.get("after") or c.get("model", "")).replace("claude-", "").replace("-5-5", " 5.5").title()
+    try:
+        from core.notify import push
+        push.send(conn, "Owl trial is over", f"The {names} trial ended. Ask the back end to review it; {after} speaks alone until you pick.",
+                  url="settings.html#agent-mode", tag="active-trial-end", log=log)
+    except Exception as e:  # noqa: BLE001  (no push device: the Board item says it too)
+        log(f"active: trial-end push failed: {type(e).__name__}: {e}")
+    return True
+
+
+def shadow_reply(db_path: str, system: list[dict], messages: list[dict], model: str, effort: str, pair_id: int, *,
+                 dry: bool = False, inline: bool = False) -> None:
+    """The other model answers the owner's same question in the background; its answer is kept (kind reply_shadow,
+    paired with the shown reply), never shown, and any action it would have taken is only noted."""
+    def run() -> None:
+        from apps.briefing import chat as bchat
+        from core import db
+
+        c2 = db.connect(db_path)  # its own connection: the shown reply's request has finished with the first
+        try:
+            r = bchat.make_chat(dry, model, effort).reply(system, messages, c2)
+            acts = [k for k in ("request", "event", "note", "settings", "welcome") if getattr(r, k) is not None and getattr(r, k) != ""]
+            store.record_call(c2, "reply_shadow", "reply", model=r.model, said=r.text, pair_id=pair_id,
+                              note=("would also have drafted: " + ", ".join(acts)) if acts else None,
+                              tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
+        except Exception as e:  # noqa: BLE001  (a failed shadow is recorded, never shown)
+            store.record_call(c2, "reply_shadow", "error", model=model, pair_id=pair_id, note=f"{type(e).__name__}: {e}"[:300])
+        finally:
+            c2.close()
+
+    if inline:
+        run()
+    else:
+        import threading
+        threading.Thread(target=run, name="active-shadow-reply", daemon=True).start()
 
 
 def spent(conn: sqlite3.Connection, t: dict) -> float:
@@ -105,8 +168,19 @@ def summary(conn: sqlite3.Connection, c: dict, pairs: int = 40) -> dict:
         " l.cost_usd AS live_usd, s.model AS shadow_model, s.outcome AS shadow_outcome, s.said AS shadow_said, s.topic AS shadow_topic,"
         " s.cost_usd AS shadow_usd, s.note AS shadow_note FROM active_calls s JOIN active_calls l ON l.id = s.pair_id"
         " WHERE s.kind = 'shadow' AND s.created_at >= ? ORDER BY s.id DESC LIMIT ?", (since, pairs)).fetchall()
+    replies = conn.execute(
+        "SELECT s.created_at AS at, l.prompt AS question, l.model AS live_model, l.said AS live_said, l.outcome AS live_outcome, l.cost_usd AS live_usd,"
+        " s.model AS shadow_model, s.said AS shadow_said, s.outcome AS shadow_outcome, s.cost_usd AS shadow_usd, s.note AS shadow_note"
+        " FROM active_calls s JOIN active_calls l ON l.id = s.pair_id"
+        " WHERE s.kind = 'reply_shadow' AND s.created_at >= ? ORDER BY s.id DESC LIMIT ?", (since, pairs)).fetchall()
+    rstats: dict[str, dict] = {}
+    for r in conn.execute("SELECT model, kind, COUNT(*) AS n, SUM(cost_usd) AS usd FROM active_calls WHERE kind IN ('reply', 'reply_shadow')"
+                          " AND created_at >= ? AND cost_usd > 0 GROUP BY model, kind", (since,)):
+        m = rstats.setdefault(r["model"] or "?", {"answers": 0, "usd": 0.0})
+        m["answers"] += r["n"]
+        m["usd"] = round(m["usd"] + (r["usd"] or 0), 4)
     tr = trial(c)
     used = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM active_calls WHERE created_at >= ?", (since,)).fetchone()[0]
-    return {"running": bool(tr), "models": t.get("models") or [], "start": t.get("start"), "until": t.get("until"), "after": t.get("after"),
-            "budget_usd": float(t.get("budget_usd") or 0), "spent_usd": round(float(used), 4), "stats": stats,
-            "pairs": [dict(r) for r in rows]}
+    return {"running": bool(tr), "models": t.get("models") or [], "speaker": t.get("speaker") or "alternate", "start": t.get("start"),
+            "until": t.get("until"), "after": t.get("after"), "budget_usd": float(t.get("budget_usd") or 0), "spent_usd": round(float(used), 4),
+            "stats": stats, "reply_stats": rstats, "pairs": [dict(r) for r in rows], "reply_pairs": [dict(r) for r in replies]}

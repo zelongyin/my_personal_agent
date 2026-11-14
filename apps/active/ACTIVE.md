@@ -18,7 +18,11 @@ the plan and the trial log are on the Dev page `wiki/notes/active-agent.md`; thi
 - UI: `apps/briefing/pages/_brief.html` (styles under `.brief.act`, the early placement script),
   `apps/briefing/static/briefing.js` (the `active` branch), `apps/board/static/board.js` (the Agent pill hides),
   Settings → Agent (beta) in `core/web/shell/settings.html`.
-- API: `GET /api/active`, `POST /api/active/{mode,say,refresh,file,look}`, `GET /api/active/{history,log}`.
+- `compare.py`: a dated two-model trial (`compare:` in app.yaml). Each look and each follow-up goes to both models; the
+  `speaker` is shown, the other is kept as kind `shadow` / `reply_shadow` with `pair_id`. Its own budget (push at `warn_at`,
+  stop at `budget_usd`), its own daily caps, and one push when the period ends. Messages with model `preview` are shown
+  but never part of the owl's memory.
+- API: `GET /api/active`, `POST /api/active/{mode,say,refresh,file,look}`, `GET /api/active/{history,log,compare}`.
 
 ## By hand
 `python -m apps.active.run --show` prints what a step would see now (no model call); `--once` takes one real step

@@ -74,10 +74,11 @@ Cost: the first look of a batch about 2.6¢, the next ones about 1¢ while the p
 
 The owner's go: "an opus + sonnet comparison makes sense, can use 3 days and see if that matters", with a $3 budget and a word when it gets close.
 
-- **How.** Every look goes to both models with the same page at the same moment. One speaks in the chat, the other's answer is judged by the same guards and kept beside it, so every pair saw exactly the same thing. The speaking model alternates by batch of news, so the chat carries both voices unlabelled. Settings → Agent → "Opus vs Sonnet" shows each model's numbers and every pair side by side.
-- **Until** Tue Nov 17, 06:30 (Saturday, Sunday and Monday; the weekend will be light on mail and arXiv, Monday heavier). Then Sonnet 5.5 speaks alone until the owner picks.
-- **Money.** $3 for everything the active agent spends from the start (both models and the answers); a push to the phone at $2.40, and at $3 the owl stops until the budget is raised (`compare.budget_usd` in `apps/active/app.yaml`). The daily thinking cap is $1.00 while the trial runs, back to $0.30 after.
+- **How.** Every look goes to both models with the same page at the same moment, and so does every question the owner asks. Opus speaks in the chat (the owner: "display the opus result by default so I'll feel"); Sonnet's answer is judged by the same guards and kept beside it in the database, so both models' histories are complete and every pair saw exactly the same thing. Settings → Agent → "Opus vs Sonnet" shows each model's numbers, every pair, and both answers to each question.
+- **Until** Tue Nov 17, 06:30 (Saturday, Sunday and Monday; the weekend will be light on mail and arXiv, Monday heavier). A push to the phone says it is over, and the owner asks the back end for the review. Opus 5.5 goes on speaking alone until the owner picks.
+- **Money.** $3 for everything the active agent spends from the start (both models and the answers); a push to the phone at $2.40, and at $3 the owl stops until the budget is raised (`compare.budget_usd` in `apps/active/app.yaml`). While the trial runs the daily caps are $1.00 for thinking and $0.60 for answers (two models each), back to $0.30 each after.
 - **First pair** (a copy of the database, Saturday 08:10): Opus: "Uli moved your wet-bench flexcorr training to Thu Nov 19, 9:30–11:30 at SNF and wants a confirmation. Your calendar looks clear then, so I'd reply today." (2.6¢). Sonnet: "Uli moved your wet-bench flexcorr training to Thursday Nov 19, 9:30 to 11:30 at the SNF wet bench. I'd confirm the new slot with her today, so it doesn't slip." (1.3¢). Opus's "your calendar looks clear then" is not on its page, which covers only three days ahead: a small invented fact. The prompt stays as it is during the trial, so both models are judged on the same one.
+- **A first follow-up by Opus** (a copy, 9¢ as the day's first question): asked about the solid-neon trick, it corrected the earlier Sonnet answer in the preview, which had claimed temperature and power dependence the abstract does not give.
 
 ## To review and decide
 
@@ -91,3 +92,4 @@ The owner's go: "an opus + sonnet comparison makes sense, can use 3 days and see
 
 - 2026-11-14: built and tested on a copy (prompt think.v1); off until the owner switches it on.
 - 2026-11-14: the owner switched it on. Opus vs Sonnet trial set up for three days, $3 budget, a push at $2.40.
+- 2026-11-14: the owner asked to show Opus by default and keep both models' histories; Sonnet now runs aside for every look and every question; a push when the trial ends. The test conversation was put in the chat as a preview (kept out of the owl's memory).

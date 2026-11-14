@@ -40,10 +40,12 @@ memory:
 reply:
   thread: 16                     # messages of the chat sent with a follow-up question (the old chat's model answers)
 compare:                         # side-by-side trial (compare.py), the owner's go 2026-11-14: "use 3 days and see if that matters"
-  models: [claude-opus-5-5, claude-sonnet-5-5]  # both answer every step; the speaking one alternates by batch, the other is kept
+  models: [claude-opus-5-5, claude-sonnet-5-5]  # both answer every look and every follow-up; one is shown, the other kept
+  speaker: claude-opus-5-5       # the one shown in the chat (owner: "display the opus result by default"); alternate = take turns
   start: "2026-11-14T11:00:00Z"
-  until: "2026-11-17T14:30:00Z"  # Tue Nov 17, 06:30 local: three days (Sat, Sun, Mon)
-  after: claude-sonnet-5-5       # who speaks once the trial is over, until the owner picks
+  until: "2026-11-17T14:30:00Z"  # Tue Nov 17, 06:30 local: three days (Sat, Sun, Mon); a push to the phone when it ends
+  after: claude-opus-5-5         # who speaks (and answers) once the trial is over, until the owner picks
   budget_usd: 3.00               # all the active agent spends from start (both models and the answers); it stops there
   warn_at: 0.8                   # one push to the phone at $2.40
   cost_cap_usd_day: 1.00         # thinking cap per day while the trial runs (two models), instead of limits.cost_cap_usd_day
+  reply_cost_cap_usd_day: 0.60   # answers cap per day while the trial runs (two models)

@@ -339,3 +339,42 @@ def test_a_preview_shows_but_is_not_the_owls_memory(conn):
     assert loop.tick(conn, NOW, thinker=t)["outcome"] == "said"  # not refused as a repeat of the preview
     assert "<thread>" not in t.seen[0]
 
+
+def test_speaker_is_shown_and_both_answers_are_kept(conn, monkeypatch):
+    on(conn)
+    c = {**trial_cfg(), "compare": {**trial_cfg()["compare"], "speaker": "opus", "after": "opus"}}
+    monkeypatch.setattr(store, "cfg", lambda: c)
+    assert compare.arms(c, 1, NOW) == compare.arms(c, 2, NOW) == ("opus", "sonnet")
+
+    class Named(bchat.MockChat):
+        def __init__(self, model):
+            self.model = model
+
+        def reply(self, system, messages, conn=None):
+            r = super().reply(system, messages, conn)
+            r.text, r.model = f"{self.model} says: {r.text}", self.model
+            return r
+
+    monkeypatch.setattr(bchat, "make_chat", lambda dry, m, e: Named(m))
+    out = reply.say(conn, "what is on today?", dry=True)
+    assert out["reply"].startswith("opus says:")
+    rows = conn.execute("SELECT id, kind, model, said, pair_id, prompt FROM active_calls ORDER BY id").fetchall()
+    assert [(r["kind"], r["model"]) for r in rows] == [("reply", "opus"), ("reply_shadow", "sonnet")]
+    assert rows[1]["pair_id"] == rows[0]["id"] and rows[1]["said"].startswith("sonnet says:") and rows[0]["prompt"] == "what is on today?"
+    assert "sonnet says" not in " ".join(m["text"] for m in store.thread(conn))  # kept aside, never shown
+    j = compare.summary(conn, c)
+    assert j["speaker"] == "opus" and j["reply_pairs"][0]["question"] == "what is on today?"
+    assert compare.reply_arms(c, "chat-model", NOW + dt.timedelta(days=4)) == ("opus", None)  # after the trial: one voice
+    assert compare.reply_arms(REAL | {"compare": {}}, "chat-model") == ("chat-model", None)
+
+
+def test_the_end_of_a_trial_is_pushed_once(conn, monkeypatch):
+    c = trial_cfg()
+    sent = []
+    from core.notify import push
+    monkeypatch.setattr(push, "send", lambda *a, **k: sent.append(a[1:3]) or (1, 0))
+    assert not compare.ended(conn, c, NOW)
+    later = NOW + dt.timedelta(days=3, minutes=1)
+    assert compare.ended(conn, c, later) and not compare.ended(conn, c, later + dt.timedelta(hours=1))
+    assert len(sent) == 1 and sent[0][0] == "Owl trial is over" and "Ask the back end to review" in sent[0][1]
+

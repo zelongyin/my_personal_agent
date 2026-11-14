@@ -141,7 +141,7 @@
     <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
   <p class="am-line" id="am-line"></p>
   <div class="am-acts"><button type="button" id="am-look">Look now</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
-  <details id="am-cmp" class="am-cmp"><summary>Opus vs Sonnet: the trial side by side</summary><div id="am-cmp-body"><p class="small muted">Loading…</p></div></details>
+  <details id="am-cmp" class="am-cmp"><summary>Opus vs Sonnet: both answers side by side</summary><div id="am-cmp-body"><p class="small muted">Loading…</p></div></details>
   <details id="am-nb"><summary>Lab notebook: every model call and what came of it</summary><ol class="am-log" id="am-log"></ol></details>
   <script>
   // Active agent (beta, apps/active): on/off, today's counts, and the notebook of calls, all from api/active*.
@@ -172,7 +172,8 @@
       if (!j || !j.start) { el.innerHTML = '<p class="small muted">No trial.</p>'; return; }
       var until = new Date(j.until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
       var h = '<p class="small">' + (j.running ? "Running until " + esc(until) : "Ended " + esc(until) + "; " + esc(nm(j.after)) + " speaks now") +
-        ". Spent " + c(j.spent_usd) + " of $" + j.budget_usd.toFixed(2) + ". Both models answer every look; the one in the chat alternates by batch of news.</p>";
+        ". Spent " + c(j.spent_usd) + " of $" + j.budget_usd.toFixed(2) + ". Both models answer every look and every question of yours; " +
+        (j.speaker && j.speaker !== "alternate" ? esc(nm(j.speaker)) + " is the one in the chat, the other is kept aside." : "the one in the chat takes turns by batch of news.") + "</p>";
       var ms = Object.keys(j.stats || {});
       if (ms.length) {
         h += "<table><thead><tr><th>Model</th><th>Looks</th><th>Spoke up</th><th>Quiet</th><th>Refused</th><th>Words</th><th>Per look</th><th>Total</th></tr></thead><tbody>" +
@@ -188,6 +189,18 @@
         return '<li class="am-pair"><span class="am-k">' + esc(when) + " · batch " + p.update_id + "</span>" +
           arm(p.live_model, p.live_outcome, p.live_said, true) + arm(p.shadow_model, p.shadow_outcome, p.shadow_said, false) + "</li>";
       }).join("") || '<li class="muted">No looks yet; the first comes with the next news after 06:30.</li>') + "</ol>";
+      if ((j.reply_pairs || []).length) {
+        h += '<p class="small"><b>Your questions</b>, answered by both:</p><ol class="am-log">' + j.reply_pairs.map(function (p) {
+          var when = new Date(p.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+          function ans(model, said, outcome, live, note) {
+            return '<span class="am-arm' + (live ? " live" : "") + '"><b>' + esc(nm(model)) + (live ? " · in the chat" : " · kept aside") + "</b>" +
+              '<span class="am-q' + (outcome === "error" ? " none" : "") + '">' + esc(outcome === "error" ? "no answer" : said) + "</span>" +
+              (note ? '<span class="small muted">' + esc(note) + "</span>" : "") + "</span>";
+          }
+          return '<li class="am-pair"><span class="am-k">' + esc(when) + "</span><q>" + esc(p.question) + "</q>" +
+            ans(p.live_model, p.live_said, p.live_outcome, true) + ans(p.shadow_model, p.shadow_said, p.shadow_outcome, false, p.shadow_note) + "</li>";
+        }).join("") + "</ol>";
+      }
       el.innerHTML = h;
     }
     document.getElementById("am-cmp").addEventListener("toggle", function (e) {
