@@ -181,3 +181,9 @@
 **Why:** owner asked what the error was.
 **Open:** restarts can still drop a message sent in the second the API is down (the page keeps the text to resend).
 **Owner said:** "What's this error".
+
+## 2026-11-14 · back end (session pa-14): feelings, readable bubbles, show/hide (`661e9d8`)
+**Did:** closing messages get a fitting emoji with no model call (`reply.feeling`); the model may prefix `[react: X]` from a wide palette and react and/or answer (`split_reaction`, malformed markers dropped). Active-mode bubbles and composer near-opaque (93–95%) and rounded in every style (`section.brief.act` outranks Pixel-tech's square rules). A top-right button on the lab hides/shows the chat (localStorage `pa.active.hidden`, applied before paint; a dot when a piece arrives while hidden). Live check: the owner's "Ok sounds interesting" → Opus 👍 (8.7¢, the day's first chat turn) and Sonnet's shadow 👍 kept.
+**Why:** owner: more emotions to respond with; chat more opaque with rounded corners; a top-right icon to hide or show the chat.
+**Open:** nothing new.
+**Owner said:** as above.
