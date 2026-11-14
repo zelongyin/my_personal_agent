@@ -99,7 +99,7 @@ APPEARANCE = {
     "theme": ("auto", "light", "dark"),
     "icon": ("", "xmon", "pixel"),  # home-screen icon; "" = match the style (pixel for Pixel-tech)
     "font": ("", "grotesk", "serif", "legible", "phone"),  # "" = the style's own; grotesk = Archivo, Swiss's face
-    "scene": ("", "off", "gallery-v1"),  # Home scene: "" = the current one (Pixel-tech: cryolab-v1), then archived ones; see core/web/shell/scenes/README.md
+    "scene": ("", "off", "gallery-v1"),  # Home scene: "" = the current one (cryolab-v1, every style), then archived ones; see core/web/shell/scenes/README.md
 }
 
 

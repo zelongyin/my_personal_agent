@@ -1,12 +1,17 @@
-/* Cryo lab, scene v1 (Pixel-tech only). Home opens in the owner's pixel lab: dawn through the window, or night in dark
-   mode. Every object is its own layer (sprites.css places them); tapping a room's object opens a card with a short
-   summary, and the card takes you in. The rest do small tricks. Off with Settings → Home scene, or in any other
-   style. Frozen once retired (scenes/README.md). */
+/* Cryo lab, scene v1: Home opens in the owner's pixel lab in every style (Pixel-tech since 2026-11-10, all styles
+   since 2026-11-13): dawn through the window, or night in dark mode. Every object is its own layer (sprites.css places
+   them); tapping a room's object opens a card with a short summary, and the card takes you in. The rest do small
+   tricks. Off with Settings → Home scene. Frozen once retired (scenes/README.md). */
 .c1{display:none}
-:root[data-style=pixel-tech]:not([data-scene]) .c1,:root[data-style=pixel-tech][data-scene=""] .c1{display:block}
-:root[data-style=pixel-tech]:is(:not([data-scene]),[data-scene=""]) [data-tab=home] .hero>h1:first-child::before{display:none}  /* the lab is the logo */
-:root[data-style=pixel-tech]:is(:not([data-scene]),[data-scene=""]) [data-tab=home] h2.band:has(+ .rooms),
-:root[data-style=pixel-tech]:is(:not([data-scene]),[data-scene=""]) [data-tab=home] .rooms{display:none}  /* its objects are the rooms */
+:root:not([data-scene]) .c1,:root[data-scene=""] .c1{display:block}
+:root:is(:not([data-scene]),[data-scene=""]) [data-tab=home] .hero>h1:first-child::before{display:none}  /* the lab is the logo */
+:root:is(:not([data-scene]),[data-scene=""]) [data-tab=home] h2.band:has(+ .rooms),
+:root:is(:not([data-scene]),[data-scene=""]) [data-tab=home] .rooms{display:none}  /* its objects are the rooms */
+/* outside Pixel-tech the lab keeps its art but wears the style's frame and type: a rounded panel, the style's line
+   colour for edges, its own UI font in the cards */
+:root:not([data-style=pixel-tech]) .c1{--edge:var(--line);--px:1px;--pixel:var(--ui);--read:var(--font);
+  --pb:0 0 0 1px var(--line);border-radius:.85rem}
+:root:not([data-style=pixel-tech]) .c1-bubble{border-radius:.65rem}
 
 .c1{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:1086/1448;max-width:34rem;margin:.35rem auto .6rem;overflow:hidden;
   background:var(--card);box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge)}
