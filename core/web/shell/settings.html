@@ -126,6 +126,14 @@
   #agent-mode .am-log .am-k{font:600 .6875rem/1.3 var(--ui);letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
   #agent-mode .am-log .said .am-k{color:var(--accent)}
   #agent-mode .am-log q{display:block;margin-top:.15rem;quotes:none;color:var(--fg)}
+  #agent-mode .am-cmp table{width:100%;margin:.5rem 0;border-collapse:collapse;font-size:.8125rem}
+  #agent-mode .am-cmp th,#agent-mode .am-cmp td{padding:.25rem .3rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  #agent-mode .am-cmp th:first-child,#agent-mode .am-cmp td:first-child{text-align:left}
+  #agent-mode .am-pair .am-arm{display:block;margin-top:.25rem}
+  #agent-mode .am-pair .am-arm b{font:600 .75rem/1.3 var(--ui);color:var(--muted)}
+  #agent-mode .am-pair .am-arm.live b{color:var(--accent)}
+  #agent-mode .am-pair .am-q{display:block;color:var(--fg)}
+  #agent-mode .am-pair .am-q.none{color:var(--muted);font-style:italic}
   </style>
   <h2 class="set-h">Agent<span class="am-beta">beta</span></h2>
   <ul class="sch"><li class="sch-it" id="am-it"><label class="sch-sw"><input type="checkbox" id="am-on" aria-label="Active agent on"><span></span></label>
@@ -133,6 +141,7 @@
     <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
   <p class="am-line" id="am-line"></p>
   <div class="am-acts"><button type="button" id="am-look">Look now</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
+  <details id="am-cmp" class="am-cmp"><summary>Opus vs Sonnet: the trial side by side</summary><div id="am-cmp-body"><p class="small muted">Loading…</p></div></details>
   <details id="am-nb"><summary>Lab notebook: every model call and what came of it</summary><ol class="am-log" id="am-log"></ol></details>
   <script>
   // Active agent (beta, apps/active): on/off, today's counts, and the notebook of calls, all from api/active*.
@@ -147,7 +156,8 @@
       var t = j.today || {};
       line.innerHTML = (j.enabled ? "On. " : "Off. ") + "Today " + (t.pieces || 0) + " thought" + (t.pieces === 1 ? "" : "s") + ", " + c(t.think_usd || 0) +
         " thinking, " + c(t.reply_usd || 0) + " answering <span class=\"muted\">(caps " + c(j.caps.cost_usd_day) + " and " + c(j.caps.reply_usd_day) +
-        " a day, " + j.caps.pieces_per_day + " thoughts; " + esc(j.model) + ")</span>" + (j.thinking ? " · thinking it over now" : "");
+        " a day, " + j.caps.pieces_per_day + " thoughts; " + esc(j.model) + ")</span>" + (j.thinking ? " · thinking it over now" : "") +
+        (j.trial ? '<br><span class="small">Trial: ' + c(j.trial.spent_usd) + " of $" + j.trial.budget_usd.toFixed(2) + " spent.</span>" : "");
       if (j.calls) log.innerHTML = j.calls.map(function (x) {
         var when = new Date(x.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
         return '<li class="' + esc(x.outcome) + '"><span class="am-k">' + esc(when) + " · " + esc(x.kind) + " · " + esc(x.outcome) + (x.topic ? " · " + esc(x.topic) : "") +
@@ -156,6 +166,34 @@
       }).join("") || '<li class="muted">No calls yet.</li>';
     }
     function load() { fetch(api + "active/log", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) draw(j); }).catch(function () {}); }
+    function nm(m) { return String(m || "").replace("claude-", "").replace(/-(\d)-(\d)$/, " $1.$2").replace(/^./, function (x) { return x.toUpperCase(); }); }
+    function drawCmp(j) {
+      var el = document.getElementById("am-cmp-body");
+      if (!j || !j.start) { el.innerHTML = '<p class="small muted">No trial.</p>'; return; }
+      var until = new Date(j.until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+      var h = '<p class="small">' + (j.running ? "Running until " + esc(until) : "Ended " + esc(until) + "; " + esc(nm(j.after)) + " speaks now") +
+        ". Spent " + c(j.spent_usd) + " of $" + j.budget_usd.toFixed(2) + ". Both models answer every look; the one in the chat alternates by batch of news.</p>";
+      var ms = Object.keys(j.stats || {});
+      if (ms.length) {
+        h += "<table><thead><tr><th>Model</th><th>Looks</th><th>Spoke up</th><th>Quiet</th><th>Refused</th><th>Words</th><th>Per look</th><th>Total</th></tr></thead><tbody>" +
+          ms.map(function (m) { var x = j.stats[m]; return "<tr><td>" + esc(nm(m)) + "</td><td>" + x.calls + "</td><td>" + x.said + "</td><td>" + x.quiet + "</td><td>" +
+            (x.refused + x.errors) + "</td><td>" + x.avg_words + "</td><td>" + c(x.usd_per_call) + "</td><td>" + c(x.usd) + "</td></tr>"; }).join("") + "</tbody></table>";
+      }
+      h += '<ol class="am-log">' + ((j.pairs || []).map(function (p) {
+        var when = new Date(p.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+        function arm(model, outcome, said, live) {
+          var q = outcome === "said" ? '<span class="am-q">' + esc(said) + "</span>" : '<span class="am-q none">' + (said ? esc(said) + " (" + esc(outcome) + ")" : esc(outcome === "quiet" ? "stayed quiet" : outcome)) + "</span>";
+          return '<span class="am-arm' + (live ? " live" : "") + '"><b>' + esc(nm(model)) + (live ? " · in the chat" : " · kept aside") + "</b>" + q + "</span>";
+        }
+        return '<li class="am-pair"><span class="am-k">' + esc(when) + " · batch " + p.update_id + "</span>" +
+          arm(p.live_model, p.live_outcome, p.live_said, true) + arm(p.shadow_model, p.shadow_outcome, p.shadow_said, false) + "</li>";
+      }).join("") || '<li class="muted">No looks yet; the first comes with the next news after 06:30.</li>') + "</ol>";
+      el.innerHTML = h;
+    }
+    document.getElementById("am-cmp").addEventListener("toggle", function (e) {
+      if (!e.target.open) return;
+      fetch(api + "active/compare", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(drawCmp).catch(function () {});
+    });
     cb.addEventListener("change", function () {
       fetch(api + "active/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: cb.checked }) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { load(); })

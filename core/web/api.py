@@ -778,6 +778,14 @@ def active_look(login: str = Depends(owner_login), c=Depends(conn)):
     return store.state(c)
 
 
+@app.get("/api/active/compare")
+def active_compare(login: str = Depends(owner_login), c=Depends(conn)):
+    """The Opus vs Sonnet trial: spend against its budget, each model's numbers, the latest pairs side by side."""
+    from apps.active import compare, store
+
+    return compare.summary(c, store.cfg())
+
+
 @app.get("/api/active/log")
 def active_log(login: str = Depends(owner_login), c=Depends(conn)):
     """The experiment's notebook: every model call and what came of it, the topics raised, the latest updates."""

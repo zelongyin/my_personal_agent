@@ -70,9 +70,18 @@ At 03:00 the owl looked at Friday's 76 new items, stayed quiet and chose to look
 
 Cost: the first look of a batch about 2.6¢, the next ones about 1¢ while the prompt is cached. "ok sounds good" got a 👍 for nothing; "what's the trick with the solid neon?" was answered by the chat model for 4.6¢ (the first question of a day writes the day's material to the cache).
 
+## Trial: Opus 5.5 vs Sonnet 5.5 (2026-11-14 to 11-17)
+
+The owner's go: "an opus + sonnet comparison makes sense, can use 3 days and see if that matters", with a $3 budget and a word when it gets close.
+
+- **How.** Every look goes to both models with the same page at the same moment. One speaks in the chat, the other's answer is judged by the same guards and kept beside it, so every pair saw exactly the same thing. The speaking model alternates by batch of news, so the chat carries both voices unlabelled. Settings → Agent → "Opus vs Sonnet" shows each model's numbers and every pair side by side.
+- **Until** Tue Nov 17, 06:30 (Saturday, Sunday and Monday; the weekend will be light on mail and arXiv, Monday heavier). Then Sonnet 5.5 speaks alone until the owner picks.
+- **Money.** $3 for everything the active agent spends from the start (both models and the answers); a push to the phone at $2.40, and at $3 the owl stops until the budget is raised (`compare.budget_usd` in `apps/active/app.yaml`). The daily thinking cap is $1.00 while the trial runs, back to $0.30 after.
+- **First pair** (a copy of the database, Saturday 08:10): Opus: "Uli moved your wet-bench flexcorr training to Thu Nov 19, 9:30–11:30 at SNF and wants a confirmation. Your calendar looks clear then, so I'd reply today." (2.6¢). Sonnet: "Uli moved your wet-bench flexcorr training to Thursday Nov 19, 9:30 to 11:30 at the SNF wet bench. I'd confirm the new slot with her today, so it doesn't slip." (1.3¢). Opus's "your calendar looks clear then" is not on its page, which covers only three days ahead: a small invented fact. The prompt stays as it is during the trial, so both models are judged on the same one.
+
 ## To review and decide
 
-- **Model.** The thinking step runs Claude Opus 5.5 at low effort. Sonnet 5.5 is about half the price, Haiku 5.5 about a fortieth. One line in `apps/active/app.yaml`.
+- **Model.** Decided by the trial above (Opus 5.5 or Sonnet 5.5; Haiku 5.5 was ruled out as too generic for opinions).
 - **Duplicates.** Seminars mailed to the owner also land on the "From the agent" calendar, so a step can see both. In the trial its own notes said "Lukin colloquium Tue 15:30 (e6/e7 duplicate), mention Sunday or Monday", so it copes; dropping the copy would save tokens.
 - **Your reactions as feedback.** A 👍 or 👎 on a piece could teach it what is worth saying, the way votes teach the Reader.
 - **Background knowledge.** Today it comes from the model's own knowledge. Looking things up would need an official API.
@@ -81,3 +90,4 @@ Cost: the first look of a batch about 2.6¢, the next ones about 1¢ while the p
 ## Log
 
 - 2026-11-14: built and tested on a copy (prompt think.v1); off until the owner switches it on.
+- 2026-11-14: the owner switched it on. Opus vs Sonnet trial set up for three days, $3 budget, a push at $2.40.

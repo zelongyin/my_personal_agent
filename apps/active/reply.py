@@ -114,6 +114,9 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         return {**store.state(conn), "reaction": {"id": mid, "emoji": "👍"}}
     c, chat_cfg = store.cfg(), bchat.cfg()
     lim = store.sub(c, "limits")
+    from . import compare
+    if compare.budget(conn, c) == "over":
+        raise ReplyError("the Opus vs Sonnet trial's budget is spent; raise compare.budget_usd in apps/active/app.yaml to go on")
     cap = float(lim.get("reply_cost_cap_usd_day", 0.3))
     if store.today(conn)["reply_usd"] >= cap:
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; the owl keeps posting until its own cap")

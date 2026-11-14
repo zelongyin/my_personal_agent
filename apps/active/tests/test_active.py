@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.auth
-from apps.active import loop, reply, sources, store, think
+from apps.active import compare, loop, reply, sources, store, think
 from apps.briefing import chat as bchat
 from core import db
 from core.web import api
@@ -42,6 +42,15 @@ def seed(conn, now: dt.datetime = NOW) -> None:
     conn.commit()
 
 
+REAL = store.cfg()
+
+
+@pytest.fixture(autouse=True)
+def _no_trial(monkeypatch):
+    """Tests see app.yaml without its dated trial, so they do not depend on the calendar; trial tests add their own."""
+    monkeypatch.setattr(store, "cfg", lambda: {k: v for k, v in REAL.items() if k != "compare"})
+
+
 @pytest.fixture
 def conn(tmp_path):
     c = db.connect(tmp_path / "a.sqlite")
@@ -55,8 +64,8 @@ class Scripted:
     """A thinker that answers from a list of JSON dicts, one per step."""
     model = "scripted"
 
-    def __init__(self, *outs):
-        self.outs, self.seen = list(outs), []
+    def __init__(self, *outs, model: str = "scripted"):
+        self.outs, self.seen, self.model = list(outs), [], model
 
     def think(self, system, user):
         self.seen.append(user)
@@ -276,3 +285,48 @@ def test_api_mode_say_refresh_and_log(client):
     log = client.get("/api/active/log", headers=OWNER).json()
     assert [x["outcome"] for x in log["calls"]] == ["reply", "react"]
     assert client.post("/api/active/mode", json={"enabled": False}, headers=OWNER).json()["enabled"] is False
+
+
+def trial_cfg(budget: float = 3.0) -> dict:
+    # from before both the test's NOW and the real clock (rows carry real timestamps) to three days on
+    return {**REAL, "compare": {"models": ["opus", "sonnet"], "start": store.iso(min(NOW, store.utcnow()) - dt.timedelta(hours=1)),
+                                "until": store.iso(NOW + dt.timedelta(days=3)), "after": "sonnet", "budget_usd": budget,
+                                "warn_at": 0.8, "cost_cap_usd_day": 1.0}}
+
+
+def test_trial_asks_both_posts_one_and_keeps_the_pair(conn, monkeypatch):
+    on(conn)
+    c = trial_cfg()
+    monkeypatch.setattr(store, "cfg", lambda: c)
+    say = {"say": "Smith talks Friday; I'd go.", "topic": "qfarm", "refs": ["m1"], "next": "done"}
+    arms = {"opus": Scripted(say, model="opus"), "sonnet": Scripted({**say, "say": "Q-FARM Friday, Smith. Worth it."}, model="sonnet")}
+    out = loop.tick(conn, NOW, c=c, provider=lambda m: arms[m])
+    assert out["outcome"] == "said" and out["model"] == "opus"  # batch 1 is odd: the first model speaks
+    assert [m["text"] for m in store.thread(conn)] == ["Smith talks Friday; I'd go."]
+    assert arms["opus"].seen == arms["sonnet"].seen  # the very same page
+    rows = conn.execute("SELECT id, kind, model, outcome, said, pair_id, prompt FROM active_calls ORDER BY id").fetchall()
+    assert [(r["kind"], r["model"], r["outcome"]) for r in rows] == [("think", "opus", "said"), ("shadow", "sonnet", "said")]
+    assert rows[1]["pair_id"] == rows[0]["id"] and rows[1]["said"] == "Q-FARM Friday, Smith. Worth it." and "<new>" in rows[0]["prompt"]
+    assert compare.arms(c, 2, NOW) == ("sonnet", "opus")
+    j = compare.summary(conn, c)
+    assert j["running"] and j["pairs"][0]["shadow_said"].startswith("Q-FARM") and j["stats"]["opus"]["spoke"] == 1
+    assert store.today(conn, NOW)["think_usd"] == pytest.approx(0.02)  # the shadow counts against the cap
+    assert compare.model_for(c, NOW + dt.timedelta(days=4)) == "sonnet" and compare.arms(c, 1, NOW + dt.timedelta(days=4)) == ("sonnet", None)
+
+
+def test_trial_budget_warns_once_then_stops(conn, monkeypatch):
+    on(conn)
+    c = trial_cfg(budget=1.0)
+    monkeypatch.setattr(store, "cfg", lambda: c)
+    sent = []
+    from core.notify import push
+    monkeypatch.setattr(push, "send", lambda *a, **k: sent.append(a[1:3]) or (1, 0))
+    store.record_call(conn, "think", "said", cost_usd=0.85)
+    assert compare.budget(conn, c, NOW) == "ok" and compare.budget(conn, c, NOW) == "ok"
+    assert len(sent) == 1 and "$0.85 of $1.00" in sent[0][1]
+    store.record_call(conn, "reply", "reply", cost_usd=0.2)
+    assert compare.budget(conn, c, NOW) == "over"
+    assert loop.tick(conn, NOW, c=c, provider=lambda m: Scripted({"say": "x"}, model=m))["why"] == "trial budget spent"
+    with pytest.raises(reply.ReplyError, match="budget"):
+        reply.say(conn, "what about the seminar?", dry=True)
+

@@ -377,7 +377,7 @@ CREATE TABLE IF NOT EXISTS active_updates (           -- one burst of new inform
 );
 CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for cost and for reviewing the experiment
   id          INTEGER PRIMARY KEY,
-  kind        TEXT NOT NULL,                 -- think | reply
+  kind        TEXT NOT NULL,                 -- think | shadow (a trial's second model) | reply
   update_id   INTEGER,
   message_id  INTEGER,
   model       TEXT,
@@ -389,5 +389,8 @@ CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for c
   tokens_cached INTEGER NOT NULL DEFAULT 0,
   tokens_out  INTEGER NOT NULL DEFAULT 0,
   cost_usd    REAL NOT NULL DEFAULT 0,
+  said        TEXT,                          -- what the model wrote (posted or not); a trial's shadow keeps its would-be piece here
+  pair_id     INTEGER,                       -- for kind shadow: the speaking call it was asked beside
+  prompt      TEXT,                          -- during a trial, the step's data page, so each pair can be read with what it saw
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );

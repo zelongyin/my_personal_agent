@@ -217,11 +217,12 @@ def close_update(conn: sqlite3.Connection, u: dict, note: str) -> None:
 
 def record_call(conn: sqlite3.Connection, kind: str, outcome: str, *, update_id: int | None = None, message_id: int | None = None,
                 model: str | None = None, prompt_version: str | None = None, topic: str | None = None, note: str | None = None,
-                tokens_in: int = 0, tokens_cached: int = 0, tokens_out: int = 0, cost_usd: float = 0.0) -> int:
+                tokens_in: int = 0, tokens_cached: int = 0, tokens_out: int = 0, cost_usd: float = 0.0, said: str | None = None,
+                pair_id: int | None = None, prompt: str | None = None) -> int:
     cid = conn.execute("INSERT INTO active_calls(kind, outcome, update_id, message_id, model, prompt_version, topic, note, tokens_in,"
-                       " tokens_cached, tokens_out, cost_usd) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                       " tokens_cached, tokens_out, cost_usd, said, pair_id, prompt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        (kind, outcome, update_id, message_id, model, prompt_version, topic, (note or "")[:500] or None, tokens_in,
-                        tokens_cached, tokens_out, round(cost_usd, 6))).lastrowid
+                        tokens_cached, tokens_out, round(cost_usd, 6), said, pair_id, prompt)).lastrowid
     conn.commit()
     return int(cid)
 
@@ -233,13 +234,14 @@ def today(conn: sqlite3.Connection, now: dt.datetime | None = None) -> dict:
     rows = conn.execute("SELECT kind, COALESCE(SUM(cost_usd), 0) AS usd, COUNT(*) AS n FROM active_calls WHERE created_at >= ?"
                         " GROUP BY kind", (since,)).fetchall()
     by = {r["kind"]: (float(r["usd"]), int(r["n"])) for r in rows}
-    return {"pieces": int(pieces), "think_usd": round(by.get("think", (0.0, 0))[0], 4), "reply_usd": round(by.get("reply", (0.0, 0))[0], 4),
-            "calls": sum(n for _, n in by.values())}
+    think, shadow = by.get("think", (0.0, 0))[0], by.get("shadow", (0.0, 0))[0]
+    return {"pieces": int(pieces), "think_usd": round(think + shadow, 4), "shadow_usd": round(shadow, 4),  # thinking includes a trial's shadow
+            "reply_usd": round(by.get("reply", (0.0, 0))[0], 4), "calls": sum(n for _, n in by.values())}
 
 
 def notebook(conn: sqlite3.Connection, limit: int = 40) -> list[dict]:
     """The latest model calls with what came of them, for Settings → Agent (beta) and the experiment's review."""
-    rows = conn.execute("SELECT c.*, m.text AS said FROM active_calls c LEFT JOIN active_messages m ON m.id = c.message_id"
+    rows = conn.execute("SELECT c.*, COALESCE(m.text, c.said) AS said FROM active_calls c LEFT JOIN active_messages m ON m.id = c.message_id"
                         " ORDER BY c.id DESC LIMIT ?", (limit,)).fetchall()
     return [{"id": r["id"], "at": r["created_at"], "kind": r["kind"], "outcome": r["outcome"], "topic": r["topic"], "note": r["note"],
              "said": r["said"], "model": r["model"], "tokens_in": r["tokens_in"], "tokens_cached": r["tokens_cached"],
@@ -263,10 +265,17 @@ def overlap(a: str, b: str) -> float:
 
 def state(conn: sqlite3.Connection, after: int = 0) -> dict:
     """What the Home chat needs: whether the mode is on, the current chat, today's counts and the next step."""
+    from . import compare
+
     c = cfg()
     lim = sub(c, "limits")
     u = open_update(conn)
+    t = compare.trial(c)
+    trial = {"models": t["models"], "until": iso(t["until"]), "spent_usd": round(compare.spent(conn, t), 4),
+             "budget_usd": float(t.get("budget_usd") or 0)} if t else None
+    cap = float((t or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))
     return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn),
-            "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": float(lim.get("cost_cap_usd_day", 0.3)),
+            "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap,
                      "reply_usd_day": float(lim.get("reply_cost_cap_usd_day", 0.3))},
-            "thinking": bool(u), "next_at": u.get("next_at") if u else None, "model": c.get("model", "")}
+            "thinking": bool(u), "next_at": u.get("next_at") if u else None,
+            "model": " vs ".join(t["models"]) if t else compare.model_for(c), "trial": trial}

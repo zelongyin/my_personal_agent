@@ -16,7 +16,7 @@ import time
 
 from core.config import ROOT
 
-from . import sources, store, think
+from . import compare, sources, store, think
 
 LOCK = ROOT / "data" / "active.lock"
 _state = {"last_run": None, "last_clock": None}
@@ -74,9 +74,11 @@ def notice(conn, now: dt.datetime, c: dict) -> dict | None:
     return store.new_update(conn, ", ".join(kinds), _refs(None, new), now)
 
 
-def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = None, force: bool = False) -> dict:
+def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = None, force: bool = False, shadow=None,
+         provider=None) -> dict:
     """One look: notice new things (when a run finished, the clock says so, or `force`), then take a due step.
-    Returns what happened, for logs and tests."""
+    `thinker` (and `shadow`) are used as given; otherwise `provider(model)` builds them, the speaking and the shadow
+    model coming from compare.arms (a trial alternates them by batch). Returns what happened, for logs and tests."""
     c = c or store.cfg()
     now = now or store.utcnow()
     if not store.is_on(conn):
@@ -102,12 +104,18 @@ def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = No
         u["next_at"] = store.iso(owner + hold)
         store.save_update(conn, u)
         return {"did": "holding", "update": u["id"]}
-    lim, day = store.sub(c, "limits"), store.today(conn, now)
-    if day["pieces"] >= int(lim.get("pieces_per_day", 30)) or day["think_usd"] >= float(lim.get("cost_cap_usd_day", 0.3)):
+    lim, day, trial = store.sub(c, "limits"), store.today(conn, now), compare.trial(c, now)
+    cap = float((trial or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))  # a trial runs two models: its own cap
+    over = compare.budget(conn, c, now) == "over"
+    if over or day["pieces"] >= int(lim.get("pieces_per_day", 30)) or day["think_usd"] >= cap:
         store.mark_seen(conn, u["items"])
         store.close_update(conn, u, "budget")
-        return {"did": "budget", "update": u["id"]}
-    out = think.step(conn, u, thinker or think.make_thinker(False, c), c, now)
+        return {"did": "budget", "update": u["id"], "why": "trial budget spent" if over else "daily cap"}
+    if thinker is None:
+        live, second = compare.arms(c, u["id"], now)
+        get = provider or (lambda m: think.make_thinker(False, c, m))
+        thinker, shadow = get(live), (get(second) if second else None)
+    out = think.step(conn, u, thinker, c, now, shadow=shadow)
     return {"did": "step", "update": u["id"], **out}
 
 
@@ -123,16 +131,21 @@ def _main(log=print) -> None:
         return
     conn = db.connect()
     db.init(conn)
-    thinker = None
+    cache: dict[tuple, object] = {}
     log("active: loop started")
     while True:
         c = store.cfg()
+
+        def provider(model: str, c: dict = c):  # one client per model and setting; a change in app.yaml takes effect here
+            key = (model, c.get("effort"), c.get("max_tokens"), c.get("fallbacks"))
+            if key not in cache:
+                cache[key] = think.make_thinker(False, c, model)
+            return cache[key]
         try:
             if store.is_on(conn):
-                thinker = thinker or think.make_thinker(False, c)
-                out = tick(conn, thinker=thinker, c=c)
+                out = tick(conn, c=c, provider=provider)
                 if out.get("did") == "step":
-                    log(f"active: update {out.get('update')} → {out.get('outcome')}"
+                    log(f"active: update {out.get('update')} ({out.get('model')}) → {out.get('outcome')}"
                         + (f": {out.get('say')}" if out.get("say") else f" ({out.get('why') or out.get('next')})"))
                     continue  # a step may be followed at once by the next one when it is due
         except Exception as e:  # noqa: BLE001  (the loop must outlive any one bad look)

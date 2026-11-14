@@ -245,10 +245,10 @@ class MockThinker:
         return Call(text=json.dumps(out), model=self.model, tokens_in=len(system + user) // 4, tokens_out=60, cost_usd=0.0)
 
 
-def make_thinker(dry: bool, c: dict):
+def make_thinker(dry: bool, c: dict, model: str | None = None):
     if dry:
         return MockThinker()
-    model = c.get("model", "claude-opus-5-5")
+    model = model or c.get("model", "claude-opus-5-5")
     prices = dict(settings().llm.model_dump().get("prices_usd_per_mtok") or {})
     return ClaudeThinker(model, c.get("effort", "low"), int(c.get("max_tokens", 2000)), str(c.get("fallbacks") or ""), prices,
                          secret("ANTHROPIC_API_KEY", required=True))
@@ -287,8 +287,42 @@ def judge(conn, t: Thought, shown_refs: set[str], c: dict) -> tuple[str, str]:
 
 # ---- one step -----------------------------------------------------------------------------------------------------
 
-def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None = None) -> dict:
-    """Think once about update `u`; maybe write a piece; schedule or close the update. Returns what happened."""
+def _ask(thinker, system: str, user: str) -> tuple[Call | None, str]:
+    try:
+        return thinker.think(system, user), ""
+    except Exception as e:  # noqa: BLE001  (network or API trouble: the caller decides)
+        return None, f"{type(e).__name__}: {e}"[:300]
+
+
+def _read(conn, call: Call, u: dict, shown: list[dict], c: dict) -> tuple[Thought | None, str, str]:
+    """(thought, outcome, why) for one answer, with no side effects: parse, cut to length, judge."""
+    try:
+        t = Thought.model_validate(json.loads(call.text or "{}"))
+    except (json.JSONDecodeError, ValidationError) as e:
+        return None, "invalid", f"unreadable answer ({call.stop}): {str(e)[:200]}"
+    refs = {it["ref"] for it in u["items"]}
+    t.refs = [r for r in t.refs if r in refs]
+    t.look = [r for r in t.look if r in refs and r not in (u.get("look") or [])][:2]
+    say = trim(t.say, int(store.sub(c, "limits").get("max_words", 45))) if t.say else ""
+    if say is None:
+        return t, "invalid", "too long even cut to two sentences"
+    t.say = say
+    outcome, why = judge(conn, t, {x["ref"] for x in shown}, c)
+    return t, outcome, why
+
+
+def _note(why: str, t: Thought | None) -> str:
+    if t is None:
+        return why
+    nxt = "now" if t.look and t.next == "done" else t.next
+    return "; ".join(x for x in (why, f"next {nxt}" + (f" {t.minutes} min" if nxt == "later" else ""),
+                                 f"look {','.join(t.look)}" if t.look else "") if x)
+
+
+def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None = None, shadow=None) -> dict:
+    """Think once about update `u`; maybe write a piece; schedule or close the update. Returns what happened.
+    With `shadow` (a trial, compare.py), a second model answers the same prompt at the same time; its answer is judged
+    and recorded beside the first (kind shadow) but never posted and never steers the update."""
     c = c or store.cfg()
     now = now or store.utcnow()
     lim, loop = store.sub(c, "limits"), store.sub(c, "loop")
@@ -299,36 +333,37 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
     for it in u["items"]:
         if it["ref"] in shown_now:
             it["shown"] = it.get("shown", 0) + 1
-    try:
-        call = thinker.think(system, user)
-    except Exception as e:  # noqa: BLE001  (network or API trouble: try again at the next look, never crash the loop)
-        store.record_call(conn, "think", "error", update_id=u["id"], model=getattr(thinker, "model", ""), prompt_version=version,
-                          note=f"{type(e).__name__}: {e}"[:300])
+    if shadow is not None:  # both at once: same prompt, same moment
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            f_live, f_shadow = ex.submit(_ask, thinker, system, user), ex.submit(_ask, shadow, system, user)
+            (call, err), (s_call, s_err) = f_live.result(), f_shadow.result()
+        s_read = _read(conn, s_call, u, shown, c) if s_call else (None, "error", s_err)  # judged before the live piece exists
+    else:
+        call, err = _ask(thinker, system, user)
+    prompt = user if shadow is not None else None  # kept during a trial, so each pair can be read with what it saw
+    if call is None:
+        lid = store.record_call(conn, "think", "error", update_id=u["id"], model=getattr(thinker, "model", ""), prompt_version=version,
+                                note=err, prompt=prompt)
+        if shadow is not None:
+            _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""))
         u["steps"] = u.get("steps", 0) + 1
         if u["steps"] >= int(lim.get("steps_per_update", 8)):
             store.close_update(conn, u, "error")
         else:
             u["next_at"] = store.iso(now + dt.timedelta(minutes=5))
             store.save_update(conn, u)
-        return {"outcome": "error", "error": str(e)}
+        return {"outcome": "error", "error": err}
     meter = dict(model=call.model, prompt_version=version, tokens_in=call.tokens_in, tokens_cached=call.tokens_cached,
                  tokens_out=call.tokens_out, cost_usd=call.cost_usd)
-    try:
-        t = Thought.model_validate(json.loads(call.text or "{}"))
-    except (json.JSONDecodeError, ValidationError) as e:
-        store.record_call(conn, "think", "invalid", update_id=u["id"], note=f"unreadable answer ({call.stop}): {str(e)[:200]}", **meter)
+    t, outcome, why = _read(conn, call, u, shown, c)
+    if t is None:
+        lid = store.record_call(conn, "think", "invalid", update_id=u["id"], note=why, prompt=prompt, **meter)
+        if shadow is not None:
+            _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""))
         store.close_update(conn, u, "invalid")
         return {"outcome": "invalid"}
     refs = {it["ref"]: it for it in u["items"]}
-    shown_refs = {s["ref"] for s in shown}
-    t.refs = [r for r in t.refs if r in refs]
-    t.look = [r for r in t.look if r in refs and r not in (u.get("look") or [])][:2]
-    say = trim(t.say, int(lim.get("max_words", 45))) if t.say else ""
-    if say is None:
-        outcome, why = "invalid", "too long even cut to two sentences"
-    else:
-        t.say = say
-        outcome, why = judge(conn, t, shown_refs, c)
     mid = None
     if outcome == "said":
         keys = [refs[r]["key"] for r in t.refs]
@@ -339,12 +374,11 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
         for it in u["items"]:
             if it["ref"] in t.refs:
                 it["cited"] = True  # a later step of this update moves on to the rest
-    nxt = t.next
-    if t.look and nxt == "done":
-        nxt = "now"  # it asked to read something: let it
-    store.record_call(conn, "think", outcome, update_id=u["id"], message_id=mid, topic=t.topic or None,
-                      note="; ".join(x for x in (why, f"next {nxt}" + (f" {t.minutes} min" if nxt == "later" else ""),
-                                                 f"look {','.join(t.look)}" if t.look else "") if x), **meter)
+    nxt = "now" if t.look and t.next == "done" else t.next  # it asked to read something: let it
+    lid = store.record_call(conn, "think", outcome, update_id=u["id"], message_id=mid, topic=t.topic or None, note=_note(why, t),
+                            said=t.say or None, prompt=prompt, **meter)
+    if shadow is not None:
+        _record_shadow(conn, u, s_call, s_read, lid, version, getattr(shadow, "model", ""))
     u["steps"] = u.get("steps", 0) + 1
     u["look"], u["left"] = t.look, t.left[:4]
     if nxt == "done":
@@ -359,4 +393,14 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
         u["next_at"] = store.iso(now + wait)
         store.save_update(conn, u)
     return {"outcome": outcome, "say": t.say if outcome == "said" else "", "why": why, "next": nxt, "message_id": mid,
-            "cost_usd": call.cost_usd}
+            "cost_usd": call.cost_usd + (s_call.cost_usd if shadow is not None and s_call else 0.0), "model": call.model}
+
+
+def _record_shadow(conn, u: dict, call: Call | None, read: tuple, pair_id: int, version: str, model: str) -> None:
+    t, outcome, why = read
+    if call is None:
+        store.record_call(conn, "shadow", "error", update_id=u["id"], model=model, prompt_version=version, note=why, pair_id=pair_id)
+        return
+    store.record_call(conn, "shadow", outcome, update_id=u["id"], model=call.model, prompt_version=version, topic=(t.topic if t else None) or None,
+                      note=_note(why, t), said=(t.say if t else None) or None, pair_id=pair_id, tokens_in=call.tokens_in,
+                      tokens_cached=call.tokens_cached, tokens_out=call.tokens_out, cost_usd=call.cost_usd)

@@ -34,6 +34,9 @@ MIGRATIONS = [
     ("events", "priority", "INTEGER"),
     ("events", "reason", "TEXT"),
     ("mail", "event", "TEXT"),  # the triage's event proposal (JSON), see apps/mailbox/triage.py MailEvent
+    ("active_calls", "said", "TEXT"),  # apps/active compare trial (2026-11-14): what each model wrote
+    ("active_calls", "pair_id", "INTEGER"),
+    ("active_calls", "prompt", "TEXT"),
 ]
 
 
