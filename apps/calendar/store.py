@@ -58,24 +58,14 @@ def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: di
 OWNER_MADE_FLOOR = 7  # the least priority an event the owner made or changed can have (above the set-aside threshold)
 
 
-PREFIX_GOOGLE = "Google · "  # how the sync names Google calendars
 OWN_KEY = "calendar.own"  # kv: JSON list of the owner's own calendars, as named in `events`, written by each clean sync
-
-
-def house_calendar() -> str:
-    """The calendar the mailbox fills with events found in mail ("Google · From the agent"): the house's, not the owner's."""
-    try:
-        from apps.mailbox import build as mbuild
-        return PREFIX_GOOGLE + str(mbuild.cfg().get("events_calendar") or "From the agent")
-    except Exception:  # noqa: BLE001
-        return PREFIX_GOOGLE + "From the agent"
 
 
 def set_own(conn: sqlite3.Connection, names: list[str]) -> None:
     import json
 
     from core import db
-    db.kv_set(conn, OWN_KEY, json.dumps(sorted(n for n in names if n != house_calendar())))
+    db.kv_set(conn, OWN_KEY, json.dumps(sorted(names)))  # the owl's From the agent calendar counts too (owner, 2026-11-14)
 
 
 def own_calendars(conn: sqlite3.Connection) -> set[str]:
