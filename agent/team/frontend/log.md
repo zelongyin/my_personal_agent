@@ -124,3 +124,6 @@
 
 ## 2026-11-13 — calendar List view as one agenda
 - Did: work_calendar.html List view uses one .ag panel with .ag-dh date strips (id d<day> kept for the month jump) and hairline rows. The .cal-day panels are gone. Owner asked for an "official agenda" look.
+
+## 2026-11-13 — Cryo lab in every style
+- Did: scene.css no longer gates on data-style=pixel-tech. Non-pixel styles get --edge/--pb/--pixel/--read fallbacks on .c1 (rounded panel, line-colour edges, the style fonts). Gallery wall (archived) stays Pixel-tech only. Checked all 7 styles, light and dark.
