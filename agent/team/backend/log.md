@@ -168,3 +168,10 @@
 **Why:** owner: "put your last test outputs onto the app so I'll see how it looks".
 **Open:** the owner clears it with Refresh; the trial is unaffected (spend $0, 0 pieces).
 **Owner said:** as above.
+
+## 2026-11-14 · back end (session pa-14): Opus shown by default, both histories kept, push at the trial's end (`e67f232`, `4347ccf`)
+**Did:** `compare.speaker: claude-opus-5-5` (shown in the chat); Sonnet answers every look as `shadow` and every follow-up as `reply_shadow` (background thread, own DB connection, actions only noted), so both models' histories are complete in active_calls; follow-ups answered by Opus during and after the trial (`compare.reply_arms`; checked on a copy: 9¢ for the day's first question, within the chat's 1,200 tokens). Trial reply cap $0.60/day. `compare.ended()` pushes once when the period is over and posts a line in the Home chat; the $2.40 warning posts there too. Deleted my scheduled Tue 08:30 auto-review (the owner will prompt); the Sat 19:00 health check stays. Board: merged the two template items, added `push-off` (no device subscribed to Web Push).
+**Why:** owner: "Keep both models' chat history in database. Send me a push when the two-model experiment period ends, so I can prompt you to review. For now display the opus result by default so I'll feel."
+**Open:** owner turns notifications on (Work → Mail); the review when the owner asks after Tue 06:30.
+**Owner said:** as above.
+

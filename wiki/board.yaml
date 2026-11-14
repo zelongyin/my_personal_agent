@@ -4,13 +4,9 @@
 # Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
 #   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
-- id: systemd-templates
-  text: Template the systemd units (user, paths) for forks; waiting for the owner's go-ahead since it touches ops/systemd.
-  who: agent
-  role: backend
-  since: 2026-11-10
 - id: template-next
-  text: Template track next — tier-0 test on a clean clone, settings.example.yaml, fresh-history public repo when publishing.
+  title: Template track
+  text: Template track next — systemd units templated for forks (waits for your go, it touches ops/systemd), a tier-0 test on a clean clone, settings.example.yaml, a fresh-history public repo when publishing.
   who: agent
   role: backend
   since: 2026-11-10
@@ -94,3 +90,10 @@ items:
   role: backend
   since: '2026-11-14'
   note: 'A push when it ends: then ask the back end to review. Budget $3 (both models and the answers): a push at $2.40, a stop at $3 until you raise it. Plan and log: Dev → Notes → Active agent.'
+- id: push-off
+  title: Turn on notifications on your phone
+  text: No device is subscribed to the house's push, so mail alerts, the evening calendar push and the owl trial's notices reach no one; in the installed app open Work → Mail and tap Turn on notifications.
+  who: owner
+  role: backend
+  since: '2026-11-14'
+  note: The trial's budget warning and its end are also posted in the Home chat, so you see them either way.
