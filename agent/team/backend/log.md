@@ -187,3 +187,10 @@
 **Why:** owner: more emotions to respond with; chat more opaque with rounded corners; a top-right icon to hide or show the chat.
 **Open:** nothing new.
 **Owner said:** as above.
+
+## 2026-11-14 · back end (session pa-14): ratings, memory doc, 8 a day, past chats (`c5beda7`)
+**Did:** tap an owl message → 👍/👎, comment, Share (`active_feedback`, `POST /api/active/feedback`); the latest 10 go into each look. The owl's memory doc (`active_memory`, Settings → Agent "The owl's memory", `GET/POST/DELETE /api/active/memory`), written from the chat by `[remember:]`/`[forget:]` markers in the answer (no extra call), each change posted as a house line. Prompt think.v2 (memory + ratings + "Today: N of at most 8") for both trial models. Limits 8/day, 3/batch, 45-min gap between spoken batches unless urgent (rank ≥80), closed batches mark all items seen (the morning's long-tail cascade of 7 batches came from leftovers being re-offered). History opens past chats in the chat view, read-only, with Share (share sheet or clipboard). Plan for compression (ratings → rules → skills, distilling step) written in the Dev note for discussion.
+**Why:** owner's five-point message: feedback with comments, chat-editable preferences ("this should be a quick operation"), no repeated topics, "8 throughout the whole day", past conversations in the chat UI to share.
+**Open:** the owner's answers on the distilling plan (trigger, approval, skill cut); morning data: 11 pieces from 15 looks ($0.50 with both models); two repeated the preview (invisible to the owl by design). API credit $2.32: owner to top up.
+**Owner said:** "Something like 8 throughout the whole day might be fine. How much would that cost?"; "they should be extract as long term memories or skills eventually"; "This should be a quick operation so wouldn't cost much right?".
+
