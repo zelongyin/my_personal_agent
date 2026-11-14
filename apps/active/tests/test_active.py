@@ -324,6 +324,7 @@ def test_trial_budget_warns_once_then_stops(conn, monkeypatch):
     store.record_call(conn, "think", "said", cost_usd=0.85)
     assert compare.budget(conn, c, NOW) == "ok" and compare.budget(conn, c, NOW) == "ok"
     assert len(sent) == 1 and "$0.85 of $1.00" in sent[0][1]
+    assert [m["role"] for m in store.thread(conn)] == ["house"]  # the warning is in the chat too
     store.record_call(conn, "reply", "reply", cost_usd=0.2)
     assert compare.budget(conn, c, NOW) == "over"
     assert loop.tick(conn, NOW, c=c, provider=lambda m: Scripted({"say": "x"}, model=m))["why"] == "trial budget spent"
@@ -377,4 +378,5 @@ def test_the_end_of_a_trial_is_pushed_once(conn, monkeypatch):
     later = NOW + dt.timedelta(days=3, minutes=1)
     assert compare.ended(conn, c, later) and not compare.ended(conn, c, later + dt.timedelta(hours=1))
     assert len(sent) == 1 and sent[0][0] == "Owl trial is over" and "Ask the back end to review" in sent[0][1]
+    assert store.thread(conn)[-1]["role"] == "house" and "trial is over" in store.thread(conn)[-1]["text"]  # on Home too
 

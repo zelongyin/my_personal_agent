@@ -72,6 +72,7 @@ def ended(conn: sqlite3.Connection, c: dict, now: dt.datetime | None = None, log
     kv_set(conn, ENDED_KEY, str(t.get("until")))
     names = " vs ".join(m.replace("claude-", "").replace("-5-5", " 5.5").title() for m in (t.get("models") or []))
     after = str(t.get("after") or c.get("model", "")).replace("claude-", "").replace("-5-5", " 5.5").title()
+    store.add_message(conn, "house", f"The {names} trial is over. Ask the back end to review it; {after} speaks alone until you pick.")
     try:
         from core.notify import push
         push.send(conn, "Owl trial is over", f"The {names} trial ended. Ask the back end to review it; {after} speaks alone until you pick.",
@@ -124,6 +125,8 @@ def budget(conn: sqlite3.Connection, c: dict, now: dt.datetime | None = None, lo
     from core.db import kv_get, kv_set
     if used >= cap * float(t.get("warn_at", 0.8)) and kv_get(conn, WARNED_KEY) != f"{cap:.2f}":
         kv_set(conn, WARNED_KEY, f"{cap:.2f}")  # once per budget: raising it re-arms the warning
+        store.add_message(conn, "house", f"The trial has spent ${used:.2f} of its ${cap:.2f}. At ${cap:.2f} the owl stops; "
+                          "tell the back end (or raise compare.budget_usd) to keep it going.")  # seen on Home even without push
         try:
             from core.notify import push
             push.send(conn, "Owl trial nearing its budget", f"${used:.2f} of ${cap:.2f} spent on the Opus vs Sonnet trial. "
