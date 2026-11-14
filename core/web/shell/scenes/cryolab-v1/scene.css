@@ -96,3 +96,35 @@ span.c1-obj{cursor:default;pointer-events:none}
 @keyframes c1-frost{0%{filter:none}25%{filter:brightness(1.3) saturate(.45) hue-rotate(150deg) drop-shadow(0 0 10px #bfefff)}100%{filter:none}}
 @keyframes c1-attract{0%,55%{opacity:0}60%,100%{opacity:1}}
 @keyframes c1-pop{from{transform:translateY(6px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+/* Active mode (apps/active; the chat lives on the lab). Owner, 2026-11-14: an immersive chat, so the lab runs edge to
+   edge and as tall as the screen allows down to the section bar (scene.js sets --c1top). The art keeps its shape: the
+   panel grows to cover the space and the sides crop evenly. The owl's pieces sit in dark see-through bubbles with its
+   avatar, in tighter type. :root raises these over the card's own rules in apps/briefing/pages/_brief.html. */
+:root.pa-active body:has(.c1>.brief.act){overflow-x:clip}
+:root.pa-active .c1:has(>.brief.act){
+  --c1h:max(calc(100vw * 1448 / 1086), calc(100svh - var(--c1top, 8rem) - 5.9rem - env(safe-area-inset-bottom)));
+  --c1w:max(100vw, calc(var(--c1h) * 1086 / 1448));
+  --c1crop:calc((var(--c1w) - 100vw) / 2);
+  width:var(--c1w);max-width:none;height:var(--c1h);aspect-ratio:auto;margin:0 0 .6rem calc(50% - var(--c1w) / 2);
+  border-radius:0;box-shadow:none}
+:root.pa-active .c1>section.brief.act{left:var(--c1crop);right:var(--c1crop);padding-inline:.7rem}
+:root.pa-active .c1>button.act-eye{right:calc(var(--c1crop) + .7rem)}
+/* a shade over the lab while the chat shows, deepest under the messages, so they read on any part of the art */
+:root.pa-active .c1:has(>.brief.act:not(.act-hidden))::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,.14) 40%,rgba(0,0,0,.3) 100%)}
+:root.pa-active .c1>section.brief.act .bq-log{gap:.3rem}
+:root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai){font-size:.8125rem;line-height:1.28;padding:.32rem .62rem .36rem;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 10px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai{background:rgba(8,11,15,.66);color:#f4efe4;
+  margin-left:2.05rem;max-width:calc(90% - 2.05rem)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.sys{background:rgba(10,14,18,.42);color:#d9d3c7}
+:root.pa-active .c1>section.brief.act .bq-log li.me{background:color-mix(in srgb,var(--accent) 62%,rgba(10,14,18,.5));color:#fff}
+:root.pa-active .c1>section.brief.act .bq-log li :is(a,.bq-dh){color:#ffd58a}
+:root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai) :is(.bq-t,.bq-fbn,.small,.muted,.bq-ds,.bq-dt){color:rgba(244,239,228,.66)}
+/* the owl's avatar beside its messages, once per run (on the last one, like a messaging app) */
+:root.pa-active .c1>section.brief.act .bq-log li.ai::before{display:block;content:"";position:absolute;left:-2.05rem;top:auto;bottom:0;width:1.65rem;height:1.65rem;
+  border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}  /* the picture comes from _brief.html's rule: --owl is a page-relative url */
+:root.pa-active .c1>section.brief.act .bq-log li.ai:has(+ li.ai)::before{visibility:hidden}
+:root.pa-active .c1>section.brief.act #brief-msg h2{color:#f4efe4}
+:root.pa-active .c1>section.brief.act .act-bar .act-st,:root.pa-active .c1>section.brief.act .bq-foot,:root.pa-active .c1>section.brief.act .bq-foot a{color:#f4efe4;text-shadow:0 1px 3px rgba(0,0,0,.6)}

@@ -149,6 +149,9 @@
   }
 
   // coming back with the Back button shows the lab again, with the door shut and no card open
+  // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts
+  const top = () => document.documentElement.style.setProperty("--c1top", Math.round(scene.getBoundingClientRect().top + scrollY) + "px");
+  top(); addEventListener("resize", top); addEventListener("load", top);
   addEventListener("pageshow", () => {
     scene.querySelectorAll(".open").forEach((f) => f.classList.remove("open"));
     bubble.hidden = true; delete bubble.dataset.for;

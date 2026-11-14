@@ -499,3 +499,6 @@ html{overflow-x:hidden}body{overflow-x:clip}
 .sch-edit{display:flex;gap:.4rem;margin-top:.45rem}
 .sch-edit input{flex:1;min-width:0;max-width:11rem;min-height:2rem;padding:0 .5rem;border:1px solid var(--line);border-radius:.5rem;background:var(--card);color:var(--fg);font:inherit;font-size:16px}
 .sch-edit button{min-height:2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+
+/* installed on the phone (no browser bar): the page starts close under the status bar (owner, 2026-11-14) */
+@media (display-mode:standalone){:root .top{padding-top:.25rem}}
