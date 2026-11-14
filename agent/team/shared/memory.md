@@ -24,3 +24,5 @@
 - Pause a feed, do not remove it, when its items should stop appearing on a tab: `tab_of` reads the kind from the
   live config and falls back to the kind stamped on the item at fetch time, so removing a feed sends its archived
   items back to whichever tab they were first filed under. Paused keeps the routing and stops new fetches.
+- YAML 1.1 (PyYAML) reads bare `off`/`on`/`yes`/`no` as booleans: quote them when a setting is a word, and accept the boolean in code if the owner may write it bare (found in `newsletter_kinds`, fixed bdd54b8, 2026-11-14).
+
