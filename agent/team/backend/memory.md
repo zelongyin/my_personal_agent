@@ -31,3 +31,4 @@
 - Mail events: triage.v3 `event` → `apps/mailbox/events.py` → Google calendar "From mail" (owner-created; our token has calendar.events only, no calendar creation) → `mail_events` table; dedupe title+start.
 - Calendar pushes live in `apps/calendar/notify.py`, gated by `calendar_notices` (day, kind); evening_push 21:00 in app.yaml.
 - Board items: owner commands go in `commands:` [{run, why, optional}], never in prose; never add a key a second time to an item (PyYAML keeps the last; `make site` now warns).
+- Schedules: `core/schedules.py` REGISTRY is the one list of timers; a new piece of furniture adds a row there and calls `schedules.enabled(id)` first thing in its run. Costs: `core/costs.py` (`/api/costs`), Agent chat and build rounds included.

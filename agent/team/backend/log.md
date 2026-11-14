@@ -137,3 +137,9 @@
 **Why:** owner: "every end of the day push a notification about the earliest event the next day".
 **Open:** the front end's write.apply now takes `end_date`; mail events could pass it for multi-day workshops (MailEvent has no end date yet).
 **Owner said:** as above.
+
+## 2026-11-13 · Settings: Spend and Schedules (`c451cd5`)
+**Did:** `core/costs.py` (runs + briefing_chat + jobs by local day and furniture; `GET /api/costs`), `core/schedules.py` (REGISTRY of the ten schedules; pause list `config/schedules.yaml` checked at the top of every run; `set_schedule` rewrites app.yaml + the timer's OnCalendar, `pending()` compares ops/systemd with /etc/systemd/system; `GET/POST /api/schedules`), two Settings panels (table of 14 days × furniture; switches + time inputs), built in and refreshed live. Spend so far: build rounds $12.70 (2 rounds), chat $0.59, everything else cents.
+**Why:** owner: a current API cost estimate per day on what; the list of recurring schedules to check, turn on/off or reconfigure (owl too → the API is there; the front end can add a chat tool).
+**Open:** a time change needs `make install-units` (owner); the owl has no schedule/cost tool yet (front end's area); markets-intraday and digest-retry still show "not installed"/"timer off" until the owner installs them.
+**Owner said:** "current API cost estimate that shows up in settings"; "list of recurring schedules in settings that I (and the agent owl) can check and selectively turn on or off or reconfigure".
