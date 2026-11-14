@@ -127,3 +127,7 @@
 
 ## 2026-11-13 — Cryo lab in every style
 - Did: scene.css no longer gates on data-style=pixel-tech. Non-pixel styles get --edge/--pb/--pixel/--read fallbacks on .c1 (rounded panel, line-colour edges, the style fonts). Gallery wall (archived) stays Pixel-tech only. Checked all 7 styles, light and dark.
+
+## 2026-11-14 — Active mode layout
+- Did: scene.css `:root.pa-active` rules: tall edge-to-edge lab (width/height from --c1h/--c1w, crop vars, body overflow-x clip), shade ::after, dark glass bubbles, avatar on the last of a run, tighter type. app.css: standalone .top padding .25rem. Did not touch _brief.html or briefing.js (backend pa-14 has uncommitted work there).
+- Gotcha: url() in a custom property resolves against the stylesheet that uses var(), so --owl must be used from _brief.html.
