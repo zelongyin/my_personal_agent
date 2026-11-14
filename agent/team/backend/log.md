@@ -162,3 +162,9 @@
 **Open:** the day-1 check (Sat 19:00) and the write-up (Tue 08:30) are scheduled into this session. First pair on a copy: same piece from both (Opus 2.6¢, Sonnet 1.3¢), but Opus added "your calendar looks clear then", beyond its page; prompt kept fixed for the trial. Weekend data will be light.
 **Owner said:** "Yes proceed"; Sonnet recommended by me, Haiku ruled out.
 
+
+## 2026-11-14 · back end (session pa-14): preview of the test outputs in the live chat (`03a84dc`)
+**Did:** posted the 08:10 trial's conversation (house label, 4 pieces, a 👍'd "ok sounds good", the solid-neon question and answer) into the live active chat as model `preview`; previews are shown but left out of the owl's thread context, near-duplicate check and piece count. pa-api restarted.
+**Why:** owner: "put your last test outputs onto the app so I'll see how it looks".
+**Open:** the owner clears it with Refresh; the trial is unaffected (spend $0, 0 pieces).
+**Owner said:** as above.
