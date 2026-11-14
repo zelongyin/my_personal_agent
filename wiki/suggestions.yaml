@@ -4,29 +4,6 @@
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
 items:
-- id: furniture-manifest
-  title: One manifest per piece, and the page built from it
-  text: 'Make each piece''s app.yaml its full manifest: its kind, sources and keys, the tables and files it owns and the ones
-    it reads, its model step, pages, API routes and the tools it offers the Agent. Add a test that fails when a piece''s code
-    touches a table its manifest does not name, and build the per-piece cards of the Dev note “The furniture, piece by piece”
-    from the manifests so the facts cannot drift.'
-  who: architect
-  since: '2026-11-12'
-  note: No change in behaviour. It is step one of three toward pieces that plug in at one place; the note lists all three.
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-12'
-- id: calendar-standard-recurrence
-  title: Use the usual library for repeating events
-  text: Replace the calendar's hand-written recurrence rules (apps/calendar/rrule.py) with python-dateutil's rule engine,
-    pinned, keeping the house's own reader and tests and adding a test for a rule with BYSETPOS. Today a meeting on the third
-    Sunday of every month, written the way Exchange writes it, would show on every Sunday.
-  who: architect
-  since: '2026-11-12'
-  note: None of your six repeating events is affected today. It adds one long-established library.
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-12'
 - id: owl-reactions
   title: Your 👍 or 👎 on the owl's thoughts teaches it
   text: Let a tap of 👍 or 👎 on each of the active owl's thoughts tell it what is worth saying, the way your votes teach the Reader; the last few reactions would ride along in its prompt.
@@ -34,3 +11,25 @@ items:
   since: '2026-11-14'
   note: A small addition to the active agent (beta). Nothing changes while it is off.
   status: open
+- id: distill-with-receipts
+  title: Taste updates that show their sources and pass a test
+  text: When the house proposes a new profile.md from your votes, let each new line name the votes it came from, and replay
+    some recent votes it did not learn from under the old and the new file, showing how many good items the new one would
+    lose and how many weak ones it would let through. Short-lived states such as a busy week go in a dated line that expires
+    instead of becoming taste.
+  who: architect
+  since: '2026-11-14'
+  note: For the back end's distilling step (Board, taste-distill), from the conversation you shared on Nov 14. The test costs
+    a few cents per proposal.
+  status: open
+  reply: ''
+- id: house-history
+  title: One history of the house, with Undo
+  text: Show every change to the house on one Dev page, newest first, in plain words with the role that made it, and let you
+    undo one from the phone when it can be undone cleanly. Today only construction rounds can be undone in the app, while
+    the sessions' 75 changes since Thursday went live with no such entry.
+  who: architect
+  since: '2026-11-14'
+  note: The first step toward the version tree from your conversation. Undo touches code only, never your votes, mail or calendar.
+  status: open
+  reply: ''

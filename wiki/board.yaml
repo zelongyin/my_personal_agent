@@ -26,7 +26,8 @@ items:
   who: owner
   role: architect
   since: 2026-11-11
-  note: The brief's plan is encrypted restic to a bucket you own; setting it up touches ops/, so it needs your go.
+  note: The plan is encrypted restic to a bucket you own, then one restore on a fresh server to prove the house can move;
+    it touches ops/, so it needs your go.
   commands:
   - run: df -h / && du -sh ~/pa/data
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
