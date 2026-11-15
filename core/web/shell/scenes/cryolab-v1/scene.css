@@ -156,3 +156,35 @@ span.c1-obj{cursor:default;pointer-events:none}
   :root.pa-active .c1>section.brief.act .bq-log li.ai{margin-left:2.05rem;max-width:calc(96% - 2.05rem)}
   :root.pa-active .c1>section.brief.act .bq-log li.ai::before{left:-2.05rem;width:1.65rem;height:1.65rem}
 }
+/* the Board on the lab (Active mode): a button beside the chat's, and the Board and Ideas in the chat's look */
+.act-boardbtn{display:none}
+:root.pa-active .c1>button.act-boardbtn{display:grid;place-items:center;position:absolute;z-index:7;top:.55rem;right:calc(var(--c1crop, 0px) + .7rem + 2.9rem);width:2.4rem;height:2.4rem;
+  margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
+:root.pa-active .c1>button.act-boardbtn svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:root.pa-active .c1>button.act-boardbtn[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
+:root.pa-active .c1>button.act-boardbtn.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
+:root.pa-active .c1.board-open>.brief.act{display:none}
+:root.pa-active .c1.board-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(to bottom,rgba(3,7,9,.66),rgba(3,7,9,.78))}
+:root.pa-active .c1>.c1-board{position:absolute;z-index:5;top:0;bottom:0;left:var(--c1crop, 0px);right:var(--c1crop, 0px);overflow-y:auto;overscroll-behavior:contain;
+  padding:3.4rem .7rem 1rem;color:#f2f3ec;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3rem);mask-image:linear-gradient(to bottom,transparent 0,#000 3rem)}
+:root.pa-active .c1>.c1-board[hidden]{display:none}
+:root.pa-active .c1>.c1-board section.board{display:block;margin:0 0 1.2rem;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit}
+:root.pa-active .c1>.c1-board section.board[hidden]{display:block}
+:root.pa-active .c1>.c1-board section.board .bd{color:rgba(244,239,228,.66);font:600 .75rem/1.3 var(--ui);text-transform:uppercase;letter-spacing:.06em}
+:root.pa-active .c1>.c1-board section.board h2{margin:.1rem 0 .55rem;color:#fff;font:700 1.05rem/1.25 var(--font)}
+:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list){gap:.45rem}
+:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{padding:.5rem .7rem;border:1px solid rgba(255,255,255,.16);border-radius:1rem;border-bottom-left-radius:.35rem;
+  background:rgba(255,255,255,.12);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
+:root.pa-active .c1>.c1-board section.board :is(.since,.note,.bi-on,.reply,.bi-hint,.bi-msg,.empty,.muted,.small){color:rgba(244,239,228,.7)}
+:root.pa-active .c1>.c1-board section.board :is(.bi-title,.bi-text){color:#f2f3ec}
+:root.pa-active .c1>.c1-board section.board .bi-title::after{border-color:rgba(244,239,228,.7)}
+:root.pa-active .c1>.c1-board section.board .bi-replies{border-left-color:rgba(255,255,255,.25)}
+:root.pa-active .c1>.c1-board section.board .who{border-color:rgba(255,255,255,.35);color:rgba(244,239,228,.85);background:none;box-shadow:none}
+:root.pa-active .c1>.c1-board section.board .who.owner{border-color:var(--accent);color:#ffd58a}
+:root.pa-active .c1>.c1-board section.board code{background:rgba(0,0,0,.35);color:#f2f3ec}
+:root.pa-active .c1>.c1-board section.board a{color:#ffd58a}
+:root.pa-active .c1>.c1-board section.board :is(button,.rv button,.bi-act button){border:0;border-radius:999px;background:rgba(255,255,255,.9);color:#1d1b18;box-shadow:none}
+:root.pa-active .c1>.c1-board section.board .rv button[type=submit][data-w="0"],:root.pa-active .c1>.c1-board section.board .bi-act button:first-child{background:var(--accent);color:var(--on-acc)}
+:root.pa-active .c1>.c1-board section.board :is(textarea,input[type=text]){border:0;border-radius:.9rem;background:rgba(255,255,255,.92);color:#1d1b18;box-shadow:none}
+@media (min-width:700px){:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{font-size:.92rem}}

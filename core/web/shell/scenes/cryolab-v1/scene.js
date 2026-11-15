@@ -150,6 +150,32 @@
   }
 
   // coming back with the Back button shows the lab again, with the door shut and no card open
+  // Active mode: a Board button beside the chat's show/hide button opens the Board and Ideas on the lab, in the chat's
+  // look (owner, 2026-11-14). The same lists as Dev → Board (board.js fills them), moved here, so replies work as there.
+  (function board() {
+    if (!document.documentElement.classList.contains("pa-active") || !scene.querySelector(":scope>.brief.act")) return;
+    const lists = [document.getElementById("board"), document.getElementById("ideas")];
+    if (lists.some((x) => !x)) return;
+    const wrap = document.createElement("div");
+    wrap.className = "c1-board"; wrap.hidden = true; wrap.setAttribute("aria-label", "Board and Ideas");
+    lists.forEach((x) => wrap.appendChild(x));
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "act-boardbtn"; btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", "Open the Board"); btn.title = "Board and Ideas";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 9h5M7.5 12.5h9M7.5 16h6"/><circle cx="17" cy="8.5" r="1.2"/></svg>';
+    scene.append(wrap, btn);
+    const sw = document.getElementById("bb-switch");
+    const mark = () => btn.classList.toggle("has-new", !!(sw && sw.querySelector(".star")) && wrap.hidden);
+    if (sw) new MutationObserver(mark).observe(sw, { subtree: true, childList: true });
+    mark();
+    btn.addEventListener("click", () => {
+      const open = wrap.hidden;
+      wrap.hidden = !open; scene.classList.toggle("board-open", open);
+      btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-label", open ? "Back to the chat" : "Open the Board");
+      if (open && window.paBoard) { window.paBoard.show("ideas"); window.paBoard.show("board"); }  // both count as seen
+      if (open) wrap.scrollTop = 0;
+      mark();
+    });
+  })();
   // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts
   // Active mode fills the screen between the tabs and the section bar with the lab (scene.css): where it starts, and
   // how much the bottom bar keeps

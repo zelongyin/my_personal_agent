@@ -78,8 +78,10 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 </style>
 <h1>Work</h1>
 {% include "_worknav.html" %}
-<p class="sub">Priority mail first; the rest is folded below.</p>
+<p class="sub">Priority mail first, then the events found in your mail; the rest is folded below.</p>
 
+<div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
+<section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
 <ol class="ml-evlist" id="ml-events">{% for m in events %}<li class="{{ 'on' if m.ev_on }}"{% if loop.index > 5 %} hidden data-more{% endif %}>
@@ -88,8 +90,6 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 </li>{% endfor %}</ol>
 {% if events|length > 5 %}<button type="button" class="toggle ml-evall" id="ml-evall">Show {{ events|length - 5 }} more</button>{% endif %}
 {% endif %}
-<div class="band">Priority <span class="small muted">({{ threshold }}+)</span> <button type="button" class="toggle" id="ml-push" hidden></button> <span class="small muted" id="ml-push-note"></span></div>
-<section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
 
 <details class="ml-done" id="ml-inbox-wrap">
   <summary>Other mail <span id="ml-inbox-count">({{ inbox|length }})</span> <span class="small muted">below {{ threshold }}</span></summary>

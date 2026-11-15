@@ -49,7 +49,9 @@
   function since(d) { return d ? '<span class="since">since ' + esc(d.slice(5).replace("-", "/")) + '</span>' : ""; }
   // each item shows as its title; opened, its details, the owner's replies, and a box to reply or add it to the agents' work
   function render() {
-    list.innerHTML = items.map(function (it) {
+    // items that wait on the owner first, then the agents' (owner, 2026-11-14); each group keeps the file's order
+    var ordered = items.filter(function (it) { return it.who === "owner"; }).concat(items.filter(function (it) { return it.who !== "owner"; }));
+    list.innerHTML = ordered.map(function (it) {
       var reps = (it.replies || []).map(function (r, n) {
         return '<li data-n="' + n + '"><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") +
           ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></li>';
