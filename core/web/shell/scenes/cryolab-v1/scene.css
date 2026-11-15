@@ -161,7 +161,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>button.act-boardbtn{display:grid;place-items:center;position:absolute;z-index:7;top:.55rem;right:calc(var(--c1crop, 0px) + .7rem + 2.9rem);width:2.4rem;height:2.4rem;
   margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
-:root.pa-active .c1>button.act-boardbtn svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:root.pa-active .c1>button.act-boardbtn svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* the two buttons light up for the panel that shows, and only one at a time (owner, 2026-11-14): Board when it is
    open, the chat when it shows; with neither (just the lab) both are plain. The chat's button keeps its chat icon. */
 :root.pa-active .c1>button.act-boardbtn[aria-pressed=true],
