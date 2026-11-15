@@ -157,3 +157,6 @@
 - Did: textarea.grow everywhere the owner replies. app.js sizes them; paEnterSends(e): computer Enter sends, Shift+Enter new line, phone Enter new line. Style rules widened to :is(input,textarea). Server keeps breaks via core.items.clean_lines.
 - Note: when converting an input to a textarea, a value="" attribute does not set it; the text goes between the tags.
 - 2026-11-14: calendar event box rebuilt. Each row carries data-ev JSON (build: e.box; plain() turns Google HTML into text with lines). The shared window.paRich(text) in app.js is a light markdown renderer, escaped first; reuse it. The mail reply history and signature fold away.
+
+## 2026-11-14 — Board on the lab; owner items first; mail events after Priority
+- Did: scene.js moves #board/#ideas into .c1 .c1-board behind a button (.act-boardbtn, left of the eye). Dark glass styles are in scene.css; paBoard.show marks both lists seen. board.js renders owner items before agent items. mailbox.html: the events block sits after #ml-priority.
