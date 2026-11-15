@@ -128,3 +128,40 @@ def test_cap_stop_is_named_plainly(monkeypatch, tmp_path):
     out = rc._claude_builder(tmp_path, "prompt", 10.0, 60)
     assert not out["ok"] and out["turns"] == 108 and out["cost_usd"] == pytest.approx(10.13)
     assert out["error"].startswith("stopped at the round's cap ($10.00) after 108 turns") and "{" not in out["text"]
+
+
+def test_verify_never_touches_the_live_environment(house, monkeypatch, tmp_path):  # noqa: F811  (the house fixture, imported)
+    repo = house["repo"]
+    tree = tmp_path / "t"
+    git(["worktree", "add", "-q", "-b", "build/x", str(tree), "main"], repo)
+    calls = []
+    real = subprocess.run
+
+    def fake(cmd, *a, **k):
+        if cmd[0] == "make":
+            calls.append(k["env"])
+            class R:
+                returncode, stdout, stderr = 0, "", ""
+            return R()
+        return real(cmd, *a, **k)
+    monkeypatch.setattr(rc.subprocess, "run", fake)
+    assert rc._verify(tree)[0]
+    assert calls[-1]["UV_PROJECT_ENVIRONMENT"] == str(repo / ".venv") and calls[-1]["UV_NO_SYNC"] == "1"  # read-only reuse
+    (tree / "pyproject.toml").write_text("[project]\nname='x'\ndependencies=['python-dateutil>=2.9,<3']\n")
+    git(["add", "-A"], tree)
+    git(["commit", "-qm", "deps"], tree)
+    assert rc._deps_changed(tree)
+    assert rc._verify(tree)[0]
+    assert calls[-1]["UV_PROJECT_ENVIRONMENT"] == str(tree / ".venv") and "UV_NO_SYNC" not in calls[-1]  # its own environment
+
+
+def test_deploy_and_undo_install_changed_dependencies(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, jid = house["conn"], house["job_id"]
+    synced = []
+    monkeypatch.setattr(rc, "SYNC", lambda: synced.append(1) or True)
+    monkeypatch.setattr(rc, "BUILDER", builder({"pyproject.toml": "[project]\nname='x'\n", "agent/team/x.md": "h\n"}))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "awaiting_approval"
+    out = rc.deploy(c, jid)
+    assert out["deps_synced"] is True and out["api_restarted"] is True and synced == [1] and house["restarted"] == [1]
+    u = rc.undo(c, jid)
+    assert u["deps_synced"] is True and synced == [1, 1] and house["restarted"] == [1, 1]

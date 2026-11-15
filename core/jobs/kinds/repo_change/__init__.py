@@ -37,6 +37,7 @@ BUILDER = None
 VERIFY = None
 REBUILD = None
 RESTART_API = None
+SYNC = None  # callable() -> bool: bring the live environment in line with main's lock file
 
 
 class RoundError(Exception):
@@ -235,9 +236,23 @@ def _claude_builder(tree: Path, prompt: str, budget_usd: float, timeout_s: int) 
     return {"ok": ok, "text": text, "cost_usd": float(out.get("total_cost_usd") or 0.0), "turns": int(out.get("num_turns") or 0), "error": err}
 
 
+DEP_FILES = ("pyproject.toml", "uv.lock")
+
+
+def _deps_changed(tree: Path) -> bool:
+    base = _git(["merge-base", "HEAD", "main"], tree, check=False)
+    return bool(base) and bool(_git(["diff", "--name-only", base, "HEAD", "--", *DEP_FILES], tree, check=False))
+
+
 def _verify(tree: Path) -> tuple[bool, str]:
-    """`make test && make lint` in the worktree, reusing the main environment so the first run is not a 5-minute sync."""
-    env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(ROOT / ".venv"))
+    """`make test && make lint` in the worktree. The live house's environment is reused read-only (no sync), so a round
+    can never install or remove packages there before the owner deploys it; a round that changed the dependencies is
+    tested in its own environment, built from its own lock file."""
+    if _deps_changed(tree):
+        env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(tree / ".venv"))
+        env.pop("UV_NO_SYNC", None)
+    else:
+        env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(ROOT / ".venv"), UV_NO_SYNC="1")
     for target in ("test", "lint"):
         r = subprocess.run(["make", target], cwd=tree, env=env, capture_output=True, text=True, timeout=900)
         if r.returncode:
@@ -247,6 +262,14 @@ def _verify(tree: Path) -> tuple[bool, str]:
 
 def _rebuild() -> None:
     subprocess.run([sys.executable, "-m", "core.web.build"], cwd=ROOT, capture_output=True, text=True, timeout=600, check=False)
+
+
+def _sync() -> bool:
+    """`uv sync --frozen` in the live tree: install exactly what main's lock file says, after a deploy or undo that
+    changed the dependencies. Returns whether it worked."""
+    env = {k: v for k, v in os.environ.items() if k not in ("UV_PROJECT_ENVIRONMENT", "UV_NO_SYNC")}
+    r = subprocess.run(["uv", "sync", "--frozen"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    return r.returncode == 0
 
 
 def _restart_api() -> None:
@@ -403,7 +426,10 @@ def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     if r.returncode:
         raise RoundError("fast-forward failed: " + (r.stderr or r.stdout).strip()[:300])
     head = _git(["rev-parse", "main"], ROOT)
-    p["deploy"] = {"at": _now(), "from": main_now, "to": head, "api_restarted": _needs_api_restart(files)}
+    deps = any(f in DEP_FILES for f in files)
+    p["deploy"] = {"at": _now(), "from": main_now, "to": head, "api_restarted": _needs_api_restart(files) or deps}
+    if deps:  # the live environment gets the round's packages now, not whenever a timer next runs `uv run`
+        p["deploy"]["deps_synced"] = (SYNC or _sync)()
     _save(conn, job_id, p, status=STATUS_DONE, finished_at=_now())
     _cleanup(tree, branch)
     log(f"  round #{job_id}: deployed {main_now[:7]}..{head[:7]}")
@@ -439,10 +465,13 @@ def undo(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
         subprocess.run(["git", "revert", "--abort"], cwd=ROOT, capture_output=True)
         raise RoundError("revert does not apply cleanly; undo it from a terminal")
     p["undo"] = {"at": _now(), "head": _git(["rev-parse", "main"], ROOT)}
+    deps = any(f in DEP_FILES for f in p.get("files") or [])
+    if deps:
+        p["undo"]["deps_synced"] = (SYNC or _sync)()
     _save(conn, job_id, p, status=STATUS_UNDONE)
     log(f"  round #{job_id}: undone")
     (REBUILD or _rebuild)()
-    if _needs_api_restart(p.get("files") or []):
+    if _needs_api_restart(p.get("files") or []) or deps:
         (RESTART_API or _restart_api)()
     return {"job_id": job_id, "status": STATUS_UNDONE, **p["undo"]}
 
