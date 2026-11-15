@@ -9,7 +9,7 @@ sources: {}
 goal: none
 record:
   owns: []
-  reads: []
+  reads: [config/games.yaml]
 acts: []
 emits: {}
 listens: {}
@@ -19,12 +19,20 @@ budget: {run_cost_cap_usd: 0}
 
 ## What it is for
 
-Minesweeper, as one static page.
+Minesweeper, as one static page. Three looks, five mine drawings and a board that scrolls when it is wider
+than the screen, so a full expert grid works on a phone.
 
 ## How it decides
 
-Plain code in the browser. Nothing is read or written in the house.
+Plain code in the browser: `static/minesweeper.js` holds the board rules apart from the view, so the rules can
+be tested without a page. No model, no network, nothing written to the record. The page is rendered on every
+site build, not on a timer, and `build.py` reads one file, `config/games.yaml`, for the defaults a device gets
+before the owner has chosen: level, style, mine and cells across. Changing a default there resets every
+device's stored choice once. Each device keeps its own choices and best time in its browser.
 
 ## Take it out and
 
-Nothing else notices.
+The Games tab goes, and two things in the frame are left behind. The arcade cabinet in the Cryo lab scene
+reads this device's best time from `pa.minesweeper.best.*`, so it would show nothing; and the Minesweeper
+styling lives with the shared stylesheet in `core/web/shell/app.css`, not in this folder, so about thirty
+rules there would be orphaned. Nothing in the record changes, and no other piece notices.

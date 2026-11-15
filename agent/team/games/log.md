@@ -131,3 +131,17 @@ owner's call on the remaining senders.
 `restamp` deliberately does not re-file an `off` sender, and the archive is never deleted. Nothing to do.
 **Checked:** the arXiv daily mailing (`no-reply@arxiv.org`, list `physics.daily.arXiv.org`) is not caught by
 the `noreply` key — it matches on sender name and list, not on the address prefix.
+
+## 2026-11-14 · games session — module.md corrected to match the piece
+**Did:** the architect's `apps/games/module.md` said the piece reads and writes nothing and that nothing
+notices if it goes. Both were wrong: `build.py` reads `config/games.yaml` for the per-device defaults (now in
+`record.reads`, which the standard says covers files), and the Cryo lab arcade cabinet reads
+`pa.minesweeper.best.*` so it would show no best time. The Minesweeper CSS also lives in the frame's
+`app.css`, about thirty rules, which is now said plainly under "Take it out and". Filled in the three prose
+sections. Deleted the dead `#ms-home-best` block from `core/web/shell/app.js`, flagged on 2026-11-12: the
+Home room became a plain launcher tile, so it had found no element since.
+**Why:** the architect asked that each role keep its module file true; `tests/test_furniture.py` fails on new
+debt.
+**Open:** nothing. games carries no debt or warnings; the house total is 38 debt, 4 warnings, none of it mine.
+**Keep true:** `record.reads` must list `config/games.yaml`, and the arcade's dependency on the localStorage
+keys `pa.minesweeper.level` / `pa.minesweeper.best.*` is the one cross-piece link — do not rename those keys.

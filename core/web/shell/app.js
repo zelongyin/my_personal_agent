@@ -349,16 +349,6 @@
   if (!rows().length) editing(true);  // nothing yet: open straight on the add line
 })();
 
-// Home: Minesweeper room shows this device's best time for the last-played level.
-(function () {
-  const el = document.getElementById("ms-home-best"); if (!el) return;
-  try {
-    const level = JSON.parse(localStorage.getItem("pa.minesweeper.level") || '"beginner"');
-    const best = JSON.parse(localStorage.getItem("pa.minesweeper.best." + level) || "null");
-    if (best !== null) el.textContent = `best ${best >= 60 ? Math.floor(best / 60) + ":" + String(best % 60).padStart(2, "0") : best + "s"} · ${level}`;
-  } catch (e) {}
-})();
-
 // Markets: refresh now (one provider request per symbol).
 (function () {
   const b = document.getElementById("mk-refresh"); if (!b) return;
