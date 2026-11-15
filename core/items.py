@@ -89,18 +89,48 @@ def upsert_items(conn: sqlite3.Connection, items: list[Item]) -> tuple[list[int]
         if exists:
             dups += 1
             continue
-        cur = conn.execute(
-            "INSERT INTO items(app, source, external_id, url, title, abstract, authors, published_at, content_hash, raw)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (
-                it.app, it.source, it.external_id, it.url, it.title, it.abstract,
-                json.dumps(it.authors, ensure_ascii=False), iso(it.published_at), h,
-                json.dumps({"raw": it.raw, "extra": it.extra}, ensure_ascii=False, default=str),
-            ),
-        )
-        new_ids.append(cur.lastrowid)
+        new_ids.append(insert_item(conn, it, h))
     conn.commit()
     return new_ids, dups
+
+
+def insert_item(conn: sqlite3.Connection, it: Item, content_hash: str | None = None) -> int:
+    """Insert one item as it is (no duplicate check; the caller decides), with its content hash or a key of the
+    caller's own (mail uses `mail:<uidvalidity>:<uid>`). Returns its id. Does not commit."""
+    cur = conn.execute(
+        "INSERT INTO items(app, source, external_id, url, title, abstract, authors, published_at, content_hash, raw)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (
+            it.app, it.source, it.external_id, it.url, it.title, it.abstract,
+            json.dumps(it.authors, ensure_ascii=False), iso(it.published_at), content_hash or it.content_hash,
+            json.dumps({"raw": it.raw, "extra": it.extra}, ensure_ascii=False, default=str),
+        ),
+    )
+    return int(cur.lastrowid)
+
+
+def set_extra(conn: sqlite3.Connection, item_id: int, **changes: Any) -> bool:
+    """Change keys of an item's `extra` (stored in its raw JSON), e.g. the tab a link is filed on. True when it changed.
+    Does not commit."""
+    row = conn.execute("SELECT raw FROM items WHERE id = ?", (item_id,)).fetchone()
+    if row is None:
+        return False
+    raw = json.loads(row["raw"] or "{}") or {}
+    extra = raw.setdefault("extra", {})
+    if all(extra.get(k) == v for k, v in changes.items()):
+        return False
+    extra.update(changes)
+    conn.execute("UPDATE items SET raw = ? WHERE id = ?", (json.dumps(raw, ensure_ascii=False, default=str), item_id))
+    return True
+
+
+def save_scores(conn: sqlite3.Connection, rows: list[tuple], commit: bool = True) -> None:
+    """Record reader scores: rows of (item_id, run_id, score, reason, tags JSON, forced 0/1, model, prompt_version).
+    A score already recorded for the same item and run is kept (INSERT OR IGNORE)."""
+    conn.executemany("INSERT OR IGNORE INTO scores(item_id, run_id, score, reason, tags, forced, model, prompt_version)"
+                     " VALUES (?,?,?,?,?,?,?,?)", rows)
+    if commit:
+        conn.commit()
 
 
 def get_watermark(conn: sqlite3.Connection, app: str, source: str) -> dt.datetime | None:

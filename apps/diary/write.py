@@ -6,11 +6,11 @@ from typing import Any
 
 from pydantic import BaseModel, field_validator
 
-from apps.briefing.write import WriteResult, usage_cost
 from core.config import secret, settings
 from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
+from core.llm.usage import WriteResult, usage_cost
 
 PROMPT_FILE = Path(__file__).with_name("prompts") / "diary.v2.md"
 DAILY_SCOPE = "Tonight's entry covers one day."

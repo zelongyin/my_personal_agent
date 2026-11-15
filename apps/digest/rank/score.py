@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from core.config import ROOT, secret, settings
-from core.items import clean
+from core.items import clean, save_scores
 from core.llm.prompts import Prompt, load_prompt
 from core.llm.reader import ClaudeReader, MockReader, Reader, ReaderResult, ScoreInput
 
@@ -74,13 +74,8 @@ def score_items(conn: sqlite3.Connection, run_id: int, rows: list[sqlite3.Row], 
     inputs = to_inputs(rows)
     log(f"  scoring {len(inputs)} items with {reader.model} (prompt v{prompt.version})")
     res = reader.score(inputs) if inputs else ReaderResult(model=reader.model)
-    conn.executemany(
-        "INSERT OR IGNORE INTO scores(item_id, run_id, score, reason, tags, forced, model, prompt_version)"
-        " VALUES (?,?,?,?,?,?,?,?)",
-        [(int(s.id), run_id, s.score, s.reason, json.dumps(s.tags, ensure_ascii=False),
-          1 if int(s.id) in forced_ids else 0, res.model, prompt.version) for s in res.scores],
-    )
-    conn.commit()
+    save_scores(conn, [(int(s.id), run_id, s.score, s.reason, json.dumps(s.tags, ensure_ascii=False),
+                        1 if int(s.id) in forced_ids else 0, res.model, prompt.version) for s in res.scores])
     if res.n_invalid or res.n_missing:
         log(f"  reader: {res.n_invalid} invalid, {res.n_missing} missing scores")
     for e in res.errors:

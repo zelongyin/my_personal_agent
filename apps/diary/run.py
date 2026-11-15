@@ -14,9 +14,8 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import ROOT, settings
-from core.items import utcnow
 
 from . import collect, write
 
@@ -62,9 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry and not getattr(args, "force", False) and not schedules.enabled("diary"):
         log("diary: paused in Settings; nothing run")
         return 0
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
-    conn.commit()
-    run_id = cur.lastrowid
+    run_id = runs.start(conn, APP, "dry" if args.dry else "daily")
     weekly = args.weekly or (dt.date.fromisoformat(day).weekday() == 6 and not args.daily)  # Sundays look back over the week
     try:
         data, footer, trace = collect.collect(conn, day, weekly=weekly)
@@ -75,9 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError(res.error or "writer returned nothing")
         out_dir.mkdir(parents=True, exist_ok=True)
         path.write_text(render(day, res.briefing.text, footer), encoding="utf-8")
-        conn.execute("UPDATE runs SET finished_at=?, status='ok', n_items=1, tokens_in=?, tokens_out=?, cost_usd=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), res.tokens_in, res.tokens_out, res.cost_usd, run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd)
         if not args.dry or args.site:
             from apps.wiki.build import build as wiki_build
 
@@ -85,9 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"diary {day}{' (week in review)' if weekly else ''} ok: {len(res.briefing.text.split())} words, {trace['commits']} commits, {res.model}, ${res.cost_usd:.3f} → {path}")
         return 0
     except Exception as e:  # noqa: BLE001
-        conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), f"{type(e).__name__}: {e}", run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="failed", error=f"{type(e).__name__}: {e}")
         log(f"diary {day} FAILED: {e}")
         return 1
 

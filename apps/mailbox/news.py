@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from core.items import Item, upsert_items, utcnow
+from core.items import Item, set_extra, upsert_items, utcnow
 
 from .imap import list_display
 from .text import article_links, parse_html
@@ -59,7 +59,6 @@ def kind_for(from_addr: str | None, list_id: str | None, from_name: str | None, 
 def restamp(conn: sqlite3.Connection, kinds: dict | None, days: int = 14) -> int:
     """Re-file links already exported when their sender's kind changed in app.yaml (the tabs read the stamped kind).
     Returns how many items moved."""
-    import json
 
     if not kinds:
         return 0
@@ -70,11 +69,7 @@ def restamp(conn: sqlite3.Connection, kinds: dict | None, days: int = 14) -> int
     moved = 0
     for r in rows:
         kind = kind_for(r["from_addr"], r["list_id"], r["from_name"], kinds)
-        raw = json.loads(r["raw"] or "{}") or {}
-        extra = raw.setdefault("extra", {})
-        if kind != "off" and extra.get("kind") != kind:
-            extra["kind"] = kind
-            conn.execute("UPDATE items SET raw = ? WHERE id = ?", (json.dumps(raw, ensure_ascii=False), r["id"]))
+        if kind != "off" and set_extra(conn, r["id"], kind=kind):  # the frame's item store
             moved += 1
     conn.commit()
     return moved

@@ -6,7 +6,8 @@ import json
 import sqlite3
 from zoneinfo import ZoneInfo
 
-from core.config import ROOT, settings
+from core.config import settings
+from core.profile import profile_text  # noqa: F401  (in the frame now; the active owl imports it from here until its trial ends)
 
 
 def local_day(tz: ZoneInfo) -> str:
@@ -144,6 +145,3 @@ def assemble(conn: sqlite3.Connection, hours: int = 24) -> tuple[str, dict]:
     parts += ["## Their recent feedback", feedback_block(conn), "## Continuity", previous_briefing(conn, day)]
     return "\n\n".join(parts), {"day": day, **d_meta, **m_meta, **k_meta, **c_meta}
 
-
-def profile_text() -> str:
-    return (ROOT / "profile.md").read_text(encoding="utf-8").strip()

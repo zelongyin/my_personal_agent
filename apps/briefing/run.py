@@ -15,9 +15,8 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import settings
-from core.items import utcnow
 
 from . import context, write
 from .build import build
@@ -53,9 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry and not getattr(args, "force", False) and not schedules.enabled("briefing"):
         log("briefing: paused in Settings; nothing run")
         return 0
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
-    conn.commit()
-    run_id = cur.lastrowid
+    run_id = runs.start(conn, APP, "dry" if args.dry else "daily")
     log(f"briefing run {run_id} for {day}{' (dry)' if args.dry else ''}")
     try:
         data, trace = context.assemble(conn, int(c.get("lookback_hours", 24)))
@@ -70,16 +67,12 @@ def main(argv: list[str] | None = None) -> int:
                      " prompt_version=excluded.prompt_version, cost_usd=excluded.cost_usd, context=excluded.context, data=excluded.data,"
                      " created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
                      (day, res.briefing.headline, res.briefing.text, res.model, version, res.cost_usd, json.dumps(trace), data))
-        conn.execute("UPDATE runs SET finished_at=?, status='ok', n_items=1, tokens_in=?, tokens_out=?, cost_usd=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), res.tokens_in, res.tokens_out, res.cost_usd, run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd)
         build(conn, site_root=site, log=log)
         log(f"briefing run {run_id} ok: \"{res.briefing.headline}\" ({len(res.briefing.text.split())} words, {res.model}, ${res.cost_usd:.3f})")
         return 0
     except Exception as e:  # noqa: BLE001
-        conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), f"{type(e).__name__}: {e}", run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="failed", error=f"{type(e).__name__}: {e}")
         log(f"briefing run {run_id} FAILED: {e}")
         return 1
 

@@ -16,7 +16,7 @@ import sqlite3
 import sys
 import time
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import scrub, secret
 from core.items import get_watermark, set_watermark, utcnow
 
@@ -132,9 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     if not schedules.enabled("markets-intraday" if kind == "intraday" else "markets"):
         log(f"markets: {kind} paused in Settings; nothing run")
         return 0
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, kind))
-    conn.commit()
-    run_id = cur.lastrowid
+    run_id = runs.start(conn, APP, kind)
     log(f"markets {kind} run {run_id}: {len(symbols)} symbols")
     try:
         provider, history = providers(cfg)
@@ -146,9 +144,7 @@ def main(argv: list[str] | None = None) -> int:
             if open_now:
                 build(conn, site_root=Path(args.site) if args.site else None, log=log)
             status = "ok" if not errors else ("failed" if n == 0 else "partial")
-            conn.execute("UPDATE runs SET finished_at=?, status=?, n_items=?, n_new=?, error=? WHERE id=?",
-                         (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, len(symbols), n,
-                          " | ".join(errors) or None, run_id))
+            runs.finish(conn, run_id, status=status, n_items=len(symbols), n_new=n, error=" | ".join(errors) or None)
             conn.commit()
             log(f"markets {kind} run {run_id} {status}: {n} prices")
             return 0 if status != "failed" else 1
@@ -163,15 +159,11 @@ def main(argv: list[str] | None = None) -> int:
 
         build(conn, site_root=Path(args.site) if args.site else None, log=log)
         status = "ok" if not errors else ("failed" if n == 0 and errors else "partial")
-        conn.execute("UPDATE runs SET finished_at=?, status=?, n_items=?, n_new=?, error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, len(symbols), n, " | ".join(errors) or None, run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status=status, n_items=len(symbols), n_new=n, error=" | ".join(errors) or None)
         log(f"markets run {run_id} {status}: {n} bars written" + (f" — {' | '.join(errors)}" if errors else ""))
         return 0 if status != "failed" else 1
     except Exception as e:  # noqa: BLE001
-        conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), scrub(f"{type(e).__name__}: {e}"), run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="failed", error=scrub(f"{type(e).__name__}: {e}"))
         log(f"markets run {run_id} FAILED: {scrub(str(e))}")
         return 1
 

@@ -6,7 +6,7 @@ import json
 import re
 import sqlite3
 
-from core.items import Item, iso, utcnow
+from core.items import Item, insert_item, iso, save_scores, utcnow
 
 from .imap import Mail
 from .text import snippet
@@ -77,12 +77,7 @@ def save(conn: sqlite3.Connection, account: str, folder: str, mails: list[Mail])
         row = conn.execute("SELECT id FROM items WHERE app=? AND source=? AND external_id=?", (APP, "gmail", it.external_id)).fetchone()
         if row:
             continue
-        cur = conn.execute(
-            "INSERT INTO items(app, source, external_id, url, title, abstract, authors, published_at, content_hash, raw)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (it.app, it.source, it.external_id, it.url, it.title, it.abstract, json.dumps(it.authors, ensure_ascii=False),
-             iso(it.published_at), f"mail:{m.uidvalidity}:{m.uid}", json.dumps({"raw": None, "extra": it.extra}, ensure_ascii=False, default=str)))
-        item_id = cur.lastrowid
+        item_id = insert_item(conn, it, f"mail:{m.uidvalidity}:{m.uid}")  # the frame's item store; mail's own key, no content-hash folding
         conn.execute(
             "INSERT INTO mail(item_id, account, folder, uidvalidity, uid, thread_id, message_id, from_addr, from_name, to_addrs,"
             " list_id, labels, body_text, body_html) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -102,8 +97,7 @@ def apply_triage(conn: sqlite3.Connection, run_id: int, rows, model: str, prompt
         conn.execute("UPDATE mail SET priority=?, kind=?, summary=?, needs_reply=?, event=? WHERE item_id=?",
                      (t.priority, t.kind, t.summary, 1 if t.needs_reply else 0,
                       json.dumps(t.event.model_dump(), ensure_ascii=False) if getattr(t, "event", None) else None, int(t.id)))
-        conn.execute("INSERT OR IGNORE INTO scores(item_id, run_id, score, reason, tags, forced, model, prompt_version)"
-                     " VALUES (?,?,?,?,?,0,?,?)", (int(t.id), run_id, t.priority, t.summary, json.dumps([t.kind]), model, prompt_version))
+        save_scores(conn, [(int(t.id), run_id, t.priority, t.summary, json.dumps([t.kind]), 0, model, prompt_version)], commit=False)
     conn.commit()
 
 

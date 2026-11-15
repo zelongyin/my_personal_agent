@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import ROOT, scrub, secret, settings
 
 from . import ical, notify, policy, store
@@ -141,9 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry and not schedules.enabled("calendar"):
         log("calendar: paused in Settings; nothing run")
         return 0
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
-    conn.commit()
-    run_id = cur.lastrowid
+    run_id = runs.start(conn, APP, "dry" if args.dry else "daily")
     log(f"calendar run {run_id}{' (dry)' if args.dry else ''}")
     status, err = "ok", None
     try:
@@ -159,9 +157,8 @@ def main(argv: list[str] | None = None) -> int:
         errors += [scrub(e) for e in pol.errors]
         if errors:
             status, err = ("failed" if synced == 0 else "partial"), "; ".join(errors)
-        conn.execute("UPDATE runs SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), status = ?, n_items = ?, n_new = ?, tokens_in = ?,"
-                     " tokens_out = ?, cost_usd = ?, error = ? WHERE id = ?",
-                     (status, n, len(pol.rows), pol.tokens_in, pol.tokens_out, pol.cost_usd, err, run_id))
+        runs.finish(conn, run_id, status=status, n_items=n, n_new=len(pol.rows), tokens_in=pol.tokens_in, tokens_out=pol.tokens_out,
+                    cost_usd=pol.cost_usd, error=err)
         conn.commit()
         build(conn, site_root=site_root, log=log)
         try:
@@ -172,8 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if status == "ok" else 1
     except Exception as e:  # noqa: BLE001  (a run must record its failure)
         err = scrub(f"{type(e).__name__}: {e}")
-        conn.execute("UPDATE runs SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), status = 'failed', error = ? WHERE id = ?", (err, run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="failed", error=err)
         log(f"calendar run {run_id} FAILED: {err}")
         return 1
 

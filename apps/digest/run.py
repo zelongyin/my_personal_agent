@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import ROOT, secret, settings
 from core.items import get_watermark, load_items, set_watermark, unscored_ids, upsert_items, utcnow
 from core.notify import email as notify_email
@@ -53,16 +53,12 @@ def load_sources() -> dict:
 
 
 def start_run(conn: sqlite3.Connection, kind: str) -> int:
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, kind))
-    conn.commit()
-    return cur.lastrowid
+    return runs.start(conn, APP, kind)
 
 
 def finish_run(conn: sqlite3.Connection, run_id: int, **fields) -> None:
-    fields["finished_at"] = utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
-    sets = ", ".join(f"{k} = ?" for k in fields)
-    conn.execute(f"UPDATE runs SET {sets} WHERE id = ?", (*fields.values(), run_id))
-    conn.commit()
+    fields.pop("finished_at", None)  # always now, as before
+    runs.finish(conn, run_id, **fields)
 
 
 def failed_sources(conn: sqlite3.Connection) -> list[str]:
@@ -170,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"run cost ${res.cost_usd:.3f} exceeded cap ${cap}")
 
         if errors:  # the pages read the run's status while they are built, so record the fetch problems now
-            conn.execute("UPDATE runs SET status = 'partial', error = ? WHERE id = ?", (" | ".join(errors), run_id))
+            runs.update(conn, run_id, status="partial", error=" | ".join(errors))
             conn.commit()
         pages = web_build.build_all(conn, run_id=run_id, site_root=site_root, log=log)
         log(f"  site built: {', '.join(str(p) for p in pages)}")

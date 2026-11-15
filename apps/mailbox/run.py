@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from core import db, schedules
+from core import db, runs, schedules
 from core.config import secret
 from core.items import utcnow
 
@@ -100,9 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry and not schedules.enabled("mailbox"):
         log("mailbox: paused in Settings; nothing run")
         return 0
-    cur = conn.execute("INSERT INTO runs(app, kind) VALUES (?, ?)", (APP, "dry" if args.dry else "daily"))
-    conn.commit()
-    run_id = cur.lastrowid
+    run_id = runs.start(conn, APP, "dry" if args.dry else "daily")
     errors: list[str] = []
     n_new, cost, tok_in, tok_out = 0, 0.0, 0, 0
     log(f"mailbox run {run_id}{' (dry)' if args.dry else ''}")
@@ -148,15 +146,11 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  alert: {n_alert} key message(s)")
         build(conn, site_root=site, log=log)
         status = "ok" if not errors else ("partial" if n_new or ids else "failed")
-        conn.execute("UPDATE runs SET finished_at=?, status=?, n_new=?, cost_usd=?, tokens_in=?, tokens_out=?, error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), status, n_new, cost, tok_in, tok_out, " | ".join(errors) or None, run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status=status, n_new=n_new, cost_usd=cost, tokens_in=tok_in, tokens_out=tok_out, error=" | ".join(errors) or None)
         log(f"mailbox run {run_id} {status}: {n_new} new" + (f" — {' | '.join(errors)}" if errors else ""))
         return 0 if status != "failed" else 1
     except Exception as e:  # noqa: BLE001
-        conn.execute("UPDATE runs SET finished_at=?, status='failed', error=? WHERE id=?",
-                     (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), f"{type(e).__name__}: {e}", run_id))
-        conn.commit()
+        runs.finish(conn, run_id, status="failed", error=f"{type(e).__name__}: {e}")
         log(f"mailbox run {run_id} FAILED: {e}")
         return 1
 
