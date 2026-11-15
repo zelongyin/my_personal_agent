@@ -141,3 +141,7 @@
 
 ## 2026-11-14 — Active Home is the chat alone; Dev → Board; event preview
 - Did: in Active mode the lab is sized by scene.js (--vh, --c1top, --c1bot = real section-bar height) and Home hides everything but .c1 (and the footer). Room cards are clamped to the visible part. New apps/board/pages/board.html (Dev tab after Feedback, content.BOARD_TAB; board.js shows both lists when body data-tab=board). Gotcha: .bb-switch display:flex beats [hidden]. Calendar List events tap open a preview (description via striptags, links built in JS as elements).
+
+## 2026-11-14 — source classification made explicit
+- Did: "Where each item goes" table in apps/digest/module.md. Header pointers in config/sources.yaml and config/feeds.yaml (and core/sources_cfg.HEADER, which the Sources editor writes). The owner keeps configs separate per source type and wants the classification clear.
+- Noted: HF daily papers go to news by code (tab_of has no case for them). Fine while they are disabled; revisit if they are turned on.
