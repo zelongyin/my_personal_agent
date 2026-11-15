@@ -63,9 +63,11 @@ console.log("ok");
 def test_build_writes_page_and_script(tmp_path):
     out = gbuild.build(None, site_root=tmp_path, log=lambda *_: None)
     names = {p.name for p in out}
-    assert names == {"games.html", "minesweeper.js"}
+    assert names == {"games.html", "minesweeper.js", "games.css"}   # the piece brings its own script and styles
     page = (tmp_path / "private" / "games.html").read_text()
     assert 'id="ms-grid"' in page and "minesweeper.js" in page and 'class="on">Games' in page
+    assert 'href="games.css"' in page                                # linked, so it loads after the style sheet
+    assert ".ms-cell" in (tmp_path / "private" / "games.css").read_text()
     assert 'id="ms-theme"' in page and 'id="ms-zoom"' in page and 'id="ms-mine"' in page  # style, zoom, mine controls
     assert page.index('value="classic">Classic') < page.index('value="plain">Plain')  # classic listed first
     assert (tmp_path / "private" / "minesweeper.js").read_text() == JS.read_text()

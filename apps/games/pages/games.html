@@ -40,4 +40,5 @@
 <p class="stats">Tap a cell to open it; hold it (or right-click) to flag a mine. Tap a number to open its neighbours once its flags match. Drag to scroll a big board.</p>
 {% endblock %}
 {% block footer %}Runs in your browser; best times are kept on this device · built {{ built_at }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}games.css">{% endblock %}
 {% block scripts %}<script src="{{ root }}minesweeper.js" defer></script>{% endblock %}

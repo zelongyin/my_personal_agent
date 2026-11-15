@@ -17,7 +17,7 @@ from core.web import build as web_build
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("minesweeper.js",)
+ASSETS = ("minesweeper.js", "games.css")   # the piece brings its own script and styles
 CFG = ROOT / "config" / "games.yaml"
 MINESWEEPER_DEFAULTS = {"level": "beginner", "style": "classic", "mine": "classic", "cells_across": "10"}
 

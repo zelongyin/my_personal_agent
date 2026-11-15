@@ -246,57 +246,6 @@ section.brief .bq-foot a{text-decoration:underline;text-decoration-color:color-m
 .mk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:10px;font-size:14px}
 .mk-grid small{display:block;font-size:11px;color:var(--muted)}
 @media (max-width:420px){.mk-row{grid-template-columns:1.5fr 1fr .9fr .9fr 1.3fr}.mk-row span:nth-child(4),.mk-head span:nth-child(4){display:none}}
-/* games: minesweeper */
-.ms-bar{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
-.ms-bar select{flex:1;min-width:0;max-width:11em}
-.ms-bar select,.ms-bar button{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;background:transparent;color:var(--fg)}
-.ms-bar button.on{border-color:var(--accent);color:var(--accent);background:var(--soft)}
-.ms-bar #ms-new{margin-left:auto;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
-.ms-stat{font-variant-numeric:tabular-nums;font-weight:700;font-size:17px;min-width:2.6em;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-.ms-opts{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 12px;font-size:12px;color:var(--muted)}
-.ms-opts label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}
-.ms-opts select{flex:1;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 2px 5px 5px;font:inherit;font-size:13px;background:transparent;color:var(--fg)}
-#ms-new .face{display:none;font-size:20px;line-height:1}
-.ms-wrap{overflow:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.ms-grid{--w:9;--cell:32px;display:grid;grid-template-columns:repeat(var(--w),var(--cell));gap:2px;width:max-content;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.ms-cell{width:var(--cell);height:var(--cell);border:1px solid var(--line);border-radius:5px;background:var(--card);display:flex;align-items:center;justify-content:center;font:700 calc(var(--cell)*.5)/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--fg);padding:0;margin:0;cursor:pointer;box-shadow:inset 0 -2px 0 var(--line)}
-.ms-cell:active{filter:brightness(.92)}
-.ms-cell.open{background:var(--bg);border-color:transparent;box-shadow:none;cursor:default}
-.ms-cell.mine{background:var(--line);color:var(--fg)}.ms-cell.boom{background:var(--bad);color:#fff}
-.ms-cell.wrong{background:var(--bad);color:#fff;opacity:.7;text-decoration:line-through}
-.ms-grid.done .ms-cell{cursor:pointer}
-.n1{color:#2563eb}.n2{color:#15803d}.n3{color:#dc2626}.n4{color:#1e3a8a}.n5{color:#7f1d1d}.n6{color:#0e7490}.n7{color:#111827}.n8{color:#6b7280}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .n1{color:#93c5fd}:root:not([data-theme=light]) .n2{color:#86efac}:root:not([data-theme=light]) .n3{color:#fca5a5}:root:not([data-theme=light]) .n4{color:#a5b4fc}:root:not([data-theme=light]) .n5{color:#fdba74}:root:not([data-theme=light]) .n6{color:#67e8f9}:root:not([data-theme=light]) .n7{color:#e5e7eb}:root:not([data-theme=light]) .n8{color:#9ca3af}}
-:root[data-theme=dark] .n1{color:#93c5fd}:root[data-theme=dark] .n2{color:#86efac}:root[data-theme=dark] .n3{color:#fca5a5}:root[data-theme=dark] .n4{color:#a5b4fc}:root[data-theme=dark] .n5{color:#fdba74}:root[data-theme=dark] .n6{color:#67e8f9}:root[data-theme=dark] .n7{color:#e5e7eb}:root[data-theme=dark] .n8{color:#9ca3af}
-/* minesweeper: classic (Windows 3.1/95) */
-.ms[data-theme=classic]{background:#c0c0c0;color:#000;padding:8px;border:3px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
-.ms[data-theme=classic] .ms-bar{background:#c0c0c0;border:3px solid;border-color:#808080 #fff #fff #808080;padding:6px;margin-bottom:8px}
-.ms[data-theme=classic] .ms-bar select,.ms[data-theme=classic] .ms-bar button,.ms[data-theme=classic] .ms-opts select{background:#c0c0c0;color:#000;border:2px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
-.ms[data-theme=classic] .ms-bar button.on{border-color:#808080 #fff #fff #808080;background:#b0b0b0}
-.ms[data-theme=classic] .ms-opts{color:#000}
-.ms[data-theme=classic] .ms-wrap{border:3px solid;border-color:#808080 #fff #fff #808080}
-.ms[data-theme=classic] .ms-grid,.ms[data-theme=blue] .ms-grid{gap:0}
-.ms[data-theme=classic] .ms-cell{border-radius:0;background:#c0c0c0;color:#000;box-shadow:none;border:3px solid;border-color:#fff #808080 #808080 #fff;font-family:"Courier New",monospace}
-.ms[data-theme=classic] .ms-cell.open{background:#c0c0c0;border:1px solid #808080;border-width:1px 0 0 1px}
-.ms[data-theme=classic] .ms-cell.mine{background:#c0c0c0;color:#000}.ms[data-theme=classic] .ms-cell.boom{background:#f00}
-.ms[data-theme=classic] .ms-cell.wrong{background:#c0c0c0;color:#f00;opacity:1}
-.ms[data-theme=classic] .n1{color:#00f}.ms[data-theme=classic] .n2{color:#008000}.ms[data-theme=classic] .n3{color:#f00}.ms[data-theme=classic] .n4{color:#000080}
-.ms[data-theme=classic] .n5{color:#800000}.ms[data-theme=classic] .n6{color:#008080}.ms[data-theme=classic] .n7{color:#000}.ms[data-theme=classic] .n8{color:#808080}
-/* LED counters + smiley (classic and blue) */
-.ms[data-theme=classic] .ms-stat,.ms[data-theme=blue] .ms-stat{background:#000;color:#f00;font:700 18px/1 "Courier New",monospace;letter-spacing:1px;border:2px solid;border-color:#808080 #fff #fff #808080;border-radius:0;padding:6px 3px;min-width:2.9em}
-.ms[data-theme=classic] #ms-new,.ms[data-theme=blue] #ms-new{background:#c0c0c0;border:3px solid;border-color:#fff #808080 #808080 #fff;padding:3px 6px;margin-left:auto}
-.ms[data-theme=classic] #ms-new .lbl,.ms[data-theme=blue] #ms-new .lbl{display:none}
-.ms[data-theme=classic] #ms-new .face,.ms[data-theme=blue] #ms-new .face{display:inline}
-/* minesweeper: blue (tiles on black) */
-.ms[data-theme=blue] .ms-wrap{background:#000;padding:4px}
-.ms[data-theme=blue] .ms-cell{border-radius:0;background:#3b8df0;border:1px solid #1f1f1f;box-shadow:none;color:#fff}
-.ms[data-theme=blue] .ms-cell.open{background:#dcdcdc;border-color:#9a9a9a;color:#000}
-.ms[data-theme=blue] .ms-cell.mine{background:#dcdcdc;color:#000}.ms[data-theme=blue] .ms-cell.boom{background:#e53935;color:#fff}
-.ms[data-theme=blue] .ms-cell.wrong{background:#e53935;color:#fff;opacity:1}
-.ms[data-theme=blue] .n1{color:#1a4fd6}.ms[data-theme=blue] .n2{color:#0b7a2b}.ms[data-theme=blue] .n3{color:#d41111}.ms[data-theme=blue] .n4{color:#1a1a8c}
-.ms[data-theme=blue] .n5{color:#7a1010}.ms[data-theme=blue] .n6{color:#0b7a7a}.ms[data-theme=blue] .n7{color:#000}.ms[data-theme=blue] .n8{color:#666}
-/* minesweeper: classic drawn mine (black ball, spikes, highlight); other mine types are glyphs set by the script */
-.ms[data-mine=classic] .ms-cell.mine{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cline x1='10' y1='1.5' x2='10' y2='18.5'/%3E%3Cline x1='1.5' y1='10' x2='18.5' y2='10'/%3E%3Cline x1='4' y1='4' x2='16' y2='16'/%3E%3Cline x1='16' y1='4' x2='4' y2='16'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='6.3' fill='%23000'/%3E%3Ccircle cx='7.8' cy='7.8' r='1.7' fill='%23fff'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:68% 68%}
 
 /* sections: a bottom bar switches between the agent's tabs, Dev (the house's writing and records) and Wiki (knowledge documents),
    private only; the page leaves room for it */
@@ -350,8 +299,6 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .prose code{font-size:.9em}
 .prose table{border-collapse:collapse;font-size:.875rem}.prose th,.prose td{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left}
 .prose img{border-radius:.5rem}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
-/* glyph mines other than the bomb emoji render small; roughly double them */
-.ms[data-mine=star] .ms-cell.mine,.ms[data-mine=skull] .ms-cell.mine,.ms[data-mine=atom] .ms-cell.mine{font-size:calc(var(--cell)*.95);line-height:1;font-weight:400}
 /* wiki › Team: a directory of the agents (agent/team/). Member cards with a tinted avatar (--h is the member's hue),
    a feed of the latest handoffs, and per member a header with a sub-nav over Overview / Memory / Handoffs / Notes. */
 .tm-av{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;font:700 1.125rem/1 var(--ui);

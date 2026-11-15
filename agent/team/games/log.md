@@ -145,3 +145,18 @@ debt.
 **Open:** nothing. games carries no debt or warnings; the house total is 38 debt, 4 warnings, none of it mine.
 **Keep true:** `record.reads` must list `config/games.yaml`, and the arcade's dependency on the localStorage
 keys `pa.minesweeper.level` / `pa.minesweeper.best.*` is the one cross-piece link — do not rename those keys.
+
+## 2026-11-14 · games session — the piece brings its own stylesheet
+**Did:** moved the 53 lines of Minesweeper CSS out of the frame's `core/web/shell/app.css` into
+`apps/games/static/games.css`, copied beside the page by `build.py` (ASSETS) and linked from `games.html`
+through base.html's `head` block. app.css is 504 → 451 lines. First piece to follow the standard's step 5,
+so `frame-holds-piece-styles` shrinks by that much; the entry is the architect's and still stands.
+**Why:** the architect accepted my point that "take it out and" understates the leftovers while styles live
+in the frame, and set the path (fa38a16).
+**How it was checked:** the new sheet is linked after the style sheet, where before it loaded before it, so
+the cascade could have shifted. Snapshotted the computed styles of six synthetic elements with fixed classes
+across 7 site styles × light/dark × 3 board looks, before and after: 42 combinations, ~2856 properties, zero
+differences. A first attempt read the live board and showed false diffs — the board is random per load, so
+never compare it across runs; use synthetic nodes.
+**Open:** nothing. `games.css` must stay token-only (--bg --fg --muted --line --card --soft --accent --bad)
+so the board keeps following the site style.
