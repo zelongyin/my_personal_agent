@@ -14,3 +14,4 @@
 - The owl (Agent chat) can change this device's look (window.paAppearance.change), set its welcome (kv agent.welcome), search the archive and read team memory; how it works and costs: apps/briefing/CHAT.md.
 - Agent chat takes pictures (2026-11-12): shrunk in briefing.js, sent as a data: URL, kept at uploads/chat-* (briefing_chat.image), sent to the model only on its own turn. See apps/briefing/CHAT.md → Pictures.
 - make test reads pyproject testpaths: a new apps/X/tests folder must be added there or it never runs (2026-11-14).
+- Module standard (architect, 2026-11-14): a piece's styles live in its own folder (e.g. apps/games/static/games.css), linked through base.html's head block. That loads AFTER style-*.css (app.css loads before), so equal-specificity rules can flip: diff computed styles across the 7 styles × light/dark when moving CSS out of app.css.
