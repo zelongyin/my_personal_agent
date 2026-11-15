@@ -20,6 +20,38 @@
   });
   document.addEventListener("submit", (e) => setTimeout(() => { if (e.target.querySelectorAll) e.target.querySelectorAll("textarea.grow").forEach(fit); }, 0), true);
 })();
+
+// Text from mail or a calendar, shown as light markdown: paragraphs, bullets, numbered lists, quotes, rules, headings,
+// **bold**, links (long ones shortened). Everything is escaped first; nothing in the text becomes markup on its own.
+window.paRich = function (text) {
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const short = (u) => { try { const x = new URL(u); const p = (x.host + x.pathname).replace(/\/$/, ""); return p.length > 44 ? p.slice(0, 41) + "…" : p; } catch (e) { return u; } };
+  const inline = (s) => esc(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[^"=\/>])(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g, (m, a, u) => a + '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + esc(short(u.replace(/&amp;/g, "&"))) + "</a>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  const out = []; let para = [], list = null, quote = [];
+  const flush = () => {
+    if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; }
+    if (list) { out.push("<" + list.tag + ">" + list.items.map((i) => "<li>" + inline(i) + "</li>").join("") + "</" + list.tag + ">"); list = null; }
+    if (quote.length) { out.push("<blockquote>" + quote.map(inline).join("<br>") + "</blockquote>"); quote = []; }
+  };
+  String(text || "").replace(/\r/g, "").split("\n").forEach((l) => {
+    let m;
+    if (/^\s*(View image|Follow image link|Caption):/i.test(l)) return;
+    if (/^\s*[*•·]\s*$/.test(l)) return;  // a lone bullet left by mail formatting
+    if (!l.trim()) { flush(); return; }
+    if (/^\s*([-*_=])\s*\1\s*\1[\s\-*_=]*$/.test(l)) { flush(); if (out[out.length - 1] !== "<hr>") out.push("<hr>"); return; }
+    if ((m = l.match(/^\s*(#{1,6})\s+(.*)$/))) { flush(); out.push("<h4>" + inline(m[2]) + "</h4>"); return; }
+    if ((m = l.match(/^\s*[-*•]\s+(.*)$/))) { if (para.length || quote.length || (list && list.tag !== "ul")) flush(); list = list || { tag: "ul", items: [] }; list.items.push(m[1]); return; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { if (para.length || quote.length || (list && list.tag !== "ol")) flush(); list = list || { tag: "ol", items: [] }; list.items.push(m[1]); return; }
+    if ((m = l.match(/^\s*>\s?(.*)$/))) { if (para.length || list) flush(); quote.push(m[1]); return; }
+    if (list || quote.length) flush();
+    para.push(l);
+  });
+  flush();
+  return out.join("");
+};
 // Private shell: feedback buttons -> POST api/feedback (served by core/web/api.py, Phase 1 task 6).
 (function () {
   const root = document.body.dataset.root || "";

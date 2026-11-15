@@ -27,25 +27,38 @@
 .cal-ev{cursor:pointer}
 .cal-ev:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cal-ev .ev-more{display:none}
-.ev-dlg{width:min(100% - 2rem,40rem);max-height:86vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:.8rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
+.ev-dlg{width:min(100% - 2rem,40rem);max-height:88vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:.9rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
 .ev-dlg::backdrop{background:rgba(0,0,0,.5)}
-.ev-dlg .hd{display:grid;grid-template-columns:1fr auto;gap:.5rem;padding:.85rem 1rem .55rem;border-bottom:1px solid var(--line)}
-.ev-dlg h2{margin:0;font:700 1.0625rem/1.3 var(--font)}
-.ev-dlg .x{all:unset;cursor:pointer;width:2rem;height:2rem;border-radius:999px;text-align:center;font:400 1.375rem/2rem var(--ui);color:var(--muted)}
-.ev-dlg .bd{padding:.7rem 1rem 1rem;max-height:calc(86vh - 4.5rem);overflow:auto;font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere}
-.ev-dlg .bd p{margin:0 0 .6rem}
-.ev-dlg .ev-meta{color:var(--muted);font:500 .8125rem/1.4 var(--ui)}
-.ev-dlg .ev-desc,.ev-dlg .ev-mail{white-space:pre-line}
-.ev-dlg .ev-none{color:var(--muted);font-style:italic}
-.ev-dlg h3{margin:.9rem 0 .35rem;font:600 .8125rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.ev-dlg .ev-mail{max-height:22rem;overflow:auto;padding:.5rem .7rem;border-left:2px solid var(--line);font-size:.875rem}
-.ev-dlg a{color:var(--accent)}
-.ev-dlg .ev-fb{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.9rem;padding-top:.75rem;border-top:1px solid var(--line)}
-.ev-dlg .ev-fb b{flex:1 1 100%;font:600 .8125rem/1.3 var(--ui)}
-.ev-dlg .ev-fb button{min-height:2.2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:500 .875rem/1 var(--ui);cursor:pointer}
+.ev-dlg .hd{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:start;padding:1rem 1.1rem .8rem;border-bottom:1px solid var(--line)}
+.ev-dlg h2{margin:0 0 .55rem;font:700 1.125rem/1.3 var(--font);overflow-wrap:anywhere}
+.ev-dlg .x{all:unset;cursor:pointer;width:2rem;height:2rem;margin:-.3rem -.4rem 0 0;border-radius:999px;text-align:center;font:400 1.375rem/2rem var(--ui);color:var(--muted)}
+.ev-dlg .x:hover{background:var(--soft);color:var(--fg)}
+.ev-dlg .facts{display:grid;gap:.3rem;margin:0;padding:0;list-style:none;font:500 .875rem/1.35 var(--ui);color:var(--fg)}
+.ev-dlg .facts li{display:grid;grid-template-columns:1.1rem 1fr;gap:.5rem;align-items:start}
+.ev-dlg .facts svg{width:1rem;height:1rem;margin-top:.1rem;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ev-dlg .facts .cal{display:inline-block;padding:.05rem .5rem;border:1px solid var(--line);border-radius:999px;font-size:.75rem;color:var(--muted)}
+.ev-dlg .facts a{color:var(--accent)}
+.ev-dlg .bd{padding:.9rem 1.1rem 1.1rem;max-height:calc(88vh - 9rem);overflow:auto;font-size:.9375rem;line-height:1.55;overflow-wrap:anywhere}
+.ev-dlg .sec+.sec{margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.ev-dlg h3{margin:0 0 .5rem;font:600 .75rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ev-dlg .rich p{margin:0 0 .65rem}.ev-dlg .rich p:last-child{margin-bottom:0}
+.ev-dlg .rich :is(ul,ol){margin:0 0 .65rem;padding-left:1.2rem}.ev-dlg .rich li{margin:.15rem 0}
+.ev-dlg .rich blockquote{margin:0 0 .65rem;padding-left:.7rem;border-left:2px solid var(--line);color:var(--muted)}
+.ev-dlg .rich hr{border:0;border-top:1px solid var(--line);margin:.8rem 0}
+.ev-dlg .rich h4{margin:.8rem 0 .3rem;font:700 .9375rem/1.3 var(--font)}
+.ev-dlg .rich a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
+.ev-dlg .none{margin:0;color:var(--muted);font-style:italic}
+.ev-dlg .mail-hd{margin:0 0 .6rem;padding:.55rem .7rem;border-radius:.6rem;background:color-mix(in oklab,var(--fg) 5%,var(--card))}
+.ev-dlg .mail-hd b{display:block;font:650 .9375rem/1.3 var(--font)}
+.ev-dlg .mail-hd span{display:block;margin-top:.15rem;color:var(--muted);font:500 .8125rem/1.3 var(--ui)}
+.ev-dlg details.rest{margin-top:.5rem}
+.ev-dlg details.rest>summary{cursor:pointer;color:var(--muted);font:500 .8125rem/1.4 var(--ui)}
+.ev-dlg details.rest .rich{margin-top:.5rem;color:var(--muted);font-size:.875rem}
+.ev-dlg .ev-fb{display:flex;flex-wrap:wrap;gap:.45rem;align-items:flex-end}
+.ev-dlg .ev-fb button{min-height:2.3rem;padding:0 .9rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:500 .875rem/1 var(--ui);cursor:pointer}
 .ev-dlg .ev-fb button[aria-pressed=true][data-v="1"]{background:var(--ok);border-color:var(--ok);color:var(--on-acc)}
 .ev-dlg .ev-fb button[aria-pressed=true][data-v="-1"]{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
-.ev-dlg .ev-fb textarea{flex:1 1 12rem;min-width:0;min-height:2.2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
+.ev-dlg .ev-fb textarea{flex:1 1 100%;min-width:0;min-height:2.3rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
 .ev-dlg .ev-fb small{flex:1 1 100%;color:var(--muted)}
 .cal-ev[data-fb="1"] .title::after{content:" 👍";font-size:.8em}.cal-ev[data-fb="-1"] .title::after{content:" 👎";font-size:.8em}
 .ag .cal-empty,.ag .cal-quiet{margin:0;padding:.4rem .8rem;color:var(--muted);font-size:.8125rem}
@@ -102,12 +115,9 @@
     <h2 class="ag-dh{{ ' today' if loop.index0 == 0 }}" id="d{{ d.day }}">{{ d.label }} <span class="date">{{ d.date }}</span></h2>
     {% if d.events %}<ol>
     {% for e in d.events %}
-      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-haspopup="dialog" data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %}>
+      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-haspopup="dialog" data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %} data-ev='{{ dict(e.box, day=(d.label ~ ", " ~ d.date) if d.label in ("Today", "Tomorrow") else d.date, when=e.when)|tojson }}'>
         <span class="when">{{ e.when }}</span>
         <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
-        <div class="ev-more" hidden><p class="ev-meta">{{ d.label }} {{ d.date }} · {{ e.when }} · {{ e.calendar|replace("Google · ", "")|replace("Stanford · ", "Stanford ") }}</p>
-          {% set desc = (e.description or '')|replace('<br>', '\n')|replace('<br/>', '\n')|replace('</p>', '\n')|striptags|trim %}
-          {% if desc %}<p class="ev-desc">{{ desc[:1500] }}{{ '…' if desc|length > 1500 }}</p>{% else %}<p class="ev-none">No description.</p>{% endif %}</div>
       </li>
     {% endfor %}
     </ol>{% else %}<p class="cal-empty">Nothing scheduled.</p>{% endif %}
@@ -164,50 +174,62 @@
   if (saved === "days" || saved === "month") show(saved);
 })();
 </script>
-<dialog class="ev-dlg" id="ev-dlg" aria-labelledby="ev-dlg-title"><div class="hd"><h2 id="ev-dlg-title"></h2><button type="button" class="x" id="ev-dlg-x" aria-label="Close">×</button></div><div class="bd" id="ev-dlg-bd"></div></dialog>
+<dialog class="ev-dlg" id="ev-dlg" aria-labelledby="ev-dlg-title"><div class="hd"><div><h2 id="ev-dlg-title"></h2><ul class="facts" id="ev-dlg-facts"></ul></div><button type="button" class="x" id="ev-dlg-x" aria-label="Close">×</button></div><div class="bd" id="ev-dlg-bd"></div></dialog>
 <script>
-(function(){  // tap an event in the List: a box with its details, the mail it came from, and (for the mail pipeline's events) a verdict
-  var root=document.body.dataset.root||"", api=root+"api/", dlg=document.getElementById("ev-dlg"), bd=document.getElementById("ev-dlg-bd"), fbs={};
-  function linkify(el){
-    var text=el.textContent, re=/https?:\/\/[^\s<>"')\]]+/g, m, last=0, frag=document.createDocumentFragment();
-    while((m=re.exec(text))){ frag.appendChild(document.createTextNode(text.slice(last,m.index)));
-      var a=document.createElement("a"); a.href=m[0]; a.textContent=m[0].length>52?m[0].slice(0,49)+"…":m[0]; a.target="_blank"; a.rel="noopener noreferrer"; frag.appendChild(a); last=m.index+m[0].length; }
-    frag.appendChild(document.createTextNode(text.slice(last))); el.textContent=""; el.appendChild(frag);
+(function(){  // tap an event in the List: a box with its facts, description, the mail it came from, and a verdict on mail events
+  var root=document.body.dataset.root||"", api=root+"api/", dlg=document.getElementById("ev-dlg"), bd=document.getElementById("ev-dlg-bd"), facts=document.getElementById("ev-dlg-facts"), fbs={};
+  var ICON={time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', place:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
+  function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function rich(t){ return window.paRich ? window.paRich(t) : "<p>"+esc(t)+"</p>"; }
+  function fact(icon, html){ return '<li><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[icon]+'</svg><span>'+html+'</span></li>'; }
+  // a reply's quoted history and the signature fold away under "Show the rest"
+  function split(t){
+    var lines=String(t||"").replace(/\r/g,"").split("\n"), cut=-1;
+    for(var i=0;i<lines.length;i++){ var l=lines[i];
+      if(/^On .{4,160}wrote:\s*$/.test(l)||/^-{2,}\s*(Original Message|Forwarded message)?\s*-*\s*$/i.test(l)||/^_{5,}\s*$/.test(l)||/^From: .+/.test(l)&&i>2){ cut=i; break; } }
+    return cut>0 ? [lines.slice(0,cut).join("\n").trim(), lines.slice(cut).join("\n").trim()] : [String(t||"").trim(), ""];
   }
-  function p(cls, text){ var e=document.createElement("p"); e.className=cls; e.textContent=text; return e; }
   function paintMark(li){ var f=fbs[li.dataset.gid]; if(f&&f.verdict) li.dataset.fb=String(f.verdict); else delete li.dataset.fb; }
-  function feedback(li){
-    var gid=li.dataset.gid, f=fbs[gid]||{verdict:0,note:""}, box=document.createElement("div"); box.className="ev-fb";
-    box.innerHTML='<b>Was this worth adding from your mail?</b><button type="button" data-v="1">👍 Good to add</button><button type="button" data-v="-1">👎 Not for me</button>'+
-      '<textarea class="grow" rows="1" placeholder="Why? (optional)" maxlength="500" aria-label="Why? (optional)"></textarea><small></small>';
-    var inp=box.querySelector("textarea"), msg=box.querySelector("small"); inp.value=f.note||"";
-    function paint(){ box.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v===f.verdict)); }); }
+  function feedback(li, gid){
+    var f=fbs[gid]||{verdict:0,note:""}, sec=document.createElement("div"); sec.className="sec";
+    sec.innerHTML='<h3>Was this worth adding from your mail?</h3><div class="ev-fb"><button type="button" data-v="1">👍 Good to add</button><button type="button" data-v="-1">👎 Not for me</button>'+
+      '<textarea class="grow" rows="1" placeholder="Why? (optional)" maxlength="500" aria-label="Why? (optional)"></textarea><small></small></div>';
+    var inp=sec.querySelector("textarea"), msg=sec.querySelector("small"); inp.value=f.note||"";
+    function paint(){ sec.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v===f.verdict)); }); }
     function save(v, note){
       fetch(api+"calendar/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({google_id:gid,verdict:v,note:note})})
         .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
         .then(function(j){ f={verdict:j.verdict,note:j.note}; fbs[gid]=f; paint(); paintMark(li); msg.textContent="Saved. This teaches the mail pipeline what to add."; })
         .catch(function(){ msg.textContent="Not saved: no connection to the house."; });
     }
-    box.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
+    sec.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
     inp.addEventListener("keydown", function(e){ if(window.paEnterSends?window.paEnterSends(e):e.key==="Enter"){ e.preventDefault(); inp.blur(); } });
     inp.addEventListener("change", function(){ save(f.verdict, inp.value.trim()); });
-    paint(); return box;
+    paint(); return sec;
   }
   function open(li){
-    var more=li.querySelector(".ev-more"); if(!more) return;
-    document.getElementById("ev-dlg-title").textContent=li.querySelector(".title").textContent;
-    bd.textContent=""; bd.dataset.for=li.dataset.gid||"";
-    more.querySelectorAll("p").forEach(function(x){ var c=x.cloneNode(true); bd.appendChild(c); if(c.classList.contains("ev-desc")) linkify(c); });
-    var where=li.querySelector(".where"); if(where) bd.insertBefore(p("ev-loc", "Where: "+where.textContent), bd.children[1]||null);
-    var mid=li.dataset.mail;
-    if(mid){
-      var h=document.createElement("h3"); h.textContent="From your mail"; bd.appendChild(h);
-      var mail=p("ev-mail","Opening the message…"); bd.appendChild(mail);
-      fetch(root+"mailbody/"+encodeURIComponent(mid)+".txt",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function(t){ if(bd.dataset.for!==(li.dataset.gid||"")) return; mail.textContent=t; linkify(mail); })
-        .catch(function(){ mail.textContent="The message is no longer in the mailbox list."; mail.classList.add("ev-none"); });
-      if(li.dataset.gid) bd.appendChild(feedback(li));
+    var ev; try{ ev=JSON.parse(li.dataset.ev||"{}"); }catch(e){ return; }
+    document.getElementById("ev-dlg-title").textContent=ev.title||"(untitled)";
+    var map=ev.where ? ' · <a href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(ev.where)+'" target="_blank" rel="noopener noreferrer">Map</a>' : "";
+    facts.innerHTML=fact("time", esc(ev.day)+" · "+esc(ev.when))+(ev.where?fact("place", esc(ev.where)+map):"")+fact("cal", '<span class="cal">'+esc(ev.cal)+'</span>');
+    bd.textContent=""; bd.dataset.for=ev.gid||"";
+    var desc=ev.desc||"";
+    if(ev.mail && /^From mail:/.test(desc)) desc="";  // the pipeline's note repeats the mail header shown below
+    if(desc){ var s=document.createElement("div"); s.className="sec"; s.innerHTML='<h3>Details</h3><div class="rich">'+rich(desc)+'</div>'; bd.appendChild(s); }
+    if(ev.mail){
+      var m=document.createElement("div"); m.className="sec";
+      m.innerHTML='<h3>From your mail</h3><div class="mail-hd"><b></b><span></span></div><div class="rich"><p class="none">Opening the message…</p></div>';
+      m.querySelector(".mail-hd b").textContent=ev.mail.subject||"(no subject)";
+      m.querySelector(".mail-hd span").textContent=[ev.mail.from, ev.mail.when].filter(Boolean).join(" · ");
+      bd.appendChild(m);
+      fetch(root+"mailbody/"+encodeURIComponent(ev.mail.id)+".txt",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function(t){ if(bd.dataset.for!==(ev.gid||"")) return; var parts=split(t), box=m.querySelector(".rich");
+          box.innerHTML=parts[0]?rich(parts[0]):'<p class="none">(no text)</p>';
+          if(parts[1]){ var d=document.createElement("details"); d.className="rest"; d.innerHTML='<summary>Show the rest (signature and earlier messages)</summary><div class="rich"></div>'; d.querySelector(".rich").innerHTML=rich(parts[1]); box.after(d); } })
+        .catch(function(){ m.querySelector(".rich").innerHTML='<p class="none">The message is no longer in the mailbox list.</p>'; });
+      if(ev.gid) bd.appendChild(feedback(li, ev.gid));
     }
+    if(!bd.children.length){ var n=document.createElement("p"); n.className="none"; n.textContent="No details on this event."; bd.appendChild(n); }
     dlg.showModal(); bd.scrollTop=0;
   }
   document.querySelectorAll(".ag .cal-ev").forEach(function(li){

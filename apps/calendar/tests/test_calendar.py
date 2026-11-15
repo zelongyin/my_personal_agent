@@ -290,3 +290,10 @@ def test_evening_push_sends_tomorrows_first_event_once(tmp_path, monkeypatch):
     conn.execute("DELETE FROM events")
     conn.commit()
     assert notify.evening_push(conn, cfg, LA, now=dt.datetime(2026, 11, 13, 21, 5, tzinfo=LA)) == "Tomorrow: nothing on your calendar."
+
+
+def test_descriptions_keep_their_lines_for_the_event_box():
+    from apps.calendar import build as cbuild
+    html = 'Agenda:<br><ul><li>Intro</li><li>Talk</li></ul><p>Join <a href="https://zoom.us/j/1">here</a></p>&amp; more'
+    assert cbuild.plain(html) == "Agenda:\n\n- Intro\n- Talk\nJoin here (https://zoom.us/j/1)\n& more"
+    assert cbuild.plain("Line one\n\n\n  Line two ") == "Line one\n\nLine two" and cbuild.plain(None) == ""

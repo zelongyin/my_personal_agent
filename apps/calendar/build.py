@@ -16,6 +16,32 @@ from . import store
 PAGES_DIR = Path(__file__).with_name("pages")
 
 
+def plain(html_or_text: str | None) -> str:
+    """An event description as readable text: Google sends HTML (<br>, <p>, <a>, lists), Exchange plain text. Line
+    breaks are kept and tags dropped; links stay as their URLs, so the box can make them tappable."""
+    import html
+    import re
+
+    from core.items import clean_lines
+
+    t = str(html_or_text or "")
+    if "<" in t:
+        t = re.sub(r'<a\s[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>', lambda m: m.group(2) if m.group(1) in m.group(2) else f"{m.group(2)} ({m.group(1)})", t, flags=re.I | re.S)
+        t = re.sub(r"<\s*(br|/p|/div|/h\d|/tr|/ul|/ol)\s*/?>", "\n", t, flags=re.I)
+        t = re.sub(r"<\s*li[^>]*>", "\n- ", t, flags=re.I)
+        t = re.sub(r"<[^>]+>", "", t)
+    return clean_lines(html.unescape(t))
+
+
+def _mail_when(ts: str, tz: ZoneInfo) -> str:
+    if not ts:
+        return ""
+    try:
+        return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz).strftime("%a %b %-d, %H:%M")
+    except ValueError:
+        return ""
+
+
 def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | None = None, low_threshold: int | None = None) -> list[dict]:
     """[{day, label, date, events:[...]}] for today and the next `ahead` days; timed events carry `past` when over.
     With `low_threshold`, events ranked below it by the policy are left out (they go to the folded list, see `low`)."""
@@ -23,7 +49,10 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
     today = now.date()
     rows = store.listing(conn, today, today + dt.timedelta(days=ahead), tz)
     try:  # events the mail pipeline added: the message they came from (its text is mailbody/<item_id>.txt)
-        from_mail = {r[0]: r[1] for r in conn.execute("SELECT google_id, item_id FROM mail_events WHERE google_id <> ''")}
+        from_mail = {r["google_id"]: {"id": r["item_id"], "from": r["sender"] or "", "subject": r["title"] or "", "at": r["published_at"] or ""}
+                     for r in conn.execute("SELECT me.google_id, me.item_id, coalesce(m.from_name, m.from_addr) AS sender, i.title, i.published_at"
+                                           " FROM mail_events me LEFT JOIN mail m ON m.item_id = me.item_id LEFT JOIN items i ON i.id = me.item_id"
+                                           " WHERE me.google_id <> ''")}
     except sqlite3.OperationalError:
         from_mail = {}
     out = []
@@ -36,7 +65,13 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
             if low_threshold is not None and r.get("priority") is not None and r["priority"] < low_threshold:
                 continue
             e = dict(r)
-            e["mail_id"] = from_mail.get(r.get("href") or "")
+            mail = from_mail.get(r.get("href") or "")
+            e["mail_id"] = mail["id"] if mail else None
+            e["box"] = {  # what the event's box shows (work_calendar.html), as one JSON blob
+                "gid": r.get("href") or "", "title": r.get("summary") or "(untitled)", "cal": r["calendar"].split(" · ", 1)[-1],
+                "where": r.get("location") or "", "desc": plain(r.get("description"))[:4000],
+                "mail": {**mail, "when": _mail_when(mail["at"], tz)} if mail else None,
+            }
             if r["all_day"]:
                 e["when"] = "all day" if len(r["days"]) == 1 else f"all day, day {r['days'].index(d) + 1} of {len(r['days'])}"
                 e["past"] = d < today
