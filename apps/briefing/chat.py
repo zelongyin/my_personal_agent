@@ -20,7 +20,7 @@ import yaml
 
 from core import construction
 from core.config import secret, settings
-from core.items import clean
+from core.items import clean, clean_lines
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
@@ -462,7 +462,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         appearance: dict | None = None, image: tuple[str, bytes] | None = None) -> dict:
     """Answer one question about `day`'s briefing, store both turns, return the thread state plus the reply.
     If the model filed a build request, it is written to the inbox with context and `request_filed` holds its id."""
-    q = clean(question)[:MAX_QUESTION]
+    q = clean_lines(question)[:MAX_QUESTION]
     if not q and image:
         q = "(a picture)"
     if not q:

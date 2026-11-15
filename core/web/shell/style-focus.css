@@ -97,7 +97,7 @@ section.brief h2{font-weight:600;font-size:1.125rem}
 section.brief p{font-size:1rem;line-height:1.55}
 section.brief .bq-log li:is(.me,.ai){border-radius:1rem}  /* the follow-up thread: soft, the agent's replies unbordered on the soft tone */
 section.brief .bq-log li.ai{border-color:transparent;background:var(--soft)}
-section.brief .bq-form input{border-radius:1rem}
+section.brief .bq-form :is(input,textarea){border-radius:1rem}
 /* the bulletin board shares the briefing's slot: soft and borderless too, owner and agent on soft chips */
 section.board{border:0;border-radius:1rem;padding:1rem 1.1rem}
 section.board h2{font-weight:600;font-size:1.125rem}
@@ -105,12 +105,12 @@ section.board li{font-size:1rem;line-height:1.55}
 section.board .who{border:0;background:var(--soft)}
 section.board .who.owner{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
 section.board .rv button{border:0;background:var(--soft)}
-section.board .rv input{border-radius:1rem}
+section.board .rv :is(input,textarea){border-radius:1rem}
 section.board .verdict{border:0;background:var(--soft)}
 nav.bb-switch button{border:0;background:var(--soft)}
 nav.bb-switch button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 section.board .rv button{border:0;background:var(--soft)}
-section.board .rv input{border-radius:1rem}
+section.board .rv :is(input,textarea){border-radius:1rem}
 section.board .verdict{border:0;background:var(--soft)}
 section.brief .bq-pic{border-radius:1rem}
 .set-card{border:0;border-radius:1.1rem}

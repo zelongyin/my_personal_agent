@@ -32,6 +32,22 @@ def clean(text: str | None) -> str:
     return " ".join((text or "").split())
 
 
+def clean_lines(text: str | None) -> str:
+    """The owner's typed text with its line breaks kept: spaces collapsed within each line, at most one blank line in a
+    row, no blank lines at either end. For reply boxes, which take new lines (owner, 2026-11-14)."""
+    out, blank = [], False
+    for ln in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        ln = " ".join(ln.split())
+        if not ln:
+            blank = bool(out)
+            continue
+        if blank:
+            out.append("")
+        out.append(ln)
+        blank = False
+    return "\n".join(out)
+
+
 class Item(BaseModel):
     """A fetched thing, before it is stored. `raw` keeps the original payload (ADDENDUM 01 §C)."""
 

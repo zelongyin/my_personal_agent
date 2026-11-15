@@ -1,3 +1,20 @@
+// Reply boxes (<textarea class="grow">) take new lines: they grow with their text. On a computer Enter sends (a form)
+// and Shift+Enter makes a new line; on a phone Enter is a new line and the button sends. paEnterSends(e) tells a box's
+// own key handler whether this Enter should act.
+(function () {
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  window.paEnterSends = (e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.target.tagName !== "TEXTAREA" || fine.matches);
+  const fit = (t) => { t.style.height = "auto"; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + "px"; };
+  window.paFit = fit;
+  const isGrow = (t) => t && t.matches && t.matches("textarea.grow");
+  document.addEventListener("input", (e) => { if (isGrow(e.target)) fit(e.target); });
+  document.addEventListener("focusin", (e) => { if (isGrow(e.target)) fit(e.target); });
+  document.addEventListener("keydown", (e) => {
+    const t = e.target, f = isGrow(t) && t.closest("form");
+    if (f && window.paEnterSends(e)) { e.preventDefault(); f.requestSubmit(); }
+  });
+  document.addEventListener("submit", (e) => setTimeout(() => { if (e.target.querySelectorAll) e.target.querySelectorAll("textarea.grow").forEach(fit); }, 0), true);
+})();
 // Private shell: feedback buttons -> POST api/feedback (served by core/web/api.py, Phase 1 task 6).
 (function () {
   const root = document.body.dataset.root || "";
@@ -18,11 +35,11 @@
       if (on) b.classList.add(verdict > 0 ? "on-up" : "on-down");
       b.setAttribute("aria-pressed", String(on));
     });
-    const input = card.querySelector("input.note");
+    const input = card.querySelector(".actions .note");
     if (input && note !== undefined && document.activeElement !== input) input.value = note || "";
   }
   document.querySelectorAll(".card[data-id]").forEach((card) => {
-    const note = card.querySelector("input.note");
+    const note = card.querySelector(".actions .note");
     card.querySelectorAll(".actions button[data-verdict]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const current = Number(card.dataset.verdict || 0);
@@ -45,7 +62,7 @@
           note.dataset.saved = res.note; paint(card, res.verdict, res.note); flash(note, "saved");
         } catch (e) { flash(note, "failed"); }
       };
-      note.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); note.blur(); } });
+      note.addEventListener("keydown", (e) => { if (window.paEnterSends(e)) { e.preventDefault(); note.blur(); } });
       note.addEventListener("blur", commit);
       note.addEventListener("change", commit);
     }
@@ -62,7 +79,7 @@
       cards.forEach((card) => {
         const fb = votes[card.dataset.id] || { verdict: 0, note: "" };
         paint(card, fb.verdict, fb.note);
-        const input = card.querySelector("input.note");
+        const input = card.querySelector(".actions .note");
         if (input) input.dataset.saved = fb.note || "";
       });
     } catch (e) {}

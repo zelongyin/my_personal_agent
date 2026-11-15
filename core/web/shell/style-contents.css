@@ -88,7 +88,7 @@ section.brief .bq-log{gap:.6rem}
 section.brief .bq-log li:is(.me,.ai){align-self:stretch;max-width:none;padding:0;border:0;border-radius:0;background:none}
 section.brief .bq-log li.me{font-family:var(--font);font-style:italic;font-weight:500}
 section.brief .bq-log li.ai{padding-left:.8rem;border-left:2px solid var(--line)}
-section.brief .bq-form input{padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
+section.brief .bq-form :is(input,textarea){padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
 /* the bulletin board shares the briefing's slot: opens like a section too, owner and agent in small caps; the switch
    is set like the tabs */
 nav.bb-switch{gap:.9rem;margin:0 0 .3rem}
@@ -100,10 +100,10 @@ section.board h2{font:600 1.1875rem/1.3 var(--font)}
 section.board .who{padding:0;border:0;border-radius:0;font:600 .8125rem/1.45 var(--font);font-variant:small-caps;text-transform:lowercase;letter-spacing:.04em}
 section.board .who.owner{color:var(--accent)}
 section.board .rv button{padding:0;border:0;border-radius:0;background:none;color:var(--accent);font-weight:600}
-section.board .rv input{padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
+section.board .rv :is(input,textarea){padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
 section.board .verdict{padding:0;border:0;border-radius:0;font-family:var(--font);font-variant:small-caps;text-transform:lowercase;letter-spacing:.04em}
 section.board .rv button{min-height:2rem;padding:0;border:0;border-radius:0;background:none;color:var(--accent);font:500 .875rem/1 var(--font);font-style:italic;text-decoration:underline;text-underline-offset:.2em}
-section.board .rv input{padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
+section.board .rv :is(input,textarea){padding:0;border:0;border-bottom:1px solid var(--fg);border-radius:0;background:none}
 section.board .verdict{padding:0;border:0;border-radius:0;font:600 .8125rem/1.45 var(--font);font-variant:small-caps;text-transform:lowercase;letter-spacing:.04em}
 section.brief .bq-pic{border:0;border-bottom:1px solid var(--fg);border-radius:0}
 section.brief .bq-form{padding:0;border:0;border-radius:0;background:none}

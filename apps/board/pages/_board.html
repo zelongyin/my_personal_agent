@@ -18,7 +18,7 @@
   .board code{font-size:.875em}
   .board .rv{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem}
   .board .rv button{min-height:1.9rem;padding:0 .75rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
-  .board .rv input{flex:1 1 9rem;min-width:0;min-height:1.9rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:.875rem var(--ui)}
+  .board .rv :is(input,textarea){flex:1 1 9rem;min-width:0;min-height:1.9rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:.875rem var(--ui)}
   .board .verdict{padding:.05rem .45rem;border-radius:999px;border:1px solid;font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;text-transform:uppercase}
   .board .verdict.yes{color:var(--ok);border-color:var(--ok)}
   .board .verdict.no{color:var(--bad);border-color:var(--bad)}
@@ -32,6 +32,7 @@
   .board .bi-n{display:inline-block;min-width:1.1rem;padding:0 .3rem;border-radius:999px;background:var(--soft);color:var(--muted);font:600 .6875rem/1.5 var(--ui);text-align:center}
   .board .bi-body{margin:.4rem 0 .2rem;padding-left:.2rem}
   .board .bi-text{margin:0}
+  .board .bi-replies li,.board .reply,.board .bi-text{white-space:pre-wrap}
   .board .bi-replies{list-style:none;margin:.45rem 0 0;padding:0 0 0 .7rem;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:.25rem;font-size:.875rem}
   .board .bi-on{color:var(--muted);font-size:.8125rem}
   .board .bi-work{color:var(--ok);font:600 .6875rem/1.4 var(--ui);text-transform:uppercase;letter-spacing:.02em}

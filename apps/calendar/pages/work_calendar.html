@@ -45,7 +45,7 @@
 .ev-dlg .ev-fb button{min-height:2.2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:500 .875rem/1 var(--ui);cursor:pointer}
 .ev-dlg .ev-fb button[aria-pressed=true][data-v="1"]{background:var(--ok);border-color:var(--ok);color:var(--on-acc)}
 .ev-dlg .ev-fb button[aria-pressed=true][data-v="-1"]{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
-.ev-dlg .ev-fb input{flex:1 1 12rem;min-width:0;min-height:2.2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
+.ev-dlg .ev-fb textarea{flex:1 1 12rem;min-width:0;min-height:2.2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
 .ev-dlg .ev-fb small{flex:1 1 100%;color:var(--muted)}
 .cal-ev[data-fb="1"] .title::after{content:" 👍";font-size:.8em}.cal-ev[data-fb="-1"] .title::after{content:" 👎";font-size:.8em}
 .ag .cal-empty,.ag .cal-quiet{margin:0;padding:.4rem .8rem;color:var(--muted);font-size:.8125rem}
@@ -179,8 +179,8 @@
   function feedback(li){
     var gid=li.dataset.gid, f=fbs[gid]||{verdict:0,note:""}, box=document.createElement("div"); box.className="ev-fb";
     box.innerHTML='<b>Was this worth adding from your mail?</b><button type="button" data-v="1">👍 Good to add</button><button type="button" data-v="-1">👎 Not for me</button>'+
-      '<input type="text" placeholder="Why? (optional)" maxlength="500" enterkeyhint="done" aria-label="Why? (optional)"><small></small>';
-    var inp=box.querySelector("input"), msg=box.querySelector("small"); inp.value=f.note||"";
+      '<textarea class="grow" rows="1" placeholder="Why? (optional)" maxlength="500" aria-label="Why? (optional)"></textarea><small></small>';
+    var inp=box.querySelector("textarea"), msg=box.querySelector("small"); inp.value=f.note||"";
     function paint(){ box.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v===f.verdict)); }); }
     function save(v, note){
       fetch(api+"calendar/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({google_id:gid,verdict:v,note:note})})
@@ -189,7 +189,7 @@
         .catch(function(){ msg.textContent="Not saved: no connection to the house."; });
     }
     box.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
-    inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); inp.blur(); } });
+    inp.addEventListener("keydown", function(e){ if(window.paEnterSends?window.paEnterSends(e):e.key==="Enter"){ e.preventDefault(); inp.blur(); } });
     inp.addEventListener("change", function(){ save(f.verdict, inp.value.trim()); });
     paint(); return box;
   }

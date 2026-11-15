@@ -641,6 +641,9 @@ class EventFeedbackIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+from core.items import clean_lines  # noqa: E402  (reply boxes keep their line breaks)
+
+
 @app.get("/api/calendar/feedback")
 def calendar_feedback_state(login: str = Depends(owner_login), c=Depends(conn)):
     """The owner's verdicts on events the mail pipeline added: {google_id: {verdict, note}}."""
@@ -655,7 +658,7 @@ def calendar_feedback(m: EventFeedbackIn, login: str = Depends(owner_login), c=D
     if row is None:
         raise HTTPException(404, "no such event")
     mail = c.execute("SELECT item_id FROM mail_events WHERE google_id = ?", (m.google_id,)).fetchone()
-    note = " ".join(m.note.split())[:500]
+    note = clean_lines(m.note)[:500]
     if m.verdict == 0 and not note:
         c.execute("DELETE FROM event_feedback WHERE google_id = ?", (m.google_id,))
     else:

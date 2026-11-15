@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from core.config import ROOT
+from core.items import clean_lines
 
 from .board import title_of
 
@@ -71,7 +72,7 @@ def review(sid: str, status: str, reply: str = "", path: Path | None = None, tod
         for it in items:
             if it["id"] == sid:
                 it["status"] = status
-                it["reply"] = " ".join(reply.split())[:2000]
+                it["reply"] = clean_lines(reply)[:2000]
                 it["replied"] = (today or dt.date.today().isoformat()) if status != "open" else ""
                 save(items, path)
                 return it

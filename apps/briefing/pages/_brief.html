@@ -57,15 +57,15 @@
   .brief .bq-log li.first{max-width:none}
   .brief .bq-log .me{border-bottom-right-radius:.3rem}
   .brief .bq-form{align-items:center;padding:.3rem;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
-  .brief .bq-form input{border:0;border-radius:999px;background:transparent;padding:0 .4rem}
-  .brief .bq-form input:focus{outline:none}
+  .brief .bq-form :is(input,textarea){border:0;border-radius:999px;background:transparent;padding:0 .4rem}
+  .brief .bq-form :is(input,textarea):focus{outline:none}
   .brief .bq-form:focus-within{border-color:var(--accent)}
   .brief .bq-pic{border:0;border-radius:50%;width:2.25rem}
   .brief .bq-form .toggle{padding:0 1.05rem;border-radius:999px;background:var(--accent);color:var(--on-acc);font-weight:600}
   .brief .bq-form .toggle:disabled{opacity:.55}
   .brief .bq-log .err{color:var(--muted);font-style:italic}
   .brief .bq-form{display:flex;gap:.4rem;align-items:stretch}
-  .brief .bq-form input{flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+  .brief .bq-form :is(input,textarea){flex:1;min-width:0;min-height:2.25rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
   .brief .bq-form .toggle{min-height:2.25rem}
   .brief .bq-foot{margin:.4rem 0 0}
   .brief .bq-foot a{color:inherit}
@@ -124,7 +124,7 @@
   section.brief.act .bq-log li.me{background:color-mix(in srgb,color-mix(in srgb,var(--accent) 20%,var(--card)) 95%,transparent);border-bottom-right-radius:.35rem}
   section.brief.act .bq-log li.sys{background:color-mix(in srgb,var(--card) 86%,transparent)}
   section.brief.act .bq-form{border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 3px 14px rgba(0,0,0,.22);padding:.3rem}
-  section.brief.act .bq-form input{border-radius:999px;box-shadow:none;background:transparent}
+  section.brief.act .bq-form :is(input,textarea){border-radius:999px;box-shadow:none;background:transparent}
   section.brief.act .bq-pic{border-radius:50%;box-shadow:none;background:transparent}
   section.brief.act .bq-form .toggle{border-radius:999px;box-shadow:none;background:var(--accent);color:var(--on-acc)}
   section.brief.act .act-bar button,section.brief.act .act-bar .act-chip{background:color-mix(in srgb,var(--card) 92%,transparent)}
@@ -156,7 +156,7 @@
   .brief.act .bq-log li.fb-row button{min-height:2rem;min-width:2.2rem;padding:0 .6rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);
     color:var(--fg);font:500 .8125rem/1 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
   .brief.act .bq-log li.fb-row button[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
-  .brief.act .bq-log li.fb-row input{flex:1 1 9rem;min-width:0;min-height:2rem;padding:0 .7rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--card) 96%,transparent);
+  .brief.act .bq-log li.fb-row :is(input,textarea){flex:1 1 9rem;min-width:0;min-height:2rem;padding:0 .7rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--card) 96%,transparent);
     color:var(--fg);font:16px var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.2)}
   /* a past chat opened from History: read-only, Share and Back instead of the composer and Refresh */
   .brief.act #act-share,.brief.act #act-back{display:none}
@@ -177,7 +177,7 @@
     <div class="bq-att" id="brief-att" hidden><img alt="" id="brief-att-img"><span class="small muted">The owl will see this picture</span><button type="button" id="brief-att-x" aria-label="Remove the picture">✕</button></div>
     <form class="bq-form" id="brief-form" autocomplete="off">
       <label class="bq-pic" title="Show the owl a picture"><input type="file" id="brief-pic" accept="image/*" aria-label="Show the owl a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
-      <input type="text" id="brief-q" name="q" placeholder="Message the owl…" maxlength="2000" aria-label="Message the agent" enterkeyhint="send">
+      <textarea id="brief-q" class="grow" name="q" rows="1" placeholder="Message the owl…" maxlength="2000" aria-label="Message the agent"></textarea>
       <button type="submit" class="toggle" id="brief-send">Send</button>
     </form>
     <p class="small muted bq-foot" id="brief-chat-note"></p>

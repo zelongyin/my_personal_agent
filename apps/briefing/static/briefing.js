@@ -116,7 +116,7 @@
     stop();
     bubble("me", q, img);
     var w = bubble("ai wait", img ? "Looking…" : "Thinking…");
-    qEl.value = ""; sendBtn.disabled = true; attach(null);
+    qEl.value = ""; if (window.paFit) window.paFit(qEl); sendBtn.disabled = true; attach(null);
     w.scrollIntoView({ behavior: "smooth", block: "nearest" });
     if (active) { sayActive(q, img, w); return; }
     fetch(api + "brief/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: brief.day, text: q, image: img, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
@@ -334,9 +334,9 @@
     var fb = li._fb || { verdict: 0, note: "" }, row = document.createElement("li");
     row.className = "fb-row";
     row.innerHTML = '<button type="button" data-v="1" aria-label="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful">👎</button>' +
-      '<input type="text" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message" enterkeyhint="send">' +
+      '<textarea class="grow" rows="1" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
       '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>';
-    var inp = row.querySelector("input");
+    var inp = row.querySelector("textarea");
     inp.value = fb.note || "";
     row.querySelectorAll("button[data-v]").forEach(function (b) { if (b.dataset.v === String(fb.verdict)) b.setAttribute("aria-pressed", "true"); });
     li.after(row);
@@ -356,7 +356,7 @@
       var v = Number(b.dataset.v);
       send(fb.verdict === v ? 0 : v);   // the same thumb again takes it back
     });
-    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(fb.verdict || 0); } });
+    inp.addEventListener("keydown", function (e) { if (window.paEnterSends ? window.paEnterSends(e) : e.key === "Enter") { e.preventDefault(); send(fb.verdict || 0); } });
     row.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   logEl.addEventListener("click", function (e) {

@@ -8,7 +8,7 @@ import re
 import sqlite3
 
 from core import construction
-from core.items import clean
+from core.items import clean, clean_lines
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
@@ -225,7 +225,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     """The owner wrote `text` in the active chat. Returns the chat's state plus what the page should show."""
     from apps.briefing import chat as bchat
 
-    q = clean(text)[: bchat.MAX_QUESTION]
+    q = clean_lines(text)[: bchat.MAX_QUESTION]
     if not q and image:
         q = "(a picture)"
     if not q:

@@ -152,7 +152,7 @@ span.c1-obj{cursor:default;pointer-events:none}
   :root.pa-active .c1>section.brief.act .bq-log .bq-t{font-size:.75rem}
   :root.pa-active .c1>section.brief.act #brief-msg h2{font-size:1.05rem}
   :root.pa-active .c1>section.brief.act :is(.act-bar .act-st,.bq-foot){font-size:.83rem}
-  :root.pa-active .c1>section.brief.act .bq-form :is(input,.toggle){font-size:.94rem}
+  :root.pa-active .c1>section.brief.act .bq-form :is(input,textarea,.toggle){font-size:.94rem}
   :root.pa-active .c1>section.brief.act .bq-log li.ai{margin-left:2.05rem;max-width:calc(96% - 2.05rem)}
   :root.pa-active .c1>section.brief.act .bq-log li.ai::before{left:-2.05rem;width:1.65rem;height:1.65rem}
 }

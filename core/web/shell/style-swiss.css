@@ -105,7 +105,7 @@ section.brief .bq-log{gap:0}
 section.brief .bq-log li:is(.me,.ai){align-self:stretch;max-width:none;padding:.45rem 0;border:0;border-radius:0;background:none}
 section.brief .bq-log li+li:is(.me,.ai){border-top:1px solid var(--line)}
 section.brief .bq-log li.me{font-weight:700}
-section.brief .bq-form input{padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
+section.brief .bq-form :is(input,textarea){padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
 /* the bulletin board shares the briefing's slot: the same ruled block, owner and agent as bold labels (the owner in
    signal red); the switch is set like the tabs */
 nav.bb-switch{gap:.9rem;margin:0 0 .3rem}
@@ -117,10 +117,10 @@ section.board h2{font:800 1.25rem/1.15 var(--font);letter-spacing:-.02em}
 section.board .who{padding:0;border:0;border-radius:0;color:var(--fg);font:800 .6875rem/1.75 var(--font)}
 section.board .who.owner{color:var(--accent)}
 section.board .rv button{padding:0;border:0;border-radius:0;background:none;color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-section.board .rv input{padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
+section.board .rv :is(input,textarea){padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
 section.board .verdict{padding:0;border:0;border-radius:0;font-weight:800}
 section.board .rv button{min-height:2rem;padding:0;border:0;border-radius:0;background:none;color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-section.board .rv input{padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
+section.board .rv :is(input,textarea){padding:0;border:0;border-bottom:2px solid var(--rule);border-radius:0;background:none}
 section.board .verdict{padding:0;border:0;border-radius:0;font:800 .6875rem/1.6 var(--font)}
 section.brief .bq-pic{border:0;border-bottom:2px solid var(--rule);border-radius:0}
 section.brief .bq-av,section.brief .bq-log li.ai::before{border-radius:0;box-shadow:none}

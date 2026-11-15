@@ -15,7 +15,7 @@
     <div class="fb-pop" hidden>
       <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
       <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
-      <input class="note" name="note" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off" enterkeyhint="done">
+      <textarea class="note grow" name="note" rows="1" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off"></textarea>
       <p class="fb-st"></p>
     </div>
   </div>
@@ -152,7 +152,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   function closePops(except){ document.querySelectorAll('.ml .fb-pop:not([hidden])').forEach(function(p){ if(p!==except){ p.hidden=true; p.parentElement.querySelector('.fb-btn').setAttribute('aria-expanded','false'); } }); }
   var learnedAt={{ learned_at|tojson }}, fbAt={};
   function fbState(card){  // none / saved (waiting for the next mail check) / learned (an earlier triage used it)
-    var n=card.querySelector('input.note'), v=+(card.dataset.verdict||0), has=v!==0||!!(n&&n.value.trim()), st=card.querySelector('.fb-st');
+    var n=card.querySelector('.actions .note'), v=+(card.dataset.verdict||0), has=v!==0||!!(n&&n.value.trim()), st=card.querySelector('.fb-st');
     var at=fbAt[card.dataset.id]||'';
     var s=!has?'':(at&&learnedAt&&at<learnedAt)?'learned':'saved';
     if(s) card.dataset.fb=s; else delete card.dataset.fb;
@@ -164,13 +164,13 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     document.querySelectorAll('.card.ml').forEach(fbState);
   }).catch(function(){});
   document.querySelectorAll('.card.ml').forEach(function(card){
-    var b=card.querySelector('.fb-btn'), pop=card.querySelector('.fb-pop'), note=card.querySelector('input.note');
+    var b=card.querySelector('.fb-btn'), pop=card.querySelector('.fb-pop'), note=card.querySelector('.actions .note');
     if(!b||!pop) return;
     b.addEventListener('click', function(e){ e.stopPropagation(); var open=pop.hidden; closePops(pop);
       if(open){ var cr=card.getBoundingClientRect(), br=b.getBoundingClientRect(); pop.style.top=(br.bottom-cr.top+6)+'px'; }
       pop.hidden=!open; b.setAttribute('aria-expanded', String(open)); });
     pop.addEventListener('click', function(e){ e.stopPropagation(); if(e.target.closest('button[data-verdict]')) card._voted=true; if(e.target.closest('button[data-verdict]')) setTimeout(function(){ if(document.activeElement!==note){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }, 350); });
-    if(note){ note.addEventListener('input', function(){ noteDot(card); }); note.addEventListener('keydown', function(e){ if(e.key==='Enter'){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }); }
+    if(note){ note.addEventListener('input', function(){ noteDot(card); }); note.addEventListener('keydown', function(e){ if(window.paEnterSends?window.paEnterSends(e):e.key==='Enter'){ pop.hidden=true; b.setAttribute('aria-expanded','false'); } }); }
     new MutationObserver(function(){ if(card._voted){ card._voted=false; fbAt[card.dataset.id]=new Date().toISOString(); } fbState(card); }).observe(card, {attributes:true, attributeFilter:['data-verdict']});
     if(note) note.addEventListener('change', function(){ fbAt[card.dataset.id]=new Date().toISOString(); fbState(card); });
   });

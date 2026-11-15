@@ -114,7 +114,9 @@ def set_feedback(conn: sqlite3.Connection, mid: int, verdict: int, note: str = "
     r = conn.execute("SELECT id, model FROM active_messages WHERE id = ? AND role IN ('agent', 'reply')", (mid,)).fetchone()
     if r is None:
         return None
-    note = " ".join((note or "").split())[:500]
+    from core.items import clean_lines
+
+    note = clean_lines(note)[:500]
     conn.execute("INSERT INTO active_ratings(message_id, verdict, note, model) VALUES (?,?,?,?)", (mid, verdict, note or None, r["model"]))
     conn.commit()
     return _msg(conn.execute(MSG_SQL + " WHERE m.id = ?", (mid,)).fetchone())

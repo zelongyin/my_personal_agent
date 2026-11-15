@@ -110,7 +110,9 @@ def _header(path: Path) -> str:
 def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None) -> dict:
     """The owner's reply on an item, written back to the file. Raises KeyError for an unknown id, ValueError if empty."""
     path = path or FILE
-    text = " ".join(text.split())[:2000]
+    from core.items import clean_lines
+
+    text = clean_lines(text)[:2000]
     if not text:
         raise ValueError("empty reply")
     with open(path.with_suffix(".lock"), "w") as lf:

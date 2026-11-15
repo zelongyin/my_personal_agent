@@ -62,7 +62,7 @@
             '<button type="button" class="bi-copy" data-run="' + esc(c.run) + '">Copy</button></li>';
         }).join("") + '</ol>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
-        '<form class="rv bi-form"><input type="text" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item">' +
+        '<form class="rv bi-form"><textarea class="grow" rows="1" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item"></textarea>' +
         '<button type="submit" data-w="0">Reply</button><button type="submit" data-w="1">Add to agents’ work</button></form>' +
         '<p class="bi-msg small muted" aria-live="polite"></p></div></details></li>';
     }).join("");
@@ -83,7 +83,7 @@
     var form = e.target.closest(".bi-form"), li = e.target.closest("li[data-id]");
     if (!form || !li) return;
     e.preventDefault();
-    var inp = form.querySelector("input"), work = e.submitter && e.submitter.dataset.w === "1", msg = li.querySelector(".bi-msg");
+    var inp = form.querySelector("textarea"), work = e.submitter && e.submitter.dataset.w === "1", msg = li.querySelector(".bi-msg");
     var text = inp.value.trim();
     if (!text) { msg.textContent = work ? "Say what the agents should do." : "Write a reply first."; inp.focus(); return; }
     form.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
@@ -107,7 +107,7 @@
       // open: a feedback box (Send keeps the note without a verdict; Yes/No take it along); answered: the note and Reopen
       var more = open
         ? (it.reply ? '<p class="note">Your note: ' + esc(it.reply) + '</p>' : "") +
-          '<form class="rv bi-fb"><input type="text" maxlength="2000" placeholder="' + (it.reply ? "change your note" : "feedback (optional)") + '" aria-label="Feedback" value="' + esc(it.reply || "") + '">' +
+          '<form class="rv bi-fb"><textarea class="grow" rows="1" maxlength="2000" placeholder="' + (it.reply ? "change your note" : "feedback (optional)") + '" aria-label="Feedback">' + esc(it.reply || "") + '</textarea>' +
           '<button type="submit" class="lnk">Send</button></form>'
         : '<div class="rv">' + (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : '<span class="reply muted">no feedback</span>') +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
@@ -127,7 +127,7 @@
     signed("ideas", sugg.filter(function (s) { return s.status === "open"; }).map(function (s) { return s.id; }).join("|"));
   }
   function answer(li, status) {
-    var inp = li.querySelector("input"), body = { status: status, reply: inp ? inp.value.trim() : "" };
+    var inp = li.querySelector(".bi-fb textarea"), body = { status: status, reply: inp ? inp.value.trim() : "" };
     li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
     fetch(api + "suggestions/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -148,7 +148,7 @@
     var f = e.target.closest(".bi-fb"), li = e.target.closest("li[data-id]");
     if (!f || !li) return;
     e.preventDefault();
-    if (!f.querySelector("input").value.trim()) return;
+    if (!f.querySelector("textarea").value.trim()) return;
     answer(li, "open");
   });
   sw.addEventListener("click", function (e) {
