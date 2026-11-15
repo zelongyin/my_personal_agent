@@ -35,6 +35,13 @@
   .board .bi-replies li,.board .reply,.board .bi-text{white-space:pre-wrap}
   .board .bi-replies{list-style:none;margin:.45rem 0 0;padding:0 0 0 .7rem;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:.25rem;font-size:.875rem}
   .board .bi-on{color:var(--muted);font-size:.8125rem}
+  .board .bi-replies li{display:block;padding:.35rem .55rem;border-radius:.55rem}
+  .board .bi-replies li.ag{background:color-mix(in oklab,var(--accent) 9%,var(--card));border-left:2px solid var(--accent)}
+  .board .bi-rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem;font:600 .75rem/1.35 var(--ui);color:var(--muted)}
+  .board .bi-rh b{color:var(--fg);text-transform:capitalize}
+  .board .bi-replies li.ag .bi-rh b{color:var(--accent)}
+  .board .bi-rh .bi-del{margin-left:auto}
+  .board .bi-rt{margin-top:.1rem;white-space:pre-wrap;overflow-wrap:anywhere}
   .board .bi-lock{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem;margin:.45rem 0 0;padding:.4rem .6rem;border-radius:.55rem;font:600 .8125rem/1.35 var(--ui)}
   .board .bi-lock.now{background:color-mix(in oklab,var(--accent) 14%,var(--card));color:var(--accent)}
   .board .bi-lock.queue{background:var(--soft);color:var(--fg)}

@@ -117,3 +117,18 @@ def test_a_reply_can_be_taken_back_and_its_work_withdrawn(tmp_path):
     con.queue(c, workdir=tmp_path / "jobs")
     assert con.withdraw(c, "board", "and test a restore", board_item="a") == "built"
     assert con.withdraw(c, "board", "never filed", board_item="a") is None
+
+
+def test_agents_answer_in_the_items_thread(tmp_path):
+    import pytest
+
+    from apps.board import board
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  title: Backup\n  text: Decide where the backup goes.\n  who: owner\n  role: backend\n")
+    board.reply("a", "B2, nightly", path=f, today="2026-11-14", now=True)
+    it = board.say("a", "backend", "Set up B2.\nFirst run tonight.", path=f, today="2026-11-14")
+    assert [r["by"] for r in it["replies"]] == ["", "backend"] and it["replies"][-1]["text"] == "Set up B2.\nFirst run tonight."
+    with pytest.raises(ValueError):
+        board.say("a", "nobody", "hi", path=f)
+    with pytest.raises(KeyError):
+        board.say("zzz", "backend", "hi", path=f)

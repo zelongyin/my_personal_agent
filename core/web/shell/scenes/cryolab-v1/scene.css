@@ -196,3 +196,6 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board .bi-lock{background:rgba(255,255,255,.14);color:#ffd58a}
 :root.pa-active .c1>.c1-board section.board .bi-lock.queue{color:#f2f3ec}
 :root.pa-active .c1>.c1-board section.board .bi-lock .bi-unlock{background:none;color:#ffd58a;text-decoration:underline;padding:0}
+:root.pa-active .c1>.c1-board section.board .bi-replies li.ag{background:rgba(255,213,138,.12);border-left-color:#ffd58a}
+:root.pa-active .c1>.c1-board section.board .bi-rh b{color:#f2f3ec}
+:root.pa-active .c1>.c1-board section.board .bi-replies li.ag .bi-rh b{color:#ffd58a}

@@ -51,7 +51,7 @@
   // (this device) or deleting the reply opens it again
   function lockOf(it) {
     var reps = it.replies || [], r = reps[reps.length - 1];
-    if (!r || !(r.now || r.work) || ls("pa.unlock." + it.id) === String(reps.length)) return null;
+    if (!r || r.by || !(r.now || r.work) || ls("pa.unlock." + it.id) === String(reps.length)) return null;  // an agent's answer ends the lock
     return r;
   }
   function lockLine(it) {
@@ -66,9 +66,12 @@
     // items that wait on the owner first, then the agents' (owner, 2026-11-14); each group keeps the file's order
     var ordered = items.filter(function (it) { return it.who === "owner"; }).concat(items.filter(function (it) { return it.who !== "owner"; }));
     list.innerHTML = ordered.map(function (it) {
-      var reps = (it.replies || []).map(function (r, n) {
-        return '<li data-n="' + n + '"><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">⏳ queued' + (r.inbox_id ? " #" + esc(r.inbox_id) : "") + '</span>' : r.now ? ' <span class="bi-work now">⚡ sent now</span>' : "") +
-          ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></li>';
+      var reps = (it.replies || []).map(function (r, n) {  // a ticket thread: the owner's replies and the agents' answers
+        var when = esc((r.on || "").slice(5).replace("-", "/")) + (r.at ? " " + esc(r.at) : "");
+        if (r.by) return '<li data-n="' + n + '" class="ag"><div class="bi-rh"><b>' + esc(r.by) + '</b> <span class="bi-on">' + when + '</span></div><div class="bi-rt">' + code(r.text) + '</div></li>';
+        return '<li data-n="' + n + '" class="me"><div class="bi-rh"><b>You</b> <span class="bi-on">' + when + '</span>' +
+          (r.work ? ' <span class="bi-work">⏳ queued' + (r.inbox_id ? " #" + esc(r.inbox_id) : "") + '</span>' : r.now ? ' <span class="bi-work now">⚡ sent now</span>' : "") +
+          ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></div><div class="bi-rt">' + esc(r.text) + '</div></li>';
       }).join("");
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
         '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (lockOf(it) ? (lockOf(it).now ? ' <span class="bi-st" title="The agent is on it">⚡</span>' : ' <span class="bi-st" title="Queued for the build round">⏳</span>') : "") + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +

@@ -91,8 +91,10 @@ def load(path: Path | None = None) -> list[dict]:
         d["commands"] = commands_of(it)
         # each reply went one way (owner, 2026-11-14): `now` to the posting role's live session, `work` (queued) to the
         # construction inbox for the next build round, as request `inbox_id`; `at` is the local time it was sent
+        # `by`: an agent's answer, as its role (a ticket thread, owner 2026-11-14); empty for the owner's own replies
         d["replies"] = [{"text": str(r.get("text") or "").strip(), "on": str(r.get("on") or ""), "work": bool(r.get("work")),
-                         "now": bool(r.get("now")), "at": str(r.get("at") or ""), "inbox_id": r.get("inbox_id")}
+                         "now": bool(r.get("now")), "at": str(r.get("at") or ""), "inbox_id": r.get("inbox_id"),
+                         "by": str(r.get("by") or "").strip()}
                         for r in (it.get("replies") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
         out.append(d)
     return out
@@ -108,6 +110,38 @@ def _header(path: Path) -> str:
             break
         head.append(ln)
     return "\n".join(head) + ("\n" if head else "")
+
+
+def say(item_id: str, role: str, text: str, path: Path | None = None, today: str | None = None) -> dict:
+    """An agent answers the owner on an item, in its thread like a help ticket. It shows under the owner's replies and
+    ends the item's "agent is on it" lock. Raises KeyError for an unknown id, ValueError if empty or the role is unknown."""
+    import datetime as _dt
+
+    from core.items import clean_lines
+
+    path = path or FILE
+    role, text = str(role or "").strip(), clean_lines(text)[:2000]
+    if role not in ROLES:
+        raise ValueError(f"role must be one of {', '.join(ROLES)}")
+    if not text:
+        raise ValueError("empty answer")
+    with open(path.with_suffix(".lock"), "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        rows = raw.get("items") or []
+        for row in rows:
+            if isinstance(row, dict) and str(row.get("id") or "") == item_id:
+                row.setdefault("replies", []).append({"text": text, "on": today or _dt.date.today().isoformat(), "by": role,
+                                                      "at": _dt.datetime.now().strftime("%H:%M")})
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
+                               encoding="utf-8")
+                tmp.replace(path)
+                return next(i for i in load(path) if i["id"] == item_id)
+    raise KeyError(item_id)
+
+
+ROLES = ("backend", "frontend", "wiki", "construction", "games", "architect")
 
 
 def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]:
