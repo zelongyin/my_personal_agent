@@ -1,0 +1,206 @@
+# The module standard
+
+How a piece of furniture is defined, how pieces talk to each other, and how the house checks itself. Construction builds from this page, and the Furniture tab in Dev will be generated from the files it describes.
+
+*Draft 1, November 14, 2026, by the architect. It follows the owner's five-part module and their direction of the same day: everything above the record is defined by its pieces, their boundaries and the links between them, and a piece that breaks the standard is phased out in time. The short rules are in `agent/CONSTITUTION.md`, which every agent loads.*
+
+<style>
+.ms-d{width:100%;max-width:420px;height:auto;display:block;margin:1em auto}
+.ms-d text{font-family:inherit;fill:currentColor}
+.ms-d .k{font-size:9.5px;font-weight:700;letter-spacing:.06em;opacity:.7}
+.ms-d .t{font-size:11px}
+.ms-d .b{font-size:13px;font-weight:700}
+</style>
+
+## Three layers
+
+- **The record** is the database and the owner's files. It is what the house remembers, and the only place pieces meet.
+- **The frame** serves pages, checks who is asking, keeps the clocks and the wall, carries signals and runs the build worker. It has no goal prompt and names no piece.
+- **The pieces** are everything with a goal. Each one is a folder under `apps/` with one module file.
+
+The line between the frame and a piece is simple. Anything with a goal prompt is a piece. By that rule the construction round is a piece too, although today it lives in the frame.
+
+## The module file
+
+Each piece has `apps/<piece>/module.md`. Its header holds the five parts of the owner's module, with the executor split in two and the signals named. The check reads the header and the diagram is drawn from it. Below the header comes plain prose.
+
+This is the mail piece as it would look after its first fix:
+
+```yaml
+---
+name: mailbox
+purpose: Sort the owner's mail by what matters to them.
+status: flagged            # standard | beta | flagged | retiring
+trigger:
+  clock: "*:00/30"         # its timer; a model never starts a piece
+  listens: []              # signal kinds that start it between clocks
+sources:
+  gmail: {origin: outside, access: read-only}
+goal:
+  prompt: prompts/triage.v3.md
+  returns: Triage          # the validated shape; this step holds no tools
+record:
+  owns: [mail, mail_events]
+  reads: [feedback, profile.md]
+  frame: [items, runs]     # shared tables, written through the frame's functions
+acts: []                   # mail never sends, moves or deletes a message
+emits:
+  event.found: {key: message id}
+  links.found: {key: url}
+shows: [Work, Mail]
+budget: {run_usd: 0.20}
+---
+```
+
+What each field means:
+
+- **purpose** is one sentence. If it needs an "and" between two jobs, the piece is two pieces.
+- **status** is standard, beta, flagged or retiring.
+- **trigger** is what starts the piece: a clock, a signal it listens for, or the owner's tap or message. A model never starts a piece.
+- **sources** are what it reads from outside the record, each marked with its origin.
+- **goal** is the prompt and the validated shape the model must return, or none for plain code. The model in this step holds no tools.
+- **record** lists the tables and files it owns, which only it writes, and the ones it reads.
+- **acts** lists its actions in the world, each with its gate. Writing its own tables is the default and needs no entry.
+- **emits** and **listens** are the signals it sends and handles. A listener names its rule and its mode.
+- **shows** and **budget** are its pages and its spending caps.
+
+Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.
+
+Every piece is drawn the same way, so pieces that are alike look alike and an odd one stands out:
+
+<svg class="ms-d" viewBox="0 0 360 350" role="img" aria-label="The mail piece as a five-part module. A clock every 30 minutes and Gmail, an outside source, feed it. Its goal is the triage prompt, with no tools. It owns the mail tables and reads the feedback and the taste file. It takes no actions outside the house and sends one signal, event found, which the calendar checks and writes to the From the agent calendar.">
+<defs><marker id="ms-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="110" y="6" width="140" height="46" rx="8"/>
+<rect x="4" y="78" width="96" height="46" rx="8"/>
+<rect x="4" y="150" width="96" height="46" rx="8" stroke-dasharray="4 3"/>
+<rect x="120" y="74" width="120" height="124" rx="10" stroke="var(--accent)" stroke-width="2"/>
+<rect x="262" y="78" width="94" height="46" rx="8"/>
+<rect x="262" y="150" width="94" height="46" rx="8" stroke="var(--accent)"/>
+<rect x="56" y="222" width="240" height="54" rx="8"/>
+<rect x="262" y="290" width="94" height="56" rx="8"/>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<path d="M180 52V71" marker-end="url(#ms-a)"/>
+<path d="M100 101H117" marker-end="url(#ms-a)"/>
+<path d="M100 173H117" marker-end="url(#ms-a)"/>
+<path d="M240 101H259" marker-end="url(#ms-a)"/>
+<path d="M240 173H259" marker-end="url(#ms-a)" stroke="var(--accent)"/>
+<path d="M180 201V219" marker-start="url(#ms-a)" marker-end="url(#ms-a)"/>
+<path d="M309 196V287" marker-end="url(#ms-a)" stroke="var(--accent)"/>
+</g>
+<text x="180" y="24" text-anchor="middle" class="k">GOAL</text>
+<text x="180" y="41" text-anchor="middle" class="t">triage prompt, no tools</text>
+<text x="52" y="96" text-anchor="middle" class="k">TRIGGER</text>
+<text x="52" y="113" text-anchor="middle" class="t">every 30 min</text>
+<text x="52" y="168" text-anchor="middle" class="k">SOURCES</text>
+<text x="52" y="185" text-anchor="middle" class="t">Gmail, outside</text>
+<text x="180" y="132" text-anchor="middle" class="b">Mailbox</text>
+<text x="180" y="150" text-anchor="middle" class="t">sort the mail</text>
+<text x="309" y="96" text-anchor="middle" class="k">ACTIONS</text>
+<text x="309" y="113" text-anchor="middle" class="t">none outside</text>
+<text x="309" y="168" text-anchor="middle" class="k">SIGNAL</text>
+<text x="309" y="185" text-anchor="middle" class="t">event.found</text>
+<text x="176" y="239" text-anchor="middle" class="k">RECORD</text>
+<text x="176" y="254" text-anchor="middle" class="t">owns mail, mail_events</text>
+<text x="176" y="269" text-anchor="middle" class="t">reads feedback, profile.md</text>
+<text x="309" y="310" text-anchor="middle" class="b">Calendar</text>
+<text x="309" y="325" text-anchor="middle" class="t">checks, writes</text>
+<text x="309" y="339" text-anchor="middle" class="t">From the agent</text>
+</svg>
+
+## Signals
+
+A piece starts another by sending a signal, never by calling its code.
+
+- **A signal is a row** in the frame's `signals` table. It holds its kind, a payload, the sender, where its content came from, the record it came from, a key, its hop count and, later, the outcome.
+- **The frame delivers it at once.** When the sender's run commits, the frame hands each new signal to every piece that listens for its kind. A missed delivery waits for the receiver's next run, so nothing is lost and nothing waits for a clock in the normal case.
+- **The kinds are a shared dictionary.** Each kind and its payload shape live in the frame, so both sides agree on the shape without importing each other.
+- **The receiver decides.** It checks the payload again, treats every text field as data, applies its own rules and writes the outcome on the signal. The same rules then apply to every sender.
+- **Each arrow has limits.** A signal sent while handling another counts one hop more, and the frame drops anything past three hops. Each arrow also has a daily cap, a key so a retry never acts twice, and its own off switch in Settings.
+
+### Where content came from
+
+Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's.
+
+Each arrow runs in one of two modes:
+
+- **Draft.** Every action the arrow leads to waits for the owner's tap. New arrows start here.
+- **Contained.** Actions happen at once, but only into a place the owner set aside for the house. Only the house writes there, every change goes into a ledger and can be undone, and nothing there reaches other people.
+
+The owner promotes an arrow from draft to contained when its record is good, and can send it back at any time. The Furniture tab shows each arrow's record: its signals in the last 30 days, how many were acted on or refused, and how many the owner undid. Where exactly each line sits is found by trial, one arrow at a time.
+
+The origin label is the idea behind Google DeepMind's CaMeL design, which tags every value with where it came from and checks the tag before any action ([Debenedetti and others, 2025](https://arxiv.org/abs/2503.18813)).
+
+## Mail to calendar, a worked example
+
+**Today.** The mail triage reads each message with no tools and may attach one dated event in a validated shape: a title of up to 200 characters, a date, a start and end time, and a location. Plain code in the mail piece then checks the calendar's table for duplicates, writes the event to the owner's From the agent calendar through the calendar's own write code, records it in `event_writes`, ranks it with the calendar's policy and rebuilds the Work pages. On November 12 and 13 it put 12 events on that calendar and skipped one duplicate, and none has been edited or deleted from the app since.
+
+The wall already holds here. The reader has no hands, the hands are plain code acting on a narrow shape, and the calendar is contained. Only the shape is wrong, because the mail piece does the calendar's job.
+
+**Under the standard.** The mail piece emits `event.found` with origin outside, the message as its record and the message id as its key. The calendar listens. It skips past dates and events already on a calendar, writes to From the agent, ranks the event with the owner's policy and rebuilds its pages. The arrow runs contained, since From the agent is a calendar only the house writes, every write is in `event_writes`, and the house cannot add guests, so nothing reaches other people.
+
+**Two hops on.** The active owl reads the next three days of the calendar, so a stranger's mail reaches the owl's context two hops later. That chain is safe because the owl's actions are drafts the owner taps. The check will see this from the files and show it on the map.
+
+## The check
+
+`make test` reads every module file and compares it with the code.
+
+For each piece:
+
+- The module file exists, every field is filled, and the purpose is one sentence.
+- The tables its code writes are the ones it owns, and the ones it reads are declared.
+- It imports no other piece.
+- Every signal it sends or handles is declared, with a kind the frame knows.
+- Its clock matches the timer list in `core/schedules.py`.
+
+For the whole house:
+
+- Every table has exactly one owner.
+- The frame imports no piece.
+- Every kind that is sent has a listener, and every listener has a sender.
+- **The wall holds along every chain.** Following the arrows from each outside source, every path that reaches an action in the world passes a tap or ends in a contained place. A piece that holds private data, reads outside content and can reach other people without a tap fails the build. Simon Willison calls that combination the lethal trifecta ([June 2025](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)).
+
+Today's violations go in `apps/debt.yaml`, one entry each, with the piece, the rule, what breaks it, since when and the plan. A violation that is not on the list fails the build. An entry that no longer matches the code fails too, so whoever fixes one deletes its entry, and the list can only shrink.
+
+The check reads code, not prompts. A goal prompt that quietly takes on a second job passes every test, so the architect reads the purpose sentences and the prompts side by side from time to time.
+
+## Non-standard pieces
+
+A piece is flagged for one of three reasons, the owner's own:
+
+- **Its definition is unclear.** A field is empty or vague, or the code does what the file does not declare.
+- **Its boundary is ambiguous.** Two pieces write one table, one piece imports another, or one piece does another's job.
+- **It is too big.** Its purpose needs an "and" between two jobs. Size alone only warns, from about 1,500 lines of code.
+
+A flagged piece gets a dated entry and a plan: split, merge or rewrite. One that is still flagged after 30 days goes to the Board for the owner. Phasing out never deletes the owner's data, and removing a piece is the owner's call.
+
+## The Furniture tab
+
+The tab is generated at `make site` from the module files and the check's result, never by hand. It replaces the hand-written note on the furniture.
+
+- **The map** comes first. The record sits at the bottom, the frame above it and the pieces on top, with outside sources at the edge and an arrow for every signal, drawn by its mode.
+- **Each piece has a card** with its purpose, its status, the five-part diagram from its header, its last run, its cost this week and its debt entries.
+- **The queue** is the debt list with dates, so the owner can watch it shrink.
+
+## The rounds
+
+1. **Module files.** One per piece, true to the code as it is today, with every deviation written into `apps/debt.yaml`. No behavior changes. The architect reviews the purpose sentences before it is deployed.
+2. **The check**, with the debt list as its baseline.
+3. **The Furniture tab**, with the map and the diagrams.
+4. **The first fix.** The frame gains the signals table and its delivery, mail to calendar and newsletter links to the digest move onto signals, and their entries are deleted.
+
+Each round is one request, sized under the $10 cap and queued alone, after the previous one is deployed.
+
+## The debt today
+
+From a search of the code on November 14. Round 1 makes the list exact.
+
+- The frame imports pieces in 53 lines, 52 of them in `core/web/api.py` and 20 of them for the active owl. It was 29 on November 12.
+- Pieces import each other along 14 links, and the calendar and mail import each other.
+- `notes` is written by the briefing's chat, the active owl and the API. `scores` is written by the digest and mail, and `items` by mail beside the frame's item store.
+- The cost ledger is written directly from seven places, not through one function of the frame.
+- The briefing writes the morning note and also hosts the owl's chat, which the active owl replies through.
+- Mail does the calendar's job for events, as above, and the digest's job for newsletter links, which it writes into `items` and `scores` itself.
+- The construction round has a goal prompt but lives in the frame.
+- The active owl and the calendar are each over 1,500 lines.

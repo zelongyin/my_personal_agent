@@ -1,0 +1,18 @@
+# The constitution
+
+The house's standing rules for every agent that builds it, beside the hard rules in CLAUDE.md. The architect keeps this file. It changes only with the owner's yes, and it stays one screen long, so a new rule merges with an old one or replaces it. The reasons and the details are in the module standard, `wiki/notes/module-standard.md`.
+
+New work follows every rule. Code that breaks one today is listed in the standard's debt list, which only shrinks. Leave that code alone unless your task is to fix it.
+
+1. Everything above the record is defined by its pieces, their boundaries and the signals between them.
+2. Each piece is defined by its module file, `apps/<piece>/module.md`, and keeps the module shape: trigger, sources, goal, record, actions and signals. Code that does what its file does not declare is a bug.
+3. A piece has one purpose. If its purpose sentence needs an "and" between two jobs, it is two pieces.
+4. Pieces trigger each other with signals: typed rows in the record that the frame delivers at once and the receiver checks against its own rules. No piece imports another piece's code.
+5. Each table has one owner, the only piece that writes it. The frame's shared tables, such as the cost ledger, are written through the frame's own functions.
+6. The frame serves pages, checks who is asking, keeps the clocks and the wall, and carries signals. It has no goal prompt and names no piece.
+7. Any piece can be taken out in a day without breaking the others.
+8. Every signal says where its content came from, and whatever is written because of it keeps that label.
+9. An action in the world waits for the owner's tap, unless it lands in a contained place the owner set aside for the house, such as the From the agent calendar. Every action goes into a ledger with before and after.
+10. A piece that breaks the standard is flagged with a dated reason and phased out in time. Phasing out never deletes the owner's data.
+
+Adopted 2026-11-14 from the architect's draft, which the owner accepted. Rules 4, 8 and 9 follow the owner's note of the same day: pieces may trigger each other to build larger functions, and the cascade must be safeguarded so risk does not travel along it, with the exact line found by trial.

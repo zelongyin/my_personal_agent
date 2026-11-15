@@ -25,6 +25,10 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
   $1 of API in one go, editing `.env`, or touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
 - Keep costs visible: every model call records tokens and dollars in `runs` (or its own table).
 
+## The constitution (agent/CONSTITUTION.md)
+The architecture every agent builds to, kept by the architect and changed only with the owner's yes. It is loaded here:
+@agent/CONSTITUTION.md
+
 ## The bulletin board (wiki/board.yaml)
 Home shows a Board card with the house's open items. At the end of every task, add, update or remove items
 there: one sentence each, `who: owner` when the owner has to act (a key to paste, a command to run, a decision),
@@ -52,7 +56,7 @@ construction, games, architect (direction and decisions; invoked with the strong
 `make serve` (127.0.0.1:8080 static + :8081 api), `make test`, `make lint`, `make report`, `make install-units`.
 
 ## Adding furniture
-Copy the shape of `apps/briefing/`: `app.yaml` (name, schedule, budgets), `run.py` (`python -m apps.X.run`,
+Write its module file first, from the module standard (`wiki/notes/module-standard.md`). Then copy the shape of `apps/briefing/`: `app.yaml` (name, schedule, budgets), `run.py` (`python -m apps.X.run`,
 `--dry` with mocks), `build.py` registered in `core/web/build.py:FURNITURE_BUILDERS`, pages extending
 `base.html`, tests under `apps/X/tests`, a systemd unit pair in `ops/systemd/`. Templates get `agent_name` and
 `owner_name` as globals. Run `make test && make lint` before committing; commit only your own files by path.

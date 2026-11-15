@@ -6,30 +6,21 @@
 items:
 - id: owl-reactions
   title: Your 👍 or 👎 on the owl's thoughts teaches it
-  text: Let a tap of 👍 or 👎 on each of the active owl's thoughts tell it what is worth saying, the way your votes teach the Reader; the last few reactions would ride along in its prompt.
+  text: Let a tap of 👍 or 👎 on each of the active owl's thoughts tell it what is worth saying, the way your votes teach the
+    Reader; the last few reactions would ride along in its prompt.
   who: backend
   since: '2026-11-14'
   note: A small addition to the active agent (beta). Nothing changes while it is off.
-  status: open
-- id: distill-with-receipts
-  title: Taste updates that show their sources and pass a test
-  text: When the house proposes a new profile.md from your votes, let each new line name the votes it came from, and replay
-    some recent votes it did not learn from under the old and the new file, showing how many good items the new one would
-    lose and how many weak ones it would let through. Short-lived states such as a busy week go in a dated line that expires
-    instead of becoming taste.
+  status: 'yes'
+  reply: ''
+  replied: '2026-11-14'
+- id: module-files
+  title: Round 1 of the module standard
+  text: Write a module file for each of the eleven pieces, true to the code as it is today, and list every place the code
+    breaks the standard in apps/debt.yaml, with no change in behavior. The standard is wiki/notes/module-standard.md (Dev,
+    Notes, The module standard), and the architect reviews the purpose sentences before it is deployed.
   who: architect
   since: '2026-11-14'
-  note: For the back end's distilling step (Board, taste-distill), from the conversation you shared on Nov 14. The test costs
-    a few cents per proposal.
+  note: You agreed to the plan in chat; this yes is what files it, since the builder only takes requests through the app.
+    Best run in a round of its own.
   status: open
-  reply: ''
-- id: house-history
-  title: One history of the house, with Undo
-  text: Show every change to the house on one Dev page, newest first, in plain words with the role that made it, and let you
-    undo one from the phone when it can be undone cleanly. Today only construction rounds can be undone in the app, while
-    the sessions' 75 changes since Thursday went live with no such entry.
-  who: architect
-  since: '2026-11-14'
-  note: The first step toward the version tree from your conversation. Undo touches code only, never your votes, mail or calendar.
-  status: open
-  reply: ''
