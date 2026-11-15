@@ -22,6 +22,10 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
     now = now or dt.datetime.now(tz)
     today = now.date()
     rows = store.listing(conn, today, today + dt.timedelta(days=ahead), tz)
+    try:  # events the mail pipeline added: the message they came from (its text is mailbody/<item_id>.txt)
+        from_mail = {r[0]: r[1] for r in conn.execute("SELECT google_id, item_id FROM mail_events WHERE google_id <> ''")}
+    except sqlite3.OperationalError:
+        from_mail = {}
     out = []
     for i in range(ahead + 1):
         d = today + dt.timedelta(days=i)
@@ -32,6 +36,7 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
             if low_threshold is not None and r.get("priority") is not None and r["priority"] < low_threshold:
                 continue
             e = dict(r)
+            e["mail_id"] = from_mail.get(r.get("href") or "")
             if r["all_day"]:
                 e["when"] = "all day" if len(r["days"]) == 1 else f"all day, day {r['days'].index(d) + 1} of {len(r['days'])}"
                 e["past"] = d < today

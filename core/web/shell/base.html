@@ -32,7 +32,7 @@ document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+
     {% else %}
     {% set dayp = ('days/' + day.day + '/') if (archived and day) else '' %}
     <a href="{{ root }}{{ dayp }}index.html" {% if tab == 'home' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'home' }}">Home</a>
-    {% if not public %}<a href="{{ root }}work.html" {% if tab == 'work' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'work' }}">Work</a>{% endif %}
+    {% if not public %}<a href="{{ root }}work-calendar.html" {% if tab == 'work' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'work' }}">Work</a>{% endif %}
     <a href="{{ root }}{{ dayp }}research.html" {% if tab == 'research' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'research' }}">Research</a>
     <a href="{{ root }}{{ dayp }}news.html" {% if tab == 'news' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'news' }}">News</a>
     {% if not public %}<a href="{{ root }}markets.html" {% if tab == 'markets' %}aria-current="page" {% endif %}class="{{ 'on' if tab == 'markets' }}">Markets</a>

@@ -146,13 +146,13 @@ span.c1-obj{cursor:default;pointer-events:none}
     --c1h:max(24rem, min(calc(var(--vh, 100svh) - var(--c1top, 8rem) - var(--c1bot, 6rem)), calc((100vw - 2rem) * 1448 / 1086)));
     --c1w:calc(var(--c1h) * 1086 / 1448);  /* from the height, so the art keeps its shape */
     height:var(--c1h);border-radius:.9rem;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.25)}
-  :root.pa-active .c1>section.brief.act{padding-inline:1rem;font-size:1.5rem}  /* the chat's type 50% bigger here (owner) */
-  :root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai){font-size:1.22rem}
-  :root.pa-active .c1>section.brief.act .bq-log li.note{font-size:1.03rem}
-  :root.pa-active .c1>section.brief.act .bq-log .bq-t{font-size:1rem}
-  :root.pa-active .c1>section.brief.act #brief-msg h2{font-size:1.4rem}
-  :root.pa-active .c1>section.brief.act :is(.act-bar .act-st,.bq-foot){font-size:1.1rem}
-  :root.pa-active .c1>section.brief.act .bq-form :is(input,.toggle){font-size:1.25rem}
-  :root.pa-active .c1>section.brief.act .bq-log li.ai{margin-left:2.6rem;max-width:calc(96% - 2.6rem)}
-  :root.pa-active .c1>section.brief.act .bq-log li.ai::before{left:-2.6rem;width:2.1rem;height:2.1rem}
+  :root.pa-active .c1>section.brief.act{padding-inline:1rem;font-size:1.125rem}  /* the chat's type here: 50% up, then 25% down (owner, 2026-11-14) */
+  :root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai){font-size:.92rem}
+  :root.pa-active .c1>section.brief.act .bq-log li.note{font-size:.78rem}
+  :root.pa-active .c1>section.brief.act .bq-log .bq-t{font-size:.75rem}
+  :root.pa-active .c1>section.brief.act #brief-msg h2{font-size:1.05rem}
+  :root.pa-active .c1>section.brief.act :is(.act-bar .act-st,.bq-foot){font-size:.83rem}
+  :root.pa-active .c1>section.brief.act .bq-form :is(input,.toggle){font-size:.94rem}
+  :root.pa-active .c1>section.brief.act .bq-log li.ai{margin-left:2.05rem;max-width:calc(96% - 2.05rem)}
+  :root.pa-active .c1>section.brief.act .bq-log li.ai::before{left:-2.05rem;width:1.65rem;height:1.65rem}
 }

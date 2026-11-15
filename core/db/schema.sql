@@ -289,6 +289,18 @@ CREATE TABLE IF NOT EXISTS event_scores (
 CREATE INDEX IF NOT EXISTS event_scores_key ON event_scores(calendar, uid, policy_hash);
 
 -- Every change the house made to the owner's calendars (apps/calendar/write.py): the record of its outward actions.
+-- The owner's verdict on an event the mail pipeline put on the calendar (From the agent): was it worth adding?
+-- One current row per event, collected as preference data for the mailbox's event finder (apps/mailbox/events.py).
+CREATE TABLE IF NOT EXISTS event_feedback (
+  google_id  TEXT PRIMARY KEY,                  -- events.href
+  item_id    INTEGER,                           -- the mail it came from (mail_events.item_id), when known
+  calendar   TEXT,
+  summary    TEXT,
+  verdict    INTEGER NOT NULL CHECK (verdict IN (-1, 0, 1)),  -- 1 good to add, -1 not for me, 0 a note only
+  note       TEXT,
+  at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 CREATE TABLE IF NOT EXISTS event_writes (
   id         INTEGER PRIMARY KEY,
   action     TEXT NOT NULL,                     -- add | edit

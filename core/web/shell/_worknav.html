@@ -1,7 +1,7 @@
-{# Work's pages (the top row's Work tab): Overview, Mail (apps/mailbox), Calendar (apps/calendar), To-do (apps/todo). Set `sub`. #}
+{# Work's pages (the top row's Work tab): Calendar (apps/calendar), Mail (apps/mailbox), To-do (apps/todo). Set `sub`.
+   The Overview (work.html) is still built but hidden for now (owner, 2026-11-14): Work opens on the Calendar. #}
 <nav class="subtabs" aria-label="Work pages">
-  <a href="{{ root }}work.html"{% if sub == 'overview' %} aria-current="page"{% endif %}>Overview</a>
-  <a href="{{ root }}mailbox.html"{% if sub == 'mail' %} aria-current="page"{% endif %}>Mail</a>
   <a href="{{ root }}work-calendar.html"{% if sub == 'calendar' %} aria-current="page"{% endif %}>Calendar</a>
+  <a href="{{ root }}mailbox.html"{% if sub == 'mail' %} aria-current="page"{% endif %}>Mail</a>
   <a href="{{ root }}work-todo.html"{% if sub == 'todo' %} aria-current="page"{% endif %}>To-do</a>
 </nav>

@@ -26,14 +26,28 @@
 .cal-ev.now{box-shadow:inset 3px 0 0 var(--accent)}.cal-ev.now .when{color:var(--accent)}
 .cal-ev{cursor:pointer}
 .cal-ev:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.cal-ev .ev-more{grid-column:1/-1;margin:.15rem 0 .1rem;padding:.45rem .6rem;border-left:2px solid var(--accent);background:color-mix(in oklab,var(--fg) 4%,var(--card));font-size:.875rem;line-height:1.4}
-.cal-ev .ev-more[hidden]{display:none}
-.cal-ev .ev-more p{margin:0 0 .3rem}.cal-ev .ev-more p:last-child{margin:0}
-.cal-ev .ev-meta{color:var(--muted);font:500 .8125rem/1.35 var(--ui)}
-.cal-ev .ev-desc{white-space:pre-line;overflow-wrap:anywhere;max-height:16rem;overflow:auto}
-.cal-ev .ev-none{color:var(--muted);font-style:italic}
-.cal-ev .ev-more a{color:var(--accent)}
-.cal-ev.past.open{opacity:1}
+.cal-ev .ev-more{display:none}
+.ev-dlg{width:min(100% - 2rem,40rem);max-height:86vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:.8rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
+.ev-dlg::backdrop{background:rgba(0,0,0,.5)}
+.ev-dlg .hd{display:grid;grid-template-columns:1fr auto;gap:.5rem;padding:.85rem 1rem .55rem;border-bottom:1px solid var(--line)}
+.ev-dlg h2{margin:0;font:700 1.0625rem/1.3 var(--font)}
+.ev-dlg .x{all:unset;cursor:pointer;width:2rem;height:2rem;border-radius:999px;text-align:center;font:400 1.375rem/2rem var(--ui);color:var(--muted)}
+.ev-dlg .bd{padding:.7rem 1rem 1rem;max-height:calc(86vh - 4.5rem);overflow:auto;font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere}
+.ev-dlg .bd p{margin:0 0 .6rem}
+.ev-dlg .ev-meta{color:var(--muted);font:500 .8125rem/1.4 var(--ui)}
+.ev-dlg .ev-desc,.ev-dlg .ev-mail{white-space:pre-line}
+.ev-dlg .ev-none{color:var(--muted);font-style:italic}
+.ev-dlg h3{margin:.9rem 0 .35rem;font:600 .8125rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ev-dlg .ev-mail{max-height:22rem;overflow:auto;padding:.5rem .7rem;border-left:2px solid var(--line);font-size:.875rem}
+.ev-dlg a{color:var(--accent)}
+.ev-dlg .ev-fb{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.9rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.ev-dlg .ev-fb b{flex:1 1 100%;font:600 .8125rem/1.3 var(--ui)}
+.ev-dlg .ev-fb button{min-height:2.2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:500 .875rem/1 var(--ui);cursor:pointer}
+.ev-dlg .ev-fb button[aria-pressed=true][data-v="1"]{background:var(--ok);border-color:var(--ok);color:var(--on-acc)}
+.ev-dlg .ev-fb button[aria-pressed=true][data-v="-1"]{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
+.ev-dlg .ev-fb input{flex:1 1 12rem;min-width:0;min-height:2.2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
+.ev-dlg .ev-fb small{flex:1 1 100%;color:var(--muted)}
+.cal-ev[data-fb="1"] .title::after{content:" 👍";font-size:.8em}.cal-ev[data-fb="-1"] .title::after{content:" 👎";font-size:.8em}
 .ag .cal-empty,.ag .cal-quiet{margin:0;padding:.4rem .8rem;color:var(--muted);font-size:.8125rem}
 .ag .cal-quiet{border-top:1px solid var(--line);font-style:italic}
 .cal-empty{margin:0;color:var(--muted);font-size:.9375rem}
@@ -88,7 +102,7 @@
     <h2 class="ag-dh{{ ' today' if loop.index0 == 0 }}" id="d{{ d.day }}">{{ d.label }} <span class="date">{{ d.date }}</span></h2>
     {% if d.events %}<ol>
     {% for e in d.events %}
-      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-expanded="false">
+      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-haspopup="dialog" data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %}>
         <span class="when">{{ e.when }}</span>
         <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
         <div class="ev-more" hidden><p class="ev-meta">{{ d.label }} {{ d.date }} · {{ e.when }} · {{ e.calendar|replace("Google · ", "")|replace("Stanford · ", "Stanford ") }}</p>
@@ -150,20 +164,60 @@
   if (saved === "days" || saved === "month") show(saved);
 })();
 </script>
+<dialog class="ev-dlg" id="ev-dlg" aria-labelledby="ev-dlg-title"><div class="hd"><h2 id="ev-dlg-title"></h2><button type="button" class="x" id="ev-dlg-x" aria-label="Close">×</button></div><div class="bd" id="ev-dlg-bd"></div></dialog>
 <script>
-(function(){  // tap an event in the List for its preview: date, time, calendar and description (links tappable)
-  function linkify(p){
-    var text=p.textContent, re=/https?:\/\/[^\s<>"')\]]+/g, m, last=0, frag=document.createDocumentFragment();
+(function(){  // tap an event in the List: a box with its details, the mail it came from, and (for the mail pipeline's events) a verdict
+  var root=document.body.dataset.root||"", api=root+"api/", dlg=document.getElementById("ev-dlg"), bd=document.getElementById("ev-dlg-bd"), fbs={};
+  function linkify(el){
+    var text=el.textContent, re=/https?:\/\/[^\s<>"')\]]+/g, m, last=0, frag=document.createDocumentFragment();
     while((m=re.exec(text))){ frag.appendChild(document.createTextNode(text.slice(last,m.index)));
-      var a=document.createElement('a'); a.href=m[0]; a.textContent=m[0].length>48?m[0].slice(0,45)+'…':m[0]; a.target='_blank'; a.rel='noopener noreferrer'; frag.appendChild(a); last=m.index+m[0].length; }
-    frag.appendChild(document.createTextNode(text.slice(last))); p.textContent=''; p.appendChild(frag); p.dataset.linked='1';
+      var a=document.createElement("a"); a.href=m[0]; a.textContent=m[0].length>52?m[0].slice(0,49)+"…":m[0]; a.target="_blank"; a.rel="noopener noreferrer"; frag.appendChild(a); last=m.index+m[0].length; }
+    frag.appendChild(document.createTextNode(text.slice(last))); el.textContent=""; el.appendChild(frag);
   }
-  function toggle(li){ var m=li.querySelector('.ev-more'); if(!m) return; var open=m.hidden; m.hidden=!open; li.classList.toggle('open',open); li.setAttribute('aria-expanded',String(open));
-    var d=m.querySelector('.ev-desc'); if(open&&d&&!d.dataset.linked) linkify(d); }
-  document.querySelectorAll('.ag .cal-ev').forEach(function(li){
-    li.addEventListener('click', function(e){ if(e.target.closest('a')) return; toggle(li); });
-    li.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(li); } });
+  function p(cls, text){ var e=document.createElement("p"); e.className=cls; e.textContent=text; return e; }
+  function paintMark(li){ var f=fbs[li.dataset.gid]; if(f&&f.verdict) li.dataset.fb=String(f.verdict); else delete li.dataset.fb; }
+  function feedback(li){
+    var gid=li.dataset.gid, f=fbs[gid]||{verdict:0,note:""}, box=document.createElement("div"); box.className="ev-fb";
+    box.innerHTML='<b>Was this worth adding from your mail?</b><button type="button" data-v="1">👍 Good to add</button><button type="button" data-v="-1">👎 Not for me</button>'+
+      '<input type="text" placeholder="Why? (optional)" maxlength="500" enterkeyhint="done" aria-label="Why? (optional)"><small></small>';
+    var inp=box.querySelector("input"), msg=box.querySelector("small"); inp.value=f.note||"";
+    function paint(){ box.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.dataset.v===f.verdict)); }); }
+    function save(v, note){
+      fetch(api+"calendar/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({google_id:gid,verdict:v,note:note})})
+        .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function(j){ f={verdict:j.verdict,note:j.note}; fbs[gid]=f; paint(); paintMark(li); msg.textContent="Saved. This teaches the mail pipeline what to add."; })
+        .catch(function(){ msg.textContent="Not saved: no connection to the house."; });
+    }
+    box.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
+    inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); inp.blur(); } });
+    inp.addEventListener("change", function(){ save(f.verdict, inp.value.trim()); });
+    paint(); return box;
+  }
+  function open(li){
+    var more=li.querySelector(".ev-more"); if(!more) return;
+    document.getElementById("ev-dlg-title").textContent=li.querySelector(".title").textContent;
+    bd.textContent=""; bd.dataset.for=li.dataset.gid||"";
+    more.querySelectorAll("p").forEach(function(x){ var c=x.cloneNode(true); bd.appendChild(c); if(c.classList.contains("ev-desc")) linkify(c); });
+    var where=li.querySelector(".where"); if(where) bd.insertBefore(p("ev-loc", "Where: "+where.textContent), bd.children[1]||null);
+    var mid=li.dataset.mail;
+    if(mid){
+      var h=document.createElement("h3"); h.textContent="From your mail"; bd.appendChild(h);
+      var mail=p("ev-mail","Opening the message…"); bd.appendChild(mail);
+      fetch(root+"mailbody/"+encodeURIComponent(mid)+".txt",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function(t){ if(bd.dataset.for!==(li.dataset.gid||"")) return; mail.textContent=t; linkify(mail); })
+        .catch(function(){ mail.textContent="The message is no longer in the mailbox list."; mail.classList.add("ev-none"); });
+      if(li.dataset.gid) bd.appendChild(feedback(li));
+    }
+    dlg.showModal(); bd.scrollTop=0;
+  }
+  document.querySelectorAll(".ag .cal-ev").forEach(function(li){
+    li.addEventListener("click", function(e){ if(e.target.closest("a")) return; open(li); });
+    li.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(li); } });
   });
+  document.getElementById("ev-dlg-x").addEventListener("click", function(){ dlg.close(); });
+  dlg.addEventListener("click", function(e){ if(e.target===dlg) dlg.close(); });
+  fetch(api+"calendar/feedback",{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; })
+    .then(function(j){ fbs=j||{}; document.querySelectorAll(".ag .cal-ev[data-mail]").forEach(paintMark); }).catch(function(){});
 })();
 </script>
 {% endblock %}

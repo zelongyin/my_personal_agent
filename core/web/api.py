@@ -635,6 +635,38 @@ class EventIn(BaseModel):
     location: str = Field(default="", max_length=200)
 
 
+class EventFeedbackIn(BaseModel):
+    google_id: str = Field(min_length=1, max_length=200)
+    verdict: int = Field(ge=-1, le=1)
+    note: str = Field(default="", max_length=500)
+
+
+@app.get("/api/calendar/feedback")
+def calendar_feedback_state(login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's verdicts on events the mail pipeline added: {google_id: {verdict, note}}."""
+    return {r["google_id"]: {"verdict": r["verdict"], "note": r["note"] or ""} for r in c.execute("SELECT google_id, verdict, note FROM event_feedback")}
+
+
+@app.post("/api/calendar/feedback")
+def calendar_feedback(m: EventFeedbackIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Good to add / not for me / a note, on a From the agent event: preference data for the mail event finder.
+    A verdict of 0 with no note removes the row."""
+    row = c.execute("SELECT calendar, summary FROM events WHERE href = ? ORDER BY id DESC LIMIT 1", (m.google_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "no such event")
+    mail = c.execute("SELECT item_id FROM mail_events WHERE google_id = ?", (m.google_id,)).fetchone()
+    note = " ".join(m.note.split())[:500]
+    if m.verdict == 0 and not note:
+        c.execute("DELETE FROM event_feedback WHERE google_id = ?", (m.google_id,))
+    else:
+        c.execute("INSERT INTO event_feedback(google_id, item_id, calendar, summary, verdict, note) VALUES (?,?,?,?,?,?)"
+                  " ON CONFLICT(google_id) DO UPDATE SET verdict = excluded.verdict, note = excluded.note,"
+                  " at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+                  (m.google_id, mail["item_id"] if mail else None, row["calendar"], row["summary"], m.verdict, note or None))
+    c.commit()
+    return {"ok": True, "verdict": m.verdict, "note": note}
+
+
 @app.post("/api/calendar/event")
 def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn)):
     """The owner confirms a calendar change the owl drafted: written to their own Google calendar, then the Work pages
