@@ -66,6 +66,8 @@ What each field means:
 
 Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.
 
+A piece's own styles and scripts belong in its folder too. Today most of them sit in the frame's `app.css` and `app.js`, more than a hundred of the stylesheet's 504 lines, so taking a piece out leaves its styles behind and "what breaks if it is taken out" understates the leftovers. The check does not see this yet, so it is on the debt list by hand.
+
 Every piece is drawn the same way, so pieces that are alike look alike and an odd one stands out:
 
 <svg class="ms-d" viewBox="0 0 360 350" role="img" aria-label="The mail piece as a five-part module. A clock every 30 minutes and Gmail, an outside source, feed it. Its goal is the triage prompt, with no tools. It owns the mail tables and reads the feedback and the taste file. It takes no actions outside the house and sends one signal, event found, which the calendar checks and writes to the From the agent calendar.">

@@ -40,7 +40,8 @@ items:
   role: architect
   since: '2026-11-12'
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
-    to share them to your Gmail.
+    to share them to your Gmail. If the school blocks the house's own sign-in, a large vendor's verified connector may get
+    through (Dev, Notes, Similar apps).
 - id: markets-taste
   title: Reword the two news tiers in profile.md
   text: 'profile.md now has two tiers the agent drafted rather than you: Markets and the economy, and AI, developer tools

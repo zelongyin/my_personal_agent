@@ -204,3 +204,13 @@ debt:
   since: '2026-11-14'
   text: The construction round has a goal prompt, the builder's brief, but lives in the frame (core/construction.py, core/jobs/).
   plan: Make it a piece with its own module file; the worker that runs rounds stays in the frame.
+- manual: true
+  piece: frame
+  kind: frame-holds-piece-styles
+  subject: app.css
+  rule: 6
+  since: '2026-11-14'
+  text: The frame's app.css and app.js hold styles and scripts for single pieces, more than a hundred of the stylesheet's
+    504 lines, so taking a piece out leaves them behind.
+  plan: Each piece brings its own stylesheet and script, linked from its pages; the frame keeps the shell's own (path step
+    5). Raised by the games role.

@@ -40,6 +40,7 @@
 ## Syncing outside stores (2026-11-11 and 12)
 - Rule proposed: each document is edited in one place and the other side only receives copies; outside stores come in read-only, chosen by the owner, as fetched text behind the wall, with a sign-in carrying only the permissions the furniture uses.
 - School Google Docs into the Wiki: shelved at the owner's request (Board `school-gdocs-wiki`). Design kept: Docs API `documents.readonly` by link, changed versions kept, rendered by the wiki role; the house's Google sign-in is the Gmail client (`apps/calendar/google_oauth.py`); if the school account refuses it, the documents are shared to Gmail.
+- 2026-11-14 Similar apps page, `wiki/notes/similar-apps.md` (Dev, Notes), newest first: Grok Bot, Superbot, then OpenClaw, LifeOS (was PAI), Dogsheep. Owner's idea: a separate Grok-Bot-like account collects and talks to the home. My view: the right direction (utilities, not homes) if it is a pipe, not a mind: raw data through a door, read behind the wall. Prefer verified official sign-ins, then connectors, and a browser agent only for one-offs as drafts. Sign-in failed in 4 of about 504 runs since 11-09 (timeouts dominate); fetching and sign-in are about 1,250 of 9,000 piece lines. First test: the school Docs (Board note added).
 
 ## The Blog (mine)
 - Three articles: "A home, not a tool" and "Checking the house against its own rules" (2026-11-11), and "A house you can move" (2026-11-14: the owner's conversation checked against the house). Same-date articles sort by slug, later letters first.
