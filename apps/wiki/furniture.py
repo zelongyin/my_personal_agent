@@ -26,16 +26,32 @@ def _t(x, y, text, cls="t", anchor="middle", extra=""):
     return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" class="{cls}"{extra}>{escape(str(text))}</text>'
 
 
-def costs(conn: sqlite3.Connection | None, days: int = 7) -> dict[str, dict]:
-    """Spending in the cost ledger per piece over the last `days` days: {piece: {usd, runs}}."""
+def costs(conn: sqlite3.Connection | None, h: dict | None = None, days: int = 7) -> dict[str, dict]:
+    """Spending per piece over the last `days` days: {piece: {usd, runs}}, from the frame's cost ledger plus any cost
+    table of its own that a piece declares in its module file (record.costs, a table it owns with cost_usd, created_at)."""
     if conn is None:
         return {}
     since = (dt.datetime.now(dt.UTC) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    out: dict[str, dict] = {}
     try:
-        rows = conn.execute("SELECT app, SUM(cost_usd) AS usd, COUNT(*) AS n FROM runs WHERE started_at > ? GROUP BY app", (since,)).fetchall()
+        for r in conn.execute("SELECT app, SUM(cost_usd), COUNT(*) FROM runs WHERE started_at > ? GROUP BY app", (since,)):
+            out[r[0]] = {"usd": float(r[1] or 0), "runs": int(r[2])}
     except sqlite3.Error:
         return {}
-    return {r[0]: {"usd": float(r[1] or 0), "runs": int(r[2])} for r in rows}
+    for p in (h or {}).get("pieces", []):
+        rec = (p["module"] or {}).get("record") or {}
+        table = rec.get("costs") if isinstance(rec, dict) else None
+        owns = furniture._as_list(rec.get("owns")) if isinstance(rec, dict) else []
+        if not table or table not in owns or table not in h["tables"]:  # only a table the piece owns and the schema knows
+            continue
+        try:
+            usd, n = conn.execute(f"SELECT SUM(cost_usd), COUNT(*) FROM {table} WHERE created_at > ?", (since,)).fetchone()
+        except sqlite3.Error:
+            continue
+        mine = out.setdefault(p["name"], {"usd": 0.0, "runs": 0})
+        mine["usd"] += float(usd or 0)
+        mine["runs"] += int(n or 0)
+    return out
 
 
 # ---- the house map --------------------------------------------------------------------------------------------------
@@ -238,7 +254,7 @@ def by_rule(debt: list[dict]) -> list[dict]:
 def view(conn: sqlite3.Connection | None = None, **paths) -> dict:
     """The house for the Furniture pages; `paths` (apps, core, schema, debt_path) point a test at its own folders."""
     h = furniture.house(**paths)
-    spend = costs(conn)
+    spend = costs(conn, h)
     for p in h["pieces"]:
         p["diagram"] = piece_diagram(p, h)
         p["parts"] = piece_parts(p, h)

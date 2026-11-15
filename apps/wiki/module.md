@@ -13,7 +13,7 @@ goal: none
 record:
   owns: []
   reads: [briefings, wiki/, agent/team/]
-  frame: [runs]
+  frame: [runs]       # and each piece's own cost table, when its module file names one
 acts: []
 emits: {}
 listens: {}

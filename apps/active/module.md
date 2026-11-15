@@ -16,6 +16,7 @@ record:
   owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs]
   reads: [mail, events, briefings]
   frame: [items, scores, runs, notes]
+  costs: active_calls     # its own cost table: every model call with tokens and dollars
 acts:
   - answer through the Agent chat's tools: {gate: tap, ledger: event_writes and the build inbox}
 emits: {}

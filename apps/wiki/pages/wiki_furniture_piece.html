@@ -24,7 +24,7 @@
   {% if p.framed %}<dt>Named by the frame</dt><dd>in {{ p.framed }} line{{ 's' if p.framed != 1 }}</dd>{% endif %}
   <dt>Outside content</dt><dd>{{ p.outside|join('; ') if p.outside else 'does not reach it' }}</dd>
   {% for a in p.acts %}<dt>Acts</dt><dd>{{ a.what }}, {{ {'tap': 'on your tap', 'contained': 'contained'}.get(a.gate, 'no gate') }}{% if a.ledger %}, kept in {{ a.ledger }}{% endif %}</dd>{% endfor %}
-  <dt>Cost, 7 days</dt><dd>{% if p.cost %}${{ '%.3f'|format(p.cost.usd) }} in {{ p.cost.runs }} runs{% else %}nothing in the cost ledger{% endif %}</dd>
+  <dt>Cost, 7 days</dt><dd>{% if p.cost %}${{ '%.3f'|format(p.cost.usd) }} over {{ p.cost.runs }} runs and calls{% else %}nothing recorded{% endif %}</dd>
 </dl>
 {% if p.body %}<div class="prose">{{ p.body|md|safe }}</div>{% endif %}
 {% endblock %}
