@@ -81,7 +81,7 @@
         }).join("") + '</ol>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
         '<form class="rv bi-form"><textarea class="grow" rows="2" data-enter="newline" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item"></textarea>' +
-        '<button type="submit" data-r="now" title="Send to the agent now: it starts on it in its session">⚡ Do now</button>' +
+        '<button type="submit" data-r="now" title="Send to the agent now: it starts on it in its session">⚡ Reply now</button>' +
         '<button type="submit" data-r="queue" title="Add to the queued requests: the next build round takes it">⏳ Queue</button></form>' +
         lockLine(it) +
         '<p class="bi-hint small muted">Enter starts a new line' + (fine ? "; Ctrl+Enter or ⌘+Enter sends" : "") + '.</p>' +

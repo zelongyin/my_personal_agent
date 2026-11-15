@@ -162,7 +162,12 @@ span.c1-obj{cursor:default;pointer-events:none}
   margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
 :root.pa-active .c1>button.act-boardbtn svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-:root.pa-active .c1>button.act-boardbtn[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
+/* the two buttons light up for the panel that shows, and only one at a time (owner, 2026-11-14): Board when it is
+   open, the chat when it shows; with neither (just the lab) both are plain. The chat's button keeps its chat icon. */
+:root.pa-active .c1>button.act-boardbtn[aria-pressed=true],
+:root.pa-active .c1:not(.board-open):has(>.brief.act:not(.act-hidden))>button.act-eye{background:var(--accent);color:var(--on-acc)}
+:root.pa-active .c1>button.act-eye .off{display:block}  /* .off is the plain chat bubble; .on is the crossed-out one */
+:root.pa-active .c1>button.act-eye .on{display:none}
 :root.pa-active .c1>button.act-boardbtn.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
 :root.pa-active .c1.board-open>.brief.act{display:none}
 :root.pa-active .c1.board-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(to bottom,rgba(3,7,9,.62),rgba(3,7,9,.74))}  /* the chat's shade, so switching never changes the light */
