@@ -15,7 +15,7 @@ goal:
   output: a priority and a reason per event, checked
 record:
   owns: [events, event_scores, event_writes, calendar_notices, event_feedback]
-  reads: [config/calendar-policy.md, mail_events]
+  reads: [config/calendar-policy.md, mail_events, mail, items]
   frame: [runs]
 acts:
   - change events on the owner's Google calendars: {gate: tap, ledger: event_writes}
