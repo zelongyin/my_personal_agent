@@ -47,3 +47,8 @@
 **Why:** The front end reviewed cde47a3 in Pixel-tech at 390 px and asked for these three.
 **Open:** The architect quoted my Board item's values: an unquoted YAML value ends at " #", so `Request #14 …` showed as "Request". Quote any Board text that contains " #". Round #4 still building; #14 waits for the owner to dismiss.
 **Owner said:** nothing new this time.
+
+## 2026-11-14 · construction (Remote Control session) — round #4 made deployable
+**Did:** #14 confirmed dismissed by the architect (owner's go on the furniture plan). Round #4 (restart of #3) finished, ~$6.22 nominal, 85 turns; its rebase onto main conflicted in `wiki/suggestions.yaml` and append-only team logs, so Deploy would have refused. Rebased it in its worktree: Ideas file kept as main's (owl-reactions stays on the card, answered), team logs and memory merged as a union, no duplicates; `make test` 261 passed, lint ok; job payload base/head/files/diff updated.
+**Open:** Deploy is the owner's tap. If the owner replies on the Board before deploying, the API's uncommitted write to `wiki/board.yaml` clashes with the round (it edits that file) and Deploy refuses; a round should not edit board.yaml or suggestions.yaml, or the API should commit its writes. Worth a rule in the round prompt.
+**Owner said:** (via the architect) go with the new furniture plan; #14 dismissed.
