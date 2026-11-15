@@ -46,3 +46,5 @@
 - Calendar recurrence is python-dateutil since 2026-11-14 (`>=2.9,<3`; 4.0 is too new): `apps/calendar/rrule.py` maps the rule parts to `dateutil.rrule` and keeps our reader, window, EXDATE and RECURRENCE-ID. Only feeds need it; CalDAV and Google expand server-side. Reuse rule: a library for a standard, never a platform.
 - `make test` fails on any table a piece reads that its `module.md` does not declare, so a join added to a page is a module-file edit too (calendar's event box reads `mail` and `items` through `mail_events`; fixed 2026-11-14 after `cd66154` left main red).
 - `test_live_board_file_parses` (apps/board/tests) checks the real `wiki/board.yaml` and `wiki/suggestions.yaml`: parseable, no key written twice, every item with id/text/title, Board under ten. Run it after editing either by hand; `make site` cannot run in a round's worktree (it writes under `data/`).
+- Frame-names-piece debt is counted in lines (f505f65): core/web/api.py names the owl in 20 lines, the board in 6; one more `from apps.<piece>` line in the frame is new debt and fails `make test`. New owl routes reuse an existing import or wait for step 5 (pieces bring their own routes).
+
