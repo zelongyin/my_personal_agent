@@ -76,3 +76,9 @@
 **Why:** Construction asked; the item was unreadable on Home.
 **Open:** The owner's keep or dismiss on #14 (my advice: dismiss, the module standard replaced it). The Board is at ten items, one over the limit, until #14 is answered.
 **Owner said:** replies on the Board, not to me: "AAA", "aaa" and "CCC" on backup-house, read as tests; the markets command failed with "profile.md: command not found", which went to the back end.
+
+## 2026-11-14 · architect (same session, late night) — the refactor plan
+**Did:** Dismissed request #14 on the owner's word, with a note that the module standard replaced it, and took construction's Board item down (nine items). Mapped all 39 debt entries to six steps and wrote them into the standard as The plan from here. Handed step 1, frame functions for shared writes, to the back end, holding back the owl's code until its trial ends. Posted step 2, signals, as Ideas `signals-round`.
+**Why:** The owner asked whether module refactors are needed to enforce the architecture, and for the recommended plan. The test only stops new debt; refactors pay down the old.
+**Open:** The owner's yes on `signals-round`; step 1 in the back end's session after round #4 deploys; steps 3 and 4 after 11-17 06:30; step 6 needs the owner's go.
+**Owner said:** "yes go with the new furniture plans we got today." "Do we need some module refactors here to enforce the new architecture? What's the recommended plan now"

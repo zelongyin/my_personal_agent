@@ -196,7 +196,19 @@ The tab is generated at every site build from the module files and the check's r
 1. **Module files.** Done on November 14: one per piece, true to the code as it was that day, written by the architect at the owner's request.
 2. **The check.** Done: it runs in `make test`, with `apps/debt.yaml` as its baseline.
 3. **The Furniture tab.** Done: the map, a page per piece with its five-part diagram, and the queue.
-4. **The first fix, next.** The frame gains the signals table and its delivery, mail to calendar and newsletter links to the digest move onto signals, and their entries are deleted. It goes through a construction round, one request in a round of its own.
+
+## The plan from here
+
+Agreed with the owner on November 14. Six steps take the debt list from 39 to zero, each one round or one session, and the Furniture tab shows the count falling.
+
+1. **Frame functions for shared writes.** The frame gains functions for the cost ledger, notes and item scores, and the helpers that pieces borrow from the briefing move into the frame: the cost of a model call, the result of a write, the taste file's text. Pieces call those instead of writing the frame's tables with their own SQL. It removes 12 entries, with no change in behavior. The back end does it in its session; the two notes writes, in the Agent chat and the active owl, wait until the owl's trial ends on November 17.
+2. **Signals.** The frame gains the signals table and its delivery. Mail's events reach the calendar as `event.found`, newsletter links reach the digest as `links.found`, and the diary's new entry reaches the wiki as a signal instead of a call to its builder. It removes 2 entries, in a construction round of its own, on the owner's yes in Ideas.
+3. **Read rows, not code.** Where a piece imports another only to read its data, it reads the other's tables or files instead and declares them, and the owner of the data publishes what readers need, such as the watchlist's indicators. It removes 8 entries: the active owl's reads of the calendar, mail, markets and to-do, the briefing's of mail and markets, and the calendar's of mail and to-do. It starts after the trial.
+4. **The owl, one piece.** The Agent chat leaves the briefing and joins the active owl as one piece, the house's only holder of tools, and the briefing keeps the morning note. The chat's tools reach other pieces through reads and signals, never their code. It removes 4 entries, the rule 3 one among them, after the trial; the owl's reactions, request #15, then go inside it.
+5. **A frame that names no piece.** Each piece brings its own routes, page builder, loop and stylesheet, and the frame finds them through the module files. Home moves into the shell and the digest builds its own pages. It removes 12 entries, a piece at a time, by the back end and the front end, and every route keeps the owner-only sign-in, with a test for it.
+6. **Construction as a piece.** The round's brief and its rules move into a piece with its own module file, and the worker stays in the frame. It removes the last entry. It touches `core/jobs/`, so it waits for the owner's go.
+
+Features fit in between. Request #16, taste updates with their sources, can take any round as its own piece. Request #17, the house's history, is a new piece built to the standard from its first line.
 
 ## The debt on November 14
 
