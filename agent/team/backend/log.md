@@ -218,3 +218,9 @@
 **Open:** the owner runs the three commands; until then digest-retry and markets-intraday stay off.
 **Owner said:** as above; understood the limit as "can't be run as root, so critical commands are disallowed without the user".
 
+## 2026-11-14 19:00 · back end (session pa-14): trial day-1 health check
+**Did:** checked `/api/active/compare` and active_calls: no errors, invalid answers or repeats; all shadows paired; same decision in 12 of 15 look pairs; $1.17 of $3 spent; nothing to fix. Logged in the Dev note.
+**Why:** the check scheduled for the end of the trial's first day.
+**Open:** a batch closed by the daily cap drops its items for good (the failed Anthropic payment mail was never raised): part of the owner's open question on urgent items and the cap.
+**Owner said:** (nothing new)
+
