@@ -43,8 +43,7 @@ update-check:     ## list upgradable deps/skills; do nothing
 	$(UV) lock --upgrade --dry-run 2>&1 | sed -n '1,60p'
 	@echo "skills: pinned in skills-lock.md; compare each commit with upstream by hand"
 
-install-units:    ## copy ops/systemd/*.{service,timer} into /etc/systemd/system (owner approval required)
-	sudo cp ops/systemd/*.service ops/systemd/*.timer /etc/systemd/system/
-	sudo systemctl daemon-reload
-	sudo systemctl enable --now pa-static.service pa-api.service digest.timer digest-retry.timer markets.timer markets-intraday.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer worker.service
+install-units:    ## install new or changed units from ops/systemd and switch on timers, through the owner-installed helper (ops/deploy/pa-units)
+	@test -x /usr/local/sbin/pa-units || { echo "!! the helper is not installed yet: see the Board item 'units-helper'"; exit 1; }
+	sudo /usr/local/sbin/pa-units 2>&1 | tee -a data/units.log
 	systemctl list-timers digest.timer digest-retry.timer markets.timer markets-intraday.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer --no-pager

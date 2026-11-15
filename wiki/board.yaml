@@ -67,26 +67,22 @@ items:
   replies:
   - text: Adding to the build list
     'on': '2026-11-12'
-- id: new-timers
-  title: Switch on two new timers
-  text: 'Two timers are written but not running: the hourly digest retry, and the 10-minute market price refresh during trading
-    hours. One command installs and starts both.'
+- id: units-helper
+  title: Let the agents switch on timers (one-time setup)
+  text: Install the small helper that lets agents put the house's scheduled tasks in place without you, refusing anything that would run as administrator; this also starts the two waiting timers (hourly digest retry, 10-minute market prices).
   who: owner
   role: backend
-  since: 2026-11-12
-  note: The retry re-fetches a source that failed at 06:00 and sends the held email once it answers. Adding markets-intraday
-    to ops/deploy/sudoers-pa would let the agents start and read it without a password; that is a privilege change, so it
-    is yours to make.
+  since: '2026-11-14'
+  note: 'Run the three lines once, in this order, from an SSH terminal; each asks for your password. After that, agents run make install-units themselves, and schedule times you change in Settings apply at once. How it works: ops/deploy/pa-units.'
   commands:
-  - run: cd ~/pa && make install-units
-    why: Installs every unit file and starts the two new timers. Asks for your password, because enabling a timer it has not
-      seen before is outside what the agents may do unattended.
-  - run: systemctl list-timers digest-retry.timer markets-intraday.timer --no-pager
-    why: 'Check afterwards: both should show a next run. Market prices fire weekdays 06:30-13:00.'
-  - run: sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c
-    why: Optional, after you add markets-intraday.timer to the enable line and markets-intraday.service to the start and journalctl
-      lines of ops/deploy/sudoers-pa yourself. It lets the agents start and read the intraday unit without a password; the
-      digest-retry entries are already in the file.
+  - run: cd ~/pa && sudo install -o root -g root -m 755 ops/deploy/pa-units /usr/local/sbin/pa-units
+    why: Puts the helper where only the administrator can change it.
+  - run: sudo /usr/local/sbin/pa-units --init
+    why: Approves the house's current scheduled tasks once, adds the digest retry, and switches on the two waiting timers.
+  - run: cd ~/pa && sudo visudo -cf ops/deploy/sudoers-pa && sudo install -o root -g root -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa
+    why: Checks, then installs, the new password-free rule, which allows the helper with no options plus restarts, runs and logs; the old copy-any-file rule goes.
+  - run: systemctl list-timers --no-pager
+    why: 'Check: every timer with its next run, including digest-retry and markets-intraday.'
     optional: true
 - id: active-agent-try
   title: Owl trial, Opus vs Sonnet, until Tue

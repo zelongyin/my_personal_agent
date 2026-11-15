@@ -25,6 +25,7 @@ def _protect_real_config(monkeypatch, tmp_path):
     from core import schedules
 
     monkeypatch.setattr(schedules, "FILE", tmp_path / "unused-schedules.yaml")
+    monkeypatch.setattr(schedules, "HELPER", tmp_path / "no-pa-units")  # a test never hands units to systemd
     # the owner's to-do file is never read or written by a test
     from apps.todo import todo
 

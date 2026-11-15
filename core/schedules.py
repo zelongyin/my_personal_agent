@@ -3,8 +3,9 @@
 Each piece of furniture is fired by a systemd timer (ops/systemd/*.timer) whose time is written in its app.yaml. This
 module lists them for Settings (and the owl), keeps the owner's pause list in config/schedules.yaml, and rewrites a
 time in both the app.yaml and the timer file. A paused schedule's timer still fires; the run sees the pause and exits
-at once (`enabled()` is checked at the top of every run). A changed time reaches systemd only after `make install-units`,
-which the owner runs; until then `pending()` lists it.
+at once (`enabled()` is checked at the top of every run). A changed time is handed to systemd at once through the
+owner-installed helper (`apply_units`, ops/deploy/pa-units); without it, `make install-units` does it and `pending()`
+lists it until then.
 """
 from __future__ import annotations
 
@@ -128,6 +129,20 @@ def _when(s: str) -> str:
     """systemd's "Fri 2026-11-13 17:20:33 PST" → "Fri 17:20"; "n/a" or "" → ""."""
     m = re.match(r"^(\w{3}) \d{4}-\d{2}-\d{2} (\d{2}:\d{2})", s or "")
     return f"{m.group(1)} {m.group(2)}" if m else ""
+
+
+HELPER = Path("/usr/local/sbin/pa-units")  # the owner-installed helper (ops/deploy/pa-units); tests point this elsewhere
+
+
+def apply_units() -> dict:
+    """Hand changed timer files to systemd through the owner-installed helper, if it is installed. Never raises."""
+    if not HELPER.exists():
+        return {"applied": False, "why": "the helper is not installed yet"}
+    try:
+        r = subprocess.run(["sudo", "-n", str(HELPER)], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"applied": False, "why": f"{type(e).__name__}"}
+    return {"applied": r.returncode == 0, "why": (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]}
 
 
 def pending() -> list[dict]:

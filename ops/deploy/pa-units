@@ -1,0 +1,237 @@
+#!/usr/bin/python3 -IS
+"""pa-units: install the house's systemd units from ~/pa/ops/systemd, so agents can switch on timers without the owner.
+
+The owner installs this file once, owned by root (only root can change it), and allows only it in sudoers. It runs as
+root, but every unit it installs must run as the owner's account, never as root, and may use only an allowed set of
+settings: nothing that runs a step as root (`+`/`!` prefixes), opens files as root (StandardOutput=file:…), remounts
+or binds paths, grants capabilities or groups, pulls in system targets (reboot, poweroff) or shadows a unit the house
+did not create. A card that breaks a rule stops the whole run: nothing is changed.
+
+    sudo pa-units --init   the owner, once: approve the house's current units, install and start them (the sudo
+                           rule allows the agents only the bare command, so --init always needs the owner's password)
+    sudo pa-units          install new or changed units, start new timers, re-arm changed ones (agents may run this)
+    pa-units --check       what a run would do, changing nothing (no sudo needed)
+"""
+from __future__ import annotations
+
+import datetime as dt
+import os
+import pwd
+import re
+import stat
+import subprocess
+import sys
+
+OWNER = "zelong"
+SRC = f"/home/{OWNER}/pa/ops/systemd"
+DEST = "/etc/systemd/system"
+MANIFEST = "/etc/pa-units.list"   # names the house installed; root-owned, so an agent cannot add to it by hand
+LOG = "/var/log/pa-units.log"
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.(service|timer)$")
+SAFE_TARGETS = {"network.target", "network-online.target", "time-sync.target", "nss-lookup.target"}
+WANTED_BY = {"timers.target", "multi-user.target", "default.target"}
+ALLOWED = {
+    "Unit": {"Description", "Documentation", "After", "Before", "Wants", "Requires", "PartOf", "StartLimitIntervalSec", "StartLimitBurst"},
+    "Service": {"Type", "User", "Group", "WorkingDirectory", "EnvironmentFile", "Environment", "ExecStart", "ExecStartPre",
+                "ExecStartPost", "ExecStop", "ExecReload", "TimeoutStartSec", "TimeoutStopSec", "TimeoutSec", "RuntimeMaxSec",
+                "Nice", "Restart", "RestartSec", "KillMode", "KillSignal", "SyslogIdentifier", "StandardOutput", "StandardError",
+                "NoNewPrivileges", "PrivateTmp", "MemoryMax", "CPUQuota"},
+    "Timer": {"OnCalendar", "OnBootSec", "OnStartupSec", "OnActiveSec", "OnUnitActiveSec", "OnUnitInactiveSec", "Persistent",
+              "RandomizedDelaySec", "AccuracySec", "Unit"},
+    "Install": {"WantedBy"},
+}
+
+
+class Refused(Exception):
+    pass
+
+
+def check_card(name: str, text: str, house: set[str]) -> dict:
+    """Validate one unit file. Returns {'install': [WantedBy…], 'unit': the timer's service}; raises Refused."""
+    if not NAME.match(name):
+        raise Refused(f"{name}: not a plain lower-case .service or .timer name")
+    kind = name.rsplit(".", 1)[1]
+    section, seen, out = None, {}, {"install": [], "unit": name.rsplit(".", 1)[0] + ".service"}
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line[0] in "#;":
+            continue
+        if line.endswith("\\"):
+            raise Refused(f"{name}:{n}: continued lines are not allowed")
+        m = re.fullmatch(r"\[(\w+)\]", line)
+        if m:
+            section = m.group(1)
+            if section not in ALLOWED or (section == "Service" and kind != "service") or (section == "Timer" and kind != "timer"):
+                raise Refused(f"{name}:{n}: section [{section}] is not allowed in a .{kind}")
+            continue
+        if section is None or "=" not in line:
+            raise Refused(f"{name}:{n}: not a key=value line inside a section")
+        key, val = (x.strip() for x in line.split("=", 1))
+        if key not in ALLOWED[section]:
+            raise Refused(f"{name}:{n}: {key}= is not an allowed setting")
+        seen.setdefault(key, []).append(val)
+        if key == "User" and val != OWNER:
+            raise Refused(f"{name}:{n}: User={val}: units must run as {OWNER}")
+        if key == "Group" and val != OWNER:
+            raise Refused(f"{name}:{n}: Group={val}: only {OWNER}")
+        if key.startswith("Exec") and re.match(r"^[-@:+!]*[+!]", val):
+            raise Refused(f"{name}:{n}: a + or ! prefix would run the step as root")
+        if key in ("WorkingDirectory", "EnvironmentFile") and not val.lstrip("-").startswith(f"/home/{OWNER}/"):
+            raise Refused(f"{name}:{n}: {key} must be under /home/{OWNER}/")
+        if key in ("StandardOutput", "StandardError") and val not in ("journal", "null", "inherit"):
+            raise Refused(f"{name}:{n}: {key}={val}: only journal, null or inherit (files would be opened as root)")
+        if key == "Nice" and not re.fullmatch(r"\d{1,2}", val):
+            raise Refused(f"{name}:{n}: Nice must be 0 to 19")
+        if key in ("Wants", "Requires", "PartOf"):
+            for dep in val.split():
+                if dep not in SAFE_TARGETS and dep not in house:
+                    raise Refused(f"{name}:{n}: {key}={dep}: only network targets or the house's own units")
+        if key == "WantedBy":
+            for t in val.split():
+                if t not in WANTED_BY:
+                    raise Refused(f"{name}:{n}: WantedBy={t} is not allowed")
+            out["install"] += val.split()
+        if key == "Unit":
+            if val not in house or not val.endswith(".service"):
+                raise Refused(f"{name}:{n}: Unit={val} is not one of the house's services")
+            out["unit"] = val
+    if kind == "service":
+        if seen.get("User") != [OWNER]:
+            raise Refused(f"{name}: needs exactly one User={OWNER}")
+        if not seen.get("ExecStart"):
+            raise Refused(f"{name}: has no ExecStart=")
+    return out
+
+
+def owner_uid() -> int:
+    return pwd.getpwnam(OWNER).pw_uid
+
+
+def read_cards() -> dict[str, bytes]:
+    """The unit files in SRC, read without following symlinks, and only regular files the owner's account owns."""
+    uid = owner_uid()
+    dfd = os.open(SRC, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    out = {}
+    try:
+        for name in sorted(os.listdir(dfd)):
+            if not name.endswith((".service", ".timer")):
+                continue
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+            try:
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode) or st.st_uid != uid or st.st_size > 65536:
+                    raise Refused(f"{name}: not a regular file owned by {OWNER}, or too large")
+                out[name] = os.read(fd, 65537)
+            finally:
+                os.close(fd)
+    finally:
+        os.close(dfd)
+    return out
+
+
+def manifest() -> set[str]:
+    try:
+        with open(MANIFEST, encoding="utf-8") as f:
+            return {ln.strip() for ln in f if ln.strip()}
+    except FileNotFoundError:
+        return set()
+
+
+def exists_elsewhere(name: str) -> bool:
+    """A unit by this name already on the system (shipped by Ubuntu or installed by hand): the house must not shadow it."""
+    if os.path.exists(os.path.join(DEST, name)):
+        return True
+    r = subprocess.run(["systemctl", "list-unit-files", name, "--no-legend", "--no-pager"], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def plan(init: bool) -> tuple[list, list]:
+    cards = read_cards()
+    known = manifest()
+    house = set(cards)
+    changes, refused = [], []
+    for name, data in cards.items():
+        try:
+            text = data.decode("utf-8")
+            info = check_card(name, text, house)
+            if not init and name not in known and exists_elsewhere(name):
+                raise Refused(f"{name}: a unit by this name already exists on the system and is not the house's")
+        except (Refused, UnicodeDecodeError) as e:
+            refused.append(str(e))
+            continue
+        try:
+            with open(os.path.join(DEST, name), "rb") as f:
+                current = f.read()
+        except FileNotFoundError:
+            current = None
+        state = "new" if current is None else "changed" if current != data else "same"
+        changes.append((name, data, state, info))
+    return changes, refused
+
+
+def systemctl(*args: str) -> None:
+    subprocess.run(["systemctl", *args], check=True)
+
+
+def apply(changes: list, init: bool) -> list[str]:
+    done = []
+    for name, data, state, _ in changes:
+        if state == "same":
+            continue
+        tmp = os.path.join(DEST, f".{name}.pa-units")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chown(tmp, 0, 0)
+        os.replace(tmp, os.path.join(DEST, name))
+        done.append(f"{state}: {name}")
+    systemctl("daemon-reload")
+    for name, _, state, info in changes:
+        if name.endswith(".timer"):
+            if state == "new" or init:
+                systemctl("enable", "--now", name)
+            elif state == "changed":
+                systemctl("enable", name)
+                systemctl("restart", name)   # re-arm with the new schedule
+        elif info["install"]:              # a long-running service: on at boot, started if it is not running; never restarted here
+            systemctl("enable", name)
+            systemctl("start", name)
+    names = manifest() | {name for name, *_ in changes}
+    fd = os.open(MANIFEST, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("".join(f"{n}\n" for n in sorted(names)))
+    return done
+
+
+def main(argv: list[str]) -> int:
+    check, init = "--check" in argv, "--init" in argv
+    if set(argv) - {"--check", "--init"}:
+        print(__doc__)
+        return 2
+    if not check and os.geteuid() != 0:
+        print("pa-units: run it with sudo (or --check to see what it would do)")
+        return 2
+    try:
+        changes, refused = plan(init)
+    except (OSError, Refused) as e:
+        print(f"pa-units: cannot read {SRC}: {e}")
+        return 1
+    for r in refused:
+        print(f"refused: {r}")
+    for name, _, state, _ in changes:
+        print(f"{state}: {name}")
+    if refused:
+        print("pa-units: nothing changed; fix the cards above and run it again")
+        return 1
+    if check:
+        return 0
+    done = apply(changes, init)
+    stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(f"{stamp} by {os.environ.get('SUDO_USER', 'root')}{' (init)' if init else ''}: {', '.join(done) or 'no changes'}\n")
+    print(f"pa-units: {len(done)} unit file(s) written; timers started or re-armed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

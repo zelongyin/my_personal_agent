@@ -430,6 +430,8 @@ def schedules_post(sid: str, m: ScheduleIn, login: str = Depends(owner_login), c
             out["paused"] = schedules.set_enabled(sid, m.enabled)
         if m.schedule is not None:
             out.update(schedules.set_schedule(sid, m.schedule))
+            if schedules.pending():  # a timer file changed: apply it now, when the owner has installed the helper
+                out["units"] = schedules.apply_units()
     except KeyError:
         raise HTTPException(404, "no such schedule") from None
     except ValueError as e:

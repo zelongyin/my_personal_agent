@@ -1,24 +1,27 @@
-# Lets the resident restart its own units, run a piece of furniture by hand, read its logs, and install the unit
-# files (`make install-units`) without a password; nothing else. Note: whoever can write ops/systemd/ can, with the
-# cp + enable lines, install a unit that runs as root. The owner accepted that for the agent on 2026-11-10.
-# Install (owner):  sudo install -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c
-zelong ALL=(root) NOPASSWD: /usr/bin/systemctl restart pa-api.service, \
+# Lets the house's agents, without a password: install and switch on the house's systemd units through the helper
+# /usr/local/sbin/pa-units (bare command only: its --init needs the owner's password), restart the house's own two
+# servers, run a piece of furniture by hand, and read their logs. Nothing else.
+# The helper (ops/deploy/pa-units, installed root-owned by the owner) refuses any unit that would run as root, so an
+# agent can no longer install a root unit; the earlier rule (cp into /etc/systemd/system + enable) allowed that.
+# Install (owner):  sudo install -o root -g root -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa && sudo visudo -c
+zelong ALL=(root) NOPASSWD: /usr/local/sbin/pa-units "", \
+                            /usr/bin/systemctl restart pa-api.service, \
                             /usr/bin/systemctl restart pa-static.service, \
                             /usr/bin/systemctl start digest.service, \
                             /usr/bin/systemctl start digest-retry.service, \
                             /usr/bin/systemctl start markets.service, \
+                            /usr/bin/systemctl start markets-intraday.service, \
                             /usr/bin/systemctl start mailbox.service, \
                             /usr/bin/systemctl start briefing.service, \
                             /usr/bin/systemctl start diary.service, \
                             /usr/bin/systemctl start calendar.service, \
-                            /usr/bin/systemctl daemon-reload, \
-                            /usr/bin/cp ops/systemd/* /etc/systemd/system/, \
-                            /usr/bin/systemctl enable --now pa-static.service pa-api.service digest.timer digest-retry.timer markets.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer worker.service, \
                             /usr/bin/journalctl -u pa-api.service *, \
                             /usr/bin/journalctl -u pa-static.service *, \
+                            /usr/bin/journalctl -u worker.service *, \
                             /usr/bin/journalctl -u digest.service *, \
                             /usr/bin/journalctl -u digest-retry.service *, \
                             /usr/bin/journalctl -u markets.service *, \
+                            /usr/bin/journalctl -u markets-intraday.service *, \
                             /usr/bin/journalctl -u mailbox.service *, \
                             /usr/bin/journalctl -u briefing.service *, \
                             /usr/bin/journalctl -u diary.service *, \
