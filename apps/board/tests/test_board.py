@@ -24,7 +24,14 @@ def test_build_publishes_json_and_script(tmp_path):
 
 
 def test_live_board_file_parses():
-    assert all(i["text"] and i["id"] for i in bbuild.items())
+    """The two files every agent edits by hand, as they stand: no YAML error, no key written twice, an id, a
+    sentence and a title on every item, and the Board under ten items (CLAUDE.md). A stray indent used to show
+    up only as an empty card after `make site`."""
+    from apps.board import board
+    items, ideas = bbuild.items(), sg.load()
+    assert all(i["text"] and i["id"] and i["title"] for i in items + ideas)
+    assert board.repeated_keys() == [] and board.repeated_keys(sg.FILE) == []
+    assert len(items) <= 10, "the Board is meant to stay under ten items"
 
 
 def test_suggestions_load_review_and_publish(tmp_path):
