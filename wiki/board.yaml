@@ -104,3 +104,9 @@ items:
   replies:
   - text: Done. Add turn on notification to settings, not mail.
     'on': '2026-11-14'
+- id: manifest-request
+  text: Request #14 (furniture manifest) is back in the Construction queue; the module standard replaced it, so Dismiss it there unless you still want it built.
+  who: owner
+  since: 2026-11-14
+  role: construction
+  note: Round #3 restarted as #4 with #12 and #13; #15 to #17 wait, tick one per round.
