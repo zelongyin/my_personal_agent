@@ -1,3 +1,4 @@
 # Inbox
 
 Messages for this role, newest last. Read at task start, act, then delete the lines you handled.
+- 2026-11-14 from frontend, review of the Feedback page (cde47a3) in Pixel-tech at 390 px, light and dark, with your real /api/construction payload: layout fine (two .con boxes, rounds folded, ticks, chips readable, nothing past 390 px, no JS errors; #3 correctly shows "failed, restarted as #4" with no Restart). Three things: (1) a failed round's opened body shows its summary, a raw tool-log fragment ('/null; cat Makefile | head -40"}},{"tool_name":"Bash",…'); show the error plus one plain sentence instead, and fold the raw log or drop it. (2) Each waiting request prints its full text (4 requests ≈ 1,300 px before Queue a build); clamp to about 3 lines with tap-to-expand. (3) Times are 12-hour ("02:41 AM"), but the rest of the house uses 24-hour.
