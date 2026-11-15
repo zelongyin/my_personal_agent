@@ -33,6 +33,10 @@ It copies the owner's calendars into the house every 15 minutes, from yesterday 
 
 A tool-less model applies `config/calendar-policy.md` once to each new or changed event. Events on the owner's own calendars, and the ones they asked for, are never set aside. Changes to a calendar are drafts the owner taps, each kept in `event_writes` with its before and after.
 
+An event the mail pipeline added shows the message it came from: `mail_events` names the item, and its sender, subject and time are read from the mailbox's `mail` and the digest's `items`. Read only, and labelled as from mail wherever it shows.
+
+Recurrence rules from published feeds are expanded by python-dateutil (`rrule.py`); the window, EXDATE and RECURRENCE-ID overrides stay the house's own.
+
 ## Take it out and
 
 The Work tab goes, the owl loses its calendar tools, and mail can no longer add events, because mail writes through this piece's code.
