@@ -247,7 +247,7 @@
           var when = new Date(t.ended).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
           return '<details><summary>' + esc(when) + ' · ' + esc(first.length > 60 ? first.slice(0, 58) + "…" : first) + '</summary>' +
             t.turns.map(function (x) { return '<p><span class="who">' + (x.role === "owner" ? "You" : "Agent") + ':</span> ' + esc(x.text) + '</p>'; }).join("") + '</details>';
-        }).join("") : '<p class="muted">No earlier conversations yet. ' + (active ? "Refresh" : "New") + ' keeps the current one here.</p>';
+        }).join("") : '<p class="muted">No earlier conversations yet. ' + (active ? "Refresh keeps the current one here." : "Every one is kept here: the day’s own once a new briefing arrives, and this one as soon as you tap New.") + '</p>';
         hist.hidden = false;
         box.classList.toggle("hist-open", active);
       });

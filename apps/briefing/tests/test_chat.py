@@ -128,6 +128,23 @@ def test_new_thread_keeps_history(tmp_path):
     assert chat.spent(conn, day) > 0.0015  # the day's budget still counts the put-away turns
 
 
+def test_history_keeps_earlier_days_the_owner_never_put_away(tmp_path):
+    """A conversation the card stops showing because a new briefing arrived is still reachable under History."""
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    conn.execute("INSERT INTO briefings(day, headline, text) VALUES ('2026-01-01', 'Older day', 'x')")
+    conn.execute("INSERT INTO briefing_chat(day, role, text, created_at) VALUES "
+                 "('2026-01-01', 'owner', 'What did I ask in January?', '2026-01-01T09:00:00.000Z'),"
+                 "('2026-01-01', 'agent', 'This.', '2026-01-01T09:00:01.000Z')")
+    conn.commit()
+    chat.ask(conn, day, "Today's question?", dry=True)
+    h = chat.history(conn)
+    assert [t["day"] for t in h] == ["2026-01-01"]  # today's open thread is on the card, not in history
+    assert h[0]["turns"][0]["text"] == "What did I ask in January?" and h[0]["ended"] == "2026-01-01T09:00:01.000Z"
+    chat.new_thread(conn, day)
+    assert [t["day"] for t in chat.history(conn)] == [day, "2026-01-01"]  # newest first, nothing lost
+
+
 def test_owl_welcome_settings_and_reads(tmp_path):
     conn = _ready(tmp_path)
     day = chat.latest_day(conn)

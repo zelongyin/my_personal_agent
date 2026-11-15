@@ -211,18 +211,25 @@ def new_thread(conn: sqlite3.Connection, day: str) -> int:
     return n
 
 
-def history(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
-    """Past conversations, newest first: [{day, ended, turns: [{role, text, created_at}]}]."""
-    rows = conn.execute("SELECT day, archived_at, role, text, created_at FROM briefing_chat WHERE archived_at IS NOT NULL "
-                        "ORDER BY archived_at DESC, id").fetchall()
-    out: list[dict] = []
+def history(conn: sqlite3.Connection, limit: int = 20, live_day: str | None = None) -> list[dict]:
+    """Past conversations, newest first: [{day, ended, turns: [{role, text, created_at}]}].
+
+    Every turn the house has ever stored is here except the one conversation open under the briefing now (the
+    latest day's turns that were not put away with New). A thread is one day's turns with one `archived_at`:
+    the ones the owner put away, and each earlier day's last conversation, which the card stops showing once a
+    new briefing arrives. Nothing prunes the table, so this reaches back to the first question ever asked."""
+    live = latest_day(conn) if live_day is None else live_day
+    rows = conn.execute("SELECT day, archived_at, role, text, created_at FROM briefing_chat ORDER BY id").fetchall()
+    threads: dict[tuple[str, str | None], dict] = {}
     for r in rows:
-        if not out or out[-1]["ended"] != r["archived_at"]:
-            if len(out) == limit:
-                break
-            out.append({"day": r["day"], "ended": r["archived_at"], "turns": []})
-        out[-1]["turns"].append({"role": r["role"], "text": r["text"], "created_at": r["created_at"]})
-    return out
+        if r["archived_at"] is None and r["day"] == live:
+            continue  # the conversation the owner is in; the card shows it live
+        t = threads.setdefault((r["day"], r["archived_at"]),
+                               {"day": r["day"], "ended": r["archived_at"] or r["created_at"], "turns": []})
+        t["turns"].append({"role": r["role"], "text": r["text"], "created_at": r["created_at"]})
+        if not r["archived_at"]:  # a day left open: it ended with its last turn
+            t["ended"] = r["created_at"]
+    return sorted(threads.values(), key=lambda t: t["ended"], reverse=True)[:limit]
 
 
 def spent(conn: sqlite3.Connection, day: str) -> float:

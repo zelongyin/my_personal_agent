@@ -31,6 +31,22 @@ happen only when the owner's own message asks (prompt rule); fetched content sta
 - Prices for cost accounting: `config/settings.yaml` → `llm.prices_usd_per_mtok`.
 - New conversation: the New button sets `archived_at` on the current turns; History lists them.
 
+## Is the conversation saved? (2026-11-14)
+
+Yes, all of it, for good. Every turn is a row in `briefing_chat` (`day`, `role`, `text`, the model, tokens, dollars
+and the picture's path) and nothing prunes the table: there is no retention window and no job that deletes old
+turns. It sits in the house's own SQLite file and never in the public build. Only two things remove turns: the
+Clear button (`DELETE /api/brief/chat`, that day only) and the owner deleting the database.
+
+What was easy to mistake for "not saved": the card under the briefing shows one conversation, the open one of the
+newest briefing day, so yesterday's exchange disappears from the card when the morning run writes a new briefing.
+Since 2026-11-14 `chat.history()` returns every thread except that open one — the ones the owner put away with New
+*and* each earlier day's last conversation — so the History link under the card reaches back to the first question
+ever asked. A thread is one day's turns with one `archived_at`; it is dated by its last turn.
+
+The turns are read by two other pieces as well: the day's own thread goes back to the model as the conversation so
+far, and the diary counts the day's questions. Nothing from the chat leaves the house.
+
 ## Cost record
 
 Claude Sonnet 5.5 list prices (Anthropic API, checked 2026-11-12), per million tokens: input $2.00, output $10.00,
