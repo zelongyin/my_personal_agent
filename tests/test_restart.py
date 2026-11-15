@@ -172,3 +172,39 @@ def test_a_raw_log_left_as_summary_is_folded_away():
     frag = 'DRCjQaV57Z7o","tool_input":{"command":"uv add"}},{"tool_name":"Bash","tool_use_id":"toolu_01"}'
     assert rc._summary_fields(frag) == {"summary": "", "log": frag}
     assert rc._summary_fields("") == {"summary": "", "log": ""}
+
+
+def test_deploy_rebase_resolves_the_daily_conflicts_and_stops_on_real_ones(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, repo, jid = house["conn"], house["repo"], house["job_id"]
+    for f, body in (("agent/team/backend/log.md", "# log\n\n## one\n"), ("wiki/suggestions.yaml", "items: []\n")):
+        (repo / f).parent.mkdir(parents=True, exist_ok=True)
+        (repo / f).write_text(body)
+    git(["add", "-A"], repo)
+    git(["commit", "-qm", "team files"], repo)
+    # the round appends a handoff, edits the Ideas file and changes code
+    monkeypatch.setattr(rc, "BUILDER", builder({"agent/team/backend/log.md": "# log\n\n## one\n\n## round\n",
+                                                "wiki/suggestions.yaml": "items: []\n# round's tidy\n", "core/web/api.py": "v2\n"}))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "awaiting_approval"
+    # meanwhile other sessions append to the same log and the API writes the Ideas file
+    (repo / "agent/team/backend/log.md").write_text("# log\n\n## one\n\n## session\n")
+    (repo / "wiki/suggestions.yaml").write_text("items:\n- id: new-idea\n")
+    git(["commit", "-qam", "sessions"], repo)
+    out = rc.deploy(c, jid)
+    assert out["status"] == "done"
+    log = (repo / "agent/team/backend/log.md").read_text()
+    assert "## session" in log and "## round" in log and "<<<<" not in log
+    assert (repo / "wiki/suggestions.yaml").read_text() == "items:\n- id: new-idea\n"  # main's, the live file
+    assert (repo / "core/web/api.py").read_text() == "v2\n"
+
+
+def test_deploy_rebase_stops_on_a_code_conflict(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, repo, jid = house["conn"], house["repo"], house["job_id"]
+    monkeypatch.setattr(rc, "BUILDER", builder({"core/web/api.py": "round\n", "agent/team/x.md": "h\n"}))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "awaiting_approval"
+    (repo / "core/web/api.py").write_text("session\n")
+    git(["commit", "-qam", "other"], repo)
+    with pytest.raises(rc.RoundError, match="core/web/api.py"):
+        rc.deploy(c, jid)
+    tree = Path(json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (jid,)).fetchone()["payload"])["tree"])
+    assert (tree / "core/web/api.py").read_text() == "round\n"  # the round is left as it was built
+    assert c.execute("SELECT status FROM jobs WHERE id = ?", (jid,)).fetchone()["status"] == "awaiting_approval"

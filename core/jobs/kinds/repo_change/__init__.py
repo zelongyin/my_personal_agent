@@ -405,6 +405,55 @@ def _needs_api_restart(files: list[str]) -> bool:
     return any(f.startswith(API_PATHS) for f in files)
 
 
+def _union(tree: Path, f: str) -> None:
+    """Resolve a conflicted file by keeping both sides' lines (git merge-file --union), written back in place."""
+    def stage(n: int) -> str:
+        return subprocess.run(["git", "show", f":{n}:{f}"], cwd=tree, capture_output=True, text=True).stdout
+
+    base, theirs, ours = tree / ".git-merge-base", tree / ".git-merge-theirs", tree / f
+    base.write_text(stage(1))
+    theirs.write_text(stage(3))
+    ours.write_text(stage(2))
+    subprocess.run(["git", "merge-file", "--union", str(ours), str(base), str(theirs)], cwd=tree, capture_output=True)
+    base.unlink()
+    theirs.unlink()
+
+
+def _rebase_onto_main(tree: Path) -> list[str]:
+    """Replay the round on today's main. Conflicts the house makes every day resolve themselves: team logs and memory
+    (`agent/team/*/log.md`, `memory.md`) keep both sides' lines, since every session appends to them; the Board and Ideas
+    files keep main's, since the API and the sessions write them live. Any other conflict aborts the rebase and is
+    returned, so the owner is told instead of the round being changed under them. Returns [] when it worked."""
+    def files_u() -> list[str]:
+        return [f for f in _git(["diff", "--name-only", "--diff-filter=U"], tree, check=False).splitlines() if f]
+
+    def in_rebase() -> bool:
+        d = Path(_git(["rev-parse", "--git-path", "rebase-merge"], tree, check=False))
+        return (d if d.is_absolute() else tree / d).exists()
+
+    subprocess.run(["git", "rebase", "main"], cwd=tree, capture_output=True, text=True)
+    for _ in range(50):
+        if not in_rebase():
+            return []
+        stuck = files_u()
+        for f in stuck:
+            if f in LIVE_FILES:
+                _git(["checkout", "--ours", "--", f], tree)
+            elif f.startswith("agent/team/") and f.endswith(("/log.md", "/memory.md")):
+                _union(tree, f)
+            else:
+                subprocess.run(["git", "rebase", "--abort"], cwd=tree, capture_output=True)
+                return [x for x in stuck if x not in LIVE_FILES and not x.startswith("agent/team/")] or stuck
+            _git(["add", "--", f], tree)
+        subprocess.run(["git", "-c", "core.editor=true", "rebase", "--continue"], cwd=tree, capture_output=True, text=True,
+                       env=dict(os.environ, GIT_EDITOR="true"))
+    subprocess.run(["git", "rebase", "--abort"], cwd=tree, capture_output=True)
+    return ["(too many stops)"]
+
+
+LIVE_FILES = ("wiki/board.yaml", "wiki/suggestions.yaml")
+
+
 def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     """Fast-forward main to the round's branch in the live tree, rebuild the site, restart the API if its code changed."""
     job = _job(conn, job_id)
@@ -418,10 +467,9 @@ def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
         raise RoundError(f"the live tree has uncommitted edits to {', '.join(clash[:3])}; commit or stash them first")
     main_now = _git(["rev-parse", "main"], ROOT)
     if main_now != p.get("base") and tree.exists():  # main moved since the build: replay the round on top of it
-        r = subprocess.run(["git", "rebase", "main"], cwd=tree, capture_output=True, text=True)
-        if r.returncode:
-            subprocess.run(["git", "rebase", "--abort"], cwd=tree, capture_output=True)
-            raise RoundError("main moved and the round does not rebase cleanly; resolve it from a terminal (git rebase main in " + str(tree) + ")")
+        bad = _rebase_onto_main(tree)
+        if bad:
+            raise RoundError(f"main moved and the round does not rebase cleanly ({', '.join(bad[:3])}); resolve it from a terminal (git rebase main in {tree})")
     r = subprocess.run(["git", "merge", "--ff-only", branch], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         raise RoundError("fast-forward failed: " + (r.stderr or r.stdout).strip()[:300])
