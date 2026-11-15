@@ -160,3 +160,7 @@
 
 ## 2026-11-14 — Board on the lab; owner items first; mail events after Priority
 - Did: scene.js moves #board/#ideas into .c1 .c1-board behind a button (.act-boardbtn, left of the eye). Dark glass styles are in scene.css; paBoard.show marks both lists seen. board.js renders owner items before agent items. mailbox.html: the events block sits after #ml-priority.
+
+## 2026-11-14 — Board replies one way; why the Board was not clearing
+- Did: Do now / Queue buttons (reply.now or reply.work + inbox_id + at). The lock shows until Unlock or delete. CLAUDE.md rule. Board/chat on the lab are one switch with one shade. roles.yaml backend: the live name "261114 back end 2" first (pa-14 matched nothing, so replies went to the retired session).
+- Why the Board stalls: (1) backend replies went to the retired session; (2) sessions run in prompting mode, so a live message waits for the owner to approve it in that tmux pane; (3) otherwise a role reads its inbox only at its next task start, and nothing starts one.
