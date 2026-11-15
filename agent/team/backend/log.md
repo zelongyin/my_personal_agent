@@ -224,3 +224,9 @@
 **Open:** a batch closed by the daily cap drops its items for good (the failed Anthropic payment mail was never raised): part of the owner's open question on urgent items and the cap.
 **Owner said:** (nothing new)
 
+## 2026-11-14 evening · back end ("261114 back end 2"): three Board replies, inbox
+**Did:** Notifications switch moved from the Mail page to Settings → Notifications (on/off, a test, the device count); Board `push-off` and `units-helper` closed (helper verified: root-owned, rule allows only the bare command, both timers scheduled, the phone subscribed); `markets-taste` command now `nano profile.md` ($EDITOR unset). Inbox cleared but the architect's step-1 task; the owl-reactions idea now asks for 👎 reasons.
+**Why:** the owner's Board replies, relayed by the front end after they had gone to the retired session.
+**Open:** furniture plan step 1 (the architect's task, owner's go): asked the owner when to start.
+**Owner said:** "Done and passed." "Done. Add turn on notification to settings, not mail."
+

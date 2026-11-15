@@ -114,6 +114,55 @@
   </fieldset>
   </section>
 </form>
+<section class="set-card" id="notify">
+  <h2 class="set-h">Notifications</h2>
+  <ul class="sch"><li class="sch-it" id="nt-it"><label class="sch-sw"><input type="checkbox" id="nt-on" aria-label="Notifications on this device"><span></span></label>
+    <div class="sch-b"><div class="sch-t"><b>On this device</b></div>
+    <p class="sch-what">Pushes to this installed app, only for what can't wait: important mail (priority 8 or more), tomorrow's first event in the evening, and the owl's trial notices.</p>
+    <p class="sch-what" id="nt-note"></p></div></li></ul>
+  <div class="am-acts"><button type="button" id="nt-test" hidden>Send a test</button><span class="small muted" id="nt-devs"></span></div>
+  <script>
+  // Notifications (moved here from the Mail page, owner 2026-11-14): Web Push to this installed app, via api/push/*.
+  (function () {
+    var root = document.body.dataset.root || "", api = root + "api/";
+    var cb = document.getElementById("nt-on"), note = document.getElementById("nt-note"), test = document.getElementById("nt-test"), devs = document.getElementById("nt-devs");
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, sub = null, reg = null;
+    function b64(s) { var p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, function (c) { return c.charCodeAt(0); }); }
+    function show() { cb.checked = !!sub; document.getElementById("nt-it").toggleAttribute("data-paused", !sub); test.hidden = !sub; }
+    function count() { fetch(api + "push/devices", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var list = Array.isArray(j) ? j : (j && (j.devices || j.items)) || [], n = list.length;
+      devs.textContent = n + " device" + (n === 1 ? "" : "s") + " subscribed";
+    }).catch(function () {}); }
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      cb.disabled = true;
+      note.textContent = /iPhone|iPad/.test(navigator.userAgent) && !standalone ? "Add this site to your Home Screen, then open it from there to turn notifications on." : "This browser cannot receive notifications.";
+      count(); return;
+    }
+    navigator.serviceWorker.ready.then(function (r) { reg = r; return r.pushManager.getSubscription(); }).then(function (s) { sub = s; show(); count(); });
+    cb.addEventListener("change", async function () {
+      try {
+        if (!cb.checked) {
+          if (sub) { await fetch(api + "push/subscribe?endpoint=" + encodeURIComponent(sub.endpoint), { method: "DELETE" }); await sub.unsubscribe(); }
+          sub = null; note.textContent = "Off on this device."; show(); count(); return;
+        }
+        var perm = await Notification.requestPermission();
+        if (perm !== "granted") { note.textContent = "Permission not granted: allow notifications for this app in the phone's settings."; cb.checked = false; return; }
+        var k = await (await fetch(api + "push/key")).json();
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.key) });
+        var r = await fetch(api + "push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), label: navigator.userAgent.slice(0, 120) }) });
+        if (!r.ok) throw new Error(r.status);
+        show(); count(); note.textContent = "On. Sending a test…";
+        var t = await (await fetch(api + "push/test", { method: "POST" })).json(); note.textContent = t.ok ? "On: a test is on its way." : "On, but the test push failed.";
+      } catch (e) { note.textContent = "Could not turn it on: " + e.message; show(); }
+    });
+    test.addEventListener("click", function () {
+      note.textContent = "Sending…";
+      fetch(api + "push/test", { method: "POST" }).then(function (r) { return r.json(); }).then(function (t) { note.textContent = t.ok ? "Sent: it should arrive in a few seconds." : "The test push failed."; })
+        .catch(function () { note.textContent = "The test push failed."; });
+    });
+  })();
+  </script>
+</section>
 <section class="set-card" id="agent-mode">
   <style>
   #agent-mode .am-beta{margin-left:.4rem;padding:.05rem .45rem;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font:600 .6875rem/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;vertical-align:.15em}
