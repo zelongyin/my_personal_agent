@@ -10,7 +10,8 @@ from core.config import ROOT
 FEEDS = ROOT / "config" / "feeds.yaml"
 SUGGESTED = ROOT / "config" / "feeds_suggested.yaml"
 HEADER = ("# RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.\n"
-          "# Fields: name, url, kind (research|news|markets; default news), enabled (default true).\n"
+          "# Fields: name, url, kind, enabled (default true). kind is the tab its items go to: research (Research), news (News)\n"
+          "# or markets (under the prices on Markets); news if missing. How other sources are sorted: apps/digest/module.md.\n"
           "# Feeds must be fetchable by a plain client (no browser spoofing).\n")
 KINDS = ("research", "news", "markets")  # which tab the feed's items land on
 

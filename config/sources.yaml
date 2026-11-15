@@ -1,5 +1,7 @@
 # Sources for apps/digest. Add, remove or disable (enabled: false) entries freely;
 # the pipeline re-reads this file on every run. Official APIs and feeds only.
+# Categories: arXiv items are research; Hacker News, GitHub and HF papers are news; feeds take their kind from
+# config/feeds.yaml and newsletters from apps/mailbox/app.yaml. The full table is in apps/digest/module.md.
 
 arxiv:
   # Ported unchanged from ~/ref/arxiv-digest/config.toml

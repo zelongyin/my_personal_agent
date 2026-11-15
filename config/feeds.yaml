@@ -1,5 +1,6 @@
 # RSS/Atom feeds for apps/digest. Managed from the News tab (Sources section) or by hand.
-# Fields: name, url, kind (research|news|markets; default news), enabled (default true).
+# Fields: name, url, kind, enabled (default true). kind is the tab its items go to: research (Research), news (News)
+# or markets (under the prices on Markets); news if missing. How other sources are sorted: apps/digest/module.md.
 # Feeds must be fetchable by a plain client (no browser spoofing).
 rss:
 - name: Quanta Magazine · Physics

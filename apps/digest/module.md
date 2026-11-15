@@ -29,6 +29,22 @@ budget: {run_cost_cap_usd: 0.5}
 
 Each morning it fetches new papers and news from official APIs and feeds, and the Reader scores every item against the owner's taste file. Its items fill the Research, News and Markets tabs, and its Feedback page collects the owner's votes.
 
+## Where each item goes
+
+Every item gets one category: research, news or markets. That decides its tab (Research, News, or the news under
+the prices on Markets). Each kind of source sets the category in its own config, and `tab_of` in
+`core/web/build.py` reads it.
+
+| Source | Configured in | Category |
+|---|---|---|
+| arXiv | `config/sources.yaml` → `arxiv` | always research |
+| RSS and Atom feeds (journals, blogs, market news) | `config/feeds.yaml` | the feed's `kind:` (research, news or markets; news if missing) |
+| Newsletters in the owner's mail | `apps/mailbox/app.yaml` → `newsletter_kinds` | per sender: news (default), markets, research, or off (kept in the mailbox only) |
+| Hacker News, GitHub releases and search, Hugging Face daily papers | `config/sources.yaml` | always news |
+
+A feed's kind is read live, so changing it in the Sources editor moves its items at once. A newsletter's kind is
+stamped on its links when the mail is read, so a change applies to newsletters that arrive after it.
+
 ## How it decides
 
 A tool-less model scores each item from 0 to 10 with a reason. It sees the last thirty votes as examples.
