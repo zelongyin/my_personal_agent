@@ -25,7 +25,7 @@ Two lists the agents keep for the owner. The Board holds what needs them now, an
 
 ## How it decides
 
-It does not. It shows the two files and writes the owner's answers back into them. A reply reaches the role that posted the item, and a yes on an idea files a build request through the frame.
+It does not. It shows the two files and writes the owner's answers back into them. A reply reaches the role that posted the item, and a yes on an idea files a build request through the frame. The owner can delete a reply; one that went to the agents' work is withdrawn from the construction inbox through the frame, unless a round already took it.
 
 ## Take it out and
 

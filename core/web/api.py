@@ -977,6 +977,24 @@ def construction_diff(job_id: int, login: str = Depends(owner_login), c=Depends(
         raise HTTPException(404, str(e)) from e
 
 
+class PickIn(BaseModel):
+    inbox_ids: list[int] | None = None  # None = all
+    include_feedback: bool = True       # the votes with notes and the dropped notes
+
+
+@app.post("/api/construction/rounds/{job_id}/restart")
+def construction_restart(job_id: int, m: PickIn | None = None, login: str = Depends(owner_login), c=Depends(conn)):
+    """Run a failed round again as a new round: the requests picked from it (all by default), its votes and notes if
+    wanted, its finished commits carried over. Requests left out go back to the queue."""
+    from core import construction as con
+
+    m = m or PickIn()
+    try:
+        return {"ok": True, **con.restart(c, job_id, inbox_ids=m.inbox_ids, include_feedback=m.include_feedback, login=login)}
+    except con.ConstructionError as e:
+        raise HTTPException(409, str(e)) from e
+
+
 @app.post("/api/construction/rounds/{job_id}/{action}")
 def construction_round_action(job_id: int, action: str, login: str = Depends(owner_login), c=Depends(conn)):
     """Deploy (fast-forward main, rebuild, restart the API if its code changed), discard, or undo (git revert) a round."""
@@ -1012,12 +1030,14 @@ def construction_dismiss(inbox_id: int, login: str = Depends(owner_login), c=Dep
 
 
 @app.post("/api/construction/build")
-def construction_build(login: str = Depends(owner_login), c=Depends(conn)):
-    """The owner confirms a build round: everything waiting becomes one repo-change job with its brief on disk."""
+def construction_build(m: PickIn | None = None, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner confirms a build round: the waiting requests they picked (all when none are named), with or without
+    the votes and notes, become one repo-change job with its brief on disk. Requests not picked stay waiting."""
     from core import construction as con
 
+    m = m or PickIn()
     try:
-        return {"ok": True, **con.queue(c, login=login)}
+        return {"ok": True, **con.queue(c, login=login, inbox_ids=m.inbox_ids, include_feedback=m.include_feedback)}
     except con.ConstructionError as e:
         raise HTTPException(422, str(e)) from e
 

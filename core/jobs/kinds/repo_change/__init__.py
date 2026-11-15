@@ -150,10 +150,10 @@ def memory_pack(roles: list[str] | None, team: Path | None = None) -> str:
     return "\n".join(out)
 
 
-def prompt_for(brief: str, job_id: int, roles: list[str] | None = None, team: Path | None = None) -> str:
+def prompt_for(brief: str, job_id: int, roles: list[str] | None = None, team: Path | None = None, note: str = "") -> str:
     pack = memory_pack(roles, team)
     tagged = ", ".join(roles) if roles else "none tagged: pick the role(s) whose paths you change, from agent/team/roles.yaml"
-    return ((pack + "\n\n---\n\n") if pack else "") + f"{brief}\n\n---\n\n" + (
+    return ((pack + "\n\n---\n\n") if pack else "") + f"{brief}\n\n---\n\n" + (f"Runner's note: {note}\n\n" if note else "") + (
             f"You are building construction round #{job_id} for this house, in a git worktree on branch "
             f"build/{job_id} (the current directory). Work only here. Read CLAUDE.md first and keep its hard rules. Do not "
             f"touch {', '.join(OFF_LIMITS)}, .env, or anything under data/. For each request decide the smallest good change, "
@@ -220,9 +220,18 @@ def _claude_builder(tree: Path, prompt: str, budget_usd: float, timeout_s: int) 
         out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {}
     except json.JSONDecodeError:
         out = {}
-    text = str(out.get("result") or r.stdout[-4000:])
+    text = str(out.get("result") or ("" if out else r.stdout[-4000:]))
     ok = r.returncode == 0 and not out.get("is_error")
-    err = None if ok else (str(out.get("result") or r.stderr or "builder failed")[:400])
+    turns = int(out.get("num_turns") or 0)
+    if ok:
+        err = None
+    elif out.get("subtype") == "error_max_budget_usd":  # the round's own cap, not the Claude account's quota
+        err = f"stopped at the round's cap (${budget_usd:.2f}) after {turns} turns; finished commits stay on the branch, Restart carries them over"
+        text = text or "The builder reached the round's cap before it wrote a summary."
+    elif out.get("subtype") == "error_max_turns":
+        err = f"stopped at the turn limit after {turns} turns"
+    else:
+        err = str(out.get("result") or "; ".join(map(str, out.get("errors") or [])) or r.stderr or "builder failed")[:400]
     return {"ok": ok, "text": text, "cost_usd": float(out.get("total_cost_usd") or 0.0), "turns": int(out.get("num_turns") or 0), "error": err}
 
 
@@ -247,6 +256,32 @@ def _restart_api() -> None:
     threading.Timer(0.8, lambda: os._exit(3)).start()
 
 
+def _seed(tree: Path, p: dict, log=print) -> str:
+    """A restart carries the failed round's commits onto its new branch (cherry-picked onto today's main). Returns a
+    line for the builder's prompt; records what happened in p["seeded"]."""
+    seed = (p.get("batch") or {}).get("seed") or {}
+    if not seed.get("branch") or not seed.get("base"):
+        return ""
+    of = (p.get("batch") or {}).get("restart_of")
+    rng = f"{seed['base']}..{seed['branch']}"
+    commits = _git(["log", "--reverse", "--format=%H %s", rng], ROOT, check=False).splitlines()
+    if not commits:
+        p["seeded"] = {"commits": [], "ok": True}
+        return f"this restarts round #{of}; it left no finished commits, so start from today's main."
+    r = subprocess.run(["git", "cherry-pick", "--allow-empty", "--keep-redundant-commits", rng], cwd=tree, capture_output=True, text=True)
+    if r.returncode:
+        subprocess.run(["git", "cherry-pick", "--abort"], cwd=tree, capture_output=True)
+        p["seeded"] = {"commits": [c[:7] for c in commits], "ok": False}
+        log(f"  seed from {seed['branch']}: does not apply on today's main")
+        return (f"this restarts round #{of}. Its finished commits ({', '.join(c.split(' ', 1)[1] for c in commits)}) did not "
+                f"apply cleanly on today's main, so they are NOT on this branch; read them with `git show <id>` "
+                f"({', '.join(c[:7] for c in commits)}) and redo what is still needed.")
+    p["seeded"] = {"commits": [c[:7] for c in commits], "ok": True}
+    log(f"  seed from {seed['branch']}: {len(commits)} commit(s) carried over")
+    return (f"this restarts round #{of}. Its finished commits are already on this branch: "
+            + "; ".join(f"{c[:7]} {c.split(' ', 1)[1]}" for c in commits) + ". Review them, do not redo them.")
+
+
 def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
     """Build one round. Leaves the job awaiting_approval (branch kept), done (no changes) or failed (branch kept to inspect)."""
     from core.notify import push
@@ -269,13 +304,14 @@ def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
     except RoundError as e:
         return _finish(conn, jid, p, STATUS_FAILED, error=str(e), log=log)
     p.update({"branch": branch, "base": base, "tree": str(tree)})
+    note = _seed(tree, p, log)
     _save(conn, jid, p)
     # one turn in this repo costs ~$0.25 of context; a round needs dozens. Under builder_auth=login this is a nominal figure.
     budget = float(getattr(s.construction, "round_cap_usd", 0) or s.budgets.job_cost_cap_usd)
     timeout_s = int(job["budget_seconds"] or s.budgets.job_default_budget_seconds)
     log(f"  round #{jid}: building on {branch} (cap ${budget:.2f}, {timeout_s}s)")
     tagged = list((p.get("batch") or {}).get("roles") or [])
-    b = (BUILDER or _claude_builder)(tree, prompt_for(brief_path.read_text(encoding="utf-8"), jid, tagged), budget, timeout_s)
+    b = (BUILDER or _claude_builder)(tree, prompt_for(brief_path.read_text(encoding="utf-8"), jid, tagged, note=note), budget, timeout_s)
     (wd / "summary.md").write_text(b.get("text") or "", encoding="utf-8")
     p.update({"summary": (b.get("text") or "")[-3000:], "turns": b.get("turns", 0)})
     cost = float(b.get("cost_usd") or 0.0)
@@ -424,13 +460,24 @@ def rounds(conn: sqlite3.Connection, limit: int = 8) -> list[dict]:
     login = getattr(settings().construction, "builder_auth", "login") == "login"
     for r in conn.execute("SELECT * FROM jobs WHERE kind = 'repo-change' ORDER BY id DESC LIMIT ?", (limit,)):
         p = payload(r)
+        b = p.get("batch") or {}
+        ids = [int(i) for i in b.get("inbox_ids") or []]
+        reqs = [{"id": q["id"], "text": q["text"][:240], "waiting": q["handled_at"] is None}
+                for q in conn.execute(f"SELECT id, text, handled_at FROM inbox WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", ids)] if ids else []
+        seed = p.get("seeded") or {}
+        commits = _git(["log", "--format=%h %s", f"{p['base']}..{p['branch']}"], ROOT, check=False).splitlines() \
+            if r["status"] == STATUS_FAILED and p.get("branch") and p.get("base") and not p.get("restarted_as") else []
         out.append({"id": r["id"], "status": r["status"], "created_at": r["created_at"], "started_at": r["started_at"],
+                    "requests": reqs, "n_feedback": len(b.get("feedback_ids") or []) + len(b.get("note_ids") or []),
+                    "restart_of": b.get("restart_of"), "restarted_as": p.get("restarted_as"), "seeded": seed or None,
+                    "commits": commits[:10], "turns": p.get("turns") or 0,
+                    "can_restart": r["status"] == STATUS_FAILED and not p.get("restarted_as"),
                     "finished_at": r["finished_at"], "cost_usd": r["cost_usd"], "cost_label": cost_label(r["cost_usd"], login),
                     "error": r["error"],
                     "summary": p.get("summary", ""), "diffstat": p.get("diffstat", ""), "files": p.get("files", []),
                     "note": p.get("note"), "verify": p.get("verify"), "deploy": p.get("deploy"), "undo": p.get("undo"),
                     "batch": p.get("batch", {}), "can_deploy": r["status"] == STATUS_READY,
-                    "can_discard": r["status"] in (STATUS_READY, STATUS_FAILED, "queued"),
+                    "can_discard": r["status"] in (STATUS_READY, STATUS_FAILED, "queued") and not p.get("restarted_as"),
                     "can_undo": r["status"] == STATUS_DONE and bool(p.get("deploy"))})
     return out
 

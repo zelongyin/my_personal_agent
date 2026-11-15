@@ -1,0 +1,130 @@
+"""A failed round runs again: Restart takes the requests the owner keeps, hands the rest back to the queue, and carries
+the round's finished commits onto the new branch. Queue a build takes only the requests the owner ticked."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from core import construction as con
+from core.jobs import worker
+from core.jobs.kinds import repo_change as rc
+
+from .test_worker import git, house  # noqa: F401  (the fixture)
+
+
+def builder(files: dict[str, str], ok=True, error="stopped at the round's cap", seen=None, msg="feat: change"):
+    def build(tree: Path, prompt: str, budget: float, timeout: int) -> dict:
+        if seen is not None:
+            seen.append(prompt)
+        for name, body in files.items():
+            (tree / name).parent.mkdir(parents=True, exist_ok=True)
+            (tree / name).write_text(body)
+        if files:
+            git(["add", "-A"], tree)
+            git(["commit", "-q", "-m", msg], tree)
+        return {"ok": ok, "text": "" if not ok else "Done.", "cost_usd": 0.5, "turns": 7, "error": None if ok else error}
+    return build
+
+
+def test_restart_carries_commits_and_hands_back_what_is_left_out(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, jobs = house["conn"], house["jobs"]
+    c.execute("UPDATE jobs SET status = 'done' WHERE id = ?", (house["job_id"],))  # the fixture's round is out of the way
+    c.commit()
+    a = con.file_request(c, "owner", "Recurrence through dateutil")
+    b = con.file_request(c, "owner", "Furniture manifest")
+    j2 = con.queue(c, workdir=jobs)["job_id"]
+    # the round commits one piece of work, leaves another uncommitted, then stops at its cap
+    def half(tree, prompt, budget, timeout):
+        builder({"cal.py": "dateutil\n"}, msg="feat(calendar): dateutil")(tree, prompt, budget, timeout)
+        (tree / "manifest.py").write_text("half\n")
+        return {"ok": False, "text": "", "cost_usd": 10.0, "turns": 108, "error": "stopped at the round's cap ($10.00) after 108 turns"}
+    monkeypatch.setattr(rc, "BUILDER", half)
+    out = worker.run_one(c, worker.claim_next(c))
+    assert out["status"] == "failed" and "108 turns" in out["error"]
+    r = rc.rounds(c)[0]
+    assert r["id"] == j2 and r["can_restart"] and r["can_discard"] and [q["id"] for q in r["requests"]] == [a, b]
+    assert len(r["commits"]) == 1 and r["commits"][0].endswith("feat(calendar): dateutil")
+    with pytest.raises(con.ConstructionError, match="not in round"):
+        con.restart(c, j2, inbox_ids=[999], workdir=jobs)
+    with pytest.raises(con.ConstructionError, match="only a failed round"):
+        con.restart(c, house["job_id"], workdir=jobs)
+
+    # restart with the first request only: the second goes back to the queue
+    rs = con.restart(c, j2, inbox_ids=[a], include_feedback=False, login="owner", workdir=jobs)
+    j3 = rs["job_id"]
+    assert rs["restart_of"] == j2 and rs["handed_back"] == [b]
+    assert [q["id"] for q in con.pending(c)["requests"]] == [b]
+    text = (jobs / str(j3) / "brief.md").read_text()
+    assert f"## Restart of round #{j2}" in text and "after 108 turns" in text and f"#{b}" in text and "> Recurrence through dateutil" in text
+    assert "> Furniture manifest" not in text
+    r2 = {x["id"]: x for x in rc.rounds(c)}
+    assert r2[j2]["restarted_as"] == j3 and not r2[j2]["can_restart"] and not r2[j2]["can_discard"] and r2[j3]["restart_of"] == j2
+    assert r2[j2]["requests"][1]["waiting"] is True
+    with pytest.raises(con.ConstructionError, match="already restarted"):
+        con.restart(c, j2, workdir=jobs)
+
+    # the new round starts with the old commit on its branch, without the uncommitted half
+    seen = []
+    def finish(tree, prompt, budget, timeout):
+        assert (tree / "cal.py").read_text() == "dateutil\n" and not (tree / "manifest.py").exists()
+        return builder({"agent/team/x.md": "handoff\n", "cal_test.py": "ok\n"}, seen=seen, msg="test: BYSETPOS")(tree, prompt, budget, timeout)
+    monkeypatch.setattr(rc, "BUILDER", finish)
+    out = worker.run_one(c, worker.claim_next(c))
+    assert out["status"] == "awaiting_approval"
+    assert "Runner's note: this restarts round #" in seen[0] and "already on this branch" in seen[0] and "feat(calendar): dateutil" in seen[0]
+    p = json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (j3,)).fetchone()["payload"])
+    assert p["seeded"]["ok"] and len(p["seeded"]["commits"]) == 1 and "cal.py" in p["files"] and "cal_test.py" in p["files"]
+
+
+def test_seed_that_no_longer_applies_is_left_off_and_said_so(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, repo, jobs = house["conn"], house["repo"], house["jobs"]
+    monkeypatch.setattr(rc, "BUILDER", builder({"core/web/api.py": "v2 from the round\n"}, ok=False))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "failed"
+    (repo / "core" / "web" / "api.py").write_text("v2 from another session\n")  # main moved on the same lines
+    git(["commit", "-qam", "other work"], repo)
+    j = con.restart(c, house["job_id"], workdir=jobs)["job_id"]
+    seen = []
+    monkeypatch.setattr(rc, "BUILDER", builder({}, seen=seen))
+    out = worker.run_one(c, worker.claim_next(c))
+    assert "did not apply cleanly" in seen[0] and "NOT on this branch" in seen[0]
+    p = json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (j,)).fetchone()["payload"])
+    assert p["seeded"]["ok"] is False and out["status"] == "done"  # nothing changed this time
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=p["tree"], capture_output=True, text=True).stdout == ""
+
+
+def test_queue_takes_only_what_is_ticked_and_keeps_the_votes_waiting(house):  # noqa: F811  (the house fixture, imported)
+    c, jobs = house["conn"], house["jobs"]
+    c.execute("INSERT INTO items(app, source, external_id, url, title, content_hash) VALUES ('digest','arxiv','x','u','Paper','h')")
+    c.execute("INSERT INTO feedback(item_id, verdict, note) VALUES (1, 1, 'more like this')")
+    c.commit()
+    a = con.file_request(c, "owner", "Owl reactions")
+    b = con.file_request(c, "owner", "House history")
+    assert len(con.pending(c)["votes"]) == 1
+    with pytest.raises(con.ConstructionError, match="not waiting"):
+        con.queue(c, inbox_ids=[a, 999], workdir=jobs)
+    with pytest.raises(con.ConstructionError, match="nothing picked"):
+        con.queue(c, inbox_ids=[], include_feedback=False, workdir=jobs)
+    j = con.queue(c, inbox_ids=[a], include_feedback=False, workdir=jobs)
+    assert j["n_requests"] == 1 and j["n_votes"] == 0
+    p = con.pending(c)
+    assert [q["id"] for q in p["requests"]] == [b] and len(p["votes"]) == 1  # the vote still waits for a round that takes it
+    con.queue(c, workdir=jobs)
+    assert con.pending(c)["count"] == 0
+
+
+def test_cap_stop_is_named_plainly(monkeypatch, tmp_path):
+    real = subprocess.run
+
+    class R:
+        returncode = 1
+        stderr = ""
+        stdout = json.dumps({"type": "result", "subtype": "error_max_budget_usd", "is_error": True, "num_turns": 108,
+                             "total_cost_usd": 10.13, "errors": ["Reached maximum budget ($10)"]})
+
+    monkeypatch.setattr(rc.subprocess, "run", lambda cmd, *a, **k: R() if cmd[0] == "claude" else real(cmd, *a, **k))
+    out = rc._claude_builder(tmp_path, "prompt", 10.0, 60)
+    assert not out["ok"] and out["turns"] == 108 and out["cost_usd"] == pytest.approx(10.13)
+    assert out["error"].startswith("stopped at the round's cap ($10.00) after 108 turns") and "{" not in out["text"]

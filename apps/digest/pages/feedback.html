@@ -4,38 +4,56 @@
 {% block body %}
 <h1>Feedback</h1>
 <p class="sub">Your notes, votes and build requests. To add one, message the agent in the Agent card on <a href="{{ root }}index.html">Home</a>.</p>
+<style>
+.con{margin:1.25rem 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+.con h2{margin:0;font:700 1.0625rem/1.25 var(--font)}
+.con .cn{font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
+.con>details>summary{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;list-style:none;cursor:pointer}
+.con>details>summary::-webkit-details-marker{display:none}
+.con>details>summary h2::before{content:"▸";display:inline-block;width:1em;color:var(--muted);transition:transform .15s}
+.con>details[open]>summary h2::before{transform:rotate(90deg)}
+.con>details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:.3rem}
+.con .req{display:flex;gap:.4rem;margin:.7rem 0 .4rem}
+.con .req :is(input,textarea){flex:1;min-width:0;min-height:2.5rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.con .req button{min-height:2.5rem;border:0;border-radius:.5rem;padding:0 .9rem;background:var(--fg);color:var(--bg);font:600 .9375rem/1 var(--ui);cursor:pointer}
+.con .tl{padding:.55rem 0}
+.con .tl .t b{color:var(--fg);font-weight:600}
+.con .tl .sum{color:var(--muted);font-size:.875rem}
+.con .pick{display:flex;align-items:center;gap:.45rem;font:500 .875rem var(--ui);color:var(--fg);cursor:pointer}
+.con .pick input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--accent)}
+.con .tl .pick{grid-column:1;grid-row:1}
+.con .cf{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
+.con .build{min-height:var(--tap);border:0;border-radius:.5rem;padding:0 1rem;background:var(--accent);color:var(--on-acc);font:600 1rem/1 var(--ui);cursor:pointer}
+.con .build[disabled]{opacity:.5;cursor:default}
+.con details details{margin-top:.6rem}
+.con details details>summary{cursor:pointer;font:500 .8125rem var(--ui);color:var(--muted)}
+.con pre{margin:.4rem 0 0;padding:.6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);font-size:.75rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
+.con .rd{margin:0;border-bottom:1px solid var(--line)}
+.con .rd:last-child{border-bottom:0}
+.con details.rd>summary{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;padding:.65rem 0;list-style:none;cursor:pointer;font:400 .8125rem var(--ui);color:var(--muted)}
+.con details.rd>summary::-webkit-details-marker{display:none}
+.con details.rd>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+.con details.rd[open]>summary::before{transform:rotate(90deg)}
+.con .rd>summary b{color:var(--fg);font-size:.9375rem}
+.con .rd .st{font:600 .75rem/1 var(--ui);padding:.25rem .5rem;border-radius:999px;border:1px solid var(--line)}
+.con .rd .st.ready{border-color:var(--accent);color:var(--accent)}
+.con .rd .st.done{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.con .rd .st.failed{color:#a33}
+.con .rd .rb{padding:0 0 .7rem}
+.con .rd .sum{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9375rem;line-height:1.45}
+.con .rd .err{margin:.35rem 0 0;color:#a33;font-size:.875rem}
+.con .rd .rq{list-style:none;margin:.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.con .rd .rq .pick{align-items:flex-start;font-weight:400}
+.con .rd .rq .pick input{margin-top:.15rem;flex:none}
+.con .rd .ra{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;align-items:center}
+.con .rd .ra button{min-height:2.25rem;border:1px solid var(--line);border-radius:.5rem;padding:0 .8rem;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
+.con .rd .ra button.go{background:var(--accent);color:var(--on-acc);border-color:var(--accent)}
+.con .rd .ra button[disabled]{opacity:.5;cursor:default}
+</style>
 <section class="con" id="construction" aria-labelledby="con-h">
-  <style>
-  .con{margin:1.25rem 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
-  .con h2{margin:0;font:700 1.0625rem/1.25 var(--font)}
-  .con .ch{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
-  .con .cn{font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
-  .con .req{display:flex;gap:.4rem;margin:.7rem 0 .4rem}
-  .con .req :is(input,textarea){flex:1;min-width:0;min-height:2.5rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
-  .con .req button{min-height:2.5rem;border:0;border-radius:.5rem;padding:0 .9rem;background:var(--fg);color:var(--bg);font:600 .9375rem/1 var(--ui);cursor:pointer}
-  .con .tl{padding:.55rem 0}
-  .con .tl .t b{color:var(--fg);font-weight:600}
-  .con .tl .sum{color:var(--muted);font-size:.875rem}
-  .con .cf{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
-  .con .build{min-height:var(--tap);border:0;border-radius:.5rem;padding:0 1rem;background:var(--accent);color:var(--on-acc);font:600 1rem/1 var(--ui);cursor:pointer}
-  .con .build[disabled]{opacity:.5;cursor:default}
-  .con details{margin-top:.6rem}
-  .con summary{cursor:pointer;font:500 .8125rem var(--ui);color:var(--muted)}
-  .con pre{margin:.4rem 0 0;padding:.6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);font-size:.75rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
-  </style>
-  <div class="ch"><h2 id="con-h">Construction</h2><span class="cn" id="con-count">Loading…</span></div>
-  <p class="small muted" style="margin:.3rem 0 0">Changes you ask for, here or under the briefing, wait here until you queue a build round for the coding agent.</p>
-  <style>
-  .con .cp{margin-top:.6rem;border-top:1px solid var(--line)}
-  .con .cp>summary{display:flex;align-items:baseline;gap:.5rem;list-style:none;padding:.65rem 0 .3rem;cursor:pointer;font:600 .9375rem/1.2 var(--ui);color:var(--fg)}
-  .con .cp>summary::-webkit-details-marker{display:none}
-  .con .cp>summary::before{content:"▸";display:inline-block;width:1em;color:var(--muted);transition:transform .15s}
-  .con .cp[open]>summary::before{transform:rotate(90deg)}
-  .con .cp>summary .cp-s{font-weight:400;color:var(--muted);font-size:.8125rem}
-  .con .cp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:.3rem}
-  </style>
-  <details class="cp" id="con-queue" open data-panel="queue">
-    <summary><span>Queued</span><span class="cp-s" id="con-queue-sub"></span></summary>
+  <details open data-panel="queue">
+    <summary><h2 id="con-h">Construction</h2><span class="cn" id="con-count">Loading…</span></summary>
+    <p class="small muted" style="margin:.3rem 0 0">Changes you ask for wait here. Tick what the next build round should take, then queue it; the rest keeps waiting.</p>
     <form class="req" id="con-form" autocomplete="off">
       <textarea id="con-text" class="grow" rows="1" maxlength="8000" placeholder="Ask for a change…" aria-label="Ask for a change"></textarea>
       <button type="submit">File</button>
@@ -45,26 +63,12 @@
       <button type="button" class="build" id="con-build" disabled>Queue a build</button>
       <span class="small muted" id="con-status" aria-live="polite"></span>
     </div>
-    <details><summary>The brief the agent will get</summary><pre id="con-brief"></pre></details>
+    <details><summary>The brief for everything waiting</summary><pre id="con-brief"></pre></details>
   </details>
-  <style>
-  .con .rd{padding:.6rem 0;border-bottom:1px solid var(--line)}
-  .con .rd .rh{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;font:400 .8125rem var(--ui);color:var(--muted)}
-  .con .rd .rh b{color:var(--fg)}
-  .con .rd .st{font:600 .75rem/1 var(--ui);padding:.25rem .5rem;border-radius:999px;border:1px solid var(--line)}
-  .con .rd .st.ready{border-color:var(--accent);color:var(--accent)}
-  .con .rd .st.done{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-  .con .rd .st.failed{color:#a33}
-  .con .rd .sum{margin:.35rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9375rem;line-height:1.45}
-  .con .rd .err{margin:.35rem 0 0;color:#a33;font-size:.875rem}
-  .con .rd .ra{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem;align-items:center}
-  .con .rd .ra button{min-height:2.25rem;border:1px solid var(--line);border-radius:.5rem;padding:0 .8rem;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
-  .con .rd .ra button.go{background:var(--accent);color:var(--on-acc);border-color:var(--accent)}
-  .con .rd .ra button[disabled]{opacity:.5;cursor:default}
-  .con .rd details{margin-top:.4rem}
-  </style>
-  <details class="cp" id="con-built" open data-panel="rounds">
-    <summary><span>Rounds</span><span class="cp-s" id="con-rounds-sub"></span></summary>
+</section>
+<section class="con" id="rounds" aria-labelledby="rounds-h">
+  <details open data-panel="rounds">
+    <summary><h2 id="rounds-h">Rounds</h2><span class="cn" id="con-rounds-sub"></span></summary>
     <div id="con-rounds-list"><p class="small muted">No rounds yet.</p></div>
   </details>
 </section>

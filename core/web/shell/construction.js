@@ -17,8 +17,18 @@
   if (sec) {
     var list = document.getElementById("con-list"), count = document.getElementById("con-count"), brief = document.getElementById("con-brief");
     var form = document.getElementById("con-form"), text = document.getElementById("con-text"), build = document.getElementById("con-build"), status = document.getElementById("con-status");
-    var qsub = document.getElementById("con-queue-sub"), rsub = document.getElementById("con-rounds-sub");
-    var state = null;
+    var rsub = document.getElementById("con-rounds-sub");
+    var state = null, unpicked = {}, skipFeedback = false, openRounds = {};
+    // what the next round will take, from the ticks; the button says so
+    function picked() {
+      if (!state) return { ids: [], feedback: false, n: 0 };
+      var ids = state.requests.filter(function (r) { return !(r.id in unpicked); }).map(function (r) { return r.id; });
+      var fb = !skipFeedback && (state.votes.length + state.notes.length) > 0;
+      var n = ids.length + (fb ? 1 : 0), all = ids.length === state.requests.length && (fb || !(state.votes.length + state.notes.length));
+      build.disabled = !n;
+      build.textContent = !n ? "Queue a build" : all ? "Queue a build" : "Queue a build with " + ids.length + " of " + state.requests.length + " request" + (state.requests.length === 1 ? "" : "s") + (fb ? " and the votes" : "");
+      return { ids: ids, feedback: fb, n: n, all: all };
+    }
 
     function when(ts) {
       var d = new Date(ts);
@@ -30,14 +40,19 @@
       if (j.requests.length) parts.push(j.requests.length + " request" + (j.requests.length === 1 ? "" : "s"));
       if (j.votes.length) parts.push(j.votes.length + " vote" + (j.votes.length === 1 ? "" : "s") + " with notes");
       if (j.notes.length) parts.push(j.notes.length + " note" + (j.notes.length === 1 ? "" : "s"));
-      count.textContent = n ? n + " waiting" : "Nothing waiting";
-      if (qsub) qsub.textContent = n ? parts.join(" · ") : "nothing waiting";
+      count.textContent = n ? parts.join(" · ") + " waiting" : "Nothing waiting";
       var html = "";
+      // a tick per request (kept while the page is open; new requests come ticked), one for the votes and notes together
       j.requests.forEach(function (r) {
-        html += '<div class="tl" data-id="' + r.id + '"><span class="t"><b>' + esc(SRC[r.source] || r.source) + "</b>, " + esc(when(r.created_at)) + "</span>" +
+        var on = !(r.id in unpicked);
+        html += '<div class="tl" data-id="' + r.id + '"><label class="t pick"><input type="checkbox" data-pick="' + r.id + '"' + (on ? " checked" : "") +
+          ' aria-label="Take request #' + r.id + ' in the next round"><span><b>#' + r.id + " " + esc(SRC[r.source] || r.source) + "</b>, " + esc(when(r.created_at)) + "</span></label>" +
           '<button class="del" type="button" data-act="dismiss">Dismiss</button><p>' + esc(r.text) + "</p>" +
           (r.summary ? '<p class="sum">' + esc(r.summary) + "</p>" : "") + "</div>";
       });
+      var nf = j.votes.length + j.notes.length;
+      if (nf) html += '<div class="tl"><label class="t pick"><input type="checkbox" data-pick="feedback"' + (skipFeedback ? "" : " checked") +
+        '><span><b>Votes and notes</b>, ' + nf + " waiting</span></label><p class=\"sum\">Taste signals for the builder; untick to leave them for a later round.</p></div>";
       j.votes.forEach(function (v) {
         var k = v.verdict > 0 ? "✓" : v.verdict < 0 ? "✕" : "·";
         html += '<div class="tl"><span class="t">vote, ' + esc(when(v.created_at)) + '</span><span class="k">' + k + "</span><p>" + esc(v.title) + " — " + esc(v.note) + "</p></div>";
@@ -46,7 +61,7 @@
         html += '<div class="tl"><span class="t">note, ' + esc(when(nn.created_at)) + "</span><p>" + esc(nn.text || nn.url) + "</p></div>";
       });
       list.innerHTML = html;
-      build.disabled = !n;
+      picked();
       brief.textContent = j.brief || "";
       status.innerHTML = reminderText(j.reminder) + ' <a href="' + root + 'settings.html#con-reminder">change</a>';
       renderRounds(j.rounds || []);
@@ -64,27 +79,48 @@
         var cls = r.status === "awaiting_approval" ? "ready" : r.status === "done" && r.deploy ? "done" : r.status === "failed" ? "failed" : "";
         var label = LABEL[r.status] || r.status;
         if (r.status === "done" && !r.deploy) label = r.note || "no changes";
-        html += '<div class="rd" data-id="' + r.id + '"><div class="rh"><b>Build #' + r.id + "</b><span class=\"st " + cls + '">' + esc(label) + "</span>" +
-          "<span>" + esc(when(r.created_at)) + (r.cost_label ? " · " + esc(r.cost_label) : r.cost_usd ? " · $" + Number(r.cost_usd).toFixed(2) : "") + (r.files && r.files.length ? " · " + r.files.length + " file" + (r.files.length === 1 ? "" : "s") : "") + "</span></div>";
+        if (r.restarted_as) label = "failed, restarted as #" + r.restarted_as;
+        // each round folds on its own, closed by default; one opened stays open while the page is open
+        html += '<details class="rd" data-id="' + r.id + '"' + (openRounds[r.id] ? " open" : "") + '><summary><b>Build #' + r.id + "</b><span class=\"st " + cls + '">' + esc(label) + "</span>" +
+          "<span>" + esc(when(r.created_at)) + (r.cost_label ? " · " + esc(r.cost_label) : r.cost_usd ? " · $" + Number(r.cost_usd).toFixed(2) : "") + (r.files && r.files.length ? " · " + r.files.length + " file" + (r.files.length === 1 ? "" : "s") : "") + "</span></summary><div class=\"rb\">";
+        if (r.restart_of) html += '<p class="small muted" style="margin:0 0 .35rem">Restart of build #' + r.restart_of +
+          (r.seeded && r.seeded.commits && r.seeded.commits.length ? (r.seeded.ok ? ", carrying its " + r.seeded.commits.length + " finished commit" + (r.seeded.commits.length === 1 ? "" : "s") : "; its commits did not apply to today’s code and were redone") : "") + ".</p>";
         if (r.summary) html += '<p class="sum">' + esc(r.summary) + "</p>";
         if (r.error) html += '<p class="err">' + esc(r.error) + "</p>";
+        if (r.requests && r.requests.length) {
+          html += '<ul class="rq">' + r.requests.map(function (q) {
+            var t = "<span><b>#" + q.id + "</b> " + esc(q.text) + (q.waiting ? ' <i class="muted">(back in the queue)</i>' : "") + "</span>";
+            return "<li>" + (r.can_restart ? '<label class="pick"><input type="checkbox" data-rq="' + q.id + '" checked>' + t + "</label>" : t) + "</li>";
+          }).join("") + "</ul>";
+        }
+        if (r.can_restart) {
+          if (r.n_feedback) html += '<label class="pick" style="margin-top:.35rem"><input type="checkbox" data-rq="feedback" checked><span>Also its ' + r.n_feedback + " votes and notes</span></label>";
+          if (r.commits && r.commits.length) html += '<p class="small muted" style="margin:.4rem 0 0">Restart carries over its finished commits: ' + r.commits.map(esc).join("; ") + ". Its unfinished, uncommitted work is not kept.</p>";
+          html += '<p class="small muted" style="margin:.3rem 0 0">Untick a request to send it back to the queue instead.</p>';
+        }
         if (r.deploy) html += '<p class="small muted" style="margin:.3rem 0 0">Deployed ' + esc(when(r.deploy.at)) + (r.deploy.api_restarted ? ", API restarted" : "") + "</p>";
         if (r.undo) html += '<p class="small muted" style="margin:.3rem 0 0">Undone ' + esc(when(r.undo.at)) + "</p>";
         if (r.diffstat) html += '<details><summary>Changes</summary><pre>' + esc(r.diffstat) + '</pre><p><a href="#" data-act="diff">Show the full diff</a></p><pre class="full" hidden></pre></details>';
         if (r.verify && !r.verify.ok) html += '<details><summary>Test output</summary><pre>' + esc(r.verify.tail) + "</pre></details>";
         var acts = "";
         if (r.can_deploy) acts += '<button type="button" class="go" data-act="deploy">Deploy</button>';
+        if (r.can_restart) acts += '<button type="button" class="go" data-act="restart">Restart</button>';
         if (r.can_discard) acts += '<button type="button" data-act="discard">Discard</button>';
         if (r.can_undo) acts += '<button type="button" data-act="undo">Undo</button>';
         if (acts) html += '<div class="ra">' + acts + '<span class="small muted rmsg" aria-live="polite"></span></div>';
-        html += "</div>";
+        html += "</div></details>";
       });
       roundsList.innerHTML = html;
     }
+    roundsList.addEventListener("toggle", function (e) {
+      var d = e.target; if (!d.matches || !d.matches("details.rd")) return;
+      if (d.open) openRounds[d.dataset.id] = 1; else delete openRounds[d.dataset.id];
+    }, true);
     var CONFIRM = {
       deploy: "Deploy this build to the live house? main moves forward, the site is rebuilt, and the API restarts if its code changed.",
       discard: "Discard this build? The branch is deleted; the diff stays on disk.",
-      undo: "Undo this deployed build? Its commits are reverted on main and the site rebuilt."
+      undo: "Undo this deployed build? Its commits are reverted on main and the site rebuilt.",
+      restart: "Run this build again as a new round, with the ticked requests and its finished commits? Unticked requests go back to the queue."
     };
     roundsList.addEventListener("click", function (e) {
       var a = e.target.closest("[data-act]"); if (!a) return;
@@ -99,8 +135,14 @@
       if (!confirm(CONFIRM[act])) return;
       var msg = rd.querySelector(".rmsg");
       rd.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
-      if (msg) msg.textContent = act === "deploy" ? "Deploying…" : act === "undo" ? "Reverting…" : "Discarding…";
-      fetch(api + "construction/rounds/" + id + "/" + act, { method: "POST" })
+      if (msg) msg.textContent = act === "deploy" ? "Deploying…" : act === "undo" ? "Reverting…" : act === "restart" ? "Queuing the restart…" : "Discarding…";
+      var body = null;
+      if (act === "restart") {
+        var fb = rd.querySelector('input[data-rq="feedback"]');
+        body = JSON.stringify({ inbox_ids: Array.prototype.map.call(rd.querySelectorAll("input[data-rq]:checked:not([data-rq=feedback])"), function (c) { return +c.dataset.rq; }),
+          include_feedback: fb ? fb.checked : true });
+      }
+      fetch(api + "construction/rounds/" + id + "/" + act, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: body } : { method: "POST" })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
@@ -122,6 +164,12 @@
         .catch(function (e) { status.textContent = "Could not file (" + e.message + ")"; })
         .then(function () { text.disabled = false; });
     });
+    list.addEventListener("change", function (e) {
+      var c = e.target.closest("input[data-pick]"); if (!c) return;
+      if (c.dataset.pick === "feedback") skipFeedback = !c.checked;
+      else if (c.checked) delete unpicked[c.dataset.pick]; else unpicked[c.dataset.pick] = 1;
+      picked();
+    });
     list.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-act=dismiss]"); if (!b) return;
       var row = b.closest(".tl");
@@ -129,10 +177,13 @@
       fetch(api + "construction/request/" + row.dataset.id, { method: "DELETE" }).then(load);
     });
     build.addEventListener("click", function () {
-      if (!state || !state.count) return;
-      if (!confirm("Queue one build round with everything waiting (" + state.count + ")? The coding agent gets the brief shown below.")) return;
+      var pk = picked();
+      if (!state || !pk.n) return;
+      var what = pk.all ? "everything waiting (" + state.count + ")" : (pk.ids.length ? "request" + (pk.ids.length === 1 ? " " : "s ") + pk.ids.map(function (i) { return "#" + i; }).join(", ") : "no requests") + (pk.feedback ? ", with the votes and notes" : ", without the votes and notes");
+      if (!confirm("Queue one build round with " + what + "? The rest keeps waiting.")) return;
       build.disabled = true; status.textContent = "Queuing…";
-      fetch(api + "construction/build", { method: "POST" })
+      fetch(api + "construction/build", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pk.all ? {} : { inbox_ids: pk.ids, include_feedback: pk.feedback }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
@@ -141,10 +192,10 @@
         })
         .catch(function (e) { status.textContent = "Could not queue (" + e.message + ")"; build.disabled = false; });
     });
-    // The two panels (Queued, Rounds) fold; the fold is remembered on this device, like the other shell toggles.
+    // The two boxes (Construction, Rounds) fold; the fold is remembered on this device, like the other shell toggles.
     var PKEY = "pa.construction.panels";
     function panels() { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { return {}; } }
-    sec.querySelectorAll("details.cp").forEach(function (d) {
+    document.querySelectorAll("section.con > details[data-panel]").forEach(function (d) {
       if (panels()[d.dataset.panel] === false) d.open = false;
       d.addEventListener("toggle", function () {
         var s = panels(); s[d.dataset.panel] = d.open;
