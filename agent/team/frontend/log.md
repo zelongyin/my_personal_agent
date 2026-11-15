@@ -164,3 +164,4 @@
 ## 2026-11-14 — Board replies one way; why the Board was not clearing
 - Did: Do now / Queue buttons (reply.now or reply.work + inbox_id + at). The lock shows until Unlock or delete. CLAUDE.md rule. Board/chat on the lab are one switch with one shade. roles.yaml backend: the live name "261114 back end 2" first (pa-14 matched nothing, so replies went to the retired session).
 - Why the Board stalls: (1) backend replies went to the retired session; (2) sessions run in prompting mode, so a live message waits for the owner to approve it in that tmux pane; (3) otherwise a role reads its inbox only at its next task start, and nothing starts one.
+- Also: roles are found by role, not by a list (sessions.role_of: roles.yaml name, else the role words; newest started wins; roles.yaml retired: skips). The lab buttons light for the open panel. "Reply now" replaces "Do now". Resent the 3 backend replies to 261114 back end 2.
