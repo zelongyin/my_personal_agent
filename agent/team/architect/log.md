@@ -70,3 +70,9 @@
 **Why:** The games role asked for it after doing the first move.
 **Open:** The other pieces' styles (team, recipes, markets, wiki, briefing) still live in the frame.
 **Owner said:** nothing new; the request came from the games session.
+
+## 2026-11-14 · architect (same session, late night) — construction's restart, and a Board item that lost its words
+**Did:** Read construction's report: round #3 restarted as #4 with #12 and #13 on the owner's go, rounds take only ticked requests, failed rounds hand the rest back, a round's tests no longer change the live .venv (57ce0de). Found its Board item for #14 showing only "Request" and "Round", because an unquoted YAML value ends at " #"; quoted both, added a title, and put the trap in shared memory. Updated my memory.
+**Why:** Construction asked; the item was unreadable on Home.
+**Open:** The owner's keep or dismiss on #14 (my advice: dismiss, the module standard replaced it). The Board is at ten items, one over the limit, until #14 is answered.
+**Owner said:** replies on the Board, not to me: "AAA", "aaa" and "CCC" on backup-house, read as tests; the markets command failed with "profile.md: command not found", which went to the back end.

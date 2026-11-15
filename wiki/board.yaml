@@ -20,6 +20,9 @@ items:
   role: wiki
   since: 2026-11-11
   note: Wiki → Recipes → Ox-gen etch.
+  replies:
+  - text: it is (from slab) in the title. and you can leave the pump out part out - that's system default.
+    'on': '2026-11-14'
 - id: backup-house
   title: Choose where the backup goes
   text: Decide where the house's backup goes; the code and the database exist only on this droplet, with no remote and no
@@ -33,6 +36,13 @@ items:
   - run: df -h / && du -sh ~/pa/data
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
     optional: true
+  replies:
+  - text: AAA
+    'on': '2026-11-14'
+  - text: aaa
+    'on': '2026-11-14'
+  - text: CCC
+    'on': '2026-11-14'
 - id: school-gdocs-wiki
   title: Google Docs from your school account, on the shelf
   text: You want some Google Docs from your school account added to the Wiki; shelved at your request until you pick it up.
@@ -55,6 +65,9 @@ items:
   - run: cd ~/pa && $EDITOR profile.md && make site
     why: Edit the tier lines, not the code. Takes effect on the next 06:00 digest.
     optional: true
+  replies:
+  - text: 'zelong@pa-node-1:~/pa$ cd ~/pa && $EDITOR profile.md && make site profile.md: command not found'
+    'on': '2026-11-14'
 - id: taste-distill
   title: Fold feedback into the taste file, then compress it
   note: 'Owner, Nov 12: "Adding to the build list". Backend builds it next round: a proposed profile.md revision in profile_versions,
@@ -69,21 +82,27 @@ items:
     'on': '2026-11-12'
 - id: units-helper
   title: Let the agents switch on timers (one-time setup)
-  text: Install the small helper that lets agents put the house's scheduled tasks in place without you, refusing anything that would run as administrator; this also starts the two waiting timers (hourly digest retry, 10-minute market prices).
+  text: Install the small helper that lets agents put the house's scheduled tasks in place without you, refusing anything
+    that would run as administrator; this also starts the two waiting timers (hourly digest retry, 10-minute market prices).
   who: owner
   role: backend
   since: '2026-11-14'
-  note: 'Run the three lines once, in this order, from an SSH terminal; each asks for your password. After that, agents run make install-units themselves, and schedule times you change in Settings apply at once. How it works: ops/deploy/pa-units.'
+  note: 'Run the three lines once, in this order, from an SSH terminal; each asks for your password. After that, agents run
+    make install-units themselves, and schedule times you change in Settings apply at once. How it works: ops/deploy/pa-units.'
   commands:
   - run: cd ~/pa && sudo install -o root -g root -m 755 ops/deploy/pa-units /usr/local/sbin/pa-units
     why: Puts the helper where only the administrator can change it.
   - run: sudo /usr/local/sbin/pa-units --init
     why: Approves the house's current scheduled tasks once, adds the digest retry, and switches on the two waiting timers.
   - run: cd ~/pa && sudo visudo -cf ops/deploy/sudoers-pa && sudo install -o root -g root -m 440 ops/deploy/sudoers-pa /etc/sudoers.d/pa
-    why: Checks, then installs, the new password-free rule, which allows the helper with no options plus restarts, runs and logs; the old copy-any-file rule goes.
+    why: Checks, then installs, the new password-free rule, which allows the helper with no options plus restarts, runs and
+      logs; the old copy-any-file rule goes.
   - run: systemctl list-timers --no-pager
     why: 'Check: every timer with its next run, including digest-retry and markets-intraday.'
     optional: true
+  replies:
+  - text: Done and passed.
+    'on': '2026-11-14'
 - id: active-agent-try
   title: Owl trial, Opus vs Sonnet, until Tue
   text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers
@@ -105,8 +124,9 @@ items:
   - text: Done. Add turn on notification to settings, not mail.
     'on': '2026-11-14'
 - id: manifest-request
-  text: Request #14 (furniture manifest) is back in the Construction queue; the module standard replaced it, so Dismiss it there unless you still want it built.
+  title: 'Keep or dismiss request #14'
+  text: 'Request #14 (furniture manifest) is back in the Construction queue; the module standard replaced it, so Dismiss it there unless you still want it built.'
   who: owner
   since: 2026-11-14
   role: construction
-  note: Round #3 restarted as #4 with #12 and #13; #15 to #17 wait, tick one per round.
+  note: 'Round #3 restarted as #4 with #12 and #13; #15 to #17 wait, tick one per round.'
