@@ -152,3 +152,7 @@
 ## 2026-11-14 — Work opens on Calendar; event pop-out; event feedback
 - Did: base.html Work → work-calendar.html; _worknav Calendar·Mail·To-do (overview built, unlinked). Agenda tap opens #ev-dlg (details, linkified description, the source mail via mailbody/<id>.txt, from mail_events). From the agent events get Good to add / Not for me + note → event_feedback via /api/calendar/feedback. calendar module.md owns event_feedback and reads mail_events (the furniture check enforces this). Desktop chat type ×0.75.
 - Open: event_feedback has no consumer yet (backend: feed it to the mail event finder).
+
+## 2026-11-14 — reply boxes take new lines
+- Did: textarea.grow everywhere the owner replies. app.js sizes them; paEnterSends(e): computer Enter sends, Shift+Enter new line, phone Enter new line. Style rules widened to :is(input,textarea). Server keeps breaks via core.items.clean_lines.
+- Note: when converting an input to a textarea, a value="" attribute does not set it; the text goes between the tags.
