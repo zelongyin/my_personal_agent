@@ -82,51 +82,61 @@ debt:
 - piece: frame
   kind: frame-names-piece
   subject: active
+  lines: 20
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: board
+  lines: 6  # 5 when the list was seeded; 8e8250c added one on 11-14, before counts were kept
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: briefing
+  lines: 9
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: calendar
+  lines: 4
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: digest
+  lines: 2
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: games
+  lines: 1
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: mailbox
+  lines: 3
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: markets
+  lines: 12
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: todo
+  lines: 4
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
   subject: wiki
+  lines: 2
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - manual: true

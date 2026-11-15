@@ -147,3 +147,20 @@ def test_the_real_house_has_no_new_debt():
     assert h["counts"]["defined"] == h["counts"]["pieces"]
     assert [v["key"] for v in h["debt"] if v.get("state") == "new"] == []
     assert [e["key"] for e in h["fixed"]] == []
+
+
+def test_a_counted_entry_may_only_fall(tmp_path):
+    """The frame naming a piece is counted in lines: more lines is new debt, fewer asks for the entry to be lowered."""
+    debt = textwrap.dedent('''\
+        debt:
+          - {piece: frame, kind: frame-names-piece, subject: alpha, lines: 1, since: "2026-11-14"}
+          - {piece: frame, kind: frame-names-piece, subject: beta, lines: 3, since: "2026-11-14"}
+        ''')
+    h = house_at(tmp_path, debt)
+    state = {v["key"]: v["state"] for v in h["debt"]}
+    assert state["frame:frame-names-piece:alpha"] == "known"
+    assert [e["key"] for e in h["fixed"] if e["state"] == "lowered"] == ["frame:frame-names-piece:beta"]  # 1 line now, listed as 3
+    (tmp_path / "core" / "more.py").write_text("from apps.alpha import store\n")
+    h = f.house(apps=tmp_path / "apps", core=tmp_path / "core", schema=tmp_path / "schema.sql", debt_path=tmp_path / "debt.yaml")
+    grown = next(v for v in h["debt"] if v["key"] == "frame:frame-names-piece:alpha")
+    assert grown["state"] == "new" and grown["text"].endswith("in 2 lines, up from 1")

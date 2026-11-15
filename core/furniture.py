@@ -5,7 +5,9 @@ Plain code: no model, no network, no writes. It finds pieces by their folders an
 the result as Dev, Furniture on every site build, so the page follows every change to the house.
 
 Today's violations are listed in apps/debt.yaml. A violation found here and listed there is known debt; one that is not
-listed is new; an entry that no longer matches anything is fixed and should be deleted, so the list only shrinks.
+listed is new; an entry that no longer matches anything is fixed and should be deleted, so the list only shrinks. Where an
+entry records a count (`lines`, for the frame naming a piece), the count may only fall: more lines is new debt, fewer
+lines asks for the entry to be lowered.
 """
 from __future__ import annotations
 
@@ -302,6 +304,7 @@ def check_house(pieces: list[dict], known: list[str], framed: dict[str, int]) ->
         if piece in names:
             v = _v("frame", "frame-names-piece", piece)
             v["text"] = f"the frame names {piece} in {n} line{'s' if n != 1 else ''}"
+            v["count"] = n
             out.append(v)
     sent = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("emits"))}
     heard = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("listens"))}
@@ -411,14 +414,22 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
     entries = load_debt(debt_path)
     by_key = {_entry_key(e): e for e in entries}
     debts = [v for v in found if v["level"] == "debt"]
+    lowered = []
     for v in debts:
         e = by_key.get(v["key"])
         v["state"] = "known" if e else "new"
         v["since"] = (e or {}).get("since", "")
         v["plan"] = (e or {}).get("plan", "")
+        if e and e.get("lines") is not None and v.get("count") is not None:  # a counted entry may only fall
+            if v["count"] > int(e["lines"]):
+                v["state"] = "new"
+                v["text"] += f", up from {e['lines']}"
+            elif v["count"] < int(e["lines"]):
+                lowered.append({**e, "key": v["key"], "state": "lowered",
+                                "note": f"now {v['count']}, listed as {e['lines']}: lower the entry"})
     live = {v["key"] for v in debts}
     fixed = [{**e, "key": _entry_key(e), "state": "fixed"} for e in entries
-             if not e.get("manual") and _entry_key(e) not in live]
+             if not e.get("manual") and _entry_key(e) not in live] + lowered
     manual = [{**e, "key": _entry_key(e), "state": "known", "text": e.get("text", ""), "rule": e.get("rule")}
               for e in entries if e.get("manual")]
     for p in pieces:
@@ -451,8 +462,11 @@ def debt_yaml(h: dict, since: str, plans: dict[str, str] | None = None) -> str:
     for v in h["debt"]:
         if v.get("manual"):
             continue
-        rows.append({"piece": v["piece"], "kind": v["kind"], "subject": v["subject"], "since": v.get("since") or since,
-                     "plan": v.get("plan") or plans.get(v["kind"], "")})
+        row = {"piece": v["piece"], "kind": v["kind"], "subject": v["subject"], "since": v.get("since") or since,
+               "plan": v.get("plan") or plans.get(v["kind"], "")}
+        if v.get("count") is not None:
+            row["lines"] = v["count"]
+        rows.append(row)
     return yaml.safe_dump({"debt": rows}, sort_keys=False, allow_unicode=True, width=120)
 
 
@@ -468,7 +482,7 @@ def main(argv: list[str]) -> int:
         if v.get("state") == "new":
             print(f"  new  {v['piece']}: {v['text']}")
     for e in h["fixed"]:
-        print(f"  fixed {e['key']}: delete its entry in apps/debt.yaml")
+        print(f"  {e['state']} {e['key']}: " + (e.get("note") or "delete its entry in apps/debt.yaml"))
     return 0
 
 

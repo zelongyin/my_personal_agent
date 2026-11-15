@@ -82,3 +82,9 @@
 **Why:** The owner asked whether module refactors are needed to enforce the architecture, and for the recommended plan. The test only stops new debt; refactors pay down the old.
 **Open:** The owner's yes on `signals-round`; step 1 in the back end's session after round #4 deploys; steps 3 and 4 after 11-17 06:30; step 6 needs the owner's go.
 **Owner said:** "yes go with the new furniture plans we got today." "Do we need some module refactors here to enforce the new architecture? What's the recommended plan now"
+
+## 2026-11-14 · architect (same session, near midnight) — step 1 checked, and counts that may only fall
+**Did:** Checked the back end's step 1 (9f6069b): 29 debt, none new or unremoved, and the new frame files import no piece. Found the frame naming board in 6 lines, up from 5 (8e8250c), which the test could not see because an entry did not record a count. Made counted entries ratchet: `lines` on each frame-names-piece entry; more lines is new debt, fewer asks for the entry to be lowered; a test for both. Marked step 1 done and #15 withdrawn in the standard.
+**Why:** The back end reported step 1; a ratchet that counts entries but not their size lets debt grow inside an entry.
+**Open:** Step 2 on the owner's yes; steps 3 and 4 after 11-17 06:30.
+**Owner said:** nothing new this time; the report came from the back end.

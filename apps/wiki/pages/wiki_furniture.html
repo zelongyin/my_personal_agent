@@ -18,8 +18,8 @@
 {% endif %}
 {% if h.fixed %}
 <h2>Fixed</h2>
-<p class="small muted">These entries no longer match the code. Delete them from <code>apps/debt.yaml</code>, so the list shrinks.</p>
-<ul class="fu-debt">{% for e in h.fixed %}<li class="fixed"><b>{{ e.piece }}</b> {{ e.kind }} {{ e.subject }}<small>Listed since {{ e.since }}</small></li>{% endfor %}</ul>
+<p class="small muted">These entries no longer match the code, or their count fell. Delete or lower them in <code>apps/debt.yaml</code>, so the list keeps the gain.</p>
+<ul class="fu-debt">{% for e in h.fixed %}<li class="fixed"><b>{{ e.piece }}</b> {{ e.kind }} {{ e.subject }}<small>{{ e.note or 'Fixed' }} · listed since {{ e.since }}</small></li>{% endfor %}</ul>
 {% endif %}
 <h2>The house</h2>
 {{ h.map|safe }}
