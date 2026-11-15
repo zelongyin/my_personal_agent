@@ -1,8 +1,8 @@
 # The module standard
 
-How a piece of furniture is defined, how pieces talk to each other, and how the house checks itself. Construction builds from this page, and the Furniture tab in Dev will be generated from the files it describes.
+How a piece of furniture is defined, how pieces talk to each other, and how the house checks itself. The Furniture tab in Dev is generated from the files it describes.
 
-*Draft 1, November 14, 2026, by the architect. It follows the owner's five-part module and their direction of the same day: everything above the record is defined by its pieces, their boundaries and the links between them, and a piece that breaks the standard is phased out in time. The short rules are in `agent/CONSTITUTION.md`, which every agent loads.*
+*Draft 1, November 14, 2026, by the architect. It follows the owner's five-part module and their direction of the same day: everything above the record is defined by its pieces, their boundaries and the links between them, and a piece that breaks the standard is phased out in time. The short rules are in `agent/CONSTITUTION.md`, which every agent loads. The first three rounds below were built the same day at the owner's request.*
 
 <style>
 .ms-d{width:100%;max-width:420px;height:auto;display:block;margin:1em auto}
@@ -144,7 +144,7 @@ The wall already holds here. The reader has no hands, the hands are plain code a
 
 ## The check
 
-`make test` reads every module file and compares it with the code.
+`make test` reads every module file and compares it with the code, in `core/furniture.py`. The test that holds the line is `test_the_real_house_has_no_new_debt` in `tests/test_furniture.py`.
 
 For each piece:
 
@@ -177,30 +177,26 @@ A flagged piece gets a dated entry and a plan: split, merge or rewrite. One that
 
 ## The Furniture tab
 
-The tab is generated at `make site` from the module files and the check's result, never by hand. It replaces the hand-written note on the furniture.
+The tab is generated at every site build from the module files and the check's result, never by hand. It replaces the hand-written note on the furniture, which stays as the record of November 12.
 
 - **The map** comes first. The record sits at the bottom, the frame above it and the pieces on top, with outside sources at the edge and an arrow for every signal, drawn by its mode.
 - **Each piece has a card** with its purpose, its status, the five-part diagram from its header, its last run, its cost this week and its debt entries.
 - **The queue** is the debt list with dates, so the owner can watch it shrink.
 
-## The rounds
+## Where it stands
 
-1. **Module files.** One per piece, true to the code as it is today, with every deviation written into `apps/debt.yaml`. No behavior changes. The architect reviews the purpose sentences before it is deployed.
-2. **The check**, with the debt list as its baseline.
-3. **The Furniture tab**, with the map and the diagrams.
-4. **The first fix.** The frame gains the signals table and its delivery, mail to calendar and newsletter links to the digest move onto signals, and their entries are deleted.
+1. **Module files.** Done on November 14: one per piece, true to the code as it was that day, written by the architect at the owner's request.
+2. **The check.** Done: it runs in `make test`, with `apps/debt.yaml` as its baseline.
+3. **The Furniture tab.** Done: the map, a page per piece with its five-part diagram, and the queue.
+4. **The first fix, next.** The frame gains the signals table and its delivery, mail to calendar and newsletter links to the digest move onto signals, and their entries are deleted. It goes through a construction round, one request in a round of its own.
 
-Each round is one request, sized under the $10 cap and queued alone, after the previous one is deployed.
+## The debt on November 14
 
-## The debt today
+The live list is on the Furniture tab, built from the code and `apps/debt.yaml` at every site build. On the first day it held 38 entries:
 
-From a search of the code on November 14. Round 1 makes the list exact.
+- **Rule 3, one purpose:** 1. The morning briefing and the Agent chat share a piece.
+- **Rule 4, signals instead of imports:** 14 imports between pieces. The calendar and mail import each other.
+- **Rule 5, one writer per table:** 11 places where a piece writes the frame's tables with its own SQL, mostly the cost ledger.
+- **Rule 6, a frame that names no piece:** the frame names 10 pieces in 62 lines, builds Home from the digest's days, and holds the construction round, which has a goal prompt.
 
-- The frame imports pieces in 53 lines, 52 of them in `core/web/api.py` and 20 of them for the active owl. It was 29 on November 12.
-- Pieces import each other along 14 links, and the calendar and mail import each other.
-- `notes` is written by the briefing's chat, the active owl and the API. `scores` is written by the digest and mail, and `items` by mail beside the frame's item store.
-- The cost ledger is written directly from seven places, not through one function of the frame.
-- The briefing writes the morning note and also hosts the owl's chat, which the active owl replies through.
-- Mail does the calendar's job for events, as above, and the digest's job for newsletter links, which it writes into `items` and `scores` itself.
-- The construction round has a goal prompt but lives in the frame.
-- The active owl and the calendar are each over 1,500 lines.
+Two pieces are worth a look for a second job on size alone: the active owl at 2,212 lines and the calendar at 1,625.

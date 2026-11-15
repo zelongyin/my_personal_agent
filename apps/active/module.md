@@ -1,0 +1,37 @@
+---
+name: active
+title: Active owl
+purpose: Speak up in the Home chat when new data in the record deserves the owner's attention.
+status: beta
+trigger:
+  clock: a loop inside pa-api, a look every 5 minutes and after each finished run
+  owner: [a message in the chat, a rating]
+sources:
+  owner chat: {origin: owner, access: what the owner types and rates}
+goal:
+  prompt: [prompts/think.v3.md, prompts/distill.v1.md]
+  tools: none
+  output: JSON checked with pydantic, then the word, topic and repeat guards
+record:
+  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs]
+  reads: [mail, events, briefings]
+  frame: [items, scores, runs, notes]
+acts:
+  - answer through the Agent chat's tools: {gate: tap, ledger: event_writes and the build inbox}
+emits: {}
+listens: {}
+shows: [Home, the chat on the scene, Settings, Agent]
+budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
+---
+
+## What it is for
+
+The owl volunteers short pieces about new mail, events, to-dos, the digest's picks and big market moves, at most eight a day and never in quiet hours. Off by default; Settings, Agent switches it on.
+
+## How it decides
+
+A tool-less model reads one packet of new lines and returns JSON, which the house checks for length, repeats and topics already raised. The owner's ratings feed a memory document that updates itself every 15 ratings, with a version history and Undo. Until November 17 two models answer side by side.
+
+## Take it out and
+
+Home's chat goes back to the plain Agent card. Its replies borrow the briefing's chat engine and it reads four other pieces through their code, which is its debt.

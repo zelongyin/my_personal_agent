@@ -1,0 +1,37 @@
+---
+name: briefing
+title: Briefing and Agent chat
+purpose: Write the owner's morning briefing and answer them in the Agent chat.
+status: flagged
+trigger:
+  clock: "06:20"
+  owner: [a message in the Agent chat]
+sources:
+  owner chat: {origin: owner, access: what the owner types}
+goal:
+  prompt: [prompts/brief.v3.md, prompts/chat.v3.md]
+  tools: none for the briefing; nine for the chat, four that look, three that act in the house, two that only draft
+  output: the briefing as checked text; the chat's drafts wait for a tap
+record:
+  owns: [briefings, briefing_chat]
+  reads: [mail, events]
+  frame: [items, scores, feedback, inbox, jobs, notes, runs]
+acts:
+  - change the owner's Google calendars: {gate: tap, ledger: event_writes}
+emits: {}
+listens: {}
+shows: [Home, the Agent card, Dev, History]
+budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}
+---
+
+## What it is for
+
+At 06:20 it gathers the day, from the top papers and news to priority mail, events, market moves and open requests, and a stronger model writes a short numbered briefing for Home. The same folder holds the Agent chat, the one part of the house that holds tools.
+
+## How it decides
+
+The briefing's model reads the day as data and has no tools. The chat's model has nine tools: four only look, three act inside the house, and two only draft a build request or a calendar change for the owner's tap.
+
+## Take it out and
+
+Home loses its briefing and its chat, and the active owl loses the engine it answers with. Its purpose needs an "and", so it is two pieces in one folder.

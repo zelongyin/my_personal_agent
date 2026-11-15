@@ -1,0 +1,149 @@
+"""The furniture check (core/furniture.py): module files read beside the code, the standard's rules, the debt list
+that only shrinks. Every test builds its own small house in tmp_path."""
+import textwrap
+
+from core import furniture as f
+
+
+def house_at(tmp_path, debt: str = "debt: []\n"):
+    apps, core = tmp_path / "apps", tmp_path / "core"
+    (apps / "alpha").mkdir(parents=True)
+    (apps / "beta").mkdir()
+    (apps / "gamma").mkdir()
+    core.mkdir()
+    schema = tmp_path / "schema.sql"
+    schema.write_text("CREATE TABLE alpha_rows (id);\nCREATE TABLE IF NOT EXISTS runs (id);\nCREATE TABLE beta_rows (id);\n"
+                      "CREATE TABLE gamma_rows (id);\n")
+    (apps / "alpha" / "app.yaml").write_text('name: alpha\nschedule: "*:00/30"\nbudgets:\n  run_cost_cap_usd: 0.1\n')
+    (apps / "alpha" / "module.md").write_text(textwrap.dedent('''\
+        ---
+        name: alpha
+        purpose: Fetch the alpha feed.
+        status: standard
+        trigger: {clock: "*:00/30"}
+        sources: {alpha feed: {origin: outside}}
+        goal: none
+        record: {owns: [alpha_rows], reads: [], frame: [runs]}
+        acts:
+          - post to the world: {ledger: nowhere}
+        emits: {alpha.found: {}}
+        listens: {}
+        shows: [Alpha]
+        budget: {run_cost_cap_usd: 0.1}
+        ---
+
+        ## What it is for
+
+        Alpha rows.
+        '''))
+    (apps / "alpha" / "run.py").write_text(textwrap.dedent('''\
+        from apps.beta import helper
+        from apps.alpha import store
+        SQL = "INSERT INTO alpha_rows(id) VALUES (1)"
+        COST = "INSERT INTO runs(id) VALUES (1)"
+        '''))
+    (apps / "alpha" / "tests").mkdir()
+    (apps / "alpha" / "tests" / "test_x.py").write_text("from apps.gamma import anything\n")  # tests never count
+    (apps / "beta" / "app.yaml").write_text("name: beta\n")
+    (apps / "beta" / "store.py").write_text('Q = "SELECT * FROM alpha_rows JOIN beta_rows"\nW = "UPDATE beta_rows SET x = 1"\n')
+    (apps / "gamma" / "app.yaml").write_text("name: gamma\n")
+    (apps / "gamma" / "module.md").write_text(textwrap.dedent('''\
+        ---
+        name: gamma
+        purpose: Act on the rows alpha writes.
+        status: standard
+        trigger: {owner: [a tap]}
+        sources: {}
+        goal: none
+        record: {owns: [gamma_rows], reads: [alpha_rows]}
+        acts: []
+        emits: {}
+        listens: {alpha.found: {mode: contained}}
+        shows: []
+        budget: {}
+        ---
+        '''))
+    (apps / "gamma" / "g.py").write_text('Q = "SELECT * FROM alpha_rows"\nI = "INSERT INTO gamma_rows VALUES (1)"\n')
+    (core / "web.py").write_text('from apps.alpha import run\nBUILDERS = ("apps.beta.build",)\n')
+    path = tmp_path / "debt.yaml"
+    path.write_text(debt)
+    return f.house(apps=apps, core=core, schema=schema, debt_path=path)
+
+
+def kinds(h, piece):
+    return {(v["kind"], v["subject"]) for v in h["debt"] + h["warnings"] if v["piece"] == piece}
+
+
+def test_code_facts_read_sql_and_imports_but_not_tests_or_python_imports(tmp_path):
+    h = house_at(tmp_path)
+    alpha = next(p for p in h["pieces"] if p["name"] == "alpha")
+    assert alpha["facts"]["writes"] == ["alpha_rows", "runs"]
+    assert alpha["facts"]["reads"] == []  # `from apps.beta import` is Python, not a query
+    assert alpha["facts"]["imports"] == ["beta"]  # its own package and its tests are left out
+
+
+def test_the_standard_rules_find_each_kind_of_debt(tmp_path):
+    h = house_at(tmp_path)
+    a = kinds(h, "alpha")
+    assert ("writes-unowned", "runs") in a and ("imports-piece", "beta") in a
+    assert ("act-no-gate", "post to the world") in a
+    assert ("status-optimistic", "3") in a  # it says standard but has debt
+    assert ("no-module", "") in kinds(h, "beta") and ("writes-unowned", "beta_rows") not in kinds(h, "beta")
+    assert {("frame-names-piece", "alpha"), ("frame-names-piece", "beta")} <= kinds(h, "frame")  # an import and an importlib path
+    assert kinds(h, "gamma") == set()  # declared reads, its own table, a matched signal
+    text = next(v["text"] for v in h["debt"] if v["key"] == "alpha:writes-unowned:runs")
+    assert "the frame's `runs`" in text
+
+
+def test_signals_link_pieces_and_outside_content_travels(tmp_path):
+    h = house_at(tmp_path)
+    sig = [link for link in h["links"] if link["via"] == "signal"]
+    assert sig == [{"from": "alpha", "to": "gamma", "via": "signal", "kind": "alpha.found", "mode": "contained"}]
+    reach = {p["name"]: p["outside"] for p in h["pieces"]}
+    assert reach["alpha"] == ["reads alpha feed"] and reach["gamma"]  # gamma reads alpha's table and hears its signal
+    assert reach["beta"] == ["reads `alpha_rows` from alpha"]  # through the record, from a table alpha writes
+
+
+def test_debt_list_only_shrinks(tmp_path):
+    debt = textwrap.dedent('''\
+        debt:
+          - {piece: alpha, kind: imports-piece, subject: beta, since: "2026-11-14", plan: Use a signal.}
+          - {piece: alpha, kind: imports-piece, subject: delta, since: "2026-11-14", plan: Gone already.}
+          - {manual: true, piece: frame, kind: frame-has-goal, subject: builder, rule: 6, since: "2026-11-14", text: Found by reading.}
+        ''')
+    h = house_at(tmp_path, debt)
+    state = {v["key"]: v["state"] for v in h["debt"]}
+    assert state["alpha:imports-piece:beta"] == "known"
+    assert state["alpha:writes-unowned:runs"] == "new"  # not on the list: fix it, do not list it
+    assert state["frame:frame-has-goal:builder"] == "known"  # manual entries stay until the architect removes them
+    assert [e["key"] for e in h["fixed"]] == ["alpha:imports-piece:delta"]  # delete its entry
+    assert h["counts"]["fixed"] == 1 and h["counts"]["new"] >= 1
+
+
+def test_module_file_checks(tmp_path):
+    h = house_at(tmp_path)
+    p = next(p for p in h["pieces"] if p["name"] == "alpha")
+    p["module"]["trigger"] = {"clock": "06:00"}
+    p["module"]["purpose"] = "Fetch alpha and post it."
+    del p["module"]["shows"]
+    got = {(v["kind"], v["subject"]) for v in f.check_piece(p, f.table_owners(h["pieces"]), set(h["tables"]))}
+    assert {("clock-mismatch", "06:00"), ("purpose-and", ""), ("missing-field", "shows")} <= got
+    head, body, err = f.read_module(tmp_path / "apps" / "alpha" / "module.md")
+    assert head["name"] == "alpha" and body.startswith("## What it is for") and err == ""
+    (tmp_path / "bad.md").write_text("no header here\n")
+    assert f.read_module(tmp_path / "bad.md")[2] == "no header between --- lines"
+
+
+def test_clock_words():
+    assert f.clock_words("*:00/30") == "every 30 min" and f.clock_words("*:05/15") == "every 15 min"
+    assert f.clock_words("06:20") == "daily 06:20" and f.clock_words("*-*-* 23:30:00 America/Los_Angeles") == "daily 23:30"
+    assert f.clock_words(None) == ""
+
+
+def test_the_real_house_has_no_new_debt():
+    """Every piece has a module file, and nothing breaks the standard that apps/debt.yaml does not already list. New code
+    follows the standard; an entry whose violation is gone is deleted from the list."""
+    h = f.house()
+    assert h["counts"]["defined"] == h["counts"]["pieces"]
+    assert [v["key"] for v in h["debt"] if v.get("state") == "new"] == []
+    assert [e["key"] for e in h["fixed"]] == []

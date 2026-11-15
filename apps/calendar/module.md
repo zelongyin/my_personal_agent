@@ -1,0 +1,38 @@
+---
+name: calendar
+title: Calendar
+purpose: Keep the owner's calendars in the house, each event ranked by their policy.
+status: flagged
+trigger:
+  clock: "*:05/15"
+sources:
+  icloud: {origin: outside, access: CalDAV, read-only}
+  google calendar: {origin: outside, access: the Calendar API with the events scope}
+  stanford feeds: {origin: outside, access: three published .ics links, read-only}
+goal:
+  prompt: prompts/policy.v1.md
+  tools: none
+  output: a priority and a reason per event, checked
+record:
+  owns: [events, event_scores, event_writes, calendar_notices]
+  reads: [config/calendar-policy.md]
+  frame: [runs]
+acts:
+  - change events on the owner's Google calendars: {gate: tap, ledger: event_writes}
+emits: {}
+listens: {}
+shows: [Work, Calendar]
+budget: {run_cost_cap_usd: 0.05}
+---
+
+## What it is for
+
+It copies the owner's calendars into the house every 15 minutes, from yesterday to two weeks ahead, and builds the Work pages. The night before, it pushes tomorrow's first event to the phone.
+
+## How it decides
+
+A tool-less model applies `config/calendar-policy.md` once to each new or changed event. Events on the owner's own calendars, and the ones they asked for, are never set aside. Changes to a calendar are drafts the owner taps, each kept in `event_writes` with its before and after.
+
+## Take it out and
+
+The Work tab goes, the owl loses its calendar tools, and mail can no longer add events, because mail writes through this piece's code.

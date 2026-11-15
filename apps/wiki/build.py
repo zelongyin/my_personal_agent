@@ -6,16 +6,19 @@ Called from core/web/build.build_all on every site build. No data, no LLM.
 from __future__ import annotations
 
 import datetime as dt
+import re
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import markdown
+from markupsafe import Markup, escape
 
 from core.config import settings
 from core.web import build as web_build
 
 from . import content
+from . import furniture as fur
 
 PAGES_DIR = Path(__file__).with_name("pages")
 MD = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "smarty", "toc"], output_format="html",
@@ -27,6 +30,11 @@ def md(text: str) -> str:
     return MD.convert(text or "")
 
 
+def ticks(text: str) -> Markup:
+    """Plain words with `code` spans, as the furniture check writes them: escaped, the spans as <code>."""
+    return Markup(re.sub(r"`([^`]+)`", r"<code>\1</code>", str(escape(text or ""))))
+
+
 def md_toc(text: str) -> tuple[str, list[dict]]:
     """Markdown to HTML plus its H2 outline [{id, name}] (the article page lists it as Contents)."""
     html = md(text)
@@ -34,12 +42,13 @@ def md_toc(text: str) -> tuple[str, list[dict]]:
 
 
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
-          wiki_dir: Path = content.WIKI_DIR, team_dir: Path = content.TEAM_DIR) -> list[Path]:
+          wiki_dir: Path = content.WIKI_DIR, team_dir: Path = content.TEAM_DIR, furniture_paths: dict | None = None) -> list[Path]:
     s = settings()
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     e.filters["md"] = md
+    e.filters["ticks"] = ticks  # `name` in a check's words becomes <code>name</code>
     e.filters["mdate"] = lambda d: dt.date.fromisoformat(d).strftime("%b %-d")  # 2026-11-11 -> Nov 11
     e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
@@ -98,6 +107,18 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             out.append(web_build.write(hist / "briefings" / f"{b['day']}.html", e.get_template("wiki_briefing.html").render(
                 **base, tab="history", root="../../../", b=b, newer=briefs[i - 1] if i > 0 else None,
                 older=briefs[i + 1] if i + 1 < len(briefs) else None)))
+    # Dev, Furniture: every piece drawn from its module file and checked against its code (core/furniture.py). Built for
+    # the house itself, or for the folders a test hands in; a test with only its own wiki/ gets no Furniture pages.
+    n_fur = 0
+    if furniture_paths is not None or wiki_dir == content.WIKI_DIR:
+        h = fur.view(conn, **(furniture_paths or {}))
+        fb = {**base0, "section": sec["furniture"], "tab": "furniture"}
+        fdir = priv / sec["furniture"] / "furniture"
+        out.append(web_build.write(fdir / "index.html", e.get_template("wiki_furniture.html").render(**fb, root="../../", h=h)))
+        for p in h["pieces"]:
+            out.append(web_build.write(fdir / f"{p['name']}.html", e.get_template("wiki_furniture_piece.html").render(
+                **fb, root="../../", p=p, h=h)))
+        n_fur = len(h["pieces"])
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)
@@ -122,10 +143,11 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             **base0, section=key, tab=key, root="../", title=title, tabs=[t for t in tabs if t["section"] == key])))
     # the dev kinds used to live under wiki/ (before the Dev button, 2026-11-11): every moved page keeps a redirect at its
     # old address, so bookmarks, the Agent card's links and a phone's remembered section page still land somewhere
-    for page in [p for p in out if p.is_relative_to(priv / "dev") and p.suffix == ".html" and p.parent != priv / "dev"]:
+    for page in [p for p in out if p.is_relative_to(priv / "dev") and p.suffix == ".html" and p.parent != priv / "dev"
+                 and not p.is_relative_to(priv / "dev" / "furniture")]:  # Furniture never lived under wiki/
         rel = page.relative_to(priv / "dev")
         out.append(_redirect(priv / "wiki" / rel, "../" * len(rel.parts) + "dev/" + rel.as_posix()))
-    log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles")
+    log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles, {n_fur} pieces of furniture")
     return out
 
 

@@ -1,0 +1,34 @@
+---
+name: wiki
+title: Wiki and Dev
+purpose: Render the house's written records as pages for the owner.
+status: standard
+trigger:
+  build: [every site build]
+sources:
+  wiki files: {origin: house, access: wiki/, written by the owner and the agents}
+  team memory: {origin: house, access: agent/team/}
+  module files: {origin: house, access: apps/*/module.md, read through core.furniture}
+goal: none
+record:
+  owns: []
+  reads: [briefings, wiki/, agent/team/]
+  frame: [runs]
+acts: []
+emits: {}
+listens: {}
+shows: [Wiki, Recipes, Dev, Furniture, Blog, Notes, Diary, History, Team]
+budget: {run_cost_cap_usd: 0}
+---
+
+## What it is for
+
+It turns the files under `wiki/` and the team's memory under `agent/team/` into the Wiki and Dev sections, and draws the Furniture tab from every piece's module file.
+
+## How it decides
+
+It does not. Plain code renders Markdown and YAML into pages on every site build.
+
+## Take it out and
+
+The Wiki and Dev sections go, and the bottom bar needs a small edit, because the frame asks this piece for its tabs.

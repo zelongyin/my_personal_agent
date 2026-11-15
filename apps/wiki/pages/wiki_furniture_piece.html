@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} · Furniture · {{ agent_name }}{% endblock %}
+{% block head %}{% include "_furniture_style.html" %}{% endblock %}
+{% block body %}
+{% with href = "index.html", label = "Furniture" %}{% include "_back.html" %}{% endwith %}
+<h1>{{ p.title }}<span class="fu-chip {{ p.status }}">{{ p.status }}</span></h1>
+<p class="sub">{{ (p.module or {}).get('purpose', 'This piece has no module file yet.') }}</p>
+{{ p.diagram|safe }}
+{% if p.debt or p.warnings %}
+<h2>Debt</h2>
+<ul class="fu-debt">
+  {% for v in p.debt %}<li class="{{ 'new' if v.state == 'new' else '' }}">{{ v.text|ticks }}{% if v.state == 'new' %} <b>· new</b>{% endif %}<small>Rule {{ v.rule }}{% if v.plan %} · {{ v.plan|ticks }}{% endif %}</small></li>{% endfor %}
+  {% for w in p.warnings %}<li class="warn">{{ w.text|ticks }}<small>Worth a look, not debt</small></li>{% endfor %}
+</ul>
+{% endif %}
+<h2>Facts from the code</h2>
+<dl class="fu-facts">
+  <dt>Code</dt><dd>{{ '{:,}'.format(p.facts.lines) }} lines in {{ p.facts.files }} files, tests left out</dd>
+  {% if p.clock_words %}<dt>Clock</dt><dd>{{ p.clock_words }}</dd>{% endif %}
+  {% if p.facts.live_prompts %}<dt>Prompts</dt><dd>{{ p.facts.live_prompts|join(', ') }}</dd>{% endif %}
+  <dt>Writes</dt><dd>{{ p.facts.writes|join(', ') or 'no table' }}</dd>
+  <dt>Reads</dt><dd>{{ p.facts.reads|join(', ') or 'no table' }}</dd>
+  {% if p.facts.imports %}<dt>Imports</dt><dd>{{ p.facts.imports|join(', ') }}</dd>{% endif %}
+  {% if p.framed %}<dt>Named by the frame</dt><dd>in {{ p.framed }} line{{ 's' if p.framed != 1 }}</dd>{% endif %}
+  <dt>Outside content</dt><dd>{{ p.outside|join('; ') if p.outside else 'does not reach it' }}</dd>
+  {% for a in p.acts %}<dt>Acts</dt><dd>{{ a.what }}, {{ {'tap': 'on your tap', 'contained': 'contained'}.get(a.gate, 'no gate') }}{% if a.ledger %}, kept in {{ a.ledger }}{% endif %}</dd>{% endfor %}
+  <dt>Cost, 7 days</dt><dd>{% if p.cost %}${{ '%.3f'|format(p.cost.usd) }} in {{ p.cost.runs }} runs{% else %}nothing in the cost ledger{% endif %}</dd>
+</dl>
+{% if p.body %}<div class="prose">{{ p.body|md|safe }}</div>{% endif %}
+{% endblock %}
+{% block footer %}apps/{{ p.name }}/module.md · built {{ built_at }}{% endblock %}

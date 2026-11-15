@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Furniture · Dev · {{ agent_name }}{% endblock %}
+{% block head %}{% include "_furniture_style.html" %}{% endblock %}
+{% block body %}
+<h1>Furniture</h1>
+<p class="sub">Every piece of the house, drawn from its module file and checked against its code at every build. The rules are in the constitution; the details are in the module standard, under Notes.</p>
+<ul class="fu-stats">
+  <li>{{ h.counts.pieces }} pieces</li>
+  <li>{{ h.counts.signals }} signals · {{ h.counts.imports }} imports</li>
+  <li class="bad">{{ h.counts.debt }} debt</li>
+  <li class="{{ 'bad' if h.counts.new else '' }}">{{ h.counts.new }} new</li>
+  <li class="{{ 'ok' if h.counts.fixed else '' }}">{{ h.counts.fixed }} fixed</li>
+</ul>
+{% if h.new %}
+<h2>New since the list was made</h2>
+<p class="small muted">The code broke the standard here, and the debt list does not know it. Fix it rather than adding it to the list.</p>
+<ul class="fu-debt">{% for v in h.new %}<li class="new"><b>{{ v.piece }}</b> {{ v.text|ticks }}<small>Rule {{ v.rule }}</small></li>{% endfor %}</ul>
+{% endif %}
+{% if h.fixed %}
+<h2>Fixed</h2>
+<p class="small muted">These entries no longer match the code. Delete them from <code>apps/debt.yaml</code>, so the list shrinks.</p>
+<ul class="fu-debt">{% for e in h.fixed %}<li class="fixed"><b>{{ e.piece }}</b> {{ e.kind }} {{ e.subject }}<small>Listed since {{ e.since }}</small></li>{% endfor %}</ul>
+{% endif %}
+<h2>The house</h2>
+{{ h.map|safe }}
+<ul class="fu-legend">
+  <li><i></i>A signal from one piece to another</li>
+  <li><i class="imp"></i>One piece imports another's code, which is debt</li>
+  <li><i class="std"></i>A standard piece <i class="flag" style="margin-left:.8rem"></i>A flagged one, with its debt in the badge</li>
+  <li>The frame sits in the middle. A faint line means it names that piece.</li>
+</ul>
+<h2>The pieces</h2>
+<div class="wk-list">
+  {% for p in h.pieces %}
+  <a class="wk-item" href="{{ p.name }}.html"><b>{{ p.title }}<span class="fu-chip {{ p.status }}">{{ p.status }}</span></b>
+    <span>{{ (p.module or {}).get('purpose', 'No module file yet.') }}</span>
+    <span class="small muted">{% if p.debt %}{{ p.debt|length }} debt{% else %}no debt{% endif %}{% if p.outside %} · outside content reaches it{% endif %}{% if p.parts.acts != 'none outside' %} · acts {{ p.parts.acts }}{% endif %}</span></a>
+  {% endfor %}
+</div>
+<h2>The queue</h2>
+<p class="small muted">Today's debt by rule of the constitution, each with its plan. It only shrinks: a fix deletes its entry.</p>
+{% for g in h.groups %}
+<details class="fu-rule">
+  <summary>Rule {{ g.rule }}, {{ g.name }} <span>· {{ g['items']|length }}</span></summary>
+  <ul class="fu-debt">{% for v in g['items'] %}<li class="{{ 'new' if v.state == 'new' else '' }}"><b>{{ v.piece }}</b> {{ v.text|ticks }}{% if v.plan %}<small>{{ v.plan|ticks }}</small>{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endfor %}
+{% if h.warnings %}
+<details class="fu-rule">
+  <summary>Worth a look <span>· {{ h.warnings|length }}</span></summary>
+  <ul class="fu-debt">{% for w in h.warnings %}<li class="warn"><b>{{ w.piece }}</b> {{ w.text|ticks }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}
+{% block footer %}From apps/*/module.md and apps/debt.yaml, checked by core/furniture.py · built {{ built_at }}{% endblock %}

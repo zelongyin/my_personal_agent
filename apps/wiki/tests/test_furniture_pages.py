@@ -1,0 +1,26 @@
+"""Dev, Furniture: the map, a page per piece with its five-part diagram, the queue, built from a small house."""
+from apps.wiki import build as wbuild
+from apps.wiki import furniture as fw
+from tests.test_furniture import house_at
+
+
+def test_furniture_pages_render(tmp_path):
+    house_at(tmp_path)  # writes the small house
+    paths = {"apps": tmp_path / "apps", "core": tmp_path / "core", "schema": tmp_path / "schema.sql", "debt_path": tmp_path / "debt.yaml"}
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=tmp_path / "wiki",
+                       team_dir=tmp_path / "no-team", furniture_paths=paths)
+    fdir = tmp_path / "site" / "private" / "dev" / "furniture"
+    assert {fdir / "index.html", fdir / "alpha.html", fdir / "beta.html", fdir / "gamma.html"} <= set(out)
+    index = (fdir / "index.html").read_text()
+    assert 'class="fu-map"' in index and 'class="on">Furniture' in index and "New since the list was made" in index
+    assert "<code>runs</code>" in index  # the check's `code` spans become <code>
+    alpha = (fdir / "alpha.html").read_text()
+    assert 'class="fu-part"' in alpha and "imports beta" in alpha and "alpha.found" in alpha
+    assert "<h2>What it is for</h2>" in (fdir / "alpha.html").read_text() or "What it is for" in alpha
+
+
+def test_ring_order_puts_linked_pieces_together():
+    pieces = [{"name": n} for n in ("a", "b", "c", "d")]
+    links = [{"from": "a", "to": "c"}, {"from": "c", "to": "a"}, {"from": "b", "to": "d"}]
+    order = [p["name"] for p in fw.ring_order(pieces, links)]
+    assert order.index("c") == order.index("a") + 1 or order.index("a") == order.index("c") + 1

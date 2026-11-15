@@ -15,7 +15,7 @@ WIKI_DIR = ROOT / "wiki"
 # writing and records (blog, notes, diary, history, team). The database-backed History and the Team directory are in dev too.
 KINDS = (("recipes", "Recipes", "*.yaml", "wiki"), ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
          ("diary", "Diary", "*.md", "dev"))  # diary: apps/diary writes <day>.md
-SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev"}
+SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev", "furniture": "dev"}
 SECTIONS = {"wiki": "Wiki", "dev": "Dev"}
 
 
@@ -36,12 +36,13 @@ def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
 
 FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href": "feedback.html"}  # apps/digest's page
 BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.html"}  # apps/board: the board and Ideas
+FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:
     """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), Board (open items and
-    Ideas), then the Dev kinds."""
-    return [FEEDBACK_TAB, BOARD_TAB, *[t for t in tabs if t["section"] == "dev"]]
+    Ideas), Furniture (every piece drawn from its module file and checked), then the Dev kinds."""
+    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, *[t for t in tabs if t["section"] == "dev"]]
 
 
 def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:

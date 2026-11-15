@@ -1,0 +1,206 @@
+# Today's debt: every place the code breaks the module standard (wiki/notes/module-standard.md), with a plan.
+# core/furniture.py matches each computed violation to an entry here by piece, kind and subject. An entry whose
+# violation is gone is shown as fixed on Dev, Furniture: delete it, so the list only shrinks. A violation with no
+# entry is new: fix it rather than adding it here. Entries marked manual are found by reading, not by the check;
+# the architect removes them when the work is done. Seeded 2026-11-14 with python -m core.furniture --seed.
+debt:
+- piece: active
+  kind: writes-unowned
+  subject: notes
+  since: '2026-11-14'
+  plan: Save notes through the frame's notes function, the door the app already uses.
+- piece: active
+  kind: imports-piece
+  subject: briefing
+  since: '2026-11-14'
+  plan: The Agent chat becomes its own piece, and both owls answer through it by signal.
+- piece: active
+  kind: imports-piece
+  subject: calendar
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: active
+  kind: imports-piece
+  subject: mailbox
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: active
+  kind: imports-piece
+  subject: markets
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: active
+  kind: imports-piece
+  subject: todo
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: briefing
+  kind: writes-unowned
+  subject: notes
+  since: '2026-11-14'
+  plan: Save notes through the frame's notes function, the door the app already uses.
+- piece: briefing
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: briefing
+  kind: imports-piece
+  subject: board
+  since: '2026-11-14'
+  plan: Read the Board's files through its own function in the frame, or as a declared read.
+- piece: briefing
+  kind: imports-piece
+  subject: calendar
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: briefing
+  kind: imports-piece
+  subject: mailbox
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: briefing
+  kind: imports-piece
+  subject: markets
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: calendar
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: calendar
+  kind: imports-piece
+  subject: mailbox
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: calendar
+  kind: imports-piece
+  subject: todo
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: diary
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: diary
+  kind: imports-piece
+  subject: briefing
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: diary
+  kind: imports-piece
+  subject: wiki
+  since: '2026-11-14'
+  plan: Replace the import with a signal, or with a read of the other piece's tables.
+- piece: digest
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: digest
+  kind: writes-unowned
+  subject: scores
+  since: '2026-11-14'
+  plan: Write scores through a frame function beside upsert_items.
+- piece: mailbox
+  kind: writes-unowned
+  subject: items
+  since: '2026-11-14'
+  plan: 'Round 4: newsletter links go to the digest as a links.found signal; mail''s own rows go through the frame''s item
+    store.'
+- piece: mailbox
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: mailbox
+  kind: writes-unowned
+  subject: scores
+  since: '2026-11-14'
+  plan: 'Round 4, with the links: the digest scores reading items, and mail keeps its priorities in its own table.'
+- piece: mailbox
+  kind: imports-piece
+  subject: calendar
+  since: '2026-11-14'
+  plan: 'Round 4: mail emits event.found and the calendar listens.'
+- piece: markets
+  kind: writes-unowned
+  subject: runs
+  since: '2026-11-14'
+  plan: Record costs through one frame function for the cost ledger.
+- piece: frame
+  kind: frame-names-piece
+  subject: active
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: board
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: briefing
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: calendar
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: digest
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: games
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: mailbox
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: markets
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: todo
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
+  subject: wiki
+  since: '2026-11-14'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- manual: true
+  piece: briefing
+  kind: two-jobs
+  subject: Agent chat
+  rule: 3
+  since: '2026-11-14'
+  text: 'The morning briefing and the Agent chat share one piece: two purposes in one folder.'
+  plan: Split the Agent chat into its own piece; the briefing keeps the morning note.
+- manual: true
+  piece: frame
+  kind: frame-builds-piece
+  subject: digest
+  rule: 6
+  since: '2026-11-14'
+  text: The frame builds Home and the day pages from the digest's scored days, so the site does not build without the digest.
+  plan: The digest brings its own page builder, and Home moves into the shell (path step 3).
+- manual: true
+  piece: frame
+  kind: frame-has-goal
+  subject: construction
+  rule: 6
+  since: '2026-11-14'
+  text: The construction round has a goal prompt, the builder's brief, but lives in the frame (core/construction.py, core/jobs/).
+  plan: Make it a piece with its own module file; the worker that runs rounds stays in the frame.

@@ -1,0 +1,32 @@
+---
+name: board
+title: Board and Ideas
+purpose: Hold what the house wants from the owner, with their answers.
+status: standard
+trigger:
+  owner: [a reply, a yes or a no in the app]
+sources:
+  agents' items: {origin: house, access: written by the role sessions}
+  owner's answers: {origin: owner, access: taps in the app}
+goal: none
+record:
+  owns: [wiki/board.yaml, wiki/suggestions.yaml]
+  reads: []
+acts: []
+emits: {}
+listens: {}
+shows: [Dev, Board]
+budget: {run_cost_cap_usd: 0}
+---
+
+## What it is for
+
+Two lists the agents keep for the owner. The Board holds what needs them now, and Ideas holds suggestions that want a yes, a no or a line of feedback.
+
+## How it decides
+
+It does not. It shows the two files and writes the owner's answers back into them. A reply reaches the role that posted the item, and a yes on an idea files a build request through the frame.
+
+## Take it out and
+
+The Board tab goes, and the agents lose their way to ask the owner anything.

@@ -2,7 +2,7 @@
 
 The house's standing rules for every agent that builds it, beside the hard rules in CLAUDE.md. The architect keeps this file. It changes only with the owner's yes, and it stays one screen long, so a new rule merges with an old one or replaces it. The reasons and the details are in the module standard, `wiki/notes/module-standard.md`.
 
-New work follows every rule. Code that breaks one today is listed in the standard's debt list, which only shrinks. Leave that code alone unless your task is to fix it.
+New work follows every rule, and `make test` fails when code breaks one in a new way. Code that broke one on the first day is listed in `apps/debt.yaml`, which only shrinks, and Dev, Furniture shows it. Leave that code alone unless your task is to fix it, and delete an entry when you fix it.
 
 1. Everything above the record is defined by its pieces, their boundaries and the signals between them.
 2. Each piece is defined by its module file, `apps/<piece>/module.md`, and keeps the module shape: trigger, sources, goal, record, actions and signals. Code that does what its file does not declare is a bug.

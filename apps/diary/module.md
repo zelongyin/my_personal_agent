@@ -1,0 +1,35 @@
+---
+name: diary
+title: Diary
+purpose: Write a short entry about the house's day every night.
+status: flagged
+trigger:
+  clock: "23:30"
+sources:
+  history and handoffs: {origin: house, access: the git log and agent/team/*/log.md}
+goal:
+  prompt: prompts/diary.v2.md
+  tools: none
+  output: a short entry, checked
+record:
+  owns: [wiki/diary/]
+  reads: [briefings, briefing_chat, mail]
+  frame: [items, scores, feedback, notes, runs]
+acts: []
+emits: {}
+listens: {}
+shows: [Dev, Diary]
+budget: {run_cost_cap_usd: 0.1}
+---
+
+## What it is for
+
+One short entry about the house's day at 23:30, written from the database, the git log and the team's handoffs. On Sundays it looks back over the week.
+
+## How it decides
+
+A tool-less model reads the day as data and writes about 150 words.
+
+## Take it out and
+
+Nothing else notices. It borrows two helpers from the briefing and the wiki's page builder, which is its debt.

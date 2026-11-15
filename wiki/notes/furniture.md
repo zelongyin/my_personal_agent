@@ -2,7 +2,7 @@
 
 Every part of the house in one list: what each piece does, when it runs, what it reads and writes, what it has cost, and how firmly it is attached to the rest.
 
-*As built on November 12, 2026, checked against the code and the database. The numbers will drift. The last section proposes generating this page so that it cannot. The module standard, in Notes, now says how the generated page will work.*
+*As built on November 12, 2026, checked against the code and the database. The numbers will drift. The last section proposes generating this page so that it cannot. That page now exists: Dev, Furniture is drawn from every piece's module file and checked against the code at every build. This note stays as the record of November 12.*
 
 <style>
 .fp-i{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

@@ -1,0 +1,477 @@
+"""The furniture as the house sees it: each piece's module file (apps/<piece>/module.md) read beside what its code does,
+and the module standard's checks run over both (agent/CONSTITUTION.md, wiki/notes/module-standard.md).
+
+Plain code: no model, no network, no writes. It finds pieces by their folders and names none of them. The wiki renders
+the result as Dev, Furniture on every site build, so the page follows every change to the house.
+
+Today's violations are listed in apps/debt.yaml. A violation found here and listed there is known debt; one that is not
+listed is new; an entry that no longer matches anything is fixed and should be deleted, so the list only shrinks.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+from pathlib import Path
+
+import yaml
+
+from core.config import ROOT
+
+APPS = ROOT / "apps"
+CORE = ROOT / "core"
+SCHEMA = CORE / "db" / "schema.sql"
+DEBT = APPS / "debt.yaml"
+
+FIELDS = ("name", "purpose", "status", "trigger", "sources", "goal", "record", "acts", "emits", "listens", "shows", "budget")
+STATUSES = ("standard", "beta", "flagged", "retiring")
+GATES = ("tap", "contained")
+MODES = ("draft", "contained")
+ORIGINS = ("owner", "house", "outside")
+SIZE_WARN = 1500  # lines of Python, tests excluded: above this a piece is worth a look, never flagged on size alone
+
+# The frame's own tables: the house-wide stores every piece uses. Pieces write them through the frame's functions,
+# never with their own SQL (constitution, rule 5). Every other table belongs to the one piece that declares it.
+FRAME_TABLES = frozenset({"schema_version", "apps", "items", "embeddings", "runs", "scores", "feedback", "jobs", "inbox",
+                          "conversation", "profile_versions", "source_state", "notes", "push_subscriptions", "kv"})
+
+# Which constitution rule each kind of violation breaks, and its words on the page.
+RULES = {
+    "no-module": (2, "has no module file"),
+    "missing-field": (2, "its module file has no {subject}"),
+    "bad-field": (2, "its module file has an unclear {subject}"),
+    "name-mismatch": (2, "its module file is named {subject}"),
+    "clock-mismatch": (2, "its module file says the clock is {subject}, app.yaml says otherwise"),
+    "undeclared-model": (2, "calls a model but declares no goal"),
+    "prompt-missing": (2, "its goal names {subject}, which does not exist"),
+    "reads-undeclared": (2, "reads `{subject}` without declaring it"),
+    "imports-piece": (4, "imports the code of {subject}"),
+    "signal-unmatched": (4, "{subject}"),
+    "writes-unowned": (5, "writes `{subject}`, which is not its table"),
+    "table-two-owners": (5, "`{subject}` is claimed by more than one owner"),
+    "table-no-owner": (5, "`{subject}` has no owner"),
+    "frame-names-piece": (6, "the frame names {subject}"),
+    "act-no-gate": (9, "an action in the world has no tap or contained gate: {subject}"),
+}
+WARNINGS = {
+    "size": "is {subject} lines of code; worth a look for a second job",
+    "purpose-and": "its purpose has an \"and\": one job or two?",
+    "owns-unused": "declares `{subject}` but never writes it",
+    "status-optimistic": "says it is standard but has {subject} debt",
+}
+
+# SQL keywords are matched in capitals only: the code writes SQL that way, and `from apps.x import` must not read as a query.
+_WRITE = re.compile(r"\b(?:INSERT(?:\s+OR\s+[A-Z]+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_][a-z0-9_]*)")
+_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)")
+_IMPORT = re.compile(r"^\s*(?:from\s+apps\.([a-z_0-9]+)|import\s+apps\.([a-z_0-9]+)|from\s+apps\s+import\s+([a-z_0-9]+))", re.M)
+_MODEL = re.compile(r"\bcore\.llm\b|from core import llm|\banthropic\b|ClaudeChat")
+_NAMED = re.compile(r"[\"']apps\.([a-z_0-9]+)(?:\.[a-z_0-9]+)*[\"']")  # "apps.x.build" handed to importlib
+_TABLE = re.compile(r"CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)", re.I)
+
+
+# ---- reading --------------------------------------------------------------------------------------------------------
+
+def tables(schema: Path = SCHEMA) -> list[str]:
+    return _TABLE.findall(schema.read_text(encoding="utf-8")) if schema.exists() else []
+
+
+def piece_dirs(apps: Path = APPS) -> list[Path]:
+    """Every folder under apps/ with an app.yaml is a piece."""
+    return sorted(d for d in apps.iterdir() if d.is_dir() and (d / "app.yaml").exists())
+
+
+def read_module(path: Path) -> tuple[dict | None, str, str]:
+    """(header, body, error) from a module file: a YAML header between two --- lines, then Markdown."""
+    if not path.exists():
+        return None, "", ""
+    text = path.read_text(encoding="utf-8")
+    m = re.match(r"^---\n(.*?)\n---\n?(.*)$", text, re.S)
+    if not m:
+        return None, text, "no header between --- lines"
+    try:
+        head = yaml.safe_load(m.group(1)) or {}
+    except yaml.YAMLError as e:
+        return None, m.group(2), f"header is not YAML: {e}".splitlines()[0]
+    if not isinstance(head, dict):
+        return None, m.group(2), "header is not a mapping"
+    return head, m.group(2).strip(), ""
+
+
+def _py(d: Path):
+    return sorted(p for p in d.rglob("*.py") if "tests" not in p.relative_to(d).parts and "__pycache__" not in p.parts)
+
+
+def _imports(text: str) -> set[str]:
+    return {next(g for g in m if g) for m in _IMPORT.findall(text)}
+
+
+def code_facts(d: Path, known: set[str]) -> dict:
+    """What a piece's code does, read from its source: tables it writes and reads, pieces it imports, prompts, size."""
+    name = d.name
+    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in _py(d)}
+    code = "\n".join(texts.values())
+    writes = set(_WRITE.findall(code)) & known
+    reads = set(_READ.findall(code)) & known
+    prompts = sorted(str(p.relative_to(d)) for p in d.rglob("prompts/*.md"))
+    live = [p for p in prompts if Path(p).name in code]
+    return {"writes": sorted(writes), "reads": sorted(reads - writes), "imports": sorted(_imports(code) - {name}),
+            "prompts": prompts, "live_prompts": live, "has_model": bool(_MODEL.search(code)),
+            "lines": sum(t.count("\n") for t in texts.values()), "files": len(texts)}
+
+
+def frame_imports(core: Path = CORE) -> dict[str, int]:
+    """Lines in the frame (core/) that name a piece, per piece: an import, or a module path handed to importlib."""
+    out: dict[str, int] = {}
+    for p in _py(core):
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            named = {next(g for g in m if g) for m in _IMPORT.findall(line)} | set(_NAMED.findall(line))
+            for piece in named:
+                out[piece] = out.get(piece, 0) + 1
+    return out
+
+
+def load_app(d: Path) -> dict:
+    try:
+        return yaml.safe_load((d / "app.yaml").read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def load_debt(path: Path = DEBT) -> list[dict]:
+    if not path.exists():
+        return []
+    d = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return [e for e in (d.get("debt") or []) if isinstance(e, dict)]
+
+
+# ---- words ----------------------------------------------------------------------------------------------------------
+
+def clock_words(s: str | None) -> str:
+    """A systemd OnCalendar string from app.yaml in plain words: "*:00/30" → every 30 min, "06:20" → daily 06:20."""
+    s = str(s or "").strip()
+    if not s:
+        return ""
+    m = re.fullmatch(r"\*:(\d{2})/(\d+)", s)
+    if m:
+        n = int(m.group(2))
+        return f"every {n} min" if n < 60 else f"every {n // 60} h"
+    m = re.fullmatch(r"(?:\*-\*-\*\s+)?(\d{1,2}):(\d{2})(?::00)?(?:\s+\S+)?", s)
+    if m:
+        return f"daily {int(m.group(1)):02d}:{m.group(2)}"
+    m = re.fullmatch(r"\*:(\d{2})", s)
+    if m:
+        return f"hourly at :{m.group(1)}"
+    return s
+
+
+def _as_list(v) -> list:
+    if v is None:
+        return []
+    if isinstance(v, dict):
+        return list(v)
+    if isinstance(v, (list, tuple)):
+        return list(v)
+    return [v]
+
+
+def _kinds(v) -> list[str]:
+    """emits/listens as a mapping {kind: {...}} or a list of kinds or of one-key mappings."""
+    out = []
+    for x in _as_list(v):
+        out += list(x) if isinstance(x, dict) else [str(x)]
+    return out
+
+
+def _listen_spec(listens, kind: str) -> dict:
+    if isinstance(listens, dict):
+        v = listens.get(kind)
+        return v if isinstance(v, dict) else {}
+    for x in _as_list(listens):
+        if isinstance(x, dict) and kind in x and isinstance(x[kind], dict):
+            return x[kind]
+    return {}
+
+
+def _acts(v) -> list[dict]:
+    out = []
+    for x in _as_list(v):
+        if isinstance(x, dict) and len(x) == 1 and isinstance(next(iter(x.values())), dict):
+            what, spec = next(iter(x.items()))
+            out.append({"what": str(what), **spec})
+        elif isinstance(x, dict):
+            out.append({"what": str(x.get("what", "")), **x})
+        else:
+            out.append({"what": str(x)})
+    return out
+
+
+# ---- the check ------------------------------------------------------------------------------------------------------
+
+def _v(piece: str, kind: str, subject: str = "", level: str = "debt") -> dict:
+    if level == "debt":
+        rule, words = RULES[kind]
+    else:
+        rule, words = None, WARNINGS[kind]
+    return {"key": f"{piece}:{kind}:{subject}", "piece": piece, "kind": kind, "subject": subject, "rule": rule,
+            "level": level, "text": words.format(subject=subject)}
+
+
+def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = None) -> list[dict]:
+    """The standard's per-piece checks: the file complete and true to the code."""
+    name, h, f = p["name"], p["module"], p["facts"]
+    out = []
+    if h is None:
+        out.append(_v(name, "no-module"))
+        for t in f["writes"]:
+            if t in FRAME_TABLES:
+                out.append(_v(name, "writes-unowned", t))
+        for x in f["imports"]:
+            out.append(_v(name, "imports-piece", x))
+        return out
+    for k in FIELDS:
+        if k not in h or (k in ("name", "purpose", "status", "trigger", "goal", "record") and not h.get(k)):
+            out.append(_v(name, "missing-field", k))
+    if h.get("name") and str(h["name"]) != name:
+        out.append(_v(name, "name-mismatch", str(h["name"])))
+    if h.get("status") and h["status"] not in STATUSES:
+        out.append(_v(name, "bad-field", "status"))
+    purpose = str(h.get("purpose") or "").strip()
+    if purpose and len(re.findall(r"[.!?](?:\s|$)", purpose)) > 1:
+        out.append(_v(name, "bad-field", "purpose (more than one sentence)"))
+    if re.search(r"\band\b", purpose):
+        out.append(_v(name, "purpose-and", level="warn"))
+    trig = h.get("trigger") or {}
+    clock = trig.get("clock") if isinstance(trig, dict) else None
+    sched = p["app"].get("schedule")
+    if clock and sched and str(clock).strip() != str(sched).strip():
+        out.append(_v(name, "clock-mismatch", str(clock)))
+    srcs = h.get("sources") or {}
+    for s, spec in (srcs.items() if isinstance(srcs, dict) else []):
+        if not isinstance(spec, dict) or spec.get("origin") not in ORIGINS:
+            out.append(_v(name, "bad-field", f"origin of source {s}"))
+    goal = h.get("goal")
+    if goal in (None, "none", "None") or goal == {}:
+        if f["has_model"]:
+            out.append(_v(name, "undeclared-model"))
+    elif isinstance(goal, dict):
+        for pr in _as_list(goal.get("prompt")):
+            if pr and not (p["dir"] / str(pr)).exists():
+                out.append(_v(name, "prompt-missing", str(pr)))
+    rec = h.get("record") or {}
+    owns = set(_as_list(rec.get("owns"))) if isinstance(rec, dict) else set()
+    reads = set(_as_list(rec.get("reads"))) if isinstance(rec, dict) else set()
+    frame = set(_as_list(rec.get("frame"))) if isinstance(rec, dict) else set()
+    for t in f["writes"]:
+        if t not in owns:
+            v = _v(name, "writes-unowned", t)
+            who = [o for o in owners.get(t, []) if o != name]
+            v["text"] = (f"writes the frame's `{t}` with its own SQL" if "frame" in who
+                         else f"writes `{t}`, which belongs to {who[0]}" if who else f"writes `{t}`, which no piece declares")
+            out.append(v)
+    for t in f["reads"]:
+        if t not in owns | reads | frame:
+            out.append(_v(name, "reads-undeclared", t))
+    for t in sorted(owns):
+        if t not in f["writes"] and t in (known if known is not None else owners):
+            out.append(_v(name, "owns-unused", t, level="warn"))
+    for x in f["imports"]:
+        out.append(_v(name, "imports-piece", x))
+    budget, caps = h.get("budget"), p["app"].get("budgets")
+    if isinstance(budget, dict) and isinstance(caps, dict) and budget != caps:
+        out.append(_v(name, "bad-field", "budget (it differs from app.yaml)"))
+    for a in _acts(h.get("acts")):
+        if a.get("gate") not in GATES:
+            out.append(_v(name, "act-no-gate", a["what"]))
+    if f["lines"] > SIZE_WARN:
+        out.append(_v(name, "size", f"{f['lines']:,}", level="warn"))
+    return out
+
+
+def check_house(pieces: list[dict], known: list[str], framed: dict[str, int]) -> list[dict]:
+    """The standard's house-wide checks: one owner per table, a frame that names no piece, signals that meet."""
+    out = []
+    owners = table_owners(pieces, set(known))
+    if all(p["module"] is not None for p in pieces):
+        for t in known:
+            if not owners.get(t):
+                out.append(_v("house", "table-no-owner", t))
+    for t, who in sorted(owners.items()):
+        if len(who) > 1:
+            out.append(_v("house", "table-two-owners", t))
+    names = {p["name"] for p in pieces}
+    for piece, n in sorted(framed.items()):
+        if piece in names:
+            v = _v("frame", "frame-names-piece", piece)
+            v["text"] = f"the frame names {piece} in {n} line{'s' if n != 1 else ''}"
+            out.append(v)
+    sent = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("emits"))}
+    heard = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("listens"))}
+    for k in sorted(sent - heard):
+        out.append(_v("house", "signal-unmatched", f"{k} is sent but nobody listens"))
+    for k in sorted(heard - sent):
+        out.append(_v("house", "signal-unmatched", f"{k} is listened for but nobody sends it"))
+    return out
+
+
+def table_owners(pieces: list[dict], known: set[str] | None = None) -> dict[str, list[str]]:
+    """Table -> who declares it: "frame" for the frame's tables, else the pieces whose module file owns it. Files a
+    piece owns (paths, not tables) are left out."""
+    owners: dict[str, list[str]] = {t: ["frame"] for t in FRAME_TABLES}
+    for p in pieces:
+        rec = (p["module"] or {}).get("record") or {}
+        for t in _as_list(rec.get("owns")) if isinstance(rec, dict) else []:
+            t = str(t)
+            if known is None or t in known:
+                owners.setdefault(t, []).append(p["name"])
+    return owners
+
+
+def links(pieces: list[dict]) -> list[dict]:
+    """Every link between pieces: signals (declared, the standard) and code imports (today's debt)."""
+    out = []
+    by_kind: dict[str, list[str]] = {}
+    for p in pieces:
+        for k in _kinds((p["module"] or {}).get("listens")):
+            by_kind.setdefault(k, []).append(p["name"])
+    for p in pieces:
+        for k in _kinds((p["module"] or {}).get("emits")):
+            for to in by_kind.get(k, []):
+                spec = next((_listen_spec(q["module"].get("listens"), k) for q in pieces if q["name"] == to), {})
+                out.append({"from": p["name"], "to": to, "via": "signal", "kind": k, "mode": spec.get("mode", "draft")})
+        for x in p["facts"]["imports"]:
+            out.append({"from": p["name"], "to": x, "via": "import", "kind": "", "mode": ""})
+    return out
+
+
+def outside_reach(pieces: list[dict], owners: dict[str, list[str]], ls: list[dict]) -> dict[str, list[str]]:
+    """Which pieces outside content can reach, and through what: a source marked outside, a table written by a piece
+    outside content reaches, a signal from one, or an import of one. The wall holds if every such piece acts in the
+    world only through a tap or into a contained place."""
+    why: dict[str, list[str]] = {}
+    for p in pieces:
+        srcs = (p["module"] or {}).get("sources") or {}
+        outs = [s for s, spec in (srcs.items() if isinstance(srcs, dict) else []) if isinstance(spec, dict) and spec.get("origin") == "outside"]
+        if outs:
+            why[p["name"]] = [f"reads {', '.join(outs)}"]
+    changed = True
+    while changed:
+        changed = False
+        for p in pieces:
+            if p["name"] in why:
+                continue
+            rec = (p["module"] or {}).get("record") or {}
+            reads = set(_as_list(rec.get("reads")) if isinstance(rec, dict) else []) | set(p["facts"]["reads"])
+            for t in sorted(reads):
+                src = [o for o in owners.get(t, []) if o in why]
+                if src:
+                    why[p["name"]] = [f"reads `{t}` from {src[0]}"]
+                    changed = True
+                    break
+            if p["name"] in why:
+                continue
+            for link in ls:  # content flows to a listener from its sender, and to an importer from the code it calls
+                if link["via"] == "signal" and link["to"] == p["name"] and link["from"] in why:
+                    why[p["name"]] = [f"hears {link['kind']} from {link['from']}"]
+                    changed = True
+                    break
+                if link["from"] == p["name"] and link["via"] == "import" and link["to"] in why:
+                    why[p["name"]] = [f"imports {link['to']}"]
+                    changed = True
+                    break
+    return why
+
+
+def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path: Path = DEBT,
+          today: dt.date | None = None) -> dict:
+    """Everything the Furniture tab shows: the pieces with their files and facts, the links, the check, the debt."""
+    known = tables(schema)
+    kset = set(known)
+    framed = frame_imports(core)
+    pieces = []
+    for d in piece_dirs(apps):
+        head, body, err = read_module(d / "module.md")
+        app = load_app(d)
+        pieces.append({"name": d.name, "dir": d, "app": app, "module": head, "body": body, "error": err,
+                       "title": str((head or {}).get("title") or app.get("title") or d.name.capitalize()),
+                       "facts": code_facts(d, kset), "framed": framed.get(d.name, 0)})
+    owners = table_owners(pieces, kset)
+    found = []
+    for p in pieces:
+        vs = check_piece(p, owners, kset)
+        if p["error"]:
+            vs.insert(0, _v(p["name"], "bad-field", f"header ({p['error']})"))
+        p["violations"] = vs
+        found += vs
+    found += check_house(pieces, known, framed)
+    ls = links(pieces)
+    reach = outside_reach(pieces, owners, ls)
+    for p in pieces:
+        p["outside"] = reach.get(p["name"], [])
+        p["acts"] = _acts((p["module"] or {}).get("acts"))
+        p["status"] = (p["module"] or {}).get("status") or "flagged"
+    entries = load_debt(debt_path)
+    by_key = {_entry_key(e): e for e in entries}
+    debts = [v for v in found if v["level"] == "debt"]
+    for v in debts:
+        e = by_key.get(v["key"])
+        v["state"] = "known" if e else "new"
+        v["since"] = (e or {}).get("since", "")
+        v["plan"] = (e or {}).get("plan", "")
+    live = {v["key"] for v in debts}
+    fixed = [{**e, "key": _entry_key(e), "state": "fixed"} for e in entries
+             if not e.get("manual") and _entry_key(e) not in live]
+    manual = [{**e, "key": _entry_key(e), "state": "known", "text": e.get("text", ""), "rule": e.get("rule")}
+              for e in entries if e.get("manual")]
+    for p in pieces:
+        p["debt"] = [v for v in p["violations"] if v["level"] == "debt"] + [m for m in manual if m.get("piece") == p["name"]]
+        if p["status"] == "standard" and p["debt"]:
+            w = _v(p["name"], "status-optimistic", str(len(p["debt"])), level="warn")
+            p["violations"].append(w)
+            found.append(w)
+        p["warnings"] = [v for v in p["violations"] if v["level"] == "warn"]
+    return {"pieces": pieces, "links": ls, "tables": known, "owners": owners, "framed": framed,
+            "debt": debts + manual, "fixed": fixed, "warnings": [v for v in found if v["level"] == "warn"],
+            "house_debt": [v for v in debts if v["piece"] in ("house", "frame")] + manual,
+            "counts": {"pieces": len(pieces), "defined": sum(p["module"] is not None for p in pieces),
+                       "debt": len(debts) + len(manual), "new": sum(v["state"] == "new" for v in debts),
+                       "fixed": len(fixed), "signals": sum(link["via"] == "signal" for link in ls),
+                       "imports": sum(link["via"] == "import" for link in ls),
+                       "framed": sum(1 for n in framed if n in {p["name"] for p in pieces}),
+                       "framed_lines": sum(v for k, v in framed.items() if k in {p["name"] for p in pieces})},
+            "built": (today or dt.date.today()).isoformat()}
+
+
+def _entry_key(e: dict) -> str:
+    return f"{e.get('piece', '')}:{e.get('kind', '')}:{e.get('subject', '')}"
+
+
+def debt_yaml(h: dict, since: str, plans: dict[str, str] | None = None) -> str:
+    """Today's computed violations as a debt list, for seeding apps/debt.yaml (python -m core.furniture --seed)."""
+    plans = plans or {}
+    rows = []
+    for v in h["debt"]:
+        if v.get("manual"):
+            continue
+        rows.append({"piece": v["piece"], "kind": v["kind"], "subject": v["subject"], "since": v.get("since") or since,
+                     "plan": v.get("plan") or plans.get(v["kind"], "")})
+    return yaml.safe_dump({"debt": rows}, sort_keys=False, allow_unicode=True, width=120)
+
+
+def main(argv: list[str]) -> int:
+    h = house()
+    if "--seed" in argv:
+        print(debt_yaml(h, dt.date.today().isoformat()), end="")
+        return 0
+    c = h["counts"]
+    print(f"{c['pieces']} pieces, {c['defined']} with a module file; {c['debt']} debt ({c['new']} new, {c['fixed']} fixed);"
+          f" {c['signals']} signals, {c['imports']} imports between pieces; the frame names {c['framed']} pieces in {c['framed_lines']} lines")
+    for v in h["debt"]:
+        if v.get("state") == "new":
+            print(f"  new  {v['piece']}: {v['text']}")
+    for e in h["fixed"]:
+        print(f"  fixed {e['key']}: delete its entry in apps/debt.yaml")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    raise SystemExit(main(sys.argv[1:]))
