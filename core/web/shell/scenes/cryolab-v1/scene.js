@@ -167,13 +167,24 @@
     const mark = () => btn.classList.toggle("has-new", !!(sw && sw.querySelector(".star")) && wrap.hidden);
     if (sw) new MutationObserver(mark).observe(sw, { subtree: true, childList: true });
     mark();
-    btn.addEventListener("click", () => {
-      const open = wrap.hidden;
+    // the Board and the chat are one switch (owner, 2026-11-14): one shows at a time. Opening the Board lays the chat
+    // aside and its button reads "off"; the chat's button, pressed then, closes the Board and brings the chat back
+    const eye = document.getElementById("act-eye"), chat = scene.querySelector(":scope>.brief.act");
+    const eyeShows = (on) => { if (!eye) return; eye.setAttribute("aria-pressed", on ? "false" : "true");
+      eye.setAttribute("aria-label", on ? "Hide the chat" : "Show the chat"); eye.title = eye.getAttribute("aria-label"); };
+    const setBoard = (open) => {
       wrap.hidden = !open; scene.classList.toggle("board-open", open);
       btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-label", open ? "Back to the chat" : "Open the Board");
       if (open && window.paBoard) { window.paBoard.show("ideas"); window.paBoard.show("board"); }  // both count as seen
       if (open) wrap.scrollTop = 0;
+      eyeShows(!open && !chat.classList.contains("act-hidden"));
       mark();
+    };
+    btn.addEventListener("click", () => setBoard(wrap.hidden));
+    if (eye) eye.addEventListener("click", (e) => {  // registered before briefing.js's own handler, so it runs first
+      if (wrap.hidden) return;
+      setBoard(false);
+      if (!chat.classList.contains("act-hidden")) e.stopImmediatePropagation();  // the chat is already on: just show it
     });
   })();
   // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts

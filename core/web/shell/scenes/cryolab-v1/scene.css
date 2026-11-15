@@ -165,7 +165,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>button.act-boardbtn[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
 :root.pa-active .c1>button.act-boardbtn.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
 :root.pa-active .c1.board-open>.brief.act{display:none}
-:root.pa-active .c1.board-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(to bottom,rgba(3,7,9,.66),rgba(3,7,9,.78))}
+:root.pa-active .c1.board-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(to bottom,rgba(3,7,9,.62),rgba(3,7,9,.74))}  /* the chat's shade, so switching never changes the light */
 :root.pa-active .c1>.c1-board{position:absolute;z-index:5;top:0;bottom:0;left:var(--c1crop, 0px);right:var(--c1crop, 0px);overflow-y:auto;overscroll-behavior:contain;
   padding:3.4rem .7rem 1rem;color:#f2f3ec;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3rem);mask-image:linear-gradient(to bottom,transparent 0,#000 3rem)}
 :root.pa-active .c1>.c1-board[hidden]{display:none}
