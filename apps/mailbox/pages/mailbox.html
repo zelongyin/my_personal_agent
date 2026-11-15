@@ -9,7 +9,6 @@
   </div></div>
   {% if m.summary or m.ev %}<div class="sumrow">{% if m.summary %}<p class="reason">{{ m.summary }}</p>{% endif %}
   {% if m.ev %}<p class="ml-ev{{ ' ok' if m.ev_ok }}"><b>{{ m.ev.title }}</b> · {{ m.ev_when }}{% if m.ev.location %} · {{ m.ev.location }}{% endif %}<span class="st">{{ m.ev_state }}</span></p>{% endif %}</div>{% endif %}
-  <template class="mailbody">{{ m.body or '(no text in this message)' }}</template>
   <div class="actions" role="group" aria-label="Done and feedback">
     <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}">{{ 'Undo' if m.status == 'done' else 'Done' }}</button>
     <button type="button" class="fb-btn" aria-expanded="false" aria-label="Feedback on this message" title="Feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path class="up" d="M9 11.5l2 2 4-4.5"/><path class="down" d="M9.5 8.5l5 5M14.5 8.5l-5 5"/><path class="lines" d="M8 9h8M8 12.5h5"/></svg></button>
@@ -211,12 +210,15 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   }
   document.querySelectorAll('.card.ml').forEach(function(card){
     card.querySelector('.title .open').addEventListener('click', function(){
-      var t=card.querySelector('template.mailbody');
+      // the text is its own file (mailbody/<id>.txt), fetched on open so the page stays small
+      var bd=document.getElementById('ml-dlg-body'), id=card.dataset.id;
       document.getElementById('ml-dlg-from').innerHTML=esc(card.querySelector('.outlet').firstChild.textContent.trim())+'<span class="when">'+esc(card.querySelector('.when').textContent)+'</span>';
       document.getElementById('ml-dlg-title').textContent=this.textContent;
-      document.getElementById('ml-dlg-body').innerHTML=render(t? t.content.textContent : '');
-      document.getElementById('ml-dlg-body').scrollTop=0;
+      bd.dataset.for=id; bd.innerHTML='<p class="muted">Opening…</p>'; bd.scrollTop=0;
       dlg.showModal();
+      fetch(root+'mailbody/'+encodeURIComponent(id)+'.txt',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function(t){ if(bd.dataset.for===id) bd.innerHTML=render(t); })
+        .catch(function(){ if(bd.dataset.for===id) bd.innerHTML='<p class="muted">Couldn’t load this message. Check the connection and open it again.</p>'; });
     });
   });
   document.getElementById('ml-dlg-x').addEventListener('click', function(){ dlg.close(); });

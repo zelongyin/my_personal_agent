@@ -85,4 +85,24 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
         "last_run": (lambda r: dict(r) if r else None)(conn.execute("SELECT * FROM runs WHERE app='mailbox' ORDER BY started_at DESC LIMIT 1").fetchone()),
         "account": s.notify.model_dump().get("email_to", ""),
     }
+    bodies(priv / "mailbody", rows)
     return web_build.write(priv / "mailbox.html", e.get_template("mailbox.html").render(**ctx))
+
+
+def bodies(folder: Path, rows: list[dict]) -> int:
+    """Each message's text in its own small file (mailbody/<item_id>.txt, private site), fetched when the owner opens
+    it. The page used to carry all of them inline, about 1.4 of its 1.9 MB. Files of messages no longer listed are removed.
+    Returns how many were written or changed."""
+    folder.mkdir(parents=True, exist_ok=True)
+    keep, n = set(), 0
+    for r in rows:
+        f = folder / f"{int(r['item_id'])}.txt"
+        keep.add(f.name)
+        text = r.get("body") or "(no text in this message)"
+        if not f.exists() or f.read_text(encoding="utf-8") != text:
+            f.write_text(text, encoding="utf-8")
+            n += 1
+    for f in folder.glob("*.txt"):
+        if f.name not in keep:
+            f.unlink()
+    return n
