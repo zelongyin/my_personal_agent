@@ -47,17 +47,31 @@
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function code(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function since(d) { return d ? '<span class="since">since ' + esc(d.slice(5).replace("-", "/")) + '</span>' : ""; }
+  // a reply that set an agent to work locks the item until it changes, so it is clear the work is underway; Unlock
+  // (this device) or deleting the reply opens it again
+  function lockOf(it) {
+    var reps = it.replies || [], r = reps[reps.length - 1];
+    if (!r || !(r.now || r.work) || ls("pa.unlock." + it.id) === String(reps.length)) return null;
+    return r;
+  }
+  function lockLine(it) {
+    var r = lockOf(it);
+    if (!r) return "";
+    var when = (r.on ? r.on.slice(5).replace("-", "/") : "") + (r.at ? " " + r.at : "");
+    return '<p class="bi-lock ' + (r.now ? "now" : "queue") + '">' + (r.now ? "⚡ The agent is on it" : "⏳ Queued for the next build round" + (r.inbox_id ? " (request #" + esc(r.inbox_id) + ")" : "")) +
+      (when ? '<span class="bi-on"> · since ' + esc(when) + "</span>" : "") + ' <button type="button" class="lnk bi-unlock">Unlock</button></p>';
+  }
   // each item shows as its title; opened, its details, the owner's replies, and a box to reply or add it to the agents' work
   function render() {
     // items that wait on the owner first, then the agents' (owner, 2026-11-14); each group keeps the file's order
     var ordered = items.filter(function (it) { return it.who === "owner"; }).concat(items.filter(function (it) { return it.who !== "owner"; }));
     list.innerHTML = ordered.map(function (it) {
       var reps = (it.replies || []).map(function (r, n) {
-        return '<li data-n="' + n + '"><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") +
+        return '<li data-n="' + n + '"><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">⏳ queued' + (r.inbox_id ? " #" + esc(r.inbox_id) : "") + '</span>' : r.now ? ' <span class="bi-work now">⚡ sent now</span>' : "") +
           ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></li>';
       }).join("");
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
-        '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
+        '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (lockOf(it) ? (lockOf(it).now ? ' <span class="bi-st" title="The agent is on it">⚡</span>' : ' <span class="bi-st" title="Queued for the build round">⏳</span>') : "") + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
         (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
         ((it.commands || []).length ? '<ol class="bi-cmds">' + it.commands.map(function (c) {
@@ -67,10 +81,19 @@
         }).join("") + '</ol>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
         '<form class="rv bi-form"><textarea class="grow" rows="2" data-enter="newline" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item"></textarea>' +
-        '<button type="submit" data-w="0">Reply</button><button type="submit" data-w="1">Add to agents’ work</button></form>' +
+        '<button type="submit" data-r="now" title="Send to the agent now: it starts on it in its session">⚡ Do now</button>' +
+        '<button type="submit" data-r="queue" title="Add to the queued requests: the next build round takes it">⏳ Queue</button></form>' +
+        lockLine(it) +
         '<p class="bi-hint small muted">Enter starts a new line' + (fine ? "; Ctrl+Enter or ⌘+Enter sends" : "") + '.</p>' +
         '<p class="bi-msg small muted" aria-live="polite"></p></div></details></li>';
     }).join("");
+    list.querySelectorAll(".bi-lock").forEach(function (p) {
+      var form = p.parentElement.querySelector(".bi-form"), r = lockOf(items.filter(function (x) { return x.id === p.closest("li[data-id]").dataset.id; })[0] || {});
+      if (!form || !r) return;
+      form.classList.add("locked");
+      form.querySelectorAll("textarea,button").forEach(function (x) { x.disabled = true; });
+      var chosen = form.querySelector('button[data-r="' + (r.now ? "now" : "queue") + '"]'); if (chosen) chosen.setAttribute("aria-pressed", "true");
+    });
     empty.hidden = items.length > 0;
     count.textContent = items.length ? "(" + items.length + ")" : "";
     signed("board", items.map(function (it) { return it.id + ":" + it.title + ":" + (it.replies || []).length; }).join("|"));
@@ -103,20 +126,27 @@
       .catch(function () { b.disabled = false; msg.textContent = "Couldn’t delete. Try again."; });
   });
 
+  board.addEventListener("click", function (e) {
+    var u = e.target.closest(".bi-unlock"); if (!u) return;
+    var li = u.closest("li[data-id]"), it = items.filter(function (x) { return x.id === li.dataset.id; })[0];
+    if (!it) return;
+    ls("pa.unlock." + it.id, String((it.replies || []).length)); render();
+    var d = list.querySelector('li[data-id="' + it.id + '"] details'); if (d) d.open = true;
+  });
   board.addEventListener("submit", function (e) {
     var form = e.target.closest(".bi-form"), li = e.target.closest("li[data-id]");
     if (!form || !li) return;
     e.preventDefault();
-    var inp = form.querySelector("textarea"), work = e.submitter && e.submitter.dataset.w === "1", msg = li.querySelector(".bi-msg");
+    var inp = form.querySelector("textarea"), route = (e.submitter && e.submitter.dataset.r) || "now", work = route === "queue", msg = li.querySelector(".bi-msg");
     var text = inp.value.trim();
     if (!text) { msg.textContent = work ? "Say what the agents should do." : "Write a reply first."; inp.focus(); return; }
     form.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-    fetch(api + "board/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, work: work }) })
+    fetch(api + "board/" + encodeURIComponent(li.dataset.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, route: route }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (it) {
         items = items.map(function (x) { return x.id === it.id ? it : x; }); render();
         var open = list.querySelector('li[data-id="' + it.id + '"] details'); if (open) open.open = true;
-        var m = list.querySelector('li[data-id="' + it.id + '"] .bi-msg'); if (m) m.textContent = work ? "Saved, and added to the agents’ next build round." : "Reply saved.";
+        var m = list.querySelector('li[data-id="' + it.id + '"] .bi-msg'); if (m) m.textContent = work ? "Queued: the next build round takes it." : (it.notified && it.notified.delivered ? "Sent: the agent has it now." : "Saved. The agent’s session isn’t open, so it reads this at its next task.");
       })
       .catch(function () { form.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); msg.textContent = "Couldn’t save. Try again."; });
   });

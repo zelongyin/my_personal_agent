@@ -265,7 +265,8 @@ def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_
 
 class BoardReply(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
-    work: bool = False  # also add it to the agents' work (the construction inbox)
+    route: str = Field(default="now", pattern="^(now|queue)$")  # Do now: the posting role's live session; Queue: the next build round
+    work: bool = False  # older clients: the same as route "queue"
 
 
 @app.get("/api/board")
@@ -277,22 +278,39 @@ def board_items(login: str = Depends(owner_login)):
 
 @app.post("/api/board/{item_id}")
 def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), c=Depends(conn)):
-    """The owner replies on a board item; written back to the YAML. With work, the reply is also filed in the
-    construction inbox, so the next build round takes it on."""
+    """The owner replies on a board item; written back to the YAML. Each reply goes one way only, so no task is done
+    twice (owner, 2026-11-14): "now" sends it to the role that posted the item, to act on in its live session; "queue"
+    files it in the construction inbox for the next build round, and the role only hears that it is queued."""
+    import datetime as dt
+
     from apps.board import board
     from core import construction
+    from core.items import clean_lines
+    from core.notify import sessions
+
+    queue = r.work or r.route == "queue"
+    cur = next((i for i in board.load() if i["id"] == item_id), None)
+    if cur is None:
+        raise HTTPException(404, "no such item")
+    said = clean_lines(r.text)
+    if not said:
+        raise HTTPException(422, "say something")
+    inbox_id = None
+    if queue:
+        inbox_id = construction.file_request(c, login, f"From the board item “{cur['title']}” ({cur['text']}): {said}",
+                                             source="board", context={"board_item": cur["id"]})
     try:
-        it = board.reply(item_id, r.text, work=r.work)
+        it = board.reply(item_id, said, work=queue, now=not queue, inbox_id=inbox_id, at=dt.datetime.now().strftime("%H:%M"))
     except KeyError:
         raise HTTPException(404, "no such item") from None
     except ValueError:
         raise HTTPException(422, "say something") from None
-    if r.work:
-        text = f"From the board item “{it['title']}” ({it['text']}): {it['replies'][-1]['text']}"
-        it["inbox_id"] = construction.file_request(c, login, text, source="board", context={"board_item": it["id"]})
-    # the role that posted the item hears about the reply now, not at its next task start
-    from core.notify import sessions
-    note = f"Owner replied on Board item “{it['title']}” ({it['id']}): {it['replies'][-1]['text']}" + (" [added to the agents' work]" if r.work else "")
+    if queue:
+        it["inbox_id"] = inbox_id
+        note = (f"FYI, owner queued a reply on Board item “{it['title']}” ({it['id']}) for the next build round, as request "
+                f"#{inbox_id}: {said} Do not work on it in this session; the build round takes it.")
+    else:
+        note = f"Owner asks you to act now on Board item “{it['title']}” ({it['id']}): {said}"
     it["notified"] = sessions.notify_role(it.get("role") or "backend", note)
     return it
 

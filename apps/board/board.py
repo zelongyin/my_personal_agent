@@ -89,7 +89,10 @@ def load(path: Path | None = None) -> list[dict]:
         d["who"] = d["who"] if d["who"] in ("owner", "agent") else "agent"
         d["title"] = d["title"] or title_of(d["text"])
         d["commands"] = commands_of(it)
-        d["replies"] = [{"text": str(r.get("text") or "").strip(), "on": str(r.get("on") or ""), "work": bool(r.get("work"))}
+        # each reply went one way (owner, 2026-11-14): `now` to the posting role's live session, `work` (queued) to the
+        # construction inbox for the next build round, as request `inbox_id`; `at` is the local time it was sent
+        d["replies"] = [{"text": str(r.get("text") or "").strip(), "on": str(r.get("on") or ""), "work": bool(r.get("work")),
+                         "now": bool(r.get("now")), "at": str(r.get("at") or ""), "inbox_id": r.get("inbox_id")}
                         for r in (it.get("replies") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
         out.append(d)
     return out
@@ -133,8 +136,10 @@ def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]
     raise KeyError(item_id)
 
 
-def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None) -> dict:
-    """The owner's reply on an item, written back to the file. Raises KeyError for an unknown id, ValueError if empty."""
+def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None, *,
+          now: bool = False, inbox_id: int | None = None, at: str = "") -> dict:
+    """The owner's reply on an item, written back to the file. `work`: queued for the build round (as `inbox_id`);
+    `now`: sent to the posting role's live session to act on. Raises KeyError for an unknown id, ValueError if empty."""
     path = path or FILE
     from core.items import clean_lines
 
@@ -150,6 +155,12 @@ def reply(item_id: str, text: str, work: bool = False, path: Path | None = None,
                 entry = {"text": text, "on": today or dt.date.today().isoformat()}
                 if work:
                     entry["work"] = True
+                    if inbox_id:
+                        entry["inbox_id"] = int(inbox_id)
+                elif now:
+                    entry["now"] = True
+                if at:
+                    entry["at"] = at
                 row.setdefault("replies", []).append(entry)
                 tmp = path.with_suffix(".tmp")
                 tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),

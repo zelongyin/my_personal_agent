@@ -185,6 +185,9 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board code{background:rgba(0,0,0,.35);color:#f2f3ec}
 :root.pa-active .c1>.c1-board section.board a{color:#ffd58a}
 :root.pa-active .c1>.c1-board section.board :is(button,.rv button,.bi-act button){border:0;border-radius:999px;background:rgba(255,255,255,.9);color:#1d1b18;box-shadow:none}
-:root.pa-active .c1>.c1-board section.board .rv button[type=submit][data-w="0"],:root.pa-active .c1>.c1-board section.board .bi-act button:first-child{background:var(--accent);color:var(--on-acc)}
+:root.pa-active .c1>.c1-board section.board .rv button[type=submit][data-r="now"],:root.pa-active .c1>.c1-board section.board .bi-act button:first-child{background:var(--accent);color:var(--on-acc)}
 :root.pa-active .c1>.c1-board section.board :is(textarea,input[type=text]){border:0;border-radius:.9rem;background:rgba(255,255,255,.92);color:#1d1b18;box-shadow:none}
 @media (min-width:700px){:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{font-size:.92rem}}
+:root.pa-active .c1>.c1-board section.board .bi-lock{background:rgba(255,255,255,.14);color:#ffd58a}
+:root.pa-active .c1>.c1-board section.board .bi-lock.queue{color:#f2f3ec}
+:root.pa-active .c1>.c1-board section.board .bi-lock .bi-unlock{background:none;color:#ffd58a;text-decoration:underline;padding:0}
