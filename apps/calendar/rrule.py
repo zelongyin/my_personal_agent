@@ -1,15 +1,26 @@
-"""Enough RRULE to expand a published calendar feed (Google's secret address, Outlook's published .ics) inside a window:
-FREQ daily/weekly/monthly/yearly, INTERVAL, COUNT, UNTIL, BYDAY (weekly days; monthly ordinals like 2TU, -1FR), BYMONTHDAY,
-BYMONTH, EXDATE, and RECURRENCE-ID overrides. Anything stranger falls back to the first occurrence only."""
+"""RRULE expansion for published calendar feeds (Google's secret address, Outlook's published .ics), which unlike
+CalDAV servers hand us the rule and expect us to expand it.
+
+The rule engine is python-dateutil (held on the 2.9 line): being right about RFC 5545 over years is the hard part,
+and our own hand-written one ignored BYSETPOS, so "the third Sunday of every month" the way Exchange writes it
+(MS-OXCICAL 2.1.3.2.2.4) showed on every Sunday. What stays ours: reading the feed (ical.py), the window, EXDATE,
+RECURRENCE-ID overrides, and the rule that an all-day event stays a date while a timed one stays an aware datetime.
+A FREQ we cannot map still falls back to the first occurrence only."""
 from __future__ import annotations
 
-import calendar as _cal
 import datetime as dt
+
+from dateutil import rrule as _rr
 
 from .ical import Event, parse_dt
 
-DAYS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
-MAX_OCCURRENCES = 2000
+WEEKDAYS = {"MO": _rr.MO, "TU": _rr.TU, "WE": _rr.WE, "TH": _rr.TH, "FR": _rr.FR, "SA": _rr.SA, "SU": _rr.SU}
+FREQS = {"YEARLY": _rr.YEARLY, "MONTHLY": _rr.MONTHLY, "WEEKLY": _rr.WEEKLY, "DAILY": _rr.DAILY,
+         "HOURLY": _rr.HOURLY, "MINUTELY": _rr.MINUTELY, "SECONDLY": _rr.SECONDLY}
+# BY* parts passed straight through, as (rule part, dateutil keyword); BYDAY and BYMONTH are handled on their own.
+BYPARTS = (("BYMONTHDAY", "bymonthday"), ("BYYEARDAY", "byyearday"), ("BYWEEKNO", "byweekno"),
+           ("BYHOUR", "byhour"), ("BYMINUTE", "byminute"), ("BYSECOND", "bysecond"), ("BYSETPOS", "bysetpos"))
+MAX_OCCURRENCES = 2000  # a runaway rule (SECONDLY with no COUNT) must not hang a sync
 
 
 def parse_rule(text: str) -> dict:
@@ -20,112 +31,78 @@ def parse_rule(text: str) -> dict:
     return out
 
 
-def _byday(v: str) -> list[tuple[int | None, int]]:
+def _byday(v: str) -> list:
+    """BYDAY as dateutil weekdays, keeping an ordinal when the rule gives one (2TU, -1FR)."""
     out = []
     for tok in v.split(","):
-        tok = tok.strip()
+        tok = tok.strip().upper()
         if not tok:
             continue
-        ordn = tok[:-2]
-        out.append((int(ordn) if ordn else None, DAYS[tok[-2:]]))
+        ordn, day = tok[:-2], tok[-2:]
+        out.append(WEEKDAYS[day](int(ordn)) if ordn else WEEKDAYS[day])
     return out
 
 
-def _nth_weekday(year: int, month: int, weekday: int, n: int) -> dt.date | None:
-    days = [d for d in range(1, _cal.monthrange(year, month)[1] + 1) if dt.date(year, month, d).weekday() == weekday]
-    if not days:
+def _ints(v: str) -> list[int]:
+    return [int(x) for x in v.split(",") if x.strip()]
+
+
+def _as(when, like: dt.datetime, tz: dt.tzinfo, end_of_day: bool = True) -> dt.datetime:
+    """`when` (a date or datetime, aware or not) as a datetime comparable with `like`. A bare date becomes the end of
+    that day, which is what UNTIL and the window's far edge mean; `end_of_day=False` gives its midnight. An all-day
+    series runs on naive datetimes, so an aware `when` is read in the calendar's own timezone first."""
+    if not isinstance(when, dt.datetime):
+        when = dt.datetime.combine(when, dt.time.max if end_of_day else dt.time.min)
+    if like.tzinfo is None:
+        return when if when.tzinfo is None else when.astimezone(tz).replace(tzinfo=None)
+    return when if when.tzinfo is not None else when.replace(tzinfo=like.tzinfo)
+
+
+def _rule(start: dt.datetime, rule: dict, tz: dt.tzinfo):
+    """A dateutil rule for `rule` starting at `start`, or None when its FREQ is not one we expand."""
+    freq = FREQS.get(rule.get("FREQ", "").upper())
+    if freq is None:
         return None
-    try:
-        return dt.date(year, month, days[n - 1] if n > 0 else days[n])
-    except IndexError:
-        return None
+    kw: dict = {"interval": max(1, int(rule.get("INTERVAL", 1) or 1))}
+    if rule.get("COUNT"):
+        kw["count"] = int(rule["COUNT"])
+    if rule.get("UNTIL"):
+        until, _ = parse_dt(rule["UNTIL"], {}, tz)
+        kw["until"] = _as(until, start, tz)
+    if rule.get("WKST"):
+        kw["wkst"] = WEEKDAYS[rule["WKST"].strip().upper()]
+    if rule.get("BYDAY"):
+        kw["byweekday"] = _byday(rule["BYDAY"])
+    if rule.get("BYMONTH"):
+        kw["bymonth"] = _ints(rule["BYMONTH"])
+    for part, name in BYPARTS:
+        if rule.get(part):
+            kw[name] = _ints(rule[part])
+    return _rr.rrule(freq, dtstart=start, **kw)
 
 
 def occurrences(start: dt.datetime | dt.date, rule: dict, lo: dt.datetime | dt.date, hi: dt.datetime | dt.date,
                 exdates: set, tz: dt.tzinfo) -> list[dt.datetime | dt.date]:
     """Occurrence starts within [lo, hi]. `start` is the first occurrence; dates stay dates, datetimes stay aware."""
-    freq, interval = rule.get("FREQ", "").upper(), max(1, int(rule.get("INTERVAL", 1) or 1))
-    count = int(rule["COUNT"]) if rule.get("COUNT") else None
-    until = None
-    if rule.get("UNTIL"):
-        until, _ = parse_dt(rule["UNTIL"], {}, tz)
-        if isinstance(until, dt.datetime) and not isinstance(start, dt.datetime):
-            until = until.date()
-        elif isinstance(start, dt.datetime) and not isinstance(until, dt.datetime):
-            until = dt.datetime.combine(until, dt.time.max, start.tzinfo)
     is_dt = isinstance(start, dt.datetime)
-    day0 = start.date() if is_dt else start
-    bydays = _byday(rule["BYDAY"]) if rule.get("BYDAY") else []
-    bymonthday = [int(x) for x in rule["BYMONTHDAY"].split(",")] if rule.get("BYMONTHDAY") else []
-    bymonth = [int(x) for x in rule["BYMONTH"].split(",")] if rule.get("BYMONTH") else []
-
-    def candidates():
-        if freq == "DAILY":
-            d = day0
-            while True:
-                yield d
-                d += dt.timedelta(days=interval)
-        elif freq == "WEEKLY":
-            wk = day0 - dt.timedelta(days=day0.weekday())
-            days = sorted({w for _, w in bydays}) or [day0.weekday()]
-            while True:
-                for w in days:
-                    d = wk + dt.timedelta(days=w)
-                    if d >= day0:
-                        yield d
-                wk += dt.timedelta(weeks=interval)
-        elif freq in ("MONTHLY", "YEARLY"):
-            y, m = day0.year, day0.month
-            while True:
-                months = [m] if freq == "MONTHLY" else (bymonth or [day0.month])
-                for mm in months:
-                    ds = []
-                    if bydays:
-                        for n, w in bydays:
-                            if n is not None:
-                                x = _nth_weekday(y, mm, w, n)
-                                if x:
-                                    ds.append(x)
-                            else:
-                                ds += [dt.date(y, mm, d) for d in range(1, _cal.monthrange(y, mm)[1] + 1) if dt.date(y, mm, d).weekday() == w]
-                    elif bymonthday:
-                        for md in bymonthday:
-                            last = _cal.monthrange(y, mm)[1]
-                            d = md if md > 0 else last + 1 + md
-                            if 1 <= d <= last:
-                                ds.append(dt.date(y, mm, d))
-                    else:
-                        last = _cal.monthrange(y, mm)[1]
-                        if day0.day <= last:
-                            ds.append(dt.date(y, mm, day0.day))
-                    for d in sorted(ds):
-                        if d >= day0:
-                            yield d
-                if freq == "MONTHLY":
-                    m += interval
-                    while m > 12:
-                        m, y = m - 12, y + 1
-                else:
-                    y += interval
-        else:
-            yield day0
-
-    lo_c = lo if is_dt == isinstance(lo, dt.datetime) else (lo.date() if isinstance(lo, dt.datetime) else dt.datetime.combine(lo, dt.time.min, start.tzinfo))
-    hi_c = hi if is_dt == isinstance(hi, dt.datetime) else (hi.date() if isinstance(hi, dt.datetime) else dt.datetime.combine(hi, dt.time.max, start.tzinfo))
+    dtstart = start if is_dt else dt.datetime.combine(start, dt.time.min)
+    lo_c, hi_c = _as(lo, dtstart, tz, end_of_day=False), _as(hi, dtstart, tz)
+    try:
+        rs = _rule(dtstart, rule, tz)
+    except (ValueError, KeyError, TypeError):  # a rule we cannot read must not break the whole sync
+        rs = None
+    if rs is None:  # a FREQ we do not expand: the event itself, nothing more
+        return [start] if lo_c <= dtstart <= hi_c and start not in exdates else []
     out, n = [], 0
-    for d in candidates():
-        occ = dt.datetime.combine(d, start.timetz()) if is_dt else d
+    for moment in rs:
         n += 1
-        if (count is not None and n > count) or (until is not None and occ > until) or n > MAX_OCCURRENCES:
+        if n > MAX_OCCURRENCES or moment > hi_c:
             break
-        if occ > hi_c:
-            break
+        occ = moment if is_dt else moment.date()
         if occ in exdates or (is_dt and occ.date() in exdates):
             continue
-        if occ >= lo_c:
+        if moment >= lo_c:
             out.append(occ)
-        if freq not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY"):
-            break
     return out
 
 

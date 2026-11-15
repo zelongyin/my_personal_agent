@@ -143,6 +143,35 @@ def test_rrule_expands_weekly_monthly_and_overrides():
     assert cal.url.startswith("https://") and len(c.events_parsed(cal, lo, hi, LA)) == 4
 
 
+def test_rrule_handles_bysetpos_the_way_exchange_writes_it():
+    """Exchange writes "the third Sunday of every month" as BYDAY=SU;BYSETPOS=3 (MS-OXCICAL 2.1.3.2.2.4). Our own
+    engine ignored BYSETPOS and showed such a meeting on every Sunday; dateutil gets it right."""
+    from apps.calendar import rrule
+    text = ("BEGIN:VCALENDAR\n"
+            "BEGIN:VEVENT\nUID:third\nDTSTART;TZID=America/Los_Angeles:20260118T150000\nDTEND;TZID=America/Los_Angeles:20260118T160000\n"
+            "RRULE:FREQ=MONTHLY;BYDAY=SU;BYSETPOS=3\nSUMMARY:Reading group\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:last\nDTSTART;VALUE=DATE:20260130\n"
+            "RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=4\nSUMMARY:Timesheet\nEND:VEVENT\nEND:VCALENDAR\n")
+    lo, hi = dt.datetime(2026, 2, 1, tzinfo=LA), dt.datetime(2026, 4, 30, tzinfo=LA)
+    evs = ical.events(text, LA)
+    rules = {e.uid: (rrule.parse_rule(e.extra["rrule"]), set(e.extra.get("exdates", set()))) for e in evs if e.extra.get("rrule")}
+    out = rrule.expand(evs, rules, lo, hi, LA)
+    assert [e.start.strftime("%Y-%m-%d %H:%M") for e in out if e.uid == "third"] == [
+        "2026-02-15 15:00", "2026-03-15 15:00", "2026-04-19 15:00"]  # three Sundays, not thirteen
+    assert [str(e.start) for e in out if e.uid == "last"] == ["2026-02-27", "2026-03-31", "2026-04-30"]  # last weekday, COUNT=4 from January
+
+
+def test_rrule_falls_back_when_the_rule_is_not_one_we_expand():
+    """A FREQ we do not know, or a rule we cannot read, leaves the event itself in the window and nothing more."""
+    from apps.calendar import rrule
+    start = dt.datetime(2026, 3, 2, 9, 0, tzinfo=LA)
+    lo, hi = dt.datetime(2026, 3, 1, tzinfo=LA), dt.datetime(2026, 3, 31, tzinfo=LA)
+    assert rrule.occurrences(start, {"FREQ": "FORTNIGHTLY"}, lo, hi, set(), LA) == [start]
+    assert rrule.occurrences(start, {"FREQ": "WEEKLY", "BYDAY": "XX"}, lo, hi, set(), LA) == [start]
+    after = (dt.datetime(2026, 4, 1, tzinfo=LA), dt.datetime(2026, 4, 30, tzinfo=LA))
+    assert rrule.occurrences(start, {"FREQ": "FORTNIGHTLY"}, *after, set(), LA) == []  # and nothing outside the window
+
+
 def test_google_client_lists_and_expands(monkeypatch):
     from apps.calendar import google
     def handler(req: httpx.Request) -> httpx.Response:
