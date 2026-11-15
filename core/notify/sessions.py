@@ -81,24 +81,45 @@ def socket_dirs() -> list[Path]:
     return dirs + [Path(f"/run/user/{uid}/cc-socks"), Path(f"/tmp/cc-socks-{uid}")]
 
 
-def find_socket(role: str) -> str:
-    """The inbox socket of the session named for `role`, or "" when none is live.
+# A session belongs to a role when roles.yaml names it there, or else when its name reads like the role
+# (owner, 2026-11-14: a refreshed session such as "261114 back end 2" should be found without editing the file).
+ROLE_WORDS = {"backend": r"back[ -]?end", "frontend": r"front[ -]?end", "wiki": r"wiki", "construction": r"feedback|construction",
+              "games": r"game", "architect": r"architect"}
 
-    The role's `sessions:` names are tried in the order roles.yaml writes them, so the first live
-    name there wins even when an older session of the same role is still running."""
-    names = session_names().get(role, "")
-    names = [str(n).strip() for n in (names if isinstance(names, list) else [names]) if str(n).strip()]
-    if not names:
-        return ""
-    live = local_sessions()
-    for name in names:
-        for a in live:
-            if str(a.get("name", "")).strip() != name:
-                continue
-            for d in socket_dirs():
-                p = d / f"{a['pid']}.sock"
-                if p.exists():
-                    return str(p)
+
+def retired() -> set[str]:
+    """roles.yaml → retired: session names that still run but must not get the role's messages."""
+    try:
+        r = (yaml.safe_load(ROLES_FILE.read_text(encoding="utf-8")) or {}).get("retired") or []
+    except (OSError, yaml.YAMLError):
+        return set()
+    return {str(n).strip() for n in (r if isinstance(r, list) else [r]) if str(n).strip()}
+
+
+def role_of(name: str, names: dict | None = None) -> str:
+    """The role a live session's name belongs to: an exact roles.yaml name first, then the role's words."""
+    import re
+
+    names = session_names() if names is None else names
+    for role, ns in names.items():
+        ns = ns if isinstance(ns, list) else [ns]
+        if name in {str(n).strip() for n in ns}:
+            return role
+    hits = [r for r, w in ROLE_WORDS.items() if re.search(w, name, re.I)]
+    return hits[0] if len(hits) == 1 else ""
+
+
+def find_socket(role: str) -> str:
+    """The inbox socket of the live session for `role`, or "" when none is live. Of the live sessions that belong to the
+    role (role_of) and are not retired, the newest started wins, so a refreshed session takes over from the old one."""
+    names, gone = session_names(), retired()
+    live = [a for a in local_sessions() if str(a.get("name", "")).strip() and str(a.get("name", "")).strip() not in gone
+            and role_of(str(a.get("name", "")).strip(), names) == role]
+    for a in sorted(live, key=lambda a: a.get("startedAt") or 0, reverse=True):
+        for d in socket_dirs():
+            p = d / f"{a['pid']}.sock"
+            if p.exists():
+                return str(p)
     return ""
 
 

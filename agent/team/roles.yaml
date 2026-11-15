@@ -11,7 +11,10 @@ roles:
   games: [apps/games/, config/games.yaml]
   architect: [BRIEF.md, agent/, wiki/blog/]
 exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
-# Which live Claude Code session answers for each role: its name as `claude agents --json` lists it (one name or a list
+# Which live Claude Code session answers for each role (core/notify/sessions.find_socket): a session whose name is listed
+# below, or whose name reads like the role (back end, front end, wiki, feedback/construction, game, architect); the newest
+# started one wins, so a refreshed session takes over without an edit here. `retired:` names are skipped even while they run.
+# The rest of the old note: its name as `claude agents --json` lists it (one name or a list
 # of aliases, since a session can show a different name to itself). The private API uses this to deliver an owner's
 # Board reply to the role's session inbox socket (core/notify/sessions.py).
 sessions:
@@ -21,3 +24,4 @@ sessions:
   construction: 261110 feedback manager
   games: [261109 game and resource, 261109 game manager]
   architect: architect
+retired: [261109 back end]  # replaced by 261114 back end 2 (owner, 2026-11-14)

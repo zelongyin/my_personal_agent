@@ -65,3 +65,19 @@ def test_find_socket_by_role_name(tmp_path, monkeypatch):
     srv.close()
     msg = json.loads(got[0])
     assert msg["type"] == "user" and msg["message"]["role"] == "user" and msg["message"]["content"].endswith("hello role")
+
+
+def test_the_newest_live_session_of_a_role_gets_its_messages(tmp_path, monkeypatch):
+    for pid in (1, 2, 3, 4):
+        (tmp_path / f"{pid}.sock").touch()
+    monkeypatch.setattr(sessions, "socket_dirs", lambda: [tmp_path])
+    monkeypatch.setattr(sessions, "session_names", lambda: {"backend": ["261109 back end"], "construction": "261110 feedback manager"})
+    monkeypatch.setattr(sessions, "retired", lambda: set())
+    live = [{"pid": 1, "name": "261109 back end", "startedAt": 100}, {"pid": 2, "name": "261114 back end 2", "startedAt": 200},
+            {"pid": 3, "name": "261110 feedback manager", "startedAt": 300}, {"pid": 4, "name": "a game manager", "startedAt": 50}]
+    monkeypatch.setattr(sessions, "local_sessions", lambda: live)
+    assert sessions.find_socket("backend").endswith("2.sock")  # found by its name, newer than the listed one
+    assert sessions.find_socket("construction").endswith("3.sock") and sessions.find_socket("games").endswith("4.sock")
+    monkeypatch.setattr(sessions, "retired", lambda: {"261114 back end 2"})
+    assert sessions.find_socket("backend").endswith("1.sock")  # retired sessions are skipped
+    assert sessions.role_of("261109 PA construction back end", {}) == ""  # two roles' words: not guessed
