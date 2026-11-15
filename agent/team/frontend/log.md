@@ -148,3 +148,7 @@
 - 2026-11-14: Active lab on wide screens (min-width 700px) is a centred 3:4 panel sized to the window height. --c1crop is clamped at 0. Phone unchanged.
 - Also: Active chat type ×1.5 at min-width 700px (owner, "chat UI").
 - Also: Active chat on phones is 16px. Owl messages are frosted bubbles (rgba white .12, 1px border, the owner's bubble shape). Mail page bodies moved to mailbody/<id>.txt fetched on open (1.9 MB to 420 KB; owner: "mail page becomes slow to load once in a while").
+
+## 2026-11-14 — Work opens on Calendar; event pop-out; event feedback
+- Did: base.html Work → work-calendar.html; _worknav Calendar·Mail·To-do (overview built, unlinked). Agenda tap opens #ev-dlg (details, linkified description, the source mail via mailbody/<id>.txt, from mail_events). From the agent events get Good to add / Not for me + note → event_feedback via /api/calendar/feedback. calendar module.md owns event_feedback and reads mail_events (the furniture check enforces this). Desktop chat type ×0.75.
+- Open: event_feedback has no consumer yet (backend: feed it to the mail event finder).
