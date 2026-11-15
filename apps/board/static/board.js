@@ -7,6 +7,7 @@
   var list = document.getElementById("board-list"), empty = document.getElementById("board-empty"), count = document.getElementById("bb-count");
   var ilist = document.getElementById("ideas-list"), iempty = document.getElementById("ideas-empty"), icount = document.getElementById("ideas-count");
   var items = [], sugg = [], hasBrief = false, choice = null;
+  var fine = matchMedia("(hover: hover) and (pointer: fine)").matches;  // a keyboard and mouse: show the Ctrl+Enter hint
   var page = document.body.dataset.tab === "board";  // Dev → Board (board.html): both lists, no switch
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function cleared() { return brief && brief.dataset.day && ls("brief-cleared") === brief.dataset.day; }
@@ -49,8 +50,9 @@
   // each item shows as its title; opened, its details, the owner's replies, and a box to reply or add it to the agents' work
   function render() {
     list.innerHTML = items.map(function (it) {
-      var reps = (it.replies || []).map(function (r) {
-        return '<li><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") + '</li>';
+      var reps = (it.replies || []).map(function (r, n) {
+        return '<li data-n="' + n + '"><span class="bi-on">' + esc((r.on || "").slice(5).replace("-", "/")) + '</span> ' + esc(r.text) + (r.work ? ' <span class="bi-work">in the agents’ work</span>' : "") +
+          ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></li>';
       }).join("");
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
         '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
@@ -62,8 +64,9 @@
             '<button type="button" class="bi-copy" data-run="' + esc(c.run) + '">Copy</button></li>';
         }).join("") + '</ol>' : "") +
         (reps ? '<ol class="bi-replies">' + reps + '</ol>' : "") +
-        '<form class="rv bi-form"><textarea class="grow" rows="1" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item"></textarea>' +
+        '<form class="rv bi-form"><textarea class="grow" rows="2" data-enter="newline" maxlength="2000" placeholder="Reply or feedback" aria-label="Reply to this item"></textarea>' +
         '<button type="submit" data-w="0">Reply</button><button type="submit" data-w="1">Add to agents’ work</button></form>' +
+        '<p class="bi-hint small muted">Enter starts a new line' + (fine ? "; Ctrl+Enter or ⌘+Enter sends" : "") + '.</p>' +
         '<p class="bi-msg small muted" aria-live="polite"></p></div></details></li>';
     }).join("");
     empty.hidden = items.length > 0;
@@ -77,6 +80,25 @@
     var run = b.dataset.run, done = function (ok) { b.textContent = ok ? "Copied" : "Select it"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(run).then(function () { done(true); }, function () { done(false); });
     else { try { var r = document.createRange(); r.selectNodeContents(b.previousElementSibling); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); done(true); } catch (x) { done(false); } }
+  });
+
+  // take back a reply: removed from the file; if it went to the agents' work and no round has taken it yet, withdrawn there too
+  board.addEventListener("click", function (e) {
+    var b = e.target.closest(".bi-del"); if (!b) return;
+    e.preventDefault();
+    var li = b.closest("li[data-id]"), rep = b.closest("li[data-n]"), msg = li.querySelector(".bi-msg");
+    if (!confirm("Delete this reply?")) return;
+    b.disabled = true;
+    fetch(api + "board/" + encodeURIComponent(li.dataset.id) + "/replies/" + rep.dataset.n, { method: "DELETE" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (it) {
+        items = items.map(function (x) { return x.id === it.id ? it : x; }); render();
+        var open = list.querySelector('li[data-id="' + it.id + '"] details'); if (open) open.open = true;
+        var m = list.querySelector('li[data-id="' + it.id + '"] .bi-msg');
+        if (m) m.textContent = it.withdrawn === "inbox" ? "Reply deleted, and taken out of the agents’ work." :
+          it.withdrawn === "built" ? "Reply deleted. It was already in a build round, so that round keeps it." : "Reply deleted.";
+      })
+      .catch(function () { b.disabled = false; msg.textContent = "Couldn’t delete. Try again."; });
   });
 
   board.addEventListener("submit", function (e) {
@@ -107,7 +129,7 @@
       // open: a feedback box (Send keeps the note without a verdict; Yes/No take it along); answered: the note and Reopen
       var more = open
         ? (it.reply ? '<p class="note">Your note: ' + esc(it.reply) + '</p>' : "") +
-          '<form class="rv bi-fb"><textarea class="grow" rows="1" maxlength="2000" placeholder="' + (it.reply ? "change your note" : "feedback (optional)") + '" aria-label="Feedback">' + esc(it.reply || "") + '</textarea>' +
+          '<form class="rv bi-fb"><textarea class="grow" rows="1" data-enter="newline" maxlength="2000" placeholder="' + (it.reply ? "change your note" : "feedback (optional)") + '" aria-label="Feedback">' + esc(it.reply || "") + '</textarea>' +
           '<button type="submit" class="lnk">Send</button></form>'
         : '<div class="rv">' + (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : '<span class="reply muted">no feedback</span>') +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';

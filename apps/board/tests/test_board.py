@@ -85,3 +85,35 @@ def test_a_key_written_twice_is_reported_rather_than_lost(tmp_path):
     f.write_text("items:\n- id: a\n  text: t\n  note: first\n  note: second\n")
     assert board.repeated_keys(f) == ["note"]
     assert board.repeated_keys(tmp_path / "missing.yaml") == []
+
+
+def test_a_reply_can_be_taken_back_and_its_work_withdrawn(tmp_path):
+    import pytest
+
+    from apps.board import board
+    from core import construction as con
+    from core import db
+    f = tmp_path / "board.yaml"
+    f.write_text("# kept\nitems:\n- id: a\n  text: Choose where the backup goes\n  who: owner\n")
+    board.reply("a", "AAA", path=f, today="2026-11-14")
+    board.reply("a", "line one\nline two", work=True, path=f, today="2026-11-14")
+    assert board.load(f)[0]["replies"][1]["text"] == "line one\nline two"  # new lines are kept
+    it, gone = board.unreply("a", 0, path=f)
+    assert gone["text"] == "AAA" and [r["text"] for r in it["replies"]] == ["line one\nline two"] and f.read_text().startswith("# kept\n")
+    with pytest.raises(IndexError):
+        board.unreply("a", 5, path=f)
+    with pytest.raises(KeyError):
+        board.unreply("zzz", 0, path=f)
+    board.unreply("a", 0, path=f)
+    assert board.load(f)[0]["replies"] == [] and "replies" not in f.read_text()
+    # the construction side: two work replies on one item are two requests; deleting one withdraws only it
+    c = db.connect(tmp_path / "w.sqlite")
+    db.init(c)
+    a = con.file_request(c, "o", "From the board item “Backup”: use restic", source="board", context={"board_item": "a"})
+    b = con.file_request(c, "o", "From the board item “Backup”: and test a restore", source="board", context={"board_item": "a"})
+    assert a != b and len(con.pending(c)["requests"]) == 2
+    assert con.withdraw(c, "board", "use restic", board_item="a") == "inbox"
+    assert [r["id"] for r in con.pending(c)["requests"]] == [b]
+    con.queue(c, workdir=tmp_path / "jobs")
+    assert con.withdraw(c, "board", "and test a restore", board_item="a") == "built"
+    assert con.withdraw(c, "board", "never filed", board_item="a") is None

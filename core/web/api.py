@@ -297,6 +297,22 @@ def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), 
     return it
 
 
+@app.delete("/api/board/{item_id}/replies/{n}")
+def board_unreply(item_id: str, n: int, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner takes back a reply. If it was added to the agents' work and no round has taken it, it is withdrawn
+    from the construction inbox too (`withdrawn`: "inbox"); if a round already has it, that round keeps it ("built")."""
+    from apps.board import board
+    from core import construction
+    try:
+        it, gone = board.unreply(item_id, n)
+    except KeyError:
+        raise HTTPException(404, "no such item") from None
+    except IndexError:
+        raise HTTPException(404, "no such reply") from None
+    it["withdrawn"] = construction.withdraw(c, "board", gone["text"], board_item=item_id) if gone.get("work") else None
+    return it
+
+
 class SymbolIn(BaseModel):
     symbol: str = Field(min_length=1, max_length=12, pattern=r"^[A-Za-z0-9.\-]+$")
     name: str = Field(default="", max_length=80)

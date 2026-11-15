@@ -77,20 +77,39 @@ def file_request(conn: sqlite3.Connection, login: str, text: str, source: str = 
     att = {"type": "build_request", "source": source, **(context or {})}
     if role:
         att["role"] = role
-    # One waiting request per thing asked: a Yes tapped again on the same idea, or the same words filed twice, update
-    # the row already waiting instead of adding another. A request that went into a round is handled; asking again is new.
-    key = (context or {}).get("idea") or (context or {}).get("board_item")
+    # One waiting request per thing asked: a Yes tapped again on the same idea, or the same words filed twice through
+    # the same door, update the row already waiting instead of adding another. Board replies are separate asks even on
+    # one item, so they match by text only. A request that went into a round is handled; asking again is new.
+    key = (context or {}).get("idea")
     for r in inbox.unhandled(conn):
         a = _att(r)
         if a.get("source") != source:
             continue
-        same_key = key is not None and (a.get("idea") or a.get("board_item")) == key
+        same_key = key is not None and a.get("idea") == key
         if same_key or (key is None and r["text"].strip() == text):
             if r["text"] != text or a != {**a, **att}:
                 conn.execute("UPDATE inbox SET text = ?, attachments = ? WHERE id = ?", (text, json.dumps([{**a, **att}]), r["id"]))
                 conn.commit()
             return r["id"]
     return inbox.append(conn, door="web", door_user_id=login, text=text, attachments=[att])
+
+
+def withdraw(conn: sqlite3.Connection, source: str, ends_with: str, **match) -> str | None:
+    """The owner took back what they filed (e.g. deleted a Board reply that went to the agents' work). Finds the newest
+    request from `source` whose attachment matches `match` and whose text ends with `ends_with`. Returns "inbox" when it
+    was still waiting and is now withdrawn, "built" when a round already took it (left alone), None when none matches."""
+    tail = ends_with.strip()
+    for r in conn.execute("SELECT * FROM inbox ORDER BY id DESC").fetchall():
+        a = _att(r)
+        if a.get("source") != source or any(a.get(k) != v for k, v in match.items()) or not r["text"].strip().endswith(tail):
+            continue
+        if r["handled_at"] is None:
+            conn.execute("UPDATE inbox SET handled_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?", (r["id"],))
+            inbox.reply(conn, r["id"], "withdrawn by the owner before a build round", role="system")
+            conn.commit()
+            return "inbox"
+        return "built" if r["job_id"] else None
+    return None
 
 
 def dismiss(conn: sqlite3.Connection, inbox_id: int) -> bool:

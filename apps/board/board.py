@@ -107,6 +107,32 @@ def _header(path: Path) -> str:
     return "\n".join(head) + ("\n" if head else "")
 
 
+def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]:
+    """Take back the owner's reply number `n` (0-based, as listed). Returns (item after, the removed reply).
+    Raises KeyError for an unknown item, IndexError for an unknown reply."""
+    path = path or FILE
+    with open(path.with_suffix(".lock"), "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        rows = raw.get("items") or []
+        for row in rows:
+            if isinstance(row, dict) and str(row.get("id") or "") == item_id:
+                reps = [r for r in (row.get("replies") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
+                if not 0 <= n < len(reps):
+                    raise IndexError(n)
+                gone = reps.pop(n)
+                if reps:
+                    row["replies"] = reps
+                else:
+                    row.pop("replies", None)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
+                               encoding="utf-8")
+                tmp.replace(path)
+                return next(i for i in load(path) if i["id"] == item_id), gone
+    raise KeyError(item_id)
+
+
 def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None) -> dict:
     """The owner's reply on an item, written back to the file. Raises KeyError for an unknown id, ValueError if empty."""
     path = path or FILE

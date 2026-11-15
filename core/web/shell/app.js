@@ -1,9 +1,14 @@
 // Reply boxes (<textarea class="grow">) take new lines: they grow with their text. On a computer Enter sends (a form)
 // and Shift+Enter makes a new line; on a phone Enter is a new line and the button sends. paEnterSends(e) tells a box's
-// own key handler whether this Enter should act.
+// own key handler whether this Enter should act. A box marked data-enter="newline" (longer notes, such as Board
+// replies) keeps Enter for new lines everywhere and sends with Ctrl+Enter or ⌘+Enter.
 (function () {
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
-  window.paEnterSends = (e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.target.tagName !== "TEXTAREA" || fine.matches);
+  window.paEnterSends = (e) => {
+    if (e.key !== "Enter" || e.isComposing) return false;
+    if (e.target.dataset && e.target.dataset.enter === "newline") return e.ctrlKey || e.metaKey;
+    return !e.shiftKey && (e.target.tagName !== "TEXTAREA" || fine.matches);
+  };
   const fit = (t) => { t.style.height = "auto"; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + "px"; };
   window.paFit = fit;
   const isGrow = (t) => t && t.matches && t.matches("textarea.grow");
