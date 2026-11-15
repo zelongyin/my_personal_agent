@@ -237,3 +237,10 @@
 **Why:** The round's two requests, plus a red `make test` on main that would have made any round undeployable.
 **Open:** `make site` could not run here (it writes under `data/`, off limits in a worktree), so the Board and Ideas cards refresh when the round is deployed. The fourteen votes with notes in this round's brief are nine standing mail-priority rules (personal follow-ups ≥7, linqsmail and LINQS digests, Stanford IT incidents, seminars in related fields, QFarm events, famous speakers ≥8, Stanford souvenirs 7+, AP grad students); they reach triage today only through the rolling window of thirty, so they are exactly the material for `taste-distill` — I did not hand-edit `profile.md`, because a held-out replay before approval is the owner's own rule for that step.
 **Owner said:** nothing new in this round beyond the two requests; the vote notes are quoted in the Open line above.
+
+## 2026-11-14 night · back end ("261114 back end 2"): round #4's deploy conflict; furniture step 1 (`9f6069b`)
+**Did:** Round #4's deploy (409) stopped on a rebase conflict in apps/board/tests/test_board.py (main had a new test at the file's end; the round only added a blank line). Replayed it on main in a scratch worktree, kept both sides, union-merged agent/team/backend/log.md and kept main's wiki/board.yaml (as the deploy's own resolver does), 265 tests green, moved build/4 onto the result and ran repo_change.deploy: done, API restarted, python-dateutil synced. Told construction that request #15 (owl-reactions) is already built. Then step 1: core/runs.py, core.items insert_item/set_extra/save_scores, core/llm/usage.py, core/profile.py; six pieces switched; 10 debt entries removed (39 → 29); 268 tests; calendar and mail ran live on it.
+**Why:** owner: "There's a deploy problem with conflicts in git … Can you resolve it?"; "On the furniture - yes start now."
+**Open:** the notes writes (chat, owl) and the owl's re-exports after the trial; build/3 and build/2-orig branches are left from earlier rounds (not removed).
+**Owner said:** as above.
+
