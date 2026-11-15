@@ -105,7 +105,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1:has(>.brief.act){
   --c1h:max(calc(100vw * 1448 / 1086), calc(var(--vh, 100svh) - var(--c1top, 8rem) - var(--c1bot, 6rem)));
   --c1w:max(100vw, calc(var(--c1h) * 1086 / 1448));
-  --c1crop:calc((var(--c1w) - 100vw) / 2);
+  --c1crop:max(0px, calc((var(--c1w) - 100vw) / 2));
   width:var(--c1w);max-width:none;height:var(--c1h);aspect-ratio:auto;margin:0 0 0 calc(50% - var(--c1w) / 2);
   border-radius:0;box-shadow:none}
 :root.pa-active .c1>section.brief.act{top:0;left:var(--c1crop);right:var(--c1crop);padding-inline:.7rem}
@@ -136,3 +136,13 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active body[data-tab=home]:has(.c1>.brief.act)>footer{display:none}
 :root.pa-active body[data-tab=home]:has(.c1>.brief.act) main{margin-bottom:0}
 :root.pa-active body[data-tab=home]:has(.c1>.brief.act){padding-bottom:var(--c1bot,6rem)}  /* the lab ends where the section bar begins */
+/* computers and tablets (owner, 2026-11-14): the lab would otherwise take the window's width and grow thousands of
+   pixels tall. From 700px up it is a portrait panel exactly as tall as the window allows, centred, art uncropped;
+   phones keep the edge-to-edge lab above */
+@media (min-width:700px){
+  :root.pa-active .c1:has(>.brief.act){
+    --c1h:max(24rem, min(calc(var(--vh, 100svh) - var(--c1top, 8rem) - var(--c1bot, 6rem)), calc((100vw - 2rem) * 1448 / 1086)));
+    --c1w:calc(var(--c1h) * 1086 / 1448);  /* from the height, so the art keeps its shape */
+    height:var(--c1h);border-radius:.9rem;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.25)}
+  :root.pa-active .c1>section.brief.act{padding-inline:1rem}
+}
