@@ -160,3 +160,14 @@ differences. A first attempt read the live board and showed false diffs — the 
 never compare it across runs; use synthetic nodes.
 **Open:** nothing. `games.css` must stay token-only (--bg --fg --muted --line --card --soft --accent --bad)
 so the board keeps following the site style.
+
+## 2026-11-14 · games session as resource manager — missing preview images
+**Did:** diagnosed News cards with no thumbnail. Not an extraction bug: those feeds carry no image in any
+form. Added an opt-in `image_api: wordpress` per feed; `rss.wp_body_images()` reads the site's own
+`/wp-json/wp/v2/posts` and fills a missing image from the first picture in the post body, matched on the post
+link. On for Quantum Computing Report (0/52 → 10/10 live) and Quantum (journal). Three tests: it fills, it is
+not called unless the feed opts in, and a broken API records an error without losing the items.
+**Why:** owner: "some of the new tab articles aren't having a preview image and the articles have one".
+**Open:** CNBC, Yahoo, Nasdaq, OpenAI and Hugging Face publish no image a reader can see; only the article
+page's `og:image` would work, which means fetching the page and is outside "official APIs and feeds only".
+Asked the owner rather than deciding.

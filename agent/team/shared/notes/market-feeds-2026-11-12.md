@@ -148,3 +148,24 @@ research. WSJ Business and the three thin CNBC desks are **paused**, not removed
 **Still on News and arguably not news:** GuruFocus, a stock-screening newsletter, 7 items a day. It arrives by
 email, so `apps/mailbox/news.py` exports it with `kind: "news"` hard-coded and no per-sender setting exists.
 Routing newsletters by sender is a backend job; nothing in the feed config can reach it.
+
+## Preview images: which feeds carry one (2026-11-14)
+
+The owner noticed News cards without a thumbnail. `entry_image()` is not at fault — those feeds publish no
+image at all: no `media:content`, no `media:thumbnail`, no enclosure, no `<img>` in summary or content.
+Zero of their items in 7 days had one: Quantum Computing Report 0/52, CNBC Top News 0/79, Yahoo Finance 0/58,
+Nasdaq Markets 0/45, OpenAI news 0/9, Hugging Face 0/8. Feeds that do carry one are near-perfect: The Quantum
+Insider 51/53, WSJ Business 85/85, Guardian Business 61/61, Phys.org 20/20.
+
+**Fixed for WordPress sites.** A feed may opt in with `image_api: wordpress` in `config/feeds.yaml`. After
+parsing, `rss.wp_body_images()` reads the site's own `/wp-json/wp/v2/posts` and fills any missing image from
+the first picture in the post body, matching on the post link. These sites set no featured image and put the
+lead picture in the body, so it never reaches the feed. The REST API is the site's own published interface,
+read with the same plain client and no spoofing, which is the same ground as the WordPress.com API already
+used for Shtetl-Optimized. One request per feed per run, only when something is missing, and a failure is
+recorded without costing the items. On: Quantum Computing Report (10/10 live) and Quantum (journal) (~1 in 3).
+Checked and not worth it: Abnormal Returns and Quanta (no body images), The Big Picture (API returns 403).
+
+**Not fixed.** CNBC, Yahoo Finance, Nasdaq, OpenAI and Hugging Face are not WordPress and publish no image
+anywhere a feed reader can see. The only route is the article page's own `og:image`, which means fetching the
+page — beyond "official APIs and feeds only", so it is the owner's call, not an agent's.

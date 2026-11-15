@@ -12,6 +12,7 @@ rss:
 - name: Quantum Computing Report
   url: https://quantumcomputingreport.com/feed/
   kind: news
+  image_api: wordpress
 - name: The Quantum Insider
   url: https://thequantuminsider.com/feed/
   kind: news
@@ -40,6 +41,7 @@ rss:
 - name: Quantum (journal)
   url: https://quantum-journal.org/feed/
   kind: research
+  image_api: wordpress
 - name: npj Quantum Information
   url: https://www.nature.com/npjqi.rss
   kind: research

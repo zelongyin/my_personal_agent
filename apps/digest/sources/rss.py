@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from urllib.parse import urlsplit
 
 import feedparser
 
@@ -98,6 +99,24 @@ def wpcom_posts_to_items(data: dict, source: str, feed_name: str, since: dt.date
     return items
 
 
+def wp_body_images(client, feed_url: str, per_page: int = 20) -> dict[str, str]:
+    """post link -> the first image in its body, from the site's own WordPress REST API.
+
+    Some WordPress sites set no featured image and put the lead picture in the post body, so nothing reaches
+    the RSS entry and the card has no thumbnail. `/wp-json/wp/v2/posts` is the site's own published interface,
+    read with the same plain client and no spoofing. Opt in per feed with `image_api: wordpress`."""
+    u = urlsplit(feed_url)
+    r = client.get(f"{u.scheme}://{u.netloc}/wp-json/wp/v2/posts", params={"per_page": per_page})
+    r.raise_for_status()
+    out: dict[str, str] = {}
+    for post in r.json():
+        link = (post.get("link") or "").rstrip("/")
+        m = _IMG.search(((post.get("content") or {}).get("rendered")) or "")
+        if link and m:
+            out[link] = m.group(1)
+    return out
+
+
 class RssFetcher(Fetcher):
     name = "rss"
 
@@ -119,6 +138,20 @@ class RssFetcher(Fetcher):
                         got = wpcom_posts_to_items(r.json(), self.name, f["name"], since, extra=extra)
                     else:
                         got = entries_to_items(feedparser.parse(r.content), self.name, f["name"], since, until, extra=extra)
+                    if f.get("image_api") == "wordpress" and any(not i.extra.get("image") for i in got):
+                        try:
+                            by_link = wp_body_images(client, f["url"])
+                            filled = 0
+                            for i in got:
+                                if not i.extra.get("image"):
+                                    img = by_link.get((i.url or "").rstrip("/"))
+                                    if img:
+                                        i.extra["image"] = img
+                                        filled += 1
+                            if filled:
+                                self.log(f"  rss: {f['name']}: {filled} images from the site's WordPress API")
+                        except Exception as e:  # the pictures are a nicety; never lose the items over them
+                            errors.append(f"{f['name']} images: {type(e).__name__}: {e}")
                     res.items += got
                     self.log(f"  rss: {f['name']}: {len(got)} new")
                 except Exception as e:  # one dead feed never fails the source

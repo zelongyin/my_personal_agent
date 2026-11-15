@@ -77,3 +77,67 @@ def test_rules_force_and_exclude():
     assert r.forced(mk("anything", ["Jane Q. Doe"])) and not r.forced(mk("anything", ["Jane Q. Doering"]))
     assert r.excluded(mk("Classical metamaterial lens"))
     assert not r.excluded(mk("fluxonium metamaterial"))  # forced wins
+
+
+# --- preview images from a site's own WordPress API (feeds that publish none) ---------------------
+
+WP_POSTS = [
+    {"link": "https://qcr.test/a-post/", "content": {"rendered": "<p>Lead</p><img src='https://qcr.test/hero.png'/> more"}},
+    {"link": "https://qcr.test/no-picture/", "content": {"rendered": "<p>words only</p>"}},
+]
+RSS_NO_IMAGES = """<?xml version="1.0"?><rss version="2.0"><channel><title>QCR</title>
+<item><title>A post</title><link>https://qcr.test/a-post/</link><guid>a</guid>
+ <pubDate>Fri, 13 Nov 2026 10:00:00 GMT</pubDate><description>no picture here</description></item>
+<item><title>No picture</title><link>https://qcr.test/no-picture/</link><guid>b</guid>
+ <pubDate>Fri, 13 Nov 2026 11:00:00 GMT</pubDate><description>nor here</description></item>
+</channel></rss>"""
+
+
+def wp_transport(api_status=200, seen=None):
+    import httpx
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(str(req.url))
+        if "wp-json" in req.url.path:
+            return httpx.Response(api_status, json=WP_POSTS if api_status == 200 else {"error": "nope"})
+        return httpx.Response(200, content=RSS_NO_IMAGES.encode(), headers={"content-type": "application/rss+xml"})
+
+    return httpx.MockTransport(handler)
+
+
+def _fetch(feed, transport):
+    import datetime as dt
+
+    from apps.digest.sources.rss import RssFetcher
+
+    f = RssFetcher([feed], log=lambda *_: None)
+    f.transport = transport
+    now = dt.datetime(2026, 11, 14, tzinfo=dt.UTC)
+    return f.fetch(now - dt.timedelta(days=3), now)
+
+
+def test_wordpress_api_fills_an_image_the_feed_does_not_carry():
+    seen = []
+    feed = {"name": "QCR", "url": "https://qcr.test/feed/", "kind": "news", "image_api": "wordpress"}
+    res = _fetch(feed, wp_transport(seen=seen))
+    by = {i.title: i.extra.get("image") for i in res.items}
+    assert by["A post"] == "https://qcr.test/hero.png"
+    assert by["No picture"] is None                      # the API has no picture for it either
+    assert any("wp-json/wp/v2/posts" in u for u in seen)
+    assert res.error is None
+
+
+def test_the_api_is_only_called_when_the_feed_opts_in():
+    seen = []
+    feed = {"name": "QCR", "url": "https://qcr.test/feed/", "kind": "news"}   # no image_api
+    res = _fetch(feed, wp_transport(seen=seen))
+    assert all(i.extra.get("image") is None for i in res.items)
+    assert not any("wp-json" in u for u in seen)
+
+
+def test_a_broken_image_api_never_costs_the_items():
+    feed = {"name": "QCR", "url": "https://qcr.test/feed/", "kind": "news", "image_api": "wordpress"}
+    res = _fetch(feed, wp_transport(api_status=500))
+    assert [i.title for i in res.items] == ["A post", "No picture"]           # items survive
+    assert "QCR images" in (res.error or "")                                  # and the failure is recorded
