@@ -212,3 +212,9 @@
 **Open:** CVS ExtraCare, AAA, IBM Talent Acquisition, DigitalOcean newsletters still export to News; the owner may set them off.
 **Owner said:** (via the games session) a cleaner News tab.
 
+## 2026-11-14 · back end (session pa-14): a helper so agents can install units, never as root (`00ec756`)
+**Did:** `ops/deploy/pa-units` (Python, stdlib, root via sudo): reads ops/systemd cards with O_NOFOLLOW (owner-owned regular files), validates against an allowlist (User=zelong required; no +/! exec prefixes, no StandardOutput=file:, no Bind/Root/capabilities/groups, Wants only network targets or house units, WantedBy only timers/multi-user/default, names must not shadow non-house units; one refusal stops the run), writes atomically, daemon-reload, starts new timers / re-arms changed ones, keeps a root-owned manifest (/etc/pa-units.list) and log. `--init` (owner, once) approves current cards; `--check` dry-runs as zelong (verified: all current cards pass; init would add digest-retry and switch on both waiting timers). New `sudoers-pa` (visudo parsed OK): bare helper + restarts/runs/logs, the old cp/enable lines removed. `make install-units` calls it; Settings schedule changes apply at once via `schedules.apply_units`. 15 tests. Board: `units-helper` replaces `new-timers`.
+**Why:** owner: "I got request to run this command on the ssh frequently. Should we make agents able to run these command?" → "Yes can you prepare the instructions". The old rule matched the exact enable line, which every new timer broke; and it let an agent cp any unit, root included.
+**Open:** the owner runs the three commands; until then digest-retry and markets-intraday stay off.
+**Owner said:** as above; understood the limit as "can't be run as root, so critical commands are disallowed without the user".
+
