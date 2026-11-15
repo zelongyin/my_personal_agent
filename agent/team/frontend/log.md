@@ -147,3 +147,4 @@
 - Noted: HF daily papers go to news by code (tab_of has no case for them). Fine while they are disabled; revisit if they are turned on.
 - 2026-11-14: Active lab on wide screens (min-width 700px) is a centred 3:4 panel sized to the window height. --c1crop is clamped at 0. Phone unchanged.
 - Also: Active chat type ×1.5 at min-width 700px (owner, "chat UI").
+- Also: Active chat on phones is 16px. Owl messages are frosted bubbles (rgba white .12, 1px border, the owner's bubble shape). Mail page bodies moved to mailbody/<id>.txt fetched on open (1.9 MB to 420 KB; owner: "mail page becomes slow to load once in a while").
