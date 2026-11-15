@@ -163,8 +163,10 @@ the first picture in the post body, matching on the post link. These sites set n
 lead picture in the body, so it never reaches the feed. The REST API is the site's own published interface,
 read with the same plain client and no spoofing, which is the same ground as the WordPress.com API already
 used for Shtetl-Optimized. One request per feed per run, only when something is missing, and a failure is
-recorded without costing the items. On: Quantum Computing Report (10/10 live) and Quantum (journal) (~1 in 3).
-Checked and not worth it: Abnormal Returns and Quanta (no body images), The Big Picture (API returns 403).
+recorded without costing the items. On: Quantum Computing Report only — 0/52 before, 10/10 on a live fetch, and 51 stored items backfilled.
+Checked and rejected: Quantum (journal) publishes papers as a custom post type, so `/wp/v2/posts` returns
+unrelated site pages and nothing matches; Abnormal Returns and Quanta have no body images; The Big Picture
+returns 403. Opting a feed in only pays when its articles are ordinary WordPress posts.
 
 **Not fixed.** CNBC, Yahoo Finance, Nasdaq, OpenAI and Hugging Face are not WordPress and publish no image
 anywhere a feed reader can see. The only route is the article page's own `og:image`, which means fetching the

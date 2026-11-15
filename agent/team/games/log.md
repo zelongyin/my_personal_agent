@@ -165,7 +165,8 @@ so the board keeps following the site style.
 **Did:** diagnosed News cards with no thumbnail. Not an extraction bug: those feeds carry no image in any
 form. Added an opt-in `image_api: wordpress` per feed; `rss.wp_body_images()` reads the site's own
 `/wp-json/wp/v2/posts` and fills a missing image from the first picture in the post body, matched on the post
-link. On for Quantum Computing Report (0/52 → 10/10 live) and Quantum (journal). Three tests: it fills, it is
+link. On for Quantum Computing Report only (0/52 → 10/10 live, 51 stored items backfilled); tried Quantum
+(journal) and took it off again, its papers are a custom post type so no link matches. Three tests: it fills, it is
 not called unless the feed opts in, and a broken API records an error without losing the items.
 **Why:** owner: "some of the new tab articles aren't having a preview image and the articles have one".
 **Open:** CNBC, Yahoo, Nasdaq, OpenAI and Hugging Face publish no image a reader can see; only the article

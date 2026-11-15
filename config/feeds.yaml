@@ -41,7 +41,6 @@ rss:
 - name: Quantum (journal)
   url: https://quantum-journal.org/feed/
   kind: research
-  image_api: wordpress
 - name: npj Quantum Information
   url: https://www.nature.com/npjqi.rss
   kind: research
