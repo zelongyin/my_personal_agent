@@ -146,3 +146,4 @@
 - Did: "Where each item goes" table in apps/digest/module.md. Header pointers in config/sources.yaml and config/feeds.yaml (and core/sources_cfg.HEADER, which the Sources editor writes). The owner keeps configs separate per source type and wants the classification clear.
 - Noted: HF daily papers go to news by code (tab_of has no case for them). Fine while they are disabled; revisit if they are turned on.
 - 2026-11-14: Active lab on wide screens (min-width 700px) is a centred 3:4 panel sized to the window height. --c1crop is clamped at 0. Phone unchanged.
+- Also: Active chat type ×1.5 at min-width 700px (owner, "chat UI").
