@@ -66,7 +66,13 @@ What each field means:
 
 Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.
 
-A piece's own styles and scripts belong in its folder too. Today most of them sit in the frame's `app.css` and `app.js`, more than a hundred of the stylesheet's 504 lines, so taking a piece out leaves its styles behind and "what breaks if it is taken out" understates the leftovers. The check does not see this yet, so it is on the debt list by hand.
+A piece's own styles and scripts belong in its folder too. Most still sit in the frame's `app.css` and `app.js`, about ninety of the stylesheet's 451 lines, so taking a piece out leaves its styles behind and "what breaks if it is taken out" understates the leftovers. The check does not see this yet, so it is on the debt list by hand. Games moved its styles out first, on November 14.
+
+Moving a piece's styles out of the frame has one trap and one check:
+
+- **The order flips.** A piece links its sheet through the head block of `base.html`, which comes after the site's style sheet. Its rules used to load before that sheet and now load after it, so any rule that ties with a site style on specificity changes sides.
+- **Diff the computed styles.** Compare them before and after the move, across every site style, light and dark, and the piece's own variants. The games move checked 42 combinations, about 2,856 computed properties, with no differences.
+- **Diff fixed elements, never the live page.** Build a few elements with the piece's classes and measure those. A live page with changing content, such as a new Minesweeper board on every load, gives convincing false differences.
 
 Every piece is drawn the same way, so pieces that are alike look alike and an odd one stands out:
 

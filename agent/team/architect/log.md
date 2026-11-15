@@ -64,3 +64,9 @@
 **Why:** The owner shared two links and asked for a page with a summary and implications, and suggested a Grok-Bot-like account could replace the hand-built pipelines.
 **Open:** The owner's call on trying a verified connector for the school Docs. The click ID in the shared link was stripped before fetching.
 **Owner said:** "maybe the hand-build data source pipeline maybe replaced with a separated integrated grokbot-like account that handles data source and talks to the agent home."
+
+## 2026-11-14 · architect (same session, late night) — moving a piece's styles
+**Did:** Added the games role's lessons from moving Minesweeper's styles out of the frame (3905244) to the module standard: the head block loads a piece's sheet after the site style, so ties flip; diff computed styles across every style, light and dark, and the piece's variants; diff fixed elements, never the live page. Refreshed the manual debt entry: about ninety of app.css's 451 lines still belong to single pieces.
+**Why:** The games role asked for it after doing the first move.
+**Open:** The other pieces' styles (team, recipes, markets, wiki, briefing) still live in the frame.
+**Owner said:** nothing new; the request came from the games session.
