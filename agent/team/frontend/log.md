@@ -156,3 +156,4 @@
 ## 2026-11-14 — reply boxes take new lines
 - Did: textarea.grow everywhere the owner replies. app.js sizes them; paEnterSends(e): computer Enter sends, Shift+Enter new line, phone Enter new line. Style rules widened to :is(input,textarea). Server keeps breaks via core.items.clean_lines.
 - Note: when converting an input to a textarea, a value="" attribute does not set it; the text goes between the tags.
+- 2026-11-14: calendar event box rebuilt. Each row carries data-ev JSON (build: e.box; plain() turns Google HTML into text with lines). The shared window.paRich(text) in app.js is a light markdown renderer, escaped first; reuse it. The mail reply history and signature fold away.
