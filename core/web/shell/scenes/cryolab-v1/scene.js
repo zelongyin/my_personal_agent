@@ -161,7 +161,7 @@
     lists.forEach((x) => wrap.appendChild(x));
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "act-boardbtn"; btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", "Open the Board"); btn.title = "Board and Ideas";
-    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 9h5M7.5 12.5h9M7.5 16h6"/><circle cx="17" cy="8.5" r="1.2"/></svg>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="3.5" width="18.4" height="13.5" rx="1.4"/><path d="M6.5 17v3.5M17.5 17v3.5"/><rect x="5.8" y="7.2" width="5.4" height="4.6" rx=".4"/><rect x="13" y="8.6" width="5.2" height="5.6" rx=".4"/><circle cx="8.5" cy="7.2" r=".9" fill="currentColor"/><circle cx="15.6" cy="8.6" r=".9" fill="currentColor"/></svg>';
     scene.append(wrap, btn);
     const sw = document.getElementById("bb-switch");
     const mark = () => btn.classList.toggle("has-new", !!(sw && sw.querySelector(".star")) && wrap.hidden);
