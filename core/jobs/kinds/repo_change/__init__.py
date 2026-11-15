@@ -483,6 +483,14 @@ def cost_label(cost: float | None, login: bool) -> str:
     return f"~${cost:.2f} at API prices, on your Claude login" if login else f"${cost:.2f}"
 
 
+def _summary_fields(text: str) -> dict:
+    """The builder's closing prose is the summary. A round that stopped before writing one left a fragment of Claude
+    Code's JSON log instead (round #3): that goes to `log`, shown folded, and the summary stays empty."""
+    t = (text or "").strip()
+    raw = t.startswith(("{", "[", '"')) or '"tool_name"' in t or '"tool_use_id"' in t or t.count('":') > 5
+    return {"summary": "" if raw else t, "log": t if raw else ""}
+
+
 def rounds(conn: sqlite3.Connection, limit: int = 8) -> list[dict]:
     """Recent rounds for the app: status, summary, diffstat, cost, what happened to them."""
     out = []
@@ -503,7 +511,7 @@ def rounds(conn: sqlite3.Connection, limit: int = 8) -> list[dict]:
                     "can_restart": r["status"] == STATUS_FAILED and not p.get("restarted_as"),
                     "finished_at": r["finished_at"], "cost_usd": r["cost_usd"], "cost_label": cost_label(r["cost_usd"], login),
                     "error": r["error"],
-                    "summary": p.get("summary", ""), "diffstat": p.get("diffstat", ""), "files": p.get("files", []),
+                    **_summary_fields(p.get("summary", "")), "diffstat": p.get("diffstat", ""), "files": p.get("files", []),
                     "note": p.get("note"), "verify": p.get("verify"), "deploy": p.get("deploy"), "undo": p.get("undo"),
                     "batch": p.get("batch", {}), "can_deploy": r["status"] == STATUS_READY,
                     "can_discard": r["status"] in (STATUS_READY, STATUS_FAILED, "queued") and not p.get("restarted_as"),

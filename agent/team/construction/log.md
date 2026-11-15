@@ -40,3 +40,10 @@
 **Why:** The owner asked for two boxes with each build folded, and to restart build #3 ("I still have opus usage left"); it had stopped at our own $10 cap, not the account's quota. The owner also reported the Board reply box could not take a new line and a sent reply could not be undone.
 **Open:** Round #4 is building (started 19:00 PT); it was loaded before `57ce0de`, so its tests will install python-dateutil into the live .venv (additive, owner-approved package). #14 (manifest) is back in the queue and superseded by the module standard: the owner may dismiss it. #15-#17 wait, one per round, owner picks the order. The builder cannot `uv add` (not in ALLOWED_TOOLS); widening it is the owner's call. Calendar tests and `test_furniture` fail on another session's uncommitted calendar work, not on this change.
 **Owner said:** "separate construction/queued and Rounds (previous) as two separate boxes … each build separately foldable, and folded by default"; "you have my permission to restart this round. Can also add a restart button there in this case."; on the Board box: "this doesn't let me switch lines and the reply is send, and i cannot undo that."
+
+## 2026-11-14 · construction (Remote Control session) — review fixes
+**Read first:** `construction/inbox.md` (the front end's review of the Feedback page; the architect's note on the Board item).
+**Did:** A failed round whose stored summary is a fragment of Claude Code's JSON log (round #3) now shows "The builder stopped before it wrote a summary." with the raw log folded (`repo_change._summary_fields`, `log` in `rounds()`); waiting requests clamp to three lines, a tap shows all; times are 24-hour. Inbox cleared.
+**Why:** The front end reviewed cde47a3 in Pixel-tech at 390 px and asked for these three.
+**Open:** The architect quoted my Board item's values: an unquoted YAML value ends at " #", so `Request #14 …` showed as "Request". Quote any Board text that contains " #". Round #4 still building; #14 waits for the owner to dismiss.
+**Owner said:** nothing new this time.

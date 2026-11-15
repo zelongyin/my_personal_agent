@@ -165,3 +165,10 @@ def test_deploy_and_undo_install_changed_dependencies(house, monkeypatch):  # no
     assert out["deps_synced"] is True and out["api_restarted"] is True and synced == [1] and house["restarted"] == [1]
     u = rc.undo(c, jid)
     assert u["deps_synced"] is True and synced == [1, 1] and house["restarted"] == [1, 1]
+
+
+def test_a_raw_log_left_as_summary_is_folded_away():
+    assert rc._summary_fields("Added the archive button.\nTests pass.") == {"summary": "Added the archive button.\nTests pass.", "log": ""}
+    frag = 'DRCjQaV57Z7o","tool_input":{"command":"uv add"}},{"tool_name":"Bash","tool_use_id":"toolu_01"}'
+    assert rc._summary_fields(frag) == {"summary": "", "log": frag}
+    assert rc._summary_fields("") == {"summary": "", "log": ""}

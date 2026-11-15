@@ -32,7 +32,7 @@
 
     function when(ts) {
       var d = new Date(ts);
-      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     }
     function render(j) {
       state = j;
@@ -47,7 +47,7 @@
         var on = !(r.id in unpicked);
         html += '<div class="tl" data-id="' + r.id + '"><label class="t pick"><input type="checkbox" data-pick="' + r.id + '"' + (on ? " checked" : "") +
           ' aria-label="Take request #' + r.id + ' in the next round"><span><b>#' + r.id + " " + esc(SRC[r.source] || r.source) + "</b>, " + esc(when(r.created_at)) + "</span></label>" +
-          '<button class="del" type="button" data-act="dismiss">Dismiss</button><p>' + esc(r.text) + "</p>" +
+          '<button class="del" type="button" data-act="dismiss">Dismiss</button><p class="clamp" title="Tap to show all">' + esc(r.text) + "</p>" +
           (r.summary ? '<p class="sum">' + esc(r.summary) + "</p>" : "") + "</div>";
       });
       var nf = j.votes.length + j.notes.length;
@@ -86,6 +86,8 @@
         if (r.restart_of) html += '<p class="small muted" style="margin:0 0 .35rem">Restart of build #' + r.restart_of +
           (r.seeded && r.seeded.commits && r.seeded.commits.length ? (r.seeded.ok ? ", carrying its " + r.seeded.commits.length + " finished commit" + (r.seeded.commits.length === 1 ? "" : "s") : "; its commits did not apply to today’s code and were redone") : "") + ".</p>";
         if (r.summary) html += '<p class="sum">' + esc(r.summary) + "</p>";
+        else if (r.status === "failed" && !r.error) html += '<p class="sum">The builder stopped before it wrote a summary.</p>';
+        if (r.log) html += '<details><summary>Builder’s raw log</summary><pre>' + esc(r.log) + "</pre></details>";
         if (r.error) html += '<p class="err">' + esc(r.error) + "</p>";
         if (r.requests && r.requests.length) {
           html += '<ul class="rq">' + r.requests.map(function (q) {
@@ -163,6 +165,11 @@
         .then(function (r) { if (!r.ok) throw new Error(r.status); text.value = ""; load(); })
         .catch(function (e) { status.textContent = "Could not file (" + e.message + ")"; })
         .then(function () { text.disabled = false; });
+    });
+    // long requests show three lines; a tap on the text shows all of it, another tap folds it again
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest && e.target.closest(".con p.clamp"); if (!c) return;
+      c.classList.toggle("open");
     });
     list.addEventListener("change", function (e) {
       var c = e.target.closest("input[data-pick]"); if (!c) return;
