@@ -100,3 +100,9 @@
 **Why:** The back end built both suggestions.
 **Open:** Step 2 waits on the owner's yes; steps 3 and 4 after 11-17 06:30.
 **Owner said:** nothing new.
+
+## 2026-11-16 · architect — state of the debt, and whether new pieces are safe
+**Did:** Summarized the debt and the reforms for the owner. The check caught an uncommitted change in core/web/api.py naming the active owl in 21 lines, up from 20 (make test fails on main's working tree); told construction and the back end to move the route into apps/active/routes.py. Found that a new piece with pages cannot yet be added without new debt, because core/web/build.py lists page builders by name; builder discovery goes first.
+**Why:** The owner asked for the state of the debt and reforms, whether new modules are safe, and what work remains.
+**Open:** Builder discovery (front end, small); step 2 on the owner's yes; the two notes writes and steps 3 and 4 after 11-17 06:30. The check runs at test time only: with one shared working tree, a commit hook would trip over other sessions' half-done work.
+**Owner said:** "Can you summarize current state of the architectural debts & reforms. Are we safe to add new modules? What works need to be done and how?"
