@@ -32,7 +32,8 @@ def vote_examples(conn: sqlite3.Connection | None, limit: int = VOTE_EXAMPLES) -
 
 
 def system_prompt(prompt: Prompt, profile_path: Path, tags: list[str], conn: sqlite3.Connection | None = None) -> str:
-    return prompt.render(profile=profile_path.read_text(encoding="utf-8").strip(), tags="; ".join(tags), votes=vote_examples(conn))
+    from core.profile import readable  # without vote receipts and expired (until …) lines
+    return prompt.render(profile=readable(profile_path.read_text(encoding="utf-8")), tags="; ".join(tags), votes=vote_examples(conn))
 
 
 def make_reader(dry: bool, tags: list[str], system: str) -> Reader:

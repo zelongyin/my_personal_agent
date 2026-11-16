@@ -4,6 +4,46 @@
 {% block body %}
 <h1>Feedback</h1>
 <p class="sub">Your notes, votes and build requests. To add one, message the agent in the Agent card on <a href="{{ root }}index.html">Home</a>.</p>
+<section class="con" id="taste"><details><summary><h2>Taste</h2><span class="cn" id="ts-n"></span></summary>
+  <p class="cn">Your votes folded into <code>profile.md</code>: each new line names the votes it came from, and some votes it did not learn from are replayed under the old file and the new one. Nothing changes until you approve. A proposal costs a few cents.</p>
+  <div id="ts-body"></div>
+  <div class="req"><button type="button" id="ts-go">Propose from my votes</button></div>
+</details></section>
+<script>
+// Taste (apps/taste, GET/POST /api/taste): the waiting proposal with its receipts and replay; Approve / Dismiss.
+(function () {
+  var api = (document.body.dataset.root || "") + "api/taste", body = document.getElementById("ts-body"), n = document.getElementById("ts-n"), go = document.getElementById("ts-go");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function votes(v) { return v && v.length ? ' <span class="cn">votes ' + v.map(function (x) { return "#" + x; }).join(", ") + "</span>" : ""; }
+  function draw(j) {
+    var w = j && j.waiting;
+    n.textContent = w ? "1 proposal waiting" : "";
+    if (!w) { body.innerHTML = '<p class="cn">No proposal waiting.' + (j && j.decided && j.decided[0] ? " Last one " + (j.decided[0].approved > 0 ? "approved" : "dismissed") + "." : "") + "</p>"; return; }
+    var p = w.note.lines || {}, r = w.note.replay || {}, h = "<p>" + esc(w.note.summary || "") + "</p><ul>";
+    (p.lines || []).forEach(function (l) { h += "<li>" + esc(l.text) + votes(l.votes) + "</li>"; });
+    (p.for_now || []).forEach(function (l) { h += "<li><b>Until " + esc(l.until) + ":</b> " + esc(l.text) + votes(l.votes) + "</li>"; });
+    h += "</ul>";
+    if (r.n) h += '<p class="cn">Replayed ' + r.n + " held-out votes (shown at score ≥ " + r.threshold + "): the new file loses <b>" + (r.lost || []).length + "</b> good item" + ((r.lost || []).length === 1 ? "" : "s") +
+      " and lets <b>" + (r.let_through || []).length + "</b> weak one" + ((r.let_through || []).length === 1 ? "" : "s") + " through. Good shown " + r.good_kept_old + " → " + r.good_kept_new + ", weak shown " + r.weak_shown_old + " → " + r.weak_shown_new + ".</p>";
+    if ((w.note.dropped || []).length) h += '<p class="cn">Dropped for citing no vote it was shown: ' + w.note.dropped.map(esc).join("; ") + "</p>";
+    h += '<div class="req"><button type="button" data-v="approve">Approve</button><button type="button" data-v="dismiss">Dismiss</button></div>';
+    body.innerHTML = h; body.dataset.id = w.id;
+  }
+  function load() { fetch(api + "/proposal", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(draw).catch(function () {}); }
+  function post(url) { return fetch(url, { method: "POST" }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); }); }
+  body.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-v]"); if (!b) return;
+    post(api + "/" + body.dataset.id + "/" + b.dataset.v).then(load).catch(function (err) { alert("Not saved: " + err.message); });
+  });
+  go.addEventListener("click", function () {
+    go.disabled = true; go.textContent = "Reading your votes…";
+    post(api + "/propose").then(function (j) { if (j.error && !j.id) alert(j.error); load(); })
+      .catch(function (err) { alert("No proposal: " + err.message); })
+      .then(function () { go.disabled = false; go.textContent = "Propose from my votes"; });
+  });
+  load();
+})();
+</script>
 <style>
 .con{margin:1.25rem 0 1rem;padding:.9rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
 .con h2{margin:0;font:700 1.0625rem/1.25 var(--font)}

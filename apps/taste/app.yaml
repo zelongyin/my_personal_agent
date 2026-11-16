@@ -1,0 +1,12 @@
+name: taste
+title: Taste
+entry: apps.taste.run         # no clock yet: on the owner's tap (Dev, Feedback → Taste) or python -m apps.taste.run
+model: claude-sonnet-5-5      # the distiller; the replay uses settings.llm.reader_model, as the digest does
+max_tokens: 2000
+recent_votes: 200             # votes since the last approved file, newest first, at most this many
+held_out_every: 5             # every 5th vote (by id) is held out of the distiller and replayed under both files
+replay_max: 12
+replay_threshold: 6           # a score at or above this counts as shown
+min_votes: 8                  # fewer new votes than this: nothing to propose yet
+budgets:
+  run_cost_cap_usd: 0.1

@@ -28,7 +28,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "apps/digest/tests", "apps/markets/tests", "apps/games/tests", "apps/mailbox/tests", "apps/briefing/tests", "apps/diary/tests", "apps/board/tests", "apps/wiki/tests", "apps/active/tests", "apps/calendar/tests", "apps/todo/tests", "apps/feedback/tests"]
+testpaths = ["tests", "apps/digest/tests", "apps/markets/tests", "apps/games/tests", "apps/mailbox/tests", "apps/briefing/tests", "apps/diary/tests", "apps/board/tests", "apps/wiki/tests", "apps/active/tests", "apps/calendar/tests", "apps/todo/tests", "apps/feedback/tests", "apps/taste/tests"]
 addopts = "-q"
 
 [tool.ruff]

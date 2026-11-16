@@ -252,7 +252,8 @@ def rules_text(conn: sqlite3.Connection | None) -> str:
 
 def system_prompt(conn: sqlite3.Connection | None = None) -> tuple[str, str]:
     p = load_prompt(PROMPT_FILE)
-    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip(), examples=examples(conn),
+    from core.profile import readable  # without vote receipts and expired (until …) lines
+    return p.render(profile=readable((ROOT / "profile.md").read_text(encoding="utf-8")), examples=examples(conn),
                     rules=rules_text(conn), event_examples=event_examples(conn)), p.version
 
 
