@@ -71,3 +71,10 @@
 **Why:** Owner: "Now - I need to test tmrw".
 **Open:** The owner tests tomorrow; watch the owl's first real rule (does it set `until` for "this week" to Sunday, push only when asked). The trial now runs with three more tools for both models from 2026-11-15 evening; worth a line in the trial review.
 **Owner said:** "1. Now - I need to test tmrw".
+
+## 2026-11-16 · construction (Remote Control session) — kept drafts, Stanford mail, 5-minute mail
+**Read first:** `construction/inbox.md` (back end: mail rules committed 7b4d09b, shadow drafts 130771f), `construction/memory.md`.
+**Did:** (1) `9385cf7`: a draft card in the owl's chat lived only on the open page; now drafts are kept with the answer (`active_messages.drafts`), redrawn after their message, cleared by any tap (`POST /api/active/drafts/{id}/{kind}`, in the new `apps/active/routes.py`). (2) The owner's Board reply on Stanford mail was received on 11-12; the back end confirmed forwarding and removed the item with its replies, which is why it no longer shows. Forwarding works (44 messages since). My earlier "Stanford mail not connected" came from a stale note. (3) `7d9744c`: mail checked every 5 minutes (owner's go); measured: empty checks cost nothing, the owl only steps on new items.
+**Why:** Owner: "I cannot see the calendar confirmation after a while", "check if and why the feedback are not correctly rendered", "You can adjust mail to every 5 min".
+**Open:** The EBPG1 draft from before this fix was never stored; the owner asks again. The old (non-active) Agent chat still drops drafts on redraw. A closed Board item takes its replies out of sight; house-history (#17) would show them.
+**Owner said:** the three lines above.
