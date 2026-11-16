@@ -90,7 +90,39 @@ def _msg(r: sqlite3.Row) -> dict:
          "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW}
     if "fb_verdict" in r.keys() and (r["fb_verdict"] or r["fb_note"]):  # 0 with no comment = taken back
         d["feedback"] = {"verdict": r["fb_verdict"] or 0, "note": r["fb_note"] or ""}
+    if "drafts" in r.keys() and r["drafts"]:
+        try:
+            pending = json.loads(r["drafts"])
+        except json.JSONDecodeError:
+            pending = {}
+        if pending:
+            d["drafts"] = pending
     return d
+
+
+DRAFT_KINDS = ("draft", "event_draft", "mail_rule_draft")  # a build request, a calendar change, a mail rule
+
+
+def set_drafts(conn: sqlite3.Connection, mid: int, drafts: dict) -> None:
+    """Keep the drafts an answer offered, so the chat shows them again until the owner taps one of their buttons.
+    A draft that could not be made (an {"error": …}) is said once and not kept."""
+    keep = {k: v for k, v in drafts.items() if k in DRAFT_KINDS and v and not (isinstance(v, dict) and v.get("error"))}
+    conn.execute("UPDATE active_messages SET drafts = ? WHERE id = ?", (json.dumps(keep) if keep else None, mid))
+    conn.commit()
+
+
+def resolve_draft(conn: sqlite3.Connection, mid: int, kind: str) -> bool:
+    """The owner answered a draft (saved it or said not now): it is no longer shown. False when there was none."""
+    r = conn.execute("SELECT drafts FROM active_messages WHERE id = ?", (mid,)).fetchone()
+    if r is None or not r["drafts"]:
+        return False
+    pending = json.loads(r["drafts"])
+    if kind not in pending:
+        return False
+    pending.pop(kind)
+    conn.execute("UPDATE active_messages SET drafts = ? WHERE id = ?", (json.dumps(pending) if pending else None, mid))
+    conn.commit()
+    return True
 
 
 CURRENT_RATING = ("SELECT r.message_id, r.verdict, r.note FROM active_ratings r"

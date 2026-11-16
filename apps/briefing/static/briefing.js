@@ -135,8 +135,16 @@
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   });
+  // a draft kept with an owl message (active chat): shown again on every redraw until a tap answers it, then cleared
+  function draftDone(mid, kind) { if (mid) fetch(api + "active/drafts/" + mid + "/" + kind, { method: "POST" }).catch(function () {}); }
+  function pendingCards(m) {
+    var d = m.drafts; if (!d) return;
+    if (d.draft) draftCard(d.draft, m.id);
+    if (d.event_draft) eventCard(d.event_draft, m.id);
+    if (d.mail_rule_draft) mailRuleCard(d.mail_rule_draft, m.id);
+  }
   // a calendar change the owl drafted: written to the owner's Google calendar only when they tap the button
-  function eventCard(d) {
+  function eventCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that: " + d.error; logEl.appendChild(li); return; }
     function fmt(s) { return new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
@@ -155,11 +163,12 @@
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing written.</span>'; return; }
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing written.</span>'; draftDone(mid, "event_draft"); return; }
       fetch(api + "calendar/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          draftDone(mid, "event_draft");
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
@@ -168,7 +177,7 @@
   }
   // a mail rule the owl drafted: saved by the mailbox (POST api/mail/rules) only when the owner taps Save; a removal
   // likewise waits for Remove (DELETE api/mail/rules/<id>)
-  function mailRuleCard(d) {
+  function mailRuleCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that rule: " + d.error; logEl.appendChild(li); return; }
     function fmt(s) { return s ? new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "no end"; }
@@ -185,13 +194,14 @@
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; return; }
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; draftDone(mid, "mail_rule_draft"); return; }
       var req = add ? fetch(api + "mail/rules", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ match: d.match, priority: d.priority, until: d.until, push: d.push, note: d.note, source: d.source || "owl" }) })
         : fetch(api + "mail/rules/" + d.ref, { method: "DELETE" });
       req.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
+          draftDone(mid, "mail_rule_draft");
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + (add ? L[3] + (x.j && x.j.id ? " as #" + x.j.id : "") + ", on until " + fmt(d.until) + "." : L[3] + ".") + "</span>";
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = (add ? "Not saved: " : "Not removed: ") + err.message; });
@@ -199,7 +209,7 @@
     li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   // a build request the owl drafted: its summary and test steps, filed only when the owner taps File it
-  function draftCard(d) {
+  function draftCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     li.innerHTML = '<b class="bq-dh">Build request</b><p class="bq-ds"></p>' + (d.test_steps ? '<p class="bq-dt"><span>Check:</span> </p>' : "") +
       '<div class="ba"><button type="button" class="toggle" data-act="file">File it</button><button type="button" class="toggle" data-act="drop">Not now</button></div>';
@@ -210,12 +220,13 @@
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Not filed.</span>'; return; }
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Not filed.</span>'; draftDone(mid, "draft"); return; }
       fetch(api + (active ? "active/file" : "brief/chat/file"), { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ day: active ? undefined : brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "" }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          draftDone(mid, "draft");
           li.querySelector(".ba").innerHTML = '<span class="small muted">Filed as request #' + x.j.request_filed + ' for the next build round.</span>';
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Couldn’t file it: " + err.message; });
@@ -433,7 +444,7 @@
   function scrollEnd() { logEl.scrollTop = logEl.scrollHeight; }
   function renderActive(j) {
     Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });
-    (j.messages || []).forEach(function (m) { activeBubble(m, false); lastId = Math.max(lastId, m.id); });
+    (j.messages || []).forEach(function (m) { activeBubble(m, false); pendingCards(m); lastId = Math.max(lastId, m.id); });
     activeFoot(j); scrollEnd();
   }
   function loadActive() {
@@ -449,7 +460,7 @@
         var said = false;
         (j.messages || []).forEach(function (m) {
           if (m.id <= lastId || logEl.querySelector('li[data-id="' + m.id + '"]')) return;
-          activeBubble(m, true); lastId = Math.max(lastId, m.id); said = said || m.role === "agent";
+          activeBubble(m, true); pendingCards(m); lastId = Math.max(lastId, m.id); said = said || m.role === "agent";
         });
         activeFoot(j);
         if (said) { scrollEnd(); talk(); if (eye && box.classList.contains("act-hidden")) eye.classList.add("has-new"); }  // a dot while hidden
@@ -466,9 +477,8 @@
         if (!x.ok) { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); return; }
         renderActive(x.j);
         if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
-        if (x.j.draft) draftCard(x.j.draft);
-        if (x.j.event_draft) eventCard(x.j.event_draft);
-        if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);
+        if (x.j.event_draft && x.j.event_draft.error) eventCard(x.j.event_draft);  // the kept drafts came with the messages
+        if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
         scrollEnd();
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })

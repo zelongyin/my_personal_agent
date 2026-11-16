@@ -357,7 +357,8 @@ CREATE TABLE IF NOT EXISTS active_messages (          -- the stacked chat over t
   tokens_out  INTEGER NOT NULL DEFAULT 0,
   cost_usd    REAL NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  archived_at TEXT                           -- set by Refresh: kept, out of the chat
+  archived_at TEXT,                          -- set by Refresh: kept, out of the chat
+  drafts      TEXT                           -- JSON {kind: draft} waiting for the owner's tap (event_draft, mail_rule_draft, draft)
 );
 CREATE INDEX IF NOT EXISTS active_messages_live ON active_messages (archived_at, id);
 CREATE TABLE IF NOT EXISTS active_topics (            -- what the owl has already raised, so it does not say it twice

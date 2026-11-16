@@ -41,6 +41,7 @@ MIGRATIONS = [
     ("active_memory", "name", "TEXT"),
     ("active_memory", "run_id", "INTEGER"),
     ("active_memory", "retired_by", "INTEGER"),
+    ("active_messages", "drafts", "TEXT"),  # drafts waiting for the owner's tap, redrawn until answered (2026-11-16)
     ("active_calls", "answer", "TEXT"),  # apps/active traces (2026-11-14): the whole answer and a summary of the reasoning
     ("active_calls", "thought", "TEXT"),
     ("mail", "rules", "TEXT"),  # apps/mailbox/rules.py (2026-11-15): the owner's rules this message matched (JSON ids)

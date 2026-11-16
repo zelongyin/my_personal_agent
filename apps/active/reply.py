@@ -254,7 +254,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         raise ReplyError(str(e)) from e
     mid = store.add_message(conn, "owner", q, image=path)
     meter = dict(model=r.model, tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
-    out: dict = {"reply": None, "reaction": None}
+    out: dict = {"reply": None, "reaction": None, "message_id": None}
     memos, answer = split_memos(r.text)
     emoji, text = split_reaction(answer)
     if emoji:  # the owl's feeling about their message, shown on it
@@ -265,6 +265,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
                                 answer=r.text, thought=r.thought, **meter)
     else:
         rid = store.add_message(conn, "reply", text or answer, **meter)
+        out["message_id"] = rid
         lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, answer=r.text, thought=r.thought, **meter)
         out["reply"] = text or answer
     out["memory"] = apply_memos(conn, memos, q) if memos else []
@@ -284,10 +285,11 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     if r.welcome is not None:
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)
-    draft = {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None
-    return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "draft": draft, "note_saved": saved,
-            "settings": r.settings, "event_draft": bchat.event_draft(r.event, conn),
-            "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}  # a mail rule to save with a tap
+    drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
+              "event_draft": bchat.event_draft(r.event, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}
+    if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
+        store.set_drafts(conn, out["message_id"], drafts)
+    return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}
 
 
 def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str, test_steps: str = "") -> dict:

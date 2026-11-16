@@ -22,6 +22,8 @@ acts:
 emits: {}
 listens: {}
 shows: [Home, the chat on the scene, Settings, Agent]
+routes:
+  - POST /api/active/drafts/{message_id}/{kind}
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 ---
 

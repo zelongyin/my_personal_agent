@@ -650,3 +650,34 @@ def test_the_owl_drafts_a_mail_rule_and_both_trial_arms_get_the_tools(conn, monk
     offered.clear()
     out = reply.say(conn, "mailrule: AMO seminar", dry=True)
     assert out["mail_rule_draft"] is None and offered == [False]
+
+
+def test_drafts_stay_in_the_chat_until_a_tap_answers_them(conn, monkeypatch):
+    """A draft the owl offered is kept with its answer, so leaving Home and coming back shows it again; a tap clears it.
+    A draft that could not be made is said once and not kept."""
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    out = reply.say(conn, "mailrule: AMO seminar", dry=True)
+    mid = out["message_id"]
+    assert mid and out["mail_rule_draft"]["match"] == "AMO seminar"
+    again = store.state(conn)  # what the page gets after a page switch
+    m = next(x for x in again["messages"] if x["id"] == mid)
+    assert m["drafts"]["mail_rule_draft"]["match"] == "AMO seminar" and set(m["drafts"]) == {"mail_rule_draft"}
+    assert store.resolve_draft(conn, mid, "mail_rule_draft") and not store.resolve_draft(conn, mid, "mail_rule_draft")
+    assert "drafts" not in next(x for x in store.state(conn)["messages"] if x["id"] == mid)
+    # a build request is kept too, under its own kind
+    out = reply.say(conn, "add an archive button", dry=True)
+    assert next(x for x in store.state(conn)["messages"] if x["id"] == out["message_id"])["drafts"]["draft"]["summary"].startswith("Owner asks:")
+    # an error is not kept
+    store.set_drafts(conn, out["message_id"], {"event_draft": {"error": "no such day"}, "draft": None})
+    assert "drafts" not in next(x for x in store.state(conn)["messages"] if x["id"] == out["message_id"])
+
+
+def test_api_clears_a_draft(client):
+    client.post("/api/active/mode", json={"enabled": True}, headers=OWNER)
+    out = client.post("/api/active/say", json={"text": "add an archive button"}, headers=OWNER).json()
+    mid = out["message_id"]
+    assert out["draft"] and client.get("/api/active", headers=OWNER).json()["messages"][-1]["drafts"]["draft"]
+    assert client.post(f"/api/active/drafts/{mid}/draft").status_code == 403
+    assert client.post(f"/api/active/drafts/{mid}/nonsense", headers=OWNER).status_code == 404
+    assert client.post(f"/api/active/drafts/{mid}/draft", headers=OWNER).json() == {"ok": True}
+    assert "drafts" not in client.get("/api/active", headers=OWNER).json()["messages"][-1]
