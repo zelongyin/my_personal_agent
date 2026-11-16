@@ -12,17 +12,6 @@ items:
   role: backend
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
-- id: recipe-check
-  title: Check two Ox-gen etch details at the ICP300
-  text: At the ICP300, check two details of the Ox-gen etch page read from photos — the recipe name after "(from", and whether
-    Pump out is a step or only a Toolbox entry — then tell the wiki.
-  who: owner
-  role: wiki
-  since: 2026-11-11
-  note: Wiki → Recipes → Ox-gen etch.
-  replies:
-  - text: it is (from slab) in the title. and you can leave the pump out part out - that's system default.
-    'on': '2026-11-14'
 - id: backup-house
   title: Choose where the backup goes
   text: Decide where the house's backup goes; the code and the database exist only on this droplet, with no remote and no
