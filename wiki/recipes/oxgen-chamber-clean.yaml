@@ -1,0 +1,71 @@
+# Transcribed from two photos of the recipe editor on ICP300 #1 (Stanford), taken 2026-11-16 14:06.
+title: Ox-gen chamber clean
+summary: Cl2/Ar clean at 2500 W ICP for 15 min, then an O2 clean at 1500 W ICP for 15 min. 20 °C table.
+tool: Oxford Instruments ICP300 #1
+facility: Stanford
+recipe: 20260205 Chamber clean Ar Cl2 O2
+revision: 4
+visibility: Private
+tag: Edit-Ar-Cl2-O2
+author: slab
+saved: 2026-11-04 05:14
+duration: 42 min      # not on the screen; counted like the tool's estimate, stabilise phases at their maximum
+parameters:
+  - {key: apc,       name: APC,                alarm: "± 1.00e-3 Torr"}
+  - {key: chiller,   name: Table Chiller,      alarm: "± 4.0 °C"}
+  - {key: icp_amu,   name: ICP AMU,            alarm: "± 0.050"}
+  - {key: table_amu, name: Table AMU,          alarm: "± 0.050"}
+  - {key: cl2,       name: Cl2,                alarm: "± 2.5 sccm"}
+  - {key: sf6,       name: SF6,                alarm: "± 5.0 sccm"}
+  - {key: ar,        name: Ar-100,             alarm: "± 2.5 sccm"}
+  - {key: table_rf,  name: Table RF,           alarm: "± 25.0 W"}
+  - {key: icp_rf,    name: ICP RF,             alarm: "± 250 W"}
+  - {key: o2,        name: O2,                 alarm: "± 2.5 sccm"}
+  - {key: he,        name: He Flow Controller, alarm: "± 2.500 Torr"}
+  - {key: heater,    name: Chamber Heater,     alarm: "± 20.0 °C"}
+steps:
+  - name: Temp Stabilisation
+    stabilise: {min: 1 min, max: 10 min}
+    set:
+      chiller: {Temperature: 20.0 °C}
+  - name: Cl2 Stabilisation
+    stabilise: {min: 5 s, max: 1 min}
+    set:
+      apc: {Pressure: 5.000 mTorr}
+      icp_amu: {Auto park: "", C1: 53.4 %, C2: 41.7 %}
+      table_amu: {Auto park: "", C1: 67.5 %, C2: 39.6 %}
+      cl2: {Flow: 25.0 sccm}
+      sf6: "Off"
+      ar: {Flow: 25.0 sccm}
+      table_rf: "Off"
+      icp_rf: "Off"
+      o2: "Off"
+      he: {Pressure: 10.00 Torr, Maximum flow: 10.0 sccm}
+      heater: {Temperature: 60.0 °C}
+  - name: Cl2 Clean
+    time: 15 min
+    set:
+      icp_amu: Auto hold
+      table_amu: Auto hold
+      table_rf: {Power demand: 250 W, Max reflected power: 25.0 W, Tol time: 30.00 s, Min DC bias: 0.000 V, Load power: ""}
+      icp_rf: {Power demand: 2500 W, Max reflected power: 100 W, Tol time: 30.00 s, Load power: ""}
+  - name: Stabilisation
+    stabilise: {min: 5 s, max: 1 min}
+    set:
+      apc: {Pressure: 10.00 mTorr}
+      cl2: "Off"
+      sf6: "Off"
+      ar: "Off"
+      table_rf: "Off"
+      icp_rf: "Off"
+      o2: {Flow: 40.0 sccm}
+      he: {Pressure: 10.00 Torr, Maximum flow: 10.0 sccm}
+  - name: O2 Clean
+    time: 15 min
+    set:
+      table_rf: {Power demand: 100 W, Max reflected power: 30.0 W, Tol time: 30.00 s, Min DC bias: 0.000 V, Load power: ""}
+      icp_rf: {Power demand: 1500 W, Max reflected power: 100 W, Tol time: 30.00 s, Load power: ""}
+notes: |
+  Compatible with ICP300 #1 only. Both RF supplies run in *Load power* mode in the two clean steps.
+  Differences from the Ox-gen etch worth checking at the tool: the table chiller is set to 20 °C here (40 °C in the etch),
+  and the RF alarm levels are ten times wider (Table RF ± 25.0 W and ICP RF ± 250 W, against ± 2.5 W and ± 25.0 W).

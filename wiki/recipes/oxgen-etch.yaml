@@ -3,7 +3,7 @@ title: Ox-gen etch
 summary: O2 descum, then a 75 s Ar/Cl2 etch at 500 W ICP, then an O2 clean. 40 °C table.
 tool: Oxford Instruments ICP300 #1
 facility: Stanford
-recipe: "S088 Etch w descum O2 Ar Cl2 (from …)"   # the end of the name is cut off on the tool's screen
+recipe: S088 Etch w descum O2 Ar Cl2 (from slab)   # the owner read the full name at the tool, 2026-11-14
 revision: 7
 visibility: Private
 tag: Edit-Ar-Cl2-O2
@@ -80,10 +80,6 @@ steps:
     set:
       table_rf: {Power demand: 0 W, Max reflected power: 5.0 W, Tol time: 30.00 s, Min DC bias: 0.000 V}
       icp_rf: {Power demand: 100 W, Max reflected power: 10.0 W, Tol time: 30.00 s}
-extras:
-  - name: Pump out
-    note: Shown in the Toolbox panel under the steps (a Pump step, numbered 4), not one of the eight steps above. Estimated 20.0 s.
-    set: {Base pressure: 0 mTorr (use default), Remain at base: 10.00 s, Maximum waiting time: 20 min, Auto zero mode: Use default}
 notes: |
   Compatible with ICP300 #1 only. Table RF and ICP RF in the etch step run in *Load power* mode.
   The etch itself is 1 min 15 s; everything else is conditioning: chiller to 40 °C, a 5 min temperature hold,
