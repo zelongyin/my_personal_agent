@@ -34,7 +34,8 @@ SIZE_WARN = 1500  # lines of Python, tests excluded: above this a piece is worth
 # The frame's own tables: the house-wide stores every piece uses. Pieces write them through the frame's functions,
 # never with their own SQL (constitution, rule 5). Every other table belongs to the one piece that declares it.
 FRAME_TABLES = frozenset({"schema_version", "apps", "items", "embeddings", "runs", "scores", "feedback", "jobs", "inbox",
-                          "conversation", "profile_versions", "source_state", "notes", "push_subscriptions", "kv"})
+                          "conversation", "profile_versions", "source_state", "notes", "push_subscriptions", "kv",
+                          "feedback_uses"})  # receipts for the owner's feedback, written through core/feedback_uses.used
 
 # Which constitution rule each kind of violation breaks, and its words on the page.
 RULES = {

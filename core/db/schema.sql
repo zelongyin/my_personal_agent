@@ -469,3 +469,17 @@ CREATE TABLE IF NOT EXISTS mail_rules (               -- the owner's temporary m
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   removed_at  TEXT                           -- taken off by the owner: kept for the record
 );
+
+-- Receipts for the owner's feedback: which reader used which piece of it, first and last time. One row per (reader, kind,
+-- ref), updated on every read, so a reader that runs every five minutes adds no rows. Written only through
+-- core/feedback_uses.used (the frame's function, like the cost ledger); the feedback piece reads it to show where each went.
+CREATE TABLE IF NOT EXISTS feedback_uses (
+  reader     TEXT NOT NULL,    -- in the reader's own words: "mail triage", "paper scorer", "morning briefing", "build round #5"
+  kind       TEXT NOT NULL,    -- vote | note | done | event | rating | request
+  ref        TEXT NOT NULL,    -- the feedback's id in its own table
+  first_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  uses       INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (reader, kind, ref)
+);
+CREATE INDEX IF NOT EXISTS feedback_uses_ref ON feedback_uses (kind, ref);

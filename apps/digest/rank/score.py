@@ -20,11 +20,13 @@ def vote_examples(conn: sqlite3.Connection | None, limit: int = VOTE_EXAMPLES) -
     if conn is None:
         return "(no votes yet)"
     rows = conn.execute(
-        "SELECT f.verdict, f.note, i.title, i.source FROM feedback f JOIN items i ON i.id = f.item_id"
+        "SELECT f.id, f.verdict, f.note, i.title, i.source FROM feedback f JOIN items i ON i.id = f.item_id"
         " WHERE i.app != 'mailbox' AND (f.verdict != 0 OR (f.note IS NOT NULL AND f.note != ''))"
         " ORDER BY f.created_at DESC, f.id DESC LIMIT ?", (int(limit),)).fetchall()
     if not rows:
         return "(no votes yet)"
+    from core.feedback_uses import used
+    used(conn, "paper scorer", "vote", [r["id"] for r in rows])
     return "\n".join(f"- {'useful' if r['verdict'] > 0 else 'not useful' if r['verdict'] < 0 else 'note'}: {clean(r['title'])[:160]}"
                      f" ({r['source']})" + (f" — they wrote: \"{clean(r['note'])[:200]}\"" if r["note"] else "") for r in rows)
 

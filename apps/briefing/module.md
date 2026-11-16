@@ -15,7 +15,7 @@ goal:
 record:
   owns: [briefings, briefing_chat]
   reads: [mail, events, mail_rules]
-  frame: [items, scores, feedback, inbox, jobs, notes, runs]
+  frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: event_writes}
 emits: {}

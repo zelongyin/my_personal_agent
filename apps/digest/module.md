@@ -17,7 +17,7 @@ goal:
 record:
   owns: []
   reads: [profile.md, config/feeds.yaml]
-  frame: [items, scores, feedback, source_state, runs]
+  frame: [items, scores, feedback, feedback_uses, source_state, runs]
 acts: []
 emits: {}
 listens: {}

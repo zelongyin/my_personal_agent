@@ -290,6 +290,10 @@ def _new_round(conn: sqlite3.Connection, p: dict, batch: dict, login: str, workd
         "INSERT INTO jobs(kind, app, payload, budget_tokens, budget_seconds) VALUES (?, 'construction', ?, ?, ?)",
         (KIND, json.dumps(payload), int(s.budgets.job_default_budget_tokens), int(s.budgets.job_default_budget_seconds)))
     job_id = cur.lastrowid
+    from core.feedback_uses import used  # receipts: this round read these votes, notes and requests
+    used(conn, f"build round #{job_id}", "vote", [v["id"] for v in p["votes"]])
+    used(conn, f"build round #{job_id}", "note", [n["id"] for n in p["notes"]])
+    used(conn, f"build round #{job_id}", "request", [r["id"] for r in p["requests"]])
     root = Path(workdir) if workdir else Path(s.paths.jobs_workdir)
     path = root / str(job_id) / "brief.md"
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,7 @@
+name: feedback
+title: Feedback
+schedule: null                  # no runs; the Feedback page reads it live (GET /api/feedback/all)
+entry: null
+pages: []                       # shown on Dev → Feedback (apps/digest/pages/feedback.html, core/web/shell/feedback.js)
+budgets:
+  run_cost_cap_usd: 0

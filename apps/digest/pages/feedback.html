@@ -74,8 +74,53 @@
     <div id="con-rounds-list"><p class="small muted">No rounds yet.</p></div>
   </details>
 </section>
-<div id="timeline"><p class="muted small">Loading…</p></div>
-<p class="stats">Everything here and every vote is kept with its time, and feeds future ranking.</p>
+<style>
+.fbk .fbk-key{display:flex;flex-wrap:wrap;gap:.3rem;margin:.45rem 0 .2rem}
+.fbk .tg{display:inline-flex;align-items:center;gap:.25rem;padding:.15rem .5rem;border-radius:999px;border:1px solid var(--line);font:500 .75rem/1.3 var(--ui);color:var(--muted);background:var(--bg);white-space:normal}
+.fbk .tg::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:currentColor;flex:none}
+.fbk .tg.live{color:var(--accent);border-color:var(--accent)}
+.fbk .tg.done{color:var(--fg)}
+.fbk .tg.waiting{color:#94500c}
+.fbk .tg.none{color:#a33;border-style:dashed}
+.fbk .tg.off,.fbk .tg.past{opacity:.75}
+.fbk .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 .2rem}
+.fbk .chips button{min-height:2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:500 .8125rem var(--ui);cursor:pointer}
+.fbk .chips button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.fbk details.fd{border-top:1px solid var(--line)}
+.fbk details.fd>summary{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding:.6rem 0;list-style:none;cursor:pointer;font:600 .9375rem var(--ui)}
+.fbk details.fd>summary::-webkit-details-marker{display:none}
+.fbk details.fd>summary::before{content:"▸";color:var(--muted);margin-right:.35rem;transition:transform .15s}
+.fbk details.fd[open]>summary::before{transform:rotate(90deg)}
+.fbk details.fd>summary span{margin-right:auto}
+.fbk details.fd>summary small{font-weight:400;color:var(--muted)}
+.fbk .fe{padding:.5rem 0 .6rem;border-top:1px dashed var(--line)}
+.fbk .fe:first-child{border-top:0}
+.fbk .fe .fh{display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap;font:400 .8125rem var(--ui);color:var(--muted)}
+.fbk .fe .fh b{color:var(--fg);font-weight:600}
+.fbk .fe .fv{font-size:.9375rem}
+.fbk .fe .ft{margin:.25rem 0 0;font-size:.9375rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.fbk .fe .fs{margin:.2rem 0 0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.fbk .fe .tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+.fbk .fe .del{margin-left:auto;background:none;border:0;color:var(--muted);font:500 .75rem var(--ui);text-decoration:underline;cursor:pointer}
+.fbk .rd-list{margin:.3rem 0 0;padding-left:1.1rem;font-size:.875rem}
+</style>
+<section class="con fbk" id="fbk" aria-labelledby="fbk-h">
+  <details open data-panel="feedback">
+    <summary><h2 id="fbk-h">Your feedback</h2><span class="cn" id="fbk-count">Loading…</span></summary>
+    <p class="small muted" style="margin:.3rem 0 0">Everything you told the house, by day, and where each went.</p>
+    <div class="fbk-key" aria-label="What the tags mean">
+      <span class="tg live">in use now</span><span class="tg done">acted on</span><span class="tg past">used before</span>
+      <span class="tg waiting">waiting</span><span class="tg none">nothing reads it yet</span><span class="tg off">taken back or ended</span>
+    </div>
+    <div class="chips" id="fbk-chips" role="group" aria-label="Show only one kind"></div>
+    <div id="fbk-days"></div>
+    <p class="small muted" style="margin:.6rem 0 0"><a href="#" id="fbk-more">Show 90 days</a></p>
+    <details class="fd" id="fbk-readers"><summary><span>Who reads your feedback</span><small></small></summary>
+      <ul class="rd-list" id="fbk-readers-list"></ul>
+      <p class="small muted" id="fbk-profile"></p>
+    </details>
+  </details>
+</section>
 {% endblock %}
 {% block footer %}Private. Nothing on this tab is ever published.{% endblock %}
-{% block scripts %}<script src="{{ root }}construction.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ root }}construction.js" defer></script><script src="{{ root }}feedback.js" defer></script>{% endblock %}

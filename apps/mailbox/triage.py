@@ -192,22 +192,26 @@ def examples(conn: sqlite3.Connection | None, limit: int = EXAMPLES) -> str:
     if conn is None:
         return "(nothing yet)"
     done = conn.execute(
-        "SELECT m.from_name, m.from_addr, m.priority, m.kind, m.done_at AS at, i.title FROM mail m JOIN items i ON i.id = m.item_id"
+        "SELECT m.item_id, m.from_name, m.from_addr, m.priority, m.kind, m.done_at AS at, i.title FROM mail m JOIN items i ON i.id = m.item_id"
         " WHERE m.status = 'done' AND m.done_at IS NOT NULL ORDER BY m.done_at DESC LIMIT ?", (int(limit),)).fetchall()
     votes = conn.execute(
-        "SELECT f.verdict, f.note, f.created_at AS at, m.from_name, m.from_addr, m.priority, i.title FROM feedback f"
+        "SELECT f.id, f.verdict, f.note, f.created_at AS at, m.from_name, m.from_addr, m.priority, i.title FROM feedback f"
         " JOIN items i ON i.id = f.item_id JOIN mail m ON m.item_id = i.id WHERE f.verdict != 0 OR (f.note IS NOT NULL AND f.note != '')"
         " ORDER BY f.created_at DESC LIMIT ?", (int(limit),)).fetchall()
     lines = []
     for r in done:
-        lines.append((r["at"], f"- done (given {r['priority'] if r['priority'] is not None else '?'}, {r['kind'] or 'other'}): "
+        lines.append((r["at"], ("done", r["item_id"]), f"- done (given {r['priority'] if r['priority'] is not None else '?'}, {r['kind'] or 'other'}): "
                                f"{clean(r['from_name'] or r['from_addr'] or '')[:60]}: {clean(r['title'])[:120]}"))
     for r in votes:
-        lines.append((r["at"], f"- {'useful' if r['verdict'] > 0 else 'not useful' if r['verdict'] < 0 else 'note'} (given {r['priority'] if r['priority'] is not None else '?'}): "
+        lines.append((r["at"], ("vote", r["id"]), f"- {'useful' if r['verdict'] > 0 else 'not useful' if r['verdict'] < 0 else 'note'} (given {r['priority'] if r['priority'] is not None else '?'}): "
                                f"{clean(r['from_name'] or r['from_addr'] or '')[:60]}: {clean(r['title'])[:120]}"
                                + (f" — they wrote: \"{clean(r['note'])[:200]}\"" if r["note"] else "")))
     lines.sort(key=lambda x: x[0] or "", reverse=True)
-    return "\n".join(ln for _, ln in lines[:limit]) or "(nothing yet)"
+    shown = lines[:limit]
+    from core.feedback_uses import used
+    for kind in ("done", "vote"):
+        used(conn, "mail triage", kind, [ref for _, (k, ref), _ in shown if k == kind])
+    return "\n".join(ln for _, _, ln in shown) or "(nothing yet)"
 
 
 EVENT_EXAMPLES = 20  # the owner's most recent verdicts on events the triage put on the From the agent calendar
@@ -220,7 +224,7 @@ def event_examples(conn: sqlite3.Connection | None, limit: int = EVENT_EXAMPLES)
         return "(none yet)"
     try:
         rows = conn.execute(
-            "SELECT ef.verdict, ef.note, ef.summary, m.from_name, m.from_addr, i.title FROM event_feedback ef"
+            "SELECT ef.google_id, ef.verdict, ef.note, ef.summary, m.from_name, m.from_addr, i.title FROM event_feedback ef"
             " LEFT JOIN mail m ON m.item_id = ef.item_id LEFT JOIN items i ON i.id = ef.item_id"
             " WHERE ef.verdict != 0 OR (ef.note IS NOT NULL AND ef.note != '') ORDER BY ef.at DESC LIMIT ?", (int(limit),)).fetchall()
     except sqlite3.OperationalError:  # a database from before event feedback
@@ -231,6 +235,8 @@ def event_examples(conn: sqlite3.Connection | None, limit: int = EVENT_EXAMPLES)
         frm = clean(r["from_name"] or r["from_addr"] or "")[:60]
         out.append(f"- {verdict}: event “{clean(r['summary'] or '')[:120]}”" + (f", from {frm}: {clean(r['title'] or '')[:120]}" if frm else "")
                    + (f" — they wrote: \"{clean(r['note'])[:300]}\"" if r["note"] else ""))
+    from core.feedback_uses import used
+    used(conn, "mail event finder", "event", [r["google_id"] for r in rows])
     return "\n".join(out) or "(none yet)"
 
 

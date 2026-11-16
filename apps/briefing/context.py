@@ -108,9 +108,9 @@ def calendar_block(conn: sqlite3.Connection, tz: ZoneInfo, now: dt.datetime) -> 
 
 def feedback_block(conn: sqlite3.Connection, days: int = 7) -> str:
     votes = conn.execute(
-        "SELECT f.verdict, f.note, i.title, i.app FROM feedback f JOIN items i ON i.id = f.item_id WHERE f.created_at >= ? ORDER BY f.created_at DESC LIMIT 20",
+        "SELECT f.id, f.verdict, f.note, i.title, i.app FROM feedback f JOIN items i ON i.id = f.item_id WHERE f.created_at >= ? ORDER BY f.created_at DESC LIMIT 20",
         (_since(days * 24),)).fetchall()
-    notes = conn.execute("SELECT kind, text, url FROM notes WHERE deleted_at IS NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 10", (_since(days * 24),)).fetchall()
+    notes = conn.execute("SELECT id, kind, text, url FROM notes WHERE deleted_at IS NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 10", (_since(days * 24),)).fetchall()
     lines = []
     if votes:
         lines.append("Their votes this week (what they found useful or not):")
@@ -118,6 +118,9 @@ def feedback_block(conn: sqlite3.Connection, days: int = 7) -> str:
     if notes:
         lines.append("Notes they dropped this week:")
         lines += [f"- {n['text'] or n['url'] or n['kind']}" for n in notes]
+    from core.feedback_uses import used
+    used(conn, "morning briefing", "vote", [v["id"] for v in votes])
+    used(conn, "morning briefing", "note", [n["id"] for n in notes])
     return "\n".join(lines) if lines else "No votes or notes this week."
 
 

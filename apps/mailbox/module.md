@@ -16,7 +16,7 @@ goal:
 record:
   owns: [mail, mail_events, mail_rules]
   reads: [profile.md, events, event_feedback]
-  frame: [items, scores, feedback, runs]
+  frame: [items, scores, feedback, feedback_uses, runs]
 acts:
   - add events to the From the agent calendar, through the calendar's code: {gate: contained, ledger: event_writes}
 emits: {}
