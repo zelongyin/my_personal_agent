@@ -118,3 +118,9 @@
 **Why:** Construction pointed it out; I had told the owner the round might clash with those edits.
 **Open:** As before.
 **Owner said:** nothing new.
+
+## 2026-11-16 · architect — the piece pages in plain words
+**Did:** Rebuilt each piece's Furniture page for the owner: the five parts as boxes with a few plain words, each opening a popover with the full story (Popover API, no script); a flowchart of the piece's inside from a new `flow:` list; its settings from app.yaml with the comment beside each; debt; its prose; developer facts folded. Added `goal.does` and `flow` to every module file, fixed sixteen braced YAML values a comma had split (some in files I wrote), marked four clean pieces standard and feedback flagged. The check gained three rules: split values, a flagged piece with no debt, and the frame writing a piece's table (event_feedback, debt entry). 320 tests pass; checked at 390 px with a popover open.
+**Why:** The owner found the boxes cryptic ("policy.v1, no tools", "2, gated") and asked for plain words, settings shown directly, internal flowcharts, and pop-out boxes.
+**Open:** The frame's event_feedback write moves with step 5. Construction's briefing.written signal is in both flows.
+**Owner said:** "Can you rework the furniture page so that it's easier to understand? Like parameters and settings can be displayed directly, and internal programs shown in simple flowcharts ... If spaces are tight around the boxes can make it pop out boxes when tapped."
