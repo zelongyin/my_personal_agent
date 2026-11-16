@@ -12,6 +12,9 @@ LABELS = {"digest": "Digest", "briefing": "Briefing", "mailbox": "Mail", "calend
           "chat": "Agent chat", "builds": "Build rounds", "active": "Active agent"}
 
 
+NOT_API = ("builds",)  # spend on the owner's Claude login (build rounds), not the API key
+
+
 def _day(iso: str, tz: ZoneInfo) -> str:
     t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
     return (t if t.tzinfo else t.replace(tzinfo=dt.UTC)).astimezone(tz).date().isoformat()
@@ -54,9 +57,15 @@ def summary(conn: sqlite3.Connection, days: int = 14, today: dt.date | None = No
     by_app = {a: round(sum(c["usd"] for (d, x), c in cells.items() if x == a), 4) for a in apps}
     tokens = {a: {"in": sum(c["tokens_in"] for (d, x), c in cells.items() if x == a), "out": sum(c["tokens_out"] for (d, x), c in cells.items() if x == a),
                   "runs": sum(c["runs"] for (d, x), c in cells.items() if x == a)} for a in apps}
-    total = lambda pred: round(sum(c["usd"] for (d, a), c in cells.items() if pred(d)), 4)  # noqa: E731
+    total = lambda pred, skip=(): round(sum(c["usd"] for (d, a), c in cells.items() if pred(d) and a not in skip), 4)  # noqa: E731
     week_start = (today - dt.timedelta(days=6)).isoformat()
+    # build rounds run on the owner's Claude login, not the API key, so the headline totals leave them out
+    # (owner, 2026-11-16); they stay in the breakdown by day and by piece
+    not_api = tuple(a for a in NOT_API if a in apps)
     return {"today": today.isoformat(), "days": out_days, "apps": apps, "labels": {a: LABELS.get(a, a.title()) for a in apps}, "by_app": by_app,
             "tokens": tokens, "spent": {"today": total(lambda d: d == today.isoformat()), "week": total(lambda d: d >= week_start),
                                         "month": total(lambda d: d >= month_start), "days": total(lambda d: True)},
+            "spent_api": {"today": total(lambda d: d == today.isoformat(), not_api), "week": total(lambda d: d >= week_start, not_api),
+                          "month": total(lambda d: d >= month_start, not_api), "days": total(lambda d: True, not_api)},
+            "not_api": list(not_api),
             "caps": {"daily": settings().budgets.daily_cost_cap_usd, "job": settings().budgets.job_cost_cap_usd}, "window_days": days}

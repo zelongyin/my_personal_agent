@@ -525,3 +525,24 @@ html.has-agent-av .av-ag{background-image:var(--agent-av)}
 .av-acts [hidden]{display:none}
 .av-up:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 html[data-style=pixel-tech] .av{border-radius:0;box-shadow:var(--pb)}
+.sp-inc{display:flex;flex-wrap:wrap;gap:.35rem;align-items:baseline;font:500 .8125rem/1.4 var(--ui)}
+.sp-inc .muted{font-size:.75rem}
+.sp td.sp-off{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* nothing in a Settings card may widen the page: grid children shrink, and the spend table scrolls inside its box */
+.set-band>*,.set-card>*,.set-card details,.sp-more{min-width:0}
+.set-card{min-width:0;max-width:100%}
+.sp-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+/* Settings pop-outs (owner, 2026-11-16): a tile or chip lifts its section into a box over the page */
+body.set-popped{overflow:hidden}
+.set-backdrop{position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s}
+body.set-popped .set-backdrop{opacity:1;pointer-events:auto}
+.set-pop{position:fixed !important;z-index:60;inset:max(.9rem,env(safe-area-inset-top)) 0 auto 0;width:min(40rem,calc(100vw - 1.5rem));margin:0 auto !important;
+  max-height:calc(100dvh - 1.8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;box-shadow:0 1rem 3rem rgba(0,0,0,.35);animation:set-pop .18s ease-out}
+form#appearance.set-pop{display:grid;gap:.75rem;padding:.75rem;border-radius:1rem;background:var(--bg)}
+.set-x{position:sticky;top:0;z-index:3;justify-self:end;align-self:start;width:2.2rem;height:2.2rem;margin:0 0 -2.2rem auto;padding:0;border:1px solid var(--line);border-radius:50%;
+  background:var(--card);color:var(--fg);font:400 1.4rem/1 var(--ui);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.set-pop:not(form)>.set-h{padding-right:2.6rem}
+@keyframes set-pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.set-pop{animation:none}}
+@media (min-width:700px){form#appearance.set-pop{width:min(62rem,calc(100vw - 3rem));grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  form#appearance.set-pop>.set-x{grid-column:2}}

@@ -418,6 +418,7 @@
   <h2 class="set-h">Spend</h2>
   <p class="sp-line vh" id="sp-line"></p>
   <div class="sp-stats" id="sp-stats"></div>
+  <label class="sp-inc"><input type="checkbox" id="sp-builds"> Count build rounds too <span class="muted">(they run on your Claude login, not the API key)</span></label>
   <div class="sp-chart" id="sp-chart" role="img" aria-label="Spend per day, last 14 days"></div>
   <details class="sp-more"><summary>Day by day, by piece</summary><div class="sp-wrap"><table class="sp" id="sp-table"><caption class="vh">API spend by day and furniture, in dollars</caption></table></div></details>
   <p class="small muted">Every model call records its tokens and dollars; this is the sum, in dollars, by local day. The daily cap is in <code>config/settings.yaml</code>.</p>
@@ -467,27 +468,33 @@
   var costs = JSON.parse(document.getElementById("sp-data").textContent || "null"), sch = JSON.parse(document.getElementById("sch-data").textContent || "null");
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function usd(x) { return x >= 1 ? "$" + x.toFixed(2) : x > 0 ? (x * 100).toFixed(1) + "¢" : "–"; }
+  // build rounds are on the Claude login, not the API key: left out of the totals unless the switch is on (owner, 2026-11-16)
+  var inc = false; try { inc = localStorage.getItem("pa.spend.builds") === "1"; } catch (e) {}
+  var incBox = document.getElementById("sp-builds"); if (incBox) { incBox.checked = inc; incBox.addEventListener("change", function () { inc = incBox.checked; try { localStorage.setItem("pa.spend.builds", inc ? "1" : "0"); } catch (e) {} drawCosts(); }); }
   function drawCosts() {
     if (!costs) return;
+    var skip = inc ? [] : (costs.not_api || []), spent = inc || !costs.spent_api ? costs.spent : costs.spent_api;
+    var dayTotal = function (d) { return skip.length ? Object.keys(d.apps).reduce(function (s, a) { return skip.indexOf(a) < 0 ? s + (d.apps[a] || 0) : s; }, 0) : d.total; };
     var line = document.getElementById("sp-line"), t = document.getElementById("sp-table");
-    line.innerHTML = "Today <b>" + usd(costs.spent.today) + "</b> · last 7 days <b>" + usd(costs.spent.week) + "</b> · this month <b>" + usd(costs.spent.month) + "</b>" +
+    line.innerHTML = "Today <b>" + usd(spent.today) + "</b> · last 7 days <b>" + usd(spent.week) + "</b> · this month <b>" + usd(spent.month) + "</b>" +
       (costs.caps && costs.caps.daily ? ' <span class="muted">(cap $' + costs.caps.daily + "/day)</span>" : "");
     var apps = costs.apps.slice(0, 6), h = "<thead><tr><th>Day</th>" + apps.map(function (a) { return "<th>" + esc(costs.labels[a] || a) + "</th>"; }).join("") + "<th>Total</th></tr></thead><tbody>";
     costs.days.slice(0, 10).forEach(function (d) {
       var dt = new Date(d.day + "T00:00:00"), lab = d.day === costs.today ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
-      h += "<tr><th>" + esc(lab) + "</th>" + apps.map(function (a) { return "<td>" + usd(d.apps[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(d.total) + "</b></td></tr>";
+      h += "<tr><th>" + esc(lab) + "</th>" + apps.map(function (a) { return "<td" + (skip.indexOf(a) >= 0 ? ' class="sp-off"' : "") + ">" + usd(d.apps[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(dayTotal(d)) + "</b></td></tr>";
     });
-    h += "</tbody><tfoot><tr><th>" + costs.window_days + " days</th>" + apps.map(function (a) { return "<td>" + usd(costs.by_app[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(costs.spent.days) + "</b></td></tr></tfoot>";
+    h += "</tbody><tfoot><tr><th>" + costs.window_days + " days</th>" + apps.map(function (a) { return "<td>" + usd(costs.by_app[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(spent.days) + "</b></td></tr></tfoot>";
     t.innerHTML = h;
     // the picture: three numbers, then each day's total as a bar (oldest left, today marked)
     var st = document.getElementById("sp-stats"), ch = document.getElementById("sp-chart");
-    st.innerHTML = [["Today", costs.spent.today], ["Last 7 days", costs.spent.week], ["This month", costs.spent.month]].map(function (x) {
+    st.innerHTML = [["Today", spent.today], ["Last 7 days", spent.week], ["This month", spent.month]].map(function (x) {
       return '<div class="sp-stat"><span>' + x[0] + "</span><b>" + usd(x[1]) + "</b></div>"; }).join("") +
       (costs.caps && costs.caps.daily ? '<p class="small muted sp-cap">Daily cap $' + costs.caps.daily + "</p>" : "");
-    var ds = costs.days.slice(0, 14).reverse(), top = Math.max.apply(null, ds.map(function (d) { return d.total; }).concat([0.0001]));
+    var ds = costs.days.slice(0, 14).reverse(), top = Math.max.apply(null, ds.map(dayTotal).concat([0.0001]));
     ch.innerHTML = ds.map(function (d) {
       var dt = new Date(d.day + "T00:00:00"), lab = d.day === costs.today ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
-      return '<div class="sp-col' + (d.day === costs.today ? " today" : "") + '" title="' + esc(lab) + ": " + usd(d.total) + '"><span class="sp-bar" style="--h:' + (d.total / top * 100).toFixed(1) + '%"></span>' +
+      var v = dayTotal(d);
+      return '<div class="sp-col' + (d.day === costs.today ? " today" : "") + '" title="' + esc(lab) + ": " + usd(v) + '"><span class="sp-bar" style="--h:' + (v / top * 100).toFixed(1) + '%"></span>' +
         '<span class="sp-lab">' + esc(dt.toLocaleDateString(undefined, { weekday: "narrow" })) + "</span></div>"; }).join("");
   }
   function drawSch() {
@@ -541,6 +548,8 @@
       var v = function (n) { var i = $('input[name="' + n + '"]:checked'); return i ? i.value : ""; }, cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; };
       return [cap(v("style")), { s: "Small", m: "Medium", l: "Large", xl: "Extra large" }[v("size")] || "", { auto: "Auto light", light: "Light", dark: "Dark" }[v("theme")] || ""].filter(Boolean).join(" · "); }],
     ["s-home", "Home", '<path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/>', function () { return [lab("scene") || "Cryo lab", lab("icon")].filter(Boolean).join(" · "); }],
+    ["s-avatars", "Pictures", '<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>', function () {
+      var d = document.documentElement; return (d.classList.contains("has-me-av") ? "You: yours" : "You: none") + " · " + (d.classList.contains("has-agent-av") ? "agent: yours" : "agent: owl"); }],
     ["s-remind", "Reminders", '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M8 3.5 5 6M16 3.5 19 6"/>', function () { return txt("#rem-val") || lab("reminder") || "—"; }],
     ["notify", "Notifications", '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', function () { var o = on("#nt-on"); return (o === null ? "—" : o ? "On" : "Off") + (txt("#nt-devs") ? " · " + txt("#nt-devs") : ""); }],
     ["agent-mode", "Agent", '<circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1.2"/><circle cx="14.5" cy="11" r="1.2"/><path d="M9.5 15c1.5 1 3.5 1 5 0"/>', function () { var o = on("#am-on"), m = txt("#am-line").match(/(\d+)\s+thoughts?/); return (o ? "On" : "Off") + (o && m ? " · " + m[1] + " thoughts today" : ""); }],
@@ -555,14 +564,37 @@
   var t0 = 0; function soon() { clearTimeout(t0); t0 = setTimeout(paint, 120); }
   paint(); document.addEventListener("change", soon); window.addEventListener("load", soon);
   new MutationObserver(soon).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true });
+  // a tap on a tile or a chip opens that section in a box over the page (owner, 2026-11-16). The section itself is
+  // lifted, not copied, so its switches and forms work as on the page; Look and Home open the Appearance box at
+  // their place. ×, Esc, a tap outside, or the phone's Back closes it.
+  var POP = { "s-look": "appearance", "s-home": "appearance" }, open = null, from = null;
+  var back = document.createElement("div"); back.className = "set-backdrop"; document.body.appendChild(back);
+  function shut(fromHistory) {
+    if (!open) return;
+    open.classList.remove("set-pop"); var x = open.querySelector(":scope>.set-x"); if (x) x.remove();
+    document.body.classList.remove("set-popped"); open = null;
+    if (!fromHistory && history.state && history.state.setPop) history.back();
+    if (from) { from.focus({ preventScroll: true }); from = null; }
+  }
+  function pop(id, link) {
+    var anchor = document.getElementById(id), box = document.getElementById(POP[id] || id); if (!anchor || !box) return;
+    if (open && open !== box) shut(true);
+    from = link || null;
+    if (!open) { open = box; box.classList.add("set-pop"); document.body.classList.add("set-popped");
+      var x = document.createElement("button"); x.type = "button"; x.className = "set-x"; x.setAttribute("aria-label", "Close"); x.textContent = "×";
+      x.addEventListener("click", function () { shut(); }); box.insertBefore(x, box.firstChild);
+      if (!(history.state && history.state.setPop)) history.pushState({ setPop: id }, ""); }
+    box.scrollTop = 0;
+    if (anchor !== box) box.scrollTop = anchor.offsetTop - box.offsetTop - 8;
+    var x2 = box.querySelector(":scope>.set-x"); if (x2) x2.focus({ preventScroll: true });
+  }
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[data-to]"); if (!a) return;
-    var el = document.getElementById(a.dataset.to); if (!el) return;
-    e.preventDefault();
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    el.classList.remove("set-flash"); void el.offsetWidth; el.classList.add("set-flash");
-    history.replaceState(null, "", "#" + a.dataset.to);
+    e.preventDefault(); pop(a.dataset.to, a);
   });
+  back.addEventListener("click", function () { shut(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && open) shut(); });
+  addEventListener("popstate", function () { if (open) shut(true); });
   // the chips show once the tiles have scrolled off, and mark the section in view
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (es) { jump.classList.toggle("on", !es[0].isIntersecting); }).observe(g);
