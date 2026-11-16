@@ -35,7 +35,8 @@ SIZE_WARN = 1500  # lines of Python, tests excluded: above this a piece is worth
 # never with their own SQL (constitution, rule 5). Every other table belongs to the one piece that declares it.
 FRAME_TABLES = frozenset({"schema_version", "apps", "items", "embeddings", "runs", "scores", "feedback", "jobs", "inbox",
                           "conversation", "profile_versions", "source_state", "notes", "push_subscriptions", "kv",
-                          "feedback_uses"})  # receipts for the owner's feedback, written through core/feedback_uses.used
+                          "feedback_uses",
+                          "signals", "signal_outcomes"})  # written only through core/signals.py (send, deliver)  # receipts for the owner's feedback, written through core/feedback_uses.used
 
 # Which constitution rule each kind of violation breaks, and its words on the page.
 RULES = {
@@ -49,6 +50,7 @@ RULES = {
     "reads-undeclared": (2, "reads `{subject}` without declaring it"),
     "imports-piece": (4, "imports the code of {subject}"),
     "signal-unmatched": (4, "{subject}"),
+    "signal-mismatch": (2, "its signals differ from its module file: {subject}"),
     "writes-unowned": (5, "writes `{subject}`, which is not its table"),
     "table-two-owners": (5, "`{subject}` is claimed by more than one owner"),
     "table-no-owner": (5, "`{subject}` has no owner"),
@@ -72,6 +74,7 @@ _MODEL = re.compile(r"\bcore\.llm\b|from core import llm|\banthropic\b|ClaudeCha
 _NAMED = re.compile(r"[\"']apps\.([a-z_0-9]+)(?:\.[a-z_0-9]+)*[\"']")  # "apps.x.build" handed to importlib
 _ROUTE = re.compile(r"@(router|app)\.(get|post|put|delete|patch)\(\s*[\"']([^\"']+)[\"']")
 _PREFIX = re.compile(r"APIRouter\([^)]*prefix\s*=\s*[\"']([^\"']*)[\"']")
+_SEND = re.compile(r"\bsignals\.send\(\s*[a-z_]+\s*,\s*[\"']([a-z_.]+)[\"']")
 _TABLE = re.compile(r"CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)", re.I)
 
 
@@ -122,6 +125,7 @@ def code_facts(d: Path, known: set[str]) -> dict:
     live = [p for p in prompts if Path(p).name in code]
     return {"writes": sorted(writes), "reads": sorted(reads - writes), "imports": sorted(_imports(code) - {name}),
             "routes": routes_in(d / "routes.py"),
+            "sends": sorted(set(_SEND.findall(code))), "handles": handlers_in(d / "signals.py"),
             "prompts": prompts, "live_prompts": live, "has_model": bool(_MODEL.search(code)),
             "lines": sum(t.count("\n") for t in texts.values()), "files": len(texts)}
 
@@ -135,6 +139,14 @@ def routes_in(path: Path, owner: str = "router") -> list[str]:
     m = _PREFIX.search(text) if owner == "router" else None
     prefix = m.group(1) if m else ""
     return sorted({f"{verb.upper()} {prefix}{route}" for who, verb, route in _ROUTE.findall(text) if who == owner})
+
+
+def handlers_in(path: Path) -> list[str]:
+    """The kinds a piece's signals.py handles: the keys of its HANDLERS dict, read from the source."""
+    if not path.is_file():
+        return []
+    m = re.search(r"^HANDLERS\s*=\s*\{(.*?)\}", path.read_text(encoding="utf-8", errors="replace"), re.S | re.M)
+    return sorted(set(re.findall(r"[\"']([a-z_.]+)[\"']\s*:", m.group(1)))) if m else []
 
 
 def frame_imports(core: Path = CORE) -> dict[str, int]:
@@ -294,6 +306,17 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
             out.append(_v(name, "owns-unused", t, level="warn"))
     for x in f["imports"]:
         out.append(_v(name, "imports-piece", x))
+    from core.signals import KINDS
+    emits, listens = set(_kinds(h.get("emits"))), set(_kinds(h.get("listens")))
+    f = {"sends": [], "handles": [], **f}
+    for k in sorted((emits | listens | set(f["sends"]) | set(f["handles"])) - set(KINDS)):
+        out.append(_v(name, "signal-mismatch", f"{k} is not a kind in core/signals.py"))
+    for k in sorted(set(f["sends"]) - emits):
+        out.append(_v(name, "signal-mismatch", f"sends {k} without declaring it under emits"))
+    for k in sorted(emits - set(f["sends"])):
+        out.append(_v(name, "signal-mismatch", f"declares {k} under emits but never sends it"))
+    for k in sorted(listens ^ set(f["handles"])):
+        out.append(_v(name, "signal-mismatch", f"{k}: listens and the HANDLERS in signals.py differ"))
     declared, found = {str(r).strip() for r in _as_list(h.get("routes"))}, set(f["routes"])
     if found and "routes" not in h:
         out.append(_v(name, "missing-field", "routes"))

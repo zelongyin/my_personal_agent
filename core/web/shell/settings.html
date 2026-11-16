@@ -353,6 +353,36 @@
   <ul class="sch" id="sch-list"></ul>
   <p class="small muted" id="sch-note">Pause takes effect at once: the timer still fires, the run exits. A changed time is written to the app’s file and its timer; it reaches systemd after <code>make install-units</code>.</p>
 </section>
+<section class="set-card" id="signals">
+  <h2 class="set-h">Signals</h2>
+  <ul class="sch" id="sig-list"><li class="small muted">Loading…</li></ul>
+  <p class="small muted">How one piece hands work to another. Off takes effect at once: the arrow’s signals wait, unhandled, until it is on again. Counts are the last 30 days.</p>
+</section>
+<script>
+// Signals: each arrow (kind → listener) with its record and its off switch (core/signals.py, GET/POST /api/signals).
+(function () {
+  var api = (document.body.dataset.root || "") + "api/", ul = document.getElementById("sig-list");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function draw(j) {
+    if (!j || !j.items.length) { ul.innerHTML = '<li class="small muted">No arrows yet.</li>'; return; }
+    ul.innerHTML = j.items.map(function (a) {
+      var o = a.outcomes || {}, rec = Object.keys(o).map(function (k) { return o[k] + " " + esc(k); }).join(", ");
+      return '<li class="sch-it" data-kind="' + esc(a.kind) + '" data-to="' + esc(a.to) + '"' + (a.on ? "" : ' data-paused="1"') + '>' +
+        '<label class="sch-sw"><input type="checkbox"' + (a.on ? " checked" : "") + ' aria-label="' + esc(a.kind) + ' to ' + esc(a.to) + ' on"><span></span></label>' +
+        '<div class="sch-b"><div class="sch-t"><b>' + esc((a.from || []).join(", ") || "…") + " → " + esc(a.to) + '</b> <span class="sch-when">' + esc(a.kind) + "</span></div>" +
+        '<p class="sch-what">' + esc(a.mode) + ", up to " + a.daily_cap + " a day · " + a.sent + " sent" + (rec ? " · " + rec : "") + (a.waiting ? " · " + a.waiting + " waiting" : "") + "</p></div></li>";
+    }).join("");
+  }
+  function load() { fetch(api + "signals", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(draw).catch(function () {}); }
+  ul.addEventListener("change", function (e) {
+    var li = e.target.closest("li[data-kind]"); if (!li) return;
+    fetch(api + "signals/arrow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: li.dataset.kind, to: li.dataset.to, on: e.target.checked }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); draw(j); }); })
+      .catch(function (err) { alert("Not saved: " + err.message); load(); });
+  });
+  load();
+})();
+</script>
 <script type="application/json" id="sp-data">{{ costs|tojson }}</script>
 <script type="application/json" id="sch-data">{{ schedules|tojson }}</script>
 <script>

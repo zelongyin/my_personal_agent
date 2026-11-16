@@ -5,6 +5,7 @@ purpose: Bring in the day's reading, ranked by the owner's taste.
 status: flagged
 trigger:
   clock: "06:00"
+  signals: [links.found]
 sources:
   arxiv: {origin: outside, access: the arXiv API}
   feeds: {origin: outside, access: the RSS feeds in config/feeds.yaml}
@@ -20,7 +21,8 @@ record:
   frame: [items, scores, feedback, feedback_uses, source_state, runs]
 acts: []
 emits: {}
-listens: {}
+listens:
+  links.found: {mode: contained, daily_cap: 200, does: files each link once as a newsletter item on its tab (signals.py)}
 shows: [Home, Research, News, Markets news, the archive by day, Dev, Feedback]
 budget: {run_cost_cap_usd: 0.5}
 ---

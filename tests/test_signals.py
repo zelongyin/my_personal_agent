@@ -1,0 +1,104 @@
+"""The frame's signals (core/signals.py): keys, hops, origins, caps, the off switch, retries and the real arrows."""
+from __future__ import annotations
+
+import pytest
+
+from core import db, furniture, signals
+from core.signals import Outcome
+
+EV = {"title": "AMO seminar", "date": "2099-01-05", "start": "13:00", "end": "14:00"}
+
+
+@pytest.fixture()
+def conn(tmp_path):
+    c = db.connect(tmp_path / "s.sqlite")
+    db.init(c)
+    return c
+
+
+def test_a_key_makes_one_signal_and_one_action(conn):
+    seen = []
+
+    def h(conn, ss, log=print):
+        seen.extend(s.id for s in ss)
+        return [Outcome("acted") for _ in ss]
+
+    a = signals.send(conn, "event.found", EV, sender="mailbox", origin="outside", key="7")
+    assert signals.send(conn, "event.found", EV, sender="mailbox", origin="outside", key="7") is None
+    signals.deliver(conn, handlers={("calendar", "event.found"): h}, log=lambda *_: None)
+    signals.deliver(conn, handlers={("calendar", "event.found"): h}, log=lambda *_: None)
+    assert seen == [a]
+    assert signals.outcome(conn, "event.found", "mailbox", "7")[0]["status"] == "acted"
+
+
+def test_unknown_kinds_and_bad_payloads_are_refused(conn):
+    with pytest.raises(ValueError):
+        signals.send(conn, "mail.delete", {}, sender="x", origin="house")
+    with pytest.raises(ValueError):
+        signals.send(conn, "event.found", {**EV, "date": "tomorrow"}, sender="x", origin="outside")
+    with pytest.raises(ValueError):
+        signals.send(conn, "event.found", EV, sender="x", origin="stranger")
+
+
+def test_hops_and_origin_follow_the_cause(conn):
+    def handler(conn, ss, log=print):
+        for s in ss:  # every listener re-sends: the chain must stop at the hop cap
+            signals.send(conn, "event.found", EV, sender="calendar", origin="house", key=f"k{s.hop + 1}", cause=s)
+        return [Outcome("acted") for _ in ss]
+
+    signals.send(conn, "event.found", EV, sender="mailbox", origin="outside", key="k0")
+    for _ in range(6):
+        signals.deliver(conn, handlers={("calendar", "event.found"): handler}, log=lambda *_: None)
+    rows = conn.execute("SELECT hop, origin, dropped FROM signals ORDER BY id").fetchall()
+    assert [r["hop"] for r in rows if not r["dropped"]] == [0, 1, 2, 3]
+    assert [r["hop"] for r in rows if r["dropped"]] == [4]
+    assert {r["origin"] for r in rows} == {"outside"}  # the least trusted origin travels down the chain
+
+
+def test_off_switch_and_daily_cap_leave_signals_waiting(conn, monkeypatch):
+    hits = []
+
+    def h(conn, ss, log=print):
+        hits.extend(ss)
+        return [Outcome("acted") for _ in ss]
+
+    for i in range(3):
+        signals.send(conn, "event.found", EV, sender="mailbox", origin="outside", key=str(i))
+    signals.set_arrow(conn, "event.found", "calendar", False)
+    d = signals.deliver(conn, handlers={("calendar", "event.found"): h}, log=lambda *_: None)
+    assert not hits and d.counts["off"] == 3
+    signals.set_arrow(conn, "event.found", "calendar", True)
+    monkeypatch.setattr(signals, "DEFAULT_DAILY_CAP", 2)
+    d = signals.deliver(conn, handlers={("calendar", "event.found"): h}, log=lambda *_: None)
+    assert len(hits) == 2 and d.counts["capped"] == 1
+
+
+def test_a_retry_waits_and_a_broken_receiver_never_breaks_the_sender(conn):
+    signals.send(conn, "event.found", EV, sender="mailbox", origin="outside", key="1")
+    d = signals.deliver(conn, handlers={("calendar", "event.found"): lambda c, ss, log=print: [Outcome("retry", "no calendar yet")]},
+                        log=lambda *_: None)
+    assert d.waiting == ["no calendar yet"] and not signals.outcome(conn, "event.found", "mailbox", "1")
+
+    def boom(c, ss, log=print):
+        raise RuntimeError("down")
+    d = signals.deliver(conn, handlers={("calendar", "event.found"): boom}, log=lambda *_: None)
+    assert "down" in d.waiting[0] and not signals.outcome(conn, "event.found", "mailbox", "1")
+
+
+def test_the_house_declares_its_arrows():
+    """Every live arrow is declared on both ends and handled: the three of the signals round."""
+    found = {(p, k) for p, k, _ in signals.listeners()}
+    assert {("calendar", "event.found"), ("digest", "links.found"), ("wiki", "page.written")} <= found
+    for _p, _k, spec in signals.listeners():
+        assert spec.get("mode") in ("draft", "contained")
+    assert furniture.handlers_in(furniture.APPS / "calendar" / "signals.py") == ["event.found"]
+
+
+def test_links_found_files_items_for_the_digest(conn):
+    from apps.digest import signals as dsig
+    signals.send(conn, "links.found", {"feed": "Quanta", "kind": "research", "mail_item_id": 9,
+                                       "links": [{"url": "https://q.org/a#x", "title": "A"}, {"url": "javascript:x", "title": "B"}]},
+                 sender="mailbox", origin="outside", key="9")
+    signals.deliver(conn, handlers={("digest", "links.found"): dsig.on_links_found}, log=lambda *_: None)
+    rows = conn.execute("SELECT app, source, external_id FROM items").fetchall()
+    assert [tuple(r) for r in rows] == [("digest", "newsletter", "https://q.org/a")]

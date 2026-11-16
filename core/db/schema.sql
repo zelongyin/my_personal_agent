@@ -483,3 +483,30 @@ CREATE TABLE IF NOT EXISTS feedback_uses (
   PRIMARY KEY (reader, kind, ref)
 );
 CREATE INDEX IF NOT EXISTS feedback_uses_ref ON feedback_uses (kind, ref);
+
+-- Signals (core/signals.py, module standard: Signals): one piece starts another by writing a row, never by calling
+-- its code. Frame tables, written only through core/signals.py. Added 2026-11-16 (construction round #5).
+CREATE TABLE IF NOT EXISTS signals (
+  id          INTEGER PRIMARY KEY,
+  kind        TEXT NOT NULL,             -- a kind in core/signals.KINDS
+  payload     TEXT NOT NULL,             -- JSON in the kind's shape
+  sender      TEXT NOT NULL,             -- the piece that sent it
+  origin      TEXT NOT NULL CHECK (origin IN ('owner','house','outside')),
+  record      TEXT,                      -- the record it came from, e.g. mail:123
+  key         TEXT NOT NULL,             -- the same key from the same sender is one signal: a retry never acts twice
+  hop         INTEGER NOT NULL DEFAULT 0,
+  dropped     INTEGER NOT NULL DEFAULT 0, -- past the hop cap: kept for the record, never delivered
+  created_at  TEXT NOT NULL,
+  UNIQUE (kind, sender, key)
+);
+CREATE INDEX IF NOT EXISTS signals_kind ON signals(kind, id);
+
+CREATE TABLE IF NOT EXISTS signal_outcomes (
+  signal_id   INTEGER NOT NULL REFERENCES signals(id),
+  piece       TEXT NOT NULL,             -- the listener that handled it
+  status      TEXT NOT NULL,             -- acted | skipped | refused | invalid
+  note        TEXT,
+  data        TEXT,                      -- JSON the receiver hands back (an id it wrote)
+  at          TEXT NOT NULL,
+  PRIMARY KEY (signal_id, piece)
+);

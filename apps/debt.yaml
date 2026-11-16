@@ -69,16 +69,6 @@ debt:
   subject: todo
   since: '2026-11-14'
   plan: Replace the import with a signal, or with a read of the other piece's tables.
-- piece: diary
-  kind: imports-piece
-  subject: wiki
-  since: '2026-11-14'
-  plan: Replace the import with a signal, or with a read of the other piece's tables.
-- piece: mailbox
-  kind: imports-piece
-  subject: calendar
-  since: '2026-11-14'
-  plan: 'Round 4: mail emits event.found and the calendar listens.'
 - piece: frame
   kind: frame-names-piece
   subject: active

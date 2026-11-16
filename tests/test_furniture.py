@@ -26,7 +26,7 @@ def house_at(tmp_path, debt: str = "debt: []\n"):
         record: {owns: [alpha_rows], reads: [], frame: [runs]}
         acts:
           - post to the world: {ledger: nowhere}
-        emits: {alpha.found: {}}
+        emits: {event.found: {}}
         listens: {}
         shows: [Alpha]
         budget: {run_cost_cap_usd: 0.1}
@@ -41,6 +41,8 @@ def house_at(tmp_path, debt: str = "debt: []\n"):
         from apps.alpha import store
         SQL = "INSERT INTO alpha_rows(id) VALUES (1)"
         COST = "INSERT INTO runs(id) VALUES (1)"
+        def found(conn):
+            signals.send(conn, "event.found", {}, sender="alpha", origin="outside")
         '''))
     (apps / "alpha" / "tests").mkdir()
     (apps / "alpha" / "tests" / "test_x.py").write_text("from apps.gamma import anything\n")  # tests never count
@@ -58,12 +60,13 @@ def house_at(tmp_path, debt: str = "debt: []\n"):
         record: {owns: [gamma_rows], reads: [alpha_rows]}
         acts: []
         emits: {}
-        listens: {alpha.found: {mode: contained}}
+        listens: {event.found: {mode: contained}}
         shows: []
         budget: {}
         ---
         '''))
     (apps / "gamma" / "g.py").write_text('Q = "SELECT * FROM alpha_rows"\nI = "INSERT INTO gamma_rows VALUES (1)"\n')
+    (apps / "gamma" / "signals.py").write_text('def on(conn, ss, log=print):\n    return []\n\n\nHANDLERS = {"event.found": on}\n')
     (core / "web.py").write_text('from apps.alpha import run\nBUILDERS = ("apps.beta.build",)\n')
     path = tmp_path / "debt.yaml"
     path.write_text(debt)
@@ -98,7 +101,7 @@ def test_the_standard_rules_find_each_kind_of_debt(tmp_path):
 def test_signals_link_pieces_and_outside_content_travels(tmp_path):
     h = house_at(tmp_path)
     sig = [link for link in h["links"] if link["via"] == "signal"]
-    assert sig == [{"from": "alpha", "to": "gamma", "via": "signal", "kind": "alpha.found", "mode": "contained"}]
+    assert sig == [{"from": "alpha", "to": "gamma", "via": "signal", "kind": "event.found", "mode": "contained"}]
     reach = {p["name"]: p["outside"] for p in h["pieces"]}
     assert reach["alpha"] == ["reads alpha feed"] and reach["gamma"]  # gamma reads alpha's table and hears its signal
     assert reach["beta"] == ["reads `alpha_rows` from alpha"]  # through the record, from a table alpha writes

@@ -15,7 +15,7 @@ def test_furniture_pages_render(tmp_path):
     assert 'class="fu-map"' in index and 'class="on">Furniture' in index and "New since the list was made" in index
     assert "<code>runs</code>" in index  # the check's `code` spans become <code>
     alpha = (fdir / "alpha.html").read_text()
-    assert 'class="fu-part"' in alpha and "imports beta" in alpha and "alpha.found" in alpha
+    assert 'class="fu-part"' in alpha and "imports beta" in alpha and "event.found" in alpha
     assert "<h2>What it is for</h2>" in (fdir / "alpha.html").read_text() or "What it is for" in alpha
 
 

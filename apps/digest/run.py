@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db, runs, schedules
+from core import db, runs, schedules, signals
 from core.config import ROOT, secret, settings
 from core.items import get_watermark, load_items, set_watermark, unscored_ids, upsert_items, utcnow
 from core.notify import email as notify_email
@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                 if hasattr(f, "max_wait_minutes"):
                     f.max_wait_minutes = min(f.max_wait_minutes, float(retry_cfg.get("max_wait_minutes", 10)))
         new_ids, n_fetched, errors, failed = fetch_all(conn, fetchers, now, limit=args.limit)
+        if not args.dry:  # links other pieces found and could not hand over at once (core/signals.py; signals.py here)
+            errors += [f"signals: {w}" for w in signals.deliver(conn, to="digest", log=log).waiting]
         backlog = [i for i in unscored_ids(conn, APP) if i not in set(new_ids)]
         if backlog:
             log(f"  {len(backlog)} unscored items from earlier runs added to this run")

@@ -246,7 +246,7 @@ def test_mail_event_dedupe_matches_a_same_time_event_with_a_shared_word(conn):
     import datetime as dt
     from zoneinfo import ZoneInfo
 
-    from apps.mailbox import events
+    from apps.calendar import signals as events  # the calendar decides since event.found (2026-11-16)
     tz = ZoneInfo("America/Los_Angeles")
     conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES"
                  " ('Google · LINQS Meetings Calendar', 'l1', 'Group Meeting', 0, '2026-11-13T20:00:00Z', '2026-11-13T22:00:00Z'),"

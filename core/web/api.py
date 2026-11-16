@@ -437,6 +437,31 @@ class ScheduleIn(BaseModel):
     schedule: str | None = Field(default=None, max_length=40)  # HH:MM, *:MM/NN, or "off" for the evening push
 
 
+class ArrowIn(BaseModel):
+    kind: str
+    to: str
+    on: bool
+
+
+@app.get("/api/signals")
+def signals_get(login: str = Depends(owner_login), c=Depends(conn)):
+    """Every signal arrow (kind -> listener) with its last 30 days and its switch (core/signals.py)."""
+    from core import signals
+
+    return {"items": signals.arrows(c)}
+
+
+@app.post("/api/signals/arrow")
+def signals_arrow(m: ArrowIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Turn one arrow off or on; off leaves its signals waiting, unhandled, until it is on again."""
+    from core import signals
+
+    if not any(p == m.to and k == m.kind for p, k, _ in signals.listeners()):
+        raise HTTPException(404, "no such arrow")
+    signals.set_arrow(c, m.kind, m.to, m.on)
+    return {"items": signals.arrows(c)}
+
+
 @app.get("/api/schedules")
 def schedules_get(login: str = Depends(owner_login), c=Depends(conn)):
     """Every recurring schedule with its time, pause state and systemd state (core/schedules.py)."""

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from core import db, runs, schedules
+from core import db, runs, schedules, signals
 from core.config import ROOT, scrub, secret, settings
 
 from . import ical, notify, policy, store
@@ -153,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             for c in clients:
                 c.close()
+        if not args.dry:  # events other pieces found and could not hand over at once (core/signals.py; signals.py here)
+            errors += [scrub(f"signals: {w}") for w in signals.deliver(conn, to="calendar", log=log).waiting]
         pol = policy.rank_new(conn, args.dry, tz, float((cfg.get("budgets") or {}).get("run_cost_cap_usd", 0.05)), log=log)
         errors += [scrub(e) for e in pol.errors]
         if errors:

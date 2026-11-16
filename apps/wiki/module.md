@@ -5,6 +5,7 @@ purpose: Render the house's written records as pages for the owner.
 status: standard
 trigger:
   build: [every site build]
+  signals: [page.written]
 sources:
   wiki files: {origin: house, access: wiki/, written by the owner and the agents}
   team memory: {origin: house, access: agent/team/}
@@ -16,7 +17,8 @@ record:
   frame: [runs]       # and each piece's own cost table, when its module file names one
 acts: []
 emits: {}
-listens: {}
+listens:
+  page.written: {mode: contained, daily_cap: 20, does: rebuilds the Wiki and Dev pages (signals.py)}
 shows: [Wiki, Recipes, Dev, Furniture, Blog, Notes, Diary, History, Team]
 budget: {run_cost_cap_usd: 0}
 ---

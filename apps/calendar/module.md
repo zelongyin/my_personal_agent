@@ -5,6 +5,7 @@ purpose: Keep the owner's calendars in the house, each event ranked by their pol
 status: flagged
 trigger:
   clock: "*:05/15"
+  signals: [event.found]
 sources:
   icloud: {origin: outside, access: CalDAV, read-only}
   google calendar: {origin: outside, access: the Calendar API with the events scope}
@@ -19,8 +20,10 @@ record:
   frame: [runs]
 acts:
   - change events on the owner's Google calendars: {gate: tap, ledger: event_writes}
+  - add events heard as event.found to the From the agent calendar: {gate: contained, ledger: event_writes}
 emits: {}
-listens: {}
+listens:
+  event.found: {mode: contained, daily_cap: 30, does: skips past and known events, writes the rest to From the agent (signals.py)}
 shows: [Work, Calendar]
 budget: {run_cost_cap_usd: 0.05}
 ---

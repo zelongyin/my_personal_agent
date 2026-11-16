@@ -16,7 +16,8 @@ record:
   reads: [briefings, briefing_chat, mail]
   frame: [items, scores, feedback, notes, runs]
 acts: []
-emits: {}
+emits:
+  page.written: {origin: house, key: the day and the run, to: the wiki, which rebuilds Dev, Diary}
 listens: {}
 shows: [Dev, Diary]
 budget: {run_cost_cap_usd: 0.1}
@@ -32,4 +33,4 @@ A tool-less model reads the day as data and writes about 150 words.
 
 ## Take it out and
 
-Nothing else notices. It borrows two helpers from the briefing and the wiki's page builder, which is its debt.
+Nothing else notices. When an entry is written it sends `page.written`, and the wiki rebuilds its pages; it no longer calls the wiki's builder (since 2026-11-16).

@@ -1,5 +1,6 @@
-"""Newsletters → News: export article links from newsletter mail as digest items (source 'newsletter'), filed on
-News unless app.yaml `newsletter_kinds` names another tab for the sender (markets, research) or 'off'.
+"""Newsletters → News: article links from newsletter mail go to the digest as the signal links.found (origin outside,
+keyed by the message), filed on News unless app.yaml `newsletter_kinds` names another tab for the sender (markets,
+research) or 'off'. The digest files them as its items (apps/digest/signals.py, source 'newsletter').
 
 The digest's next run scores them with the usual Reader and shows them on the News tab next to RSS. Only the
 link, headline and a short context line leave the mailbox; bodies stay private.
@@ -7,12 +8,14 @@ link, headline and a short context line leave the mailbox; bodies stay private.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import sqlite3
 from urllib.parse import urlparse
 
 import httpx
 
-from core.items import Item, set_extra, upsert_items, utcnow
+from core import signals
+from core.items import set_extra, utcnow
 
 from .imap import list_display
 from .text import article_links, parse_html
@@ -81,7 +84,7 @@ def export(conn: sqlite3.Connection, max_links: int = 20, client: httpx.Client |
     rows = conn.execute("SELECT m.item_id, m.body_html, m.body_text, m.from_name, m.from_addr, m.list_id, i.published_at"
                         " FROM mail m JOIN items i ON i.id = m.item_id"
                         " WHERE m.kind = 'newsletter' AND m.news_at IS NULL ORDER BY m.item_id LIMIT 30").fetchall()
-    added = 0
+    added, sent = 0, []
     for r in rows:
         feed = list_display(r["list_id"] or "") or r["from_name"] or r["from_addr"]
         kind = kind_for(r["from_addr"], r["list_id"], r["from_name"], kinds)
@@ -94,20 +97,29 @@ def export(conn: sqlite3.Connection, max_links: int = 20, client: httpx.Client |
         if r["body_html"]:
             _, raw_links = parse_html(r["body_html"])
             links = article_links(raw_links, (r["from_addr"] or "").split("@")[-1], max_links)
-        items, seen = [], set()
+        found, seen = [], set()
         for lk in links:
             url = resolve(lk["href"], client)
             key = url.split("#")[0]
             if key in seen:
                 continue
             seen.add(key)
-            items.append(Item(app="digest", source="newsletter", external_id=key, url=url, title=lk["title"],
-                              abstract=lk["context"] if lk["context"] and lk["context"] != lk["title"] else "",
-                              published_at=dt.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00")) if r["published_at"] else utcnow(),
-                              extra={"feed": feed, "kind": kind, "via": "email", "mail_item_id": r["item_id"]}))
-        new_ids, dups = upsert_items(conn, items) if items else ([], 0)
-        added += len(new_ids)
+            found.append({"url": url[:2000], "title": (lk["title"] or "")[:500],
+                          "abstract": (lk["context"] if lk["context"] and lk["context"] != lk["title"] else "")[:2000]})
         conn.execute("UPDATE mail SET news_at=? WHERE item_id=?", (utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), r["item_id"]))
         conn.commit()
-        log(f"  newsletter {feed!r}: {len(links)} links, {len(new_ids)} new {kind} items" + (f", {dups} known" if dups else ""))
+        if found:  # the digest files them (apps/digest/signals.py), delivered at once below
+            signals.send(conn, "links.found", {"feed": (feed or "")[:200], "kind": kind if kind in ("news", "markets", "research") else "news",
+                                               "published_at": r["published_at"] or "", "mail_item_id": r["item_id"], "links": found[:100]},
+                         sender="mailbox", origin="outside", record=f"mail:{r['item_id']}", key=str(r["item_id"]))
+            sent.append((r["item_id"], feed, kind, len(links)))
+    if sent:
+        signals.deliver(conn, kinds=["links.found"], log=log)
+    for item_id, feed, kind, n_links in sent:
+        outs = signals.outcome(conn, "links.found", "mailbox", str(item_id))
+        data = json.loads(outs[0]["data"]) if outs and outs[0]["data"] else {}
+        added += int(data.get("new", 0))
+        dups = int(data.get("known", 0))
+        log(f"  newsletter {feed!r}: {n_links} links, {data.get('new', 0)} new {kind} items" + (f", {dups} known" if dups else "")
+            + ("" if outs else " (waiting for the digest)"))
     return added

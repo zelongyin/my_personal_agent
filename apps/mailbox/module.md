@@ -17,9 +17,10 @@ record:
   owns: [mail, mail_events, mail_rules]
   reads: [profile.md, events, event_feedback]
   frame: [items, scores, feedback, feedback_uses, runs]
-acts:
-  - add events to the From the agent calendar, through the calendar's code: {gate: contained, ledger: event_writes}
-emits: {}
+acts: []
+emits:
+  event.found: {origin: outside, key: the message id, to: the calendar, which decides and writes the outcome back}
+  links.found: {origin: outside, key: the message id, to: the digest, which files the links on a reading tab}
 listens: {}
 shows: [Work, Mail]
 routes:
@@ -37,7 +38,7 @@ The owner can also set rules for a while, such as "mail from Plassys is high pri
 
 ## How it decides
 
-A tool-less model reads each message as data. It may attach one dated event, which plain code adds to the From the agent calendar, a calendar only the house writes. Article links from newsletters go to the reading tabs.
+A tool-less model reads each message as data. It may attach one dated event, which plain code sends to the calendar as `event.found` (origin outside, keyed by the message); the calendar decides and the outcome is copied into `mail_events`. Article links from newsletters go to the digest as `links.found`, and it files them on the reading tabs.
 
 Rules in force are part of the Reader's instructions, as the owner's words, outside the mail's `<data>`. After the Reader answers, plain code applies them again: a message is matched when one of the rule's comma-separated words appears in its sender's name, its address, its list or its subject, ignoring case. A matched message gets the rule's priority, the highest one when several rules match. A push rule pushes each matched message once, through the usual alert path, even below priority 8. The Reader's own priority stays in its `scores` row for comparison, and `mail.rules` notes which rules matched.
 
@@ -45,4 +46,4 @@ Routes (the frame mounts `routes.py`; owner only): `GET /api/mail/rules` lists t
 
 ## Take it out and
 
-The Mail page goes, events stop arriving from mail, and newsletter links leave the reading tabs. The owl's mail-rule cards stop working: Save gets a 404. It does the calendar's job and the digest's job itself, which is its debt; signals will hand both back.
+The Mail page goes, events stop arriving from mail, and newsletter links leave the reading tabs. The owl's mail-rule cards stop working: Save gets a 404. Since 2026-11-16 it hands events to the calendar and links to the digest by signal, so it no longer does their jobs.

@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from core import db, runs, schedules
+from core import db, runs, schedules, signals
 from core.config import ROOT, settings
 
 from . import collect, write
@@ -73,10 +73,11 @@ def main(argv: list[str] | None = None) -> int:
         out_dir.mkdir(parents=True, exist_ok=True)
         path.write_text(render(day, res.briefing.text, footer), encoding="utf-8")
         runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd)
-        if not args.dry or args.site:
-            from apps.wiki.build import build as wiki_build
-
-            wiki_build(conn, site_root=Path(args.site) if args.site else None, log=log)
+        if not args.dry or args.site:  # the wiki rebuilds Dev, Diary when it hears the page was written (apps/wiki/signals.py)
+            signals.send(conn, "page.written", {"path": str(path), "day": day, "site": str(args.site or "")},
+                         sender="diary", origin="house", record=f"run:{run_id}", key=f"{day}:{run_id}")
+            for why in signals.deliver(conn, kinds=["page.written"], log=log).waiting:
+                log(f"  wiki: {why}")
         log(f"diary {day}{' (week in review)' if weekly else ''} ok: {len(res.briefing.text.split())} words, {trace['commits']} commits, {res.model}, ${res.cost_usd:.3f} → {path}")
         return 0
     except Exception as e:  # noqa: BLE001
