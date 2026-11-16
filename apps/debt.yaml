@@ -173,3 +173,8 @@ debt:
     so two pieces share one page and taking the digest out would take the list with it.
   plan: Once the frame finds page builders by itself (step 5), the feedback piece brings its own Feedback page and the
     digest keeps its vote buttons.
+- piece: frame
+  kind: frame-writes-piece-table
+  subject: event_feedback
+  since: '2026-11-16'
+  plan: The event-verdict route moves into the calendar's routes.py (step 5), so the calendar writes its own table.

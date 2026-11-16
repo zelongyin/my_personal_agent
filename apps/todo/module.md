@@ -6,7 +6,7 @@ status: standard
 trigger:
   owner: [an edit on the To-do page]
 sources:
-  owner's list: {origin: owner, access: data/todo.md}
+  owner's list: {origin: owner, access: "data/todo.md"}
 goal: none
 record:
   owns: [data/todo.md]
@@ -16,6 +16,10 @@ emits: {}
 listens: {}
 shows: [Work, To-do]
 budget: {}
+flow:
+  - wait: "When you edit a line on the To-do page"
+  - save: "Writes data/todo.md, one line per task"
+  - show: "Shows the list under Work, To-do"
 ---
 
 ## What it is for

@@ -37,6 +37,7 @@ trigger:
 sources:
   gmail: {origin: outside, access: read-only}
 goal:
+  does: "Sort each new message by what it asks of you"   # in plain words, for the page
   prompt: prompts/triage.v3.md
   returns: Triage          # the validated shape; this step holds no tools
 record:
@@ -49,8 +50,15 @@ emits:
   links.found: {key: url}
 shows: [Work, Mail]
 budget: {run_usd: 0.20}
+flow:
+  - fetch: "Reads new mail from Gmail, read-only"
+  - model: "Sorts each message, with no tools"
+  - signal: "Sends events it found to the calendar"
+  - show: "Rebuilds the Mail page"
 ---
 ```
+
+Quote any value that has a comma in it inside braces or brackets. YAML reads `{access: an API, read-only}` as two fields, and the check fails on the stray one.
 
 What each field means:
 
@@ -58,11 +66,12 @@ What each field means:
 - **status** is standard, beta, flagged or retiring.
 - **trigger** is what starts the piece: a clock, a signal it listens for, or the owner's tap or message. A model never starts a piece.
 - **sources** are what it reads from outside the record, each marked with its origin.
-- **goal** is the prompt and the validated shape the model must return, or none for plain code. The model in this step holds no tools.
+- **goal** is the prompt and the validated shape the model must return, or none for plain code. The model in this step holds no tools. Its **does** line says in plain words what the model is asked.
 - **record** lists the tables and files it owns, which only it writes, and the ones it reads.
 - **acts** lists its actions in the world, each with its gate. Writing its own tables is the default and needs no entry.
 - **emits** and **listens** are the signals it sends and handles. A listener names its rule and its mode.
 - **shows** and **budget** are its pages and its spending caps.
+- **flow** is the piece's inside, step by step, in plain words. Each step is one of fetch, model, code, save, signal, show, tell, act or wait, and the page draws the flow as a flowchart.
 - **routes** are the paths in the piece's own `routes.py`, the doors the owner's taps come through. A piece with a `routes.py` lists every route, no path has two owners, and the frame answers them for the owner only.
 
 Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.
@@ -165,7 +174,7 @@ For each piece:
 
 For the whole house:
 
-- Every table has exactly one owner.
+- Every table has exactly one owner, and the frame writes none of the pieces' tables.
 - The frame imports no piece.
 - Every kind that is sent has a listener, and every listener has a sender.
 - **The wall holds along every chain.** Following the arrows from each outside source, every path that reaches an action in the world passes a tap or ends in a contained place. A piece that holds private data, reads outside content and can reach other people without a tap fails the build. Simon Willison calls that combination the lethal trifecta ([June 2025](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)).
@@ -189,7 +198,7 @@ A flagged piece gets a dated entry and a plan: split, merge or rewrite. One that
 The tab is generated at every site build from the module files and the check's result, never by hand. It replaces the hand-written note on the furniture, which stays as the record of November 12.
 
 - **The map** comes first. The record sits at the bottom, the frame above it and the pieces on top, with outside sources at the edge and an arrow for every signal, drawn by its mode.
-- **Each piece has a card** with its purpose, its status, the five-part diagram from its header, its last run, its cost this week and its debt entries.
+- **Each piece has a page.** Its five parts are boxes with a few plain words each, and a tap opens the full story. A flowchart shows how it works inside, its settings come from its `app.yaml` with the comment beside each, and its debt, its own description and the developer's facts follow.
 - **The queue** is the debt list with dates, so the owner can watch it shrink.
 
 ## Where it stands

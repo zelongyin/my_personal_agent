@@ -7,10 +7,10 @@ trigger:
   build: [every site build]
   signals: [page.written]
 sources:
-  wiki files: {origin: house, access: wiki/, written by the owner and the agents}
-  team memory: {origin: house, access: agent/team/}
-  module files: {origin: house, access: apps/*/module.md, read through core.furniture}
-  the house's changes: {origin: house, access: the git log of main, read through core.history (Dev, Changes; undo is the frame's)}
+  wiki files: {origin: house, access: "wiki/, written by the owner and the agents"}
+  team memory: {origin: house, access: "agent/team/"}
+  module files: {origin: house, access: "apps/*/module.md, read through core.furniture"}
+  the house's changes: {origin: house, access: "the git log of main, read through core.history (Dev, Changes; undo is the frame's)"}
 goal: none
 record:
   owns: []
@@ -19,9 +19,13 @@ record:
 acts: []
 emits: {}
 listens:
-  page.written: {mode: contained, daily_cap: 20, does: rebuilds the Wiki and Dev pages (signals.py)}
+  page.written: {mode: contained, daily_cap: 20, does: "rebuilds the Wiki and Dev pages (signals.py)"}
 shows: [Wiki, Recipes, Dev, Furniture, Blog, Notes, Diary, History, Team]
 budget: {run_cost_cap_usd: 0}
+flow:
+  - wait: "On every site build, and when another piece says a page was written"
+  - code: "Reads wiki/, the team's memory, every piece's module file and the house's history"
+  - show: "Builds Wiki and the Dev tabs: Furniture, Changes, Blog, Notes, Diary, History, Team"
 ---
 
 ## What it is for

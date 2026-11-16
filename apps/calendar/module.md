@@ -7,10 +7,11 @@ trigger:
   clock: "*:05/15"
   signals: [event.found]
 sources:
-  icloud: {origin: outside, access: CalDAV, read-only}
-  google calendar: {origin: outside, access: the Calendar API with the events scope}
-  stanford feeds: {origin: outside, access: three published .ics links, read-only}
+  icloud: {origin: outside, access: "CalDAV, read-only"}
+  google calendar: {origin: outside, access: "the Calendar API with the events scope"}
+  stanford feeds: {origin: outside, access: "three published .ics links, read-only"}
 goal:
+  does: "Rank each new or changed event by your calendar policy"
   prompt: prompts/policy.v1.md
   tools: none
   output: a priority and a reason per event, checked
@@ -19,13 +20,21 @@ record:
   reads: [config/calendar-policy.md, mail_events, mail, items]
   frame: [runs]
 acts:
-  - change events on the owner's Google calendars: {gate: tap, ledger: event_writes}
-  - add events heard as event.found to the From the agent calendar: {gate: contained, ledger: event_writes}
+  - change events on the owner's Google calendars: {gate: tap, ledger: "event_writes"}
+  - add events heard as event.found to the From the agent calendar: {gate: contained, ledger: "event_writes"}
 emits: {}
 listens:
-  event.found: {mode: contained, daily_cap: 30, does: skips past and known events, writes the rest to From the agent (signals.py)}
+  event.found: {mode: contained, daily_cap: 30, does: "skips past and known events, writes the rest to From the agent (signals.py)"}
 shows: [Work, Calendar]
 budget: {run_cost_cap_usd: 0.05}
+flow:
+  - fetch: "Reads iCloud, Google and three Stanford feeds, from yesterday to two weeks ahead"
+  - code: "Expands repeating events and leaves out calendars you excluded"
+  - save: "Replaces its copy of your calendars"
+  - signal: "Picks up events mail found, and adds them to From the agent"
+  - model: "Ranks each new or changed event by your policy, with no tools"
+  - show: "Rebuilds the Work pages"
+  - tell: "At night, pushes tomorrow's first event to your phone"
 ---
 
 ## What it is for
@@ -42,4 +51,4 @@ Recurrence rules from published feeds are expanded by python-dateutil (`rrule.py
 
 ## Take it out and
 
-The Work tab goes, the owl loses its calendar tools, and mail can no longer add events, because mail writes through this piece's code.
+The Work tab goes, the owl loses its calendar tools, and the events mail finds wait as signals until the calendar comes back.

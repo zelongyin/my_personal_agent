@@ -7,8 +7,9 @@ trigger:
   clock: a loop inside pa-api, a look every 5 minutes and after each finished run
   owner: [a message in the chat, a rating]
 sources:
-  owner chat: {origin: owner, access: what the owner types and rates}
+  owner chat: {origin: owner, access: "what the owner types and rates"}
 goal:
+  does: "Decide what new data is worth telling you, and fold your ratings into its notes"
   prompt: [prompts/think.v3.md, prompts/distill.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
@@ -18,7 +19,7 @@ record:
   frame: [items, scores, runs, notes]
   costs: active_calls     # its own cost table: every model call with tokens and dollars
 acts:
-  - answer through the Agent chat's tools: {gate: tap, ledger: event_writes, mail_rules and the build inbox}
+  - answer through the Agent chat's tools: {gate: tap, ledger: "event_writes, mail_rules and the build inbox"}
 emits: {}
 listens:
   briefing.written: {mode: contained, daily_cap: 3, does: "says today's briefing in the chat when active mode is on (signals.py)"}
@@ -27,6 +28,15 @@ routes:
   - POST /api/active/drafts/{message_id}/{kind}
   - POST /api/active/uncap
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
+flow:
+  - wait: "Wakes when another piece finishes a run, and every 5 minutes"
+  - signal: "Also hears the morning briefing, and says it in the chat"
+  - code: "Collects one line per new thing: mail, events, to-dos, the digest's picks, big market moves"
+  - model: "Picks at most three things worth saying, in a few words, with no tools"
+  - code: "Drops repeats and topics already raised, keeps quiet at night, and stops at 8 a day"
+  - save: "Posts what is left to the chat on Home"
+  - wait: "Your rating or your reply"
+  - model: "Every 15 ratings, folds them into its memory notes, which you can undo"
 ---
 
 ## What it is for
@@ -39,4 +49,4 @@ A tool-less model reads one packet of new lines and returns JSON, which the hous
 
 ## Take it out and
 
-Home's chat goes back to the plain Agent card. Its replies borrow the briefing's chat engine and it reads four other pieces through their code, which is its debt.
+Home's chat goes back to the plain Agent card. Its replies borrow the briefing's chat engine and it reads four other pieces through their code, which is its debt; step 4 of the plan makes the owl one piece.

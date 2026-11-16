@@ -2,14 +2,15 @@
 name: mailbox
 title: Mail
 purpose: Sort the owner's mail by what matters to them.
-status: flagged
+status: standard
 trigger:
   clock: "*:00/5"
-  owner: [a mail rule saved or removed on the Mail page, or saved from the owl's card]
+  owner: ["a mail rule saved or removed on the Mail page, or saved from the owl's card"]
 sources:
-  gmail: {origin: outside, access: IMAP, read-only; nothing is marked, moved or deleted}
-  owner's mail rules: {origin: owner, access: typed on the Mail page, or drafted by the owl and saved by the owner's tap}
+  gmail: {origin: outside, access: "IMAP, read-only; nothing is marked, moved or deleted"}
+  owner's mail rules: {origin: owner, access: "typed on the Mail page, or drafted by the owl and saved by the owner's tap"}
 goal:
+  does: "Sort each new message: priority, kind, a one-line summary, whether it needs a reply, and any event it announces"
   prompt: prompts/triage.v5.md
   tools: none
   output: Triage checked with pydantic, with at most one MailEvent per message
@@ -19,8 +20,8 @@ record:
   frame: [items, scores, feedback, feedback_uses, runs]
 acts: []
 emits:
-  event.found: {origin: outside, key: the message id, to: the calendar, which decides and writes the outcome back}
-  links.found: {origin: outside, key: the message id, to: the digest, which files the links on a reading tab}
+  event.found: {origin: outside, key: "the message id", to: "the calendar, which decides and writes the outcome back"}
+  links.found: {origin: outside, key: "the message id", to: "the digest, which files the links on a reading tab"}
 listens: {}
 shows: [Work, Mail]
 routes:
@@ -28,6 +29,13 @@ routes:
   - POST /api/mail/rules
   - DELETE /api/mail/rules/{rule_id}
 budget: {run_cost_cap_usd: 0.2}
+flow:
+  - fetch: "Reads new mail from Gmail every 5 minutes, read-only"
+  - model: "Sorts each message, with no tools"
+  - code: "Applies your mail rules on top"
+  - signal: "Sends events it found to the calendar, and newsletter links to the digest"
+  - tell: "Pushes priority 8 and above, and whatever a rule says to push"
+  - show: "Rebuilds the Mail page"
 ---
 
 ## What it is for

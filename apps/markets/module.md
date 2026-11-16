@@ -2,12 +2,12 @@
 name: markets
 title: Markets
 purpose: Track the watchlist's daily prices, with the usual indicators.
-status: flagged
+status: standard
 trigger:
   clock: "14:30"
 sources:
-  twelve data: {origin: outside, access: the official API with a free key}
-  alpha vantage: {origin: outside, access: the official API, as the fallback}
+  twelve data: {origin: outside, access: "the official API with a free key"}
+  alpha vantage: {origin: outside, access: "the official API, as the fallback"}
 goal: none
 record:
   owns: [prices]
@@ -18,6 +18,11 @@ emits: {}
 listens: {}
 shows: [Markets]
 budget: {run_cost_cap_usd: 0}
+flow:
+  - fetch: "Reads closing prices for your watchlist after the US close, and every 10 minutes in trading hours"
+  - code: "Works out the usual indicators itself"
+  - save: "Keeps the prices"
+  - show: "Builds the Markets page"
 ---
 
 ## What it is for
@@ -30,4 +35,4 @@ Plain code. There is no model step.
 
 ## Take it out and
 
-The Markets tab goes and the briefing loses a line. Its only debt is writing the cost ledger with its own SQL.
+The Markets tab goes and the briefing loses a line. Nothing else breaks.

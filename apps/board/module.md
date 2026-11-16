@@ -6,8 +6,8 @@ status: standard
 trigger:
   owner: [a reply, a yes or a no in the app]
 sources:
-  agents' items: {origin: house, access: written by the role sessions}
-  owner's answers: {origin: owner, access: taps in the app}
+  agents' items: {origin: house, access: "written by the role sessions"}
+  owner's answers: {origin: owner, access: "taps in the app"}
 goal: none
 record:
   owns: [wiki/board.yaml, wiki/suggestions.yaml]
@@ -17,6 +17,12 @@ emits: {}
 listens: {}
 shows: [Dev, Board]
 budget: {run_cost_cap_usd: 0}
+flow:
+  - code: "Reads the Board and Ideas files the agents keep"
+  - show: "Shows them under Dev, Board"
+  - wait: "Your reply, yes or no"
+  - save: "Writes your answer back into the file"
+  - code: "Hands a reply to the role that posted it; a yes becomes a build request"
 ---
 
 ## What it is for

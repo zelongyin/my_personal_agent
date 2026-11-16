@@ -34,7 +34,7 @@
   {% for p in h.pieces %}
   <a class="wk-item" href="{{ p.name }}.html"><b>{{ p.title }}<span class="fu-chip {{ p.status }}">{{ p.status }}</span></b>
     <span>{{ (p.module or {}).get('purpose', 'No module file yet.') }}</span>
-    <span class="small muted">{% if p.debt %}{{ p.debt|length }} debt{% else %}no debt{% endif %}{% if p.outside %} · outside content reaches it{% endif %}{% if p.parts.acts != 'none outside' %} · acts {{ p.parts.acts }}{% endif %}</span></a>
+    <span class="small muted">{% if p.debt %}{{ p.debt|length }} debt{% else %}no debt{% endif %}{% if p.outside %} · outside content reaches it{% endif %}{% if p.acts %} · acts outside the house, gated{% endif %}</span></a>
   {% endfor %}
 </div>
 <h2>The queue</h2>

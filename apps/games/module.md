@@ -15,6 +15,9 @@ emits: {}
 listens: {}
 shows: [Games]
 budget: {run_cost_cap_usd: 0}
+flow:
+  - wait: "When you open Games"
+  - show: "Plays Minesweeper in your browser; nothing is saved in the house"
 ---
 
 ## What it is for

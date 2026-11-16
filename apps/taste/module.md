@@ -4,11 +4,12 @@ title: Taste
 purpose: Propose revisions of the owner's taste file from their votes, each line with its receipts.
 status: beta
 trigger:
-  owner: [Propose on Dev, Feedback → Taste, or python -m apps.taste.run]
+  owner: ["Propose under Dev, Feedback, Taste", "python -m apps.taste.run"]
 sources:
-  owner's votes: {origin: owner, access: the frame's feedback, on digest items; the items' titles are outside text}
-  taste file: {origin: owner, access: profile.md}
+  owner's votes: {origin: owner, access: "the frame's feedback, on digest items; the items' titles are outside text"}
+  taste file: {origin: owner, access: "profile.md"}
 goal:
+  does: "Propose a new taste file from your votes, each line citing the votes behind it"
   prompt: prompts/distill.v1.md
   tools: none
   output: Proposal checked with pydantic; a line citing a vote it was not shown is dropped
@@ -17,7 +18,7 @@ record:
   reads: [profile.md, apps/digest/prompts/score.v2.md]
   frame: [feedback, feedback_uses, items, profile_versions, runs]
 acts:
-  - write profile.md: {gate: tap, ledger: profile_versions}
+  - write profile.md: {gate: tap, ledger: "profile_versions"}
 emits: {}
 listens: {}
 shows: [Dev, Feedback]
@@ -26,6 +27,13 @@ routes:
   - POST /api/taste/propose
   - POST /api/taste/{version_id}/{verdict}
 budget: {run_cost_cap_usd: 0.1}
+flow:
+  - wait: "When you tap Propose under Dev, Feedback, Taste"
+  - code: "Gathers your votes and keeps some recent ones aside for a test"
+  - model: "Proposes revised lines, each naming its votes, with no tools"
+  - code: "Replays the held-out votes under the old and the new file: good items lost, weak ones let through"
+  - wait: "Your approval or rejection"
+  - act: "Writes profile.md only after you approve, keeping the old version"
 ---
 
 ## What it is for

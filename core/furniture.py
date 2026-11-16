@@ -29,6 +29,9 @@ STATUSES = ("standard", "beta", "flagged", "retiring")
 GATES = ("tap", "contained")
 MODES = ("draft", "contained")
 ORIGINS = ("owner", "house", "outside")
+# The steps of a piece's flow (module file, flow:), each drawn as one box of its internal flowchart.
+FLOW_KINDS = {"fetch": "Fetch", "model": "Model", "code": "Code", "save": "Save", "signal": "Signal", "show": "Show",
+              "tell": "Notify", "act": "Act", "wait": "You"}
 SIZE_WARN = 1500  # lines of Python, tests excluded: above this a piece is worth a look, never flagged on size alone
 
 # The frame's own tables: the house-wide stores every piece uses. Pieces write them through the frame's functions,
@@ -55,6 +58,7 @@ RULES = {
     "table-two-owners": (5, "`{subject}` is claimed by more than one owner"),
     "table-no-owner": (5, "`{subject}` has no owner"),
     "frame-names-piece": (6, "the frame names {subject}"),
+    "frame-writes-piece-table": (5, "the frame writes `{subject}`, a piece's table"),
     "routes-mismatch": (2, "its routes differ from its module file: {subject}"),
     "route-two-owners": (2, "`{subject}` is answered by more than one owner"),
     "act-no-gate": (9, "an action in the world has no tap or contained gate: {subject}"),
@@ -64,6 +68,9 @@ WARNINGS = {
     "purpose-and": "its purpose has an \"and\": one job or two?",
     "owns-unused": "declares `{subject}` but never writes it",
     "status-optimistic": "says it is standard but has {subject} debt",
+    "status-stale": "says it is flagged but has no debt of its own",
+    "no-flow": "has no flow yet, so its page has no flowchart",
+    "no-goal-words": "its goal has no does: line, so its page cannot say it in plain words",
 }
 
 # SQL keywords are matched in capitals only: the code writes SQL that way, and `from apps.x import` must not read as a query.
@@ -147,6 +154,14 @@ def handlers_in(path: Path) -> list[str]:
         return []
     m = re.search(r"^HANDLERS\s*=\s*\{(.*?)\}", path.read_text(encoding="utf-8", errors="replace"), re.S | re.M)
     return sorted(set(re.findall(r"[\"']([a-z_.]+)[\"']\s*:", m.group(1)))) if m else []
+
+
+def frame_writes(core: Path, known: set[str]) -> set[str]:
+    """Tables the frame's code writes with its own SQL, other than the frame's own tables."""
+    out: set[str] = set()
+    for p in _py(core):
+        out |= set(_WRITE.findall(p.read_text(encoding="utf-8", errors="replace"))) & known
+    return out - FRAME_TABLES
 
 
 def frame_imports(core: Path = CORE) -> dict[str, int]:
@@ -323,6 +338,20 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
     elif declared != found:
         gap = [f"{r} not in routes.py" for r in sorted(declared - found)] + [f"{r} not declared" for r in sorted(found - declared)]
         out.append(_v(name, "routes-mismatch", "; ".join(gap)))
+    flow = h.get("flow")
+    if flow is None:
+        out.append(_v(name, "no-flow", level="warn"))
+    else:
+        for step in flow_steps(flow):
+            if step["kind"] not in FLOW_KINDS:
+                out.append(_v(name, "bad-field", f"flow step kind {step['kind']}"))
+            elif step["kind"] == "model" and not isinstance(goal, dict):
+                out.append(_v(name, "bad-field", "flow (a model step, but no goal)"))
+    if isinstance(goal, dict) and not goal.get("does"):
+        out.append(_v(name, "no-goal-words", level="warn"))
+    for field in ("acts", "emits", "listens", "goal", "sources"):
+        for key in _split_keys(h.get(field)):
+            out.append(_v(name, "bad-field", f"{field}: a comma split a value at \"{key[:40]}\"; quote it"))
     budget, caps = h.get("budget"), p["app"].get("budgets")
     if isinstance(budget, dict) and isinstance(caps, dict) and budget != caps:
         out.append(_v(name, "bad-field", "budget (it differs from app.yaml)"))
@@ -332,6 +361,109 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
     if f["lines"] > SIZE_WARN:
         out.append(_v(name, "size", f"{f['lines']:,}", level="warn"))
     return out
+
+
+def flow_steps(flow) -> list[dict]:
+    """The flow as [{kind, text}]: each step is a one-key mapping (fetch: Read the inbox) or a "kind: text" string."""
+    out = []
+    for x in _as_list(flow):
+        if isinstance(x, dict) and len(x) == 1:
+            k, v = next(iter(x.items()))
+            out.append({"kind": str(k), "text": str(v or "")})
+        elif isinstance(x, str) and ":" in x:
+            k, v = x.split(":", 1)
+            out.append({"kind": k.strip(), "text": v.strip()})
+        else:
+            out.append({"kind": "?", "text": str(x)})
+    return out
+
+
+def _split_keys(v, depth: int = 0) -> list[str]:
+    """Keys that are really pieces of a value: in a YAML flow mapping, a comma inside an unquoted value starts a new
+    key with no value ({ledger: event_writes, mail_rules}). A key with nothing after it, below the top, is that."""
+    out = []
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if x is None and depth > 0:  # a spec value is never empty, so a key with nothing after it is a fragment
+                out.append(str(k))
+            out += _split_keys(x, depth + 1)
+    elif isinstance(v, list):
+        for x in v:
+            out += _split_keys(x, depth + 1)
+    return out
+
+
+def table_notes(schema: Path = SCHEMA) -> dict[str, str]:
+    """Each table's comment in schema.sql, the one on its CREATE line or the block just above it, first sentence only."""
+    if not schema.exists():
+        return {}
+    lines = schema.read_text(encoding="utf-8").splitlines()
+    out = {}
+    for i, line in enumerate(lines):
+        m = _TABLE.search(line)
+        if not m:
+            continue
+        note = line.split("--", 1)[1].strip() if "--" in line else ""
+        if not note:
+            block, j = [], i - 1
+            while j >= 0 and lines[j].lstrip().startswith("--"):
+                block.insert(0, lines[j].lstrip()[2:].strip())
+                j -= 1
+            note = " ".join(block)
+        note = re.split(r"(?<=[.!?])\s", note, maxsplit=1)[0].strip()
+        out[m.group(1)] = note
+    return out
+
+
+def app_settings(path: Path) -> list[dict]:
+    """A piece's app.yaml as settings to show: [{key, value, note, children}], the note being the line's own comment.
+    Values come from YAML; notes from the text, since YAML drops comments."""
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    try:
+        data = yaml.safe_load(text) or {}
+    except yaml.YAMLError:
+        return []
+    notes: dict[tuple, str] = {}
+    stack: list[tuple[int, str]] = []
+    for raw in text.splitlines():
+        m = re.match(r"^(\s*)([A-Za-z_][\w.-]*|\"[^\"]+\"|'[^']+'):(.*)$", raw)
+        if not m or raw.lstrip().startswith(("#", "-")):
+            continue
+        indent, key, rest = len(m.group(1)), m.group(2).strip("\"'"), m.group(3)
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        stack.append((indent, key))
+        note = _comment(rest)
+        if note:
+            notes[tuple(k for _, k in stack)] = note
+    def walk(d: dict, path: tuple) -> list[dict]:
+        rows = []
+        for k, v in d.items():
+            here = path + (str(k),)
+            row = {"key": str(k), "note": notes.get(here, ""), "value": None, "children": []}
+            if isinstance(v, dict):
+                row["children"] = walk(v, here)
+            else:
+                row["value"] = v
+            rows.append(row)
+        return rows
+    return walk(data, ()) if isinstance(data, dict) else []
+
+
+def _comment(rest: str) -> str:
+    """The comment after a YAML value, skipping a # inside quotes."""
+    quote = None
+    for i, ch in enumerate(rest):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch == "#" and (i == 0 or rest[i - 1] in " \t"):
+            return rest[i + 1:].strip()
+    return ""
 
 
 def check_house(pieces: list[dict], known: list[str], framed: dict[str, int], frame_routes: list[str] | None = None) -> list[dict]:
@@ -461,6 +593,12 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
         p["violations"] = vs
         found += vs
     found += check_house(pieces, known, framed, routes_in(core / "web" / "api.py", owner="app"))
+    for t in sorted(frame_writes(core, kset)):  # the frame doing a piece's job: writing a table a piece owns
+        who = [o for o in owners.get(t, []) if o != "frame"]
+        if who:
+            v = _v("frame", "frame-writes-piece-table", t)
+            v["text"] = f"the frame writes `{t}`, which belongs to {who[0]}"
+            found.append(v)
     ls = links(pieces)
     reach = outside_reach(pieces, owners, ls)
     for p in pieces:
@@ -492,6 +630,10 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
         p["debt"] = [v for v in p["violations"] if v["level"] == "debt"] + [m for m in manual if m.get("piece") == p["name"]]
         if p["status"] == "standard" and p["debt"]:
             w = _v(p["name"], "status-optimistic", str(len(p["debt"])), level="warn")
+            p["violations"].append(w)
+            found.append(w)
+        if p["status"] == "flagged" and not p["debt"]:
+            w = _v(p["name"], "status-stale", level="warn")
             p["violations"].append(w)
             found.append(w)
         p["warnings"] = [v for v in p["violations"] if v["level"] == "warn"]

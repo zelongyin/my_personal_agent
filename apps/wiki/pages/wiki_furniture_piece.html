@@ -1,32 +1,93 @@
 {% extends "base.html" %}
 {% block title %}{{ p.title }} · Furniture · {{ agent_name }}{% endblock %}
 {% block head %}{% include "_furniture_style.html" %}{% endblock %}
+{% macro box(x, cls='') -%}
+<button type="button" class="fp-b {{ x.cls or '' }} {{ cls }}" popovertarget="pop-{{ p.name }}-{{ x.id }}">
+  <span class="fp-l">{{ x.label }}</span>{% for s in x.short %}<span class="fp-s">{{ s }}</span>{% endfor %}
+</button>
+{%- endmacro %}
+{% macro pop(x) -%}
+<div class="fp-pop" id="pop-{{ p.name }}-{{ x.id }}" popover>
+  <button type="button" class="fp-x" popovertarget="pop-{{ p.name }}-{{ x.id }}" popovertargetaction="hide" aria-label="Close">×</button>
+  <p class="fp-pl">{{ x.label }}</p>
+  <h3>{{ x.title }}</h3>
+  {% for line in x.body %}{% if line.startswith('• ') %}<p class="fp-li">{{ line[2:]|ticks }}</p>{% else %}<p>{{ line|ticks }}</p>{% endif %}{% endfor %}
+</div>
+{%- endmacro %}
+{% macro arrow(d, cls) -%}
+<span class="fp-a {{ cls }}" aria-hidden="true"><svg viewBox="0 0 16 16">{% if d == 'down' %}<path d="M8 1v12M4 9l4 4 4-4"/>{% elif d == 'both' %}<path d="M8 2v12M4 6l4-4 4 4M4 10l4 4 4-4"/>{% else %}<path d="M1 8h12M9 4l4 4-4 4"/>{% endif %}</svg></span>
+{%- endmacro %}
+{% macro setting(r) -%}
+{% if r.children %}
+<details class="fp-grp"{% if r.children|length <= 4 %} open{% endif %}>
+  <summary><b>{{ r.label }}</b>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</summary>
+  <div class="fp-set">{% for c in r.children %}{{ setting(c) }}{% endfor %}</div>
+</details>
+{% else %}
+<div class="fp-row"><span class="fp-k2">{{ r.label }}</span><span class="fp-v"><b>{{ r.value }}</b>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</span></div>
+{% endif %}
+{%- endmacro %}
 {% block body %}
 {% with href = "index.html", label = "Furniture" %}{% include "_back.html" %}{% endwith %}
 <h1>{{ p.title }}<span class="fu-chip {{ p.status }}">{{ p.status }}</span></h1>
 <p class="sub">{{ (p.module or {}).get('purpose', 'This piece has no module file yet.') }}</p>
-{{ p.diagram|safe }}
+
+<h2>What it connects to</h2>
+<p class="small muted">Tap a box for the full story.</p>
+<div class="fp-chart">
+  <div class="fp-goal">{{ box(p.ports.goal) }}</div>
+  {{ arrow('down', 'fp-a1') }}
+  <div class="fp-trig">{{ box(p.ports.trigger) }}</div>
+  {{ arrow('right', 'fp-a2') }}
+  <div class="fp-mid">{{ box(p.centre, 'fp-piece fp-st-' ~ p.status) }}</div>
+  {{ arrow('right', 'fp-a3') }}
+  <div class="fp-act">{{ box(p.ports.acts) }}</div>
+  <div class="fp-src">{{ box(p.ports.sources) }}</div>
+  {{ arrow('right', 'fp-a4') }}
+  {{ arrow('right', 'fp-a5') }}
+  <div class="fp-sig">{{ box(p.ports.signals) }}</div>
+  {{ arrow('both', 'fp-a6') }}
+  <div class="fp-rec">{{ box(p.ports.record) }}</div>
+  <div class="fp-tlk">{{ box(p.ports.talks) }}</div>
+</div>
+<div class="fp-pops">{% for x in [p.centre, p.ports.trigger, p.ports.sources, p.ports.goal, p.ports.acts, p.ports.signals, p.ports.record, p.ports.talks] %}{{ pop(x) }}{% endfor %}</div>
+
+{% if p.flow %}
+<h2>How it works</h2>
+<ol class="fp-flow">{% for s in p.flow %}<li class="k-{{ s.kind }}"><span class="fp-k">{{ s.label }}</span><span>{{ s.text }}</span></li>{% endfor %}</ol>
+<p class="small muted">Fetch reads from outside. Model is a model with no tools. Act changes something outside the house. You is a step that waits for you.</p>
+{% endif %}
+
+{% if p.settings %}
+<h2>Settings</h2>
+<p class="small muted">From apps/{{ p.name }}/app.yaml, each with the note written beside it.</p>
+<div class="fp-set">{% for r in p.settings %}{{ setting(r) }}{% endfor %}</div>
+{% endif %}
+
 {% if p.debt or p.warnings %}
 <h2>Debt</h2>
+<p class="small muted">Where this piece breaks the house's standard, and the fix for each.</p>
 <ul class="fu-debt">
   {% for v in p.debt %}<li class="{{ 'new' if v.state == 'new' else '' }}">{{ v.text|ticks }}{% if v.state == 'new' %} <b>· new</b>{% endif %}<small>Rule {{ v.rule }}{% if v.plan %} · {{ v.plan|ticks }}{% endif %}</small></li>{% endfor %}
   {% for w in p.warnings %}<li class="warn">{{ w.text|ticks }}<small>Worth a look, not debt</small></li>{% endfor %}
 </ul>
 {% endif %}
-<h2>Facts from the code</h2>
-<dl class="fu-facts">
-  <dt>Code</dt><dd>{{ '{:,}'.format(p.facts.lines) }} lines in {{ p.facts.files }} files, tests left out</dd>
-  {% if p.clock_words %}<dt>Clock</dt><dd>{{ p.clock_words }}</dd>{% endif %}
-  {% if p.facts.live_prompts %}<dt>Prompts</dt><dd>{{ p.facts.live_prompts|join(', ') }}</dd>{% endif %}
-  <dt>Writes</dt><dd>{{ p.facts.writes|join(', ') or 'no table' }}</dd>
-  <dt>Reads</dt><dd>{{ p.facts.reads|join(', ') or 'no table' }}</dd>
-  {% if p.facts.routes %}<dt>Routes</dt><dd>{{ p.facts.routes|join(', ') }}, owner only</dd>{% endif %}
-  {% if p.facts.imports %}<dt>Imports</dt><dd>{{ p.facts.imports|join(', ') }}</dd>{% endif %}
-  {% if p.framed %}<dt>Named by the frame</dt><dd>in {{ p.framed }} line{{ 's' if p.framed != 1 }}</dd>{% endif %}
-  <dt>Outside content</dt><dd>{{ p.outside|join('; ') if p.outside else 'does not reach it' }}</dd>
-  {% for a in p.acts %}<dt>Acts</dt><dd>{{ a.what }}, {{ {'tap': 'on your tap', 'contained': 'contained'}.get(a.gate, 'no gate') }}{% if a.ledger %}, kept in {{ a.ledger }}{% endif %}</dd>{% endfor %}
-  <dt>Cost, 7 days</dt><dd>{% if p.cost %}${{ '%.3f'|format(p.cost.usd) }} over {{ p.cost.runs }} runs and calls{% else %}nothing recorded{% endif %}</dd>
-</dl>
-{% if p.body %}<div class="prose">{{ p.body|md|safe }}</div>{% endif %}
+
+{% if p.body %}<h2>About</h2><div class="prose">{{ p.body|md|safe }}</div>{% endif %}
+
+<details class="fu-rule fp-dev">
+  <summary>For developers</summary>
+  <dl class="fu-facts">
+    <dt>Code</dt><dd>{{ '{:,}'.format(p.facts.lines) }} lines in {{ p.facts.files }} files, tests left out</dd>
+    {% if p.facts.live_prompts %}<dt>Prompts</dt><dd>{{ p.facts.live_prompts|join(', ') }}</dd>{% endif %}
+    <dt>Writes</dt><dd>{{ p.facts.writes|join(', ') or 'no table' }}</dd>
+    <dt>Reads</dt><dd>{{ p.facts.reads|join(', ') or 'no table' }}</dd>
+    {% if p.facts.routes %}<dt>Routes</dt><dd>{{ p.facts.routes|join(', ') }}, owner only</dd>{% endif %}
+    {% if p.facts.imports %}<dt>Imports</dt><dd>{{ p.facts.imports|join(', ') }}</dd>{% endif %}
+    {% if p.framed %}<dt>Named by the frame</dt><dd>in {{ p.framed }} line{{ 's' if p.framed != 1 }}</dd>{% endif %}
+    <dt>Outside content</dt><dd>{{ p.outside|join('; ') if p.outside else 'does not reach it' }}</dd>
+    <dt>Cost, 7 days</dt><dd>{% if p.cost %}${{ '%.3f'|format(p.cost.usd) }} over {{ p.cost.runs }} runs and calls{% else %}nothing recorded{% endif %}</dd>
+  </dl>
+</details>
 {% endblock %}
 {% block footer %}apps/{{ p.name }}/module.md · built {{ built_at }}{% endblock %}

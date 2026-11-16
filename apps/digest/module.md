@@ -2,16 +2,17 @@
 name: digest
 title: Daily digest
 purpose: Bring in the day's reading, ranked by the owner's taste.
-status: flagged
+status: standard
 trigger:
   clock: "06:00"
   signals: [links.found]
 sources:
-  arxiv: {origin: outside, access: the arXiv API}
-  feeds: {origin: outside, access: the RSS feeds in config/feeds.yaml}
-  github: {origin: outside, access: the official API, releases and search}
-  hacker news: {origin: outside, access: the official API}
+  arxiv: {origin: outside, access: "the arXiv API"}
+  feeds: {origin: outside, access: "the RSS feeds in config/feeds.yaml"}
+  github: {origin: outside, access: "the official API, releases and search"}
+  hacker news: {origin: outside, access: "the official API"}
 goal:
+  does: "Score each new paper and story against your taste"
   prompt: prompts/score.v2.md
   tools: none
   output: a score and a reason per item, checked
@@ -22,9 +23,15 @@ record:
 acts: []
 emits: {}
 listens:
-  links.found: {mode: contained, daily_cap: 200, does: files each link once as a newsletter item on its tab (signals.py)}
+  links.found: {mode: contained, daily_cap: 200, does: "files each link once as a newsletter item on its tab (signals.py)"}
 shows: [Home, Research, News, Markets news, the archive by day, Dev, Feedback]
 budget: {run_cost_cap_usd: 0.5}
+flow:
+  - fetch: "Reads arXiv, the RSS feeds, GitHub and Hacker News each morning"
+  - save: "Files new items in the archive, without duplicates"
+  - signal: "Adds article links that mail found in newsletters"
+  - model: "Scores each new item from 0 to 10 against your taste file and your recent votes, with no tools"
+  - show: "Builds Research, News and the archive by day"
 ---
 
 ## What it is for

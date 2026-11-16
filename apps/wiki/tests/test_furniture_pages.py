@@ -15,7 +15,11 @@ def test_furniture_pages_render(tmp_path):
     assert 'class="fu-map"' in index and 'class="on">Furniture' in index and "New since the list was made" in index
     assert "<code>runs</code>" in index  # the check's `code` spans become <code>
     alpha = (fdir / "alpha.html").read_text()
-    assert 'class="fu-part"' in alpha and "imports beta" in alpha and "event.found" in alpha
+    assert 'class="fp-chart"' in alpha and 'popovertarget="pop-alpha-goal"' in alpha and 'id="pop-alpha-talks" popover' in alpha
+    assert "Uses the code of beta" in alpha and "event.found" in alpha
+    assert "every half hour, it says" in alpha and "Every 30 minutes (*:00/30)" in alpha  # a setting with its own comment
+    gamma = (fdir / "gamma.html").read_text()
+    assert 'class="fp-flow"' in gamma and "Keeps a row of its own" in gamma and "k-signal" in gamma
     assert "<h2>What it is for</h2>" in (fdir / "alpha.html").read_text() or "What it is for" in alpha
 
 

@@ -7,8 +7,9 @@ trigger:
   clock: "06:20"
   owner: [a message in the Agent chat]
 sources:
-  owner chat: {origin: owner, access: what the owner types}
+  owner chat: {origin: owner, access: "what the owner types"}
 goal:
+  does: "Write your morning briefing, and answer you in the Agent chat"
   prompt: [prompts/brief.v3.md, prompts/chat.v3.md]
   tools: none for the briefing; twelve for the chat, five that look, three that act in the house, four that only draft (the mail-rule ones once the mailbox has its table)
   output: the briefing as checked text; the chat's drafts wait for a tap
@@ -17,12 +18,21 @@ record:
   reads: [mail, events, mail_rules]
   frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
-  - change the owner's Google calendars: {gate: tap, ledger: event_writes}
+  - change the owner's Google calendars: {gate: tap, ledger: "event_writes"}
 emits:
   briefing.written: {origin: outside, key: "the day and the text", to: "the owl, which says it in its chat in active mode"}
 listens: {}
 shows: [Home, the Agent card, Dev, History]
 budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}
+flow:
+  - wait: "At 06:20, after the digest and the mail"
+  - code: "Gathers the day: top papers and news, priority mail, today's events, market moves, open requests"
+  - model: "Writes a short numbered briefing from it, with no tools"
+  - save: "Keeps it and shows it on Home"
+  - signal: "Tells the owl it is written, so the owl can say it in its chat"
+  - wait: "Your message in the Agent chat"
+  - model: "Answers with tools that look things up or draft a change"
+  - act: "Changes your calendar only after you tap the draft"
 ---
 
 ## What it is for

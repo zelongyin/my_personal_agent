@@ -2,12 +2,12 @@
 name: feedback
 title: Feedback
 purpose: Show the owner every piece of feedback they gave, with where each went.
-status: standard
+status: flagged
 trigger:
   owner: [opening the Feedback page]
 sources:
-  owner's feedback: {origin: owner, access: read from the pieces that collect it}
-  receipts: {origin: house, access: the frame's feedback_uses, left by each reader}
+  owner's feedback: {origin: owner, access: "read from the pieces that collect it"}
+  receipts: {origin: house, access: "the frame's feedback_uses, left by each reader"}
 goal: none
 record:
   owns: []
@@ -20,6 +20,11 @@ shows: [Dev, Feedback]
 routes:
   - GET /api/feedback/all
 budget: {run_cost_cap_usd: 0}
+flow:
+  - wait: "When you open Dev, Feedback"
+  - code: "Gathers every vote, mark, rating, reply and request from the pieces that keep them"
+  - code: "Tags each with where it went, from the receipts readers leave"
+  - show: "Lists them by day, newest first"
 ---
 
 ## What it is for

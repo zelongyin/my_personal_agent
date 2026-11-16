@@ -14,7 +14,7 @@ def house_at(tmp_path, debt: str = "debt: []\n"):
     schema = tmp_path / "schema.sql"
     schema.write_text("CREATE TABLE alpha_rows (id);\nCREATE TABLE IF NOT EXISTS runs (id);\nCREATE TABLE beta_rows (id);\n"
                       "CREATE TABLE gamma_rows (id);\n")
-    (apps / "alpha" / "app.yaml").write_text('name: alpha\nschedule: "*:00/30"\nbudgets:\n  run_cost_cap_usd: 0.1\n')
+    (apps / "alpha" / "app.yaml").write_text('name: alpha\nschedule: "*:00/30"   # every half hour, it says\nbudgets:\n  run_cost_cap_usd: 0.1\n')
     (apps / "alpha" / "module.md").write_text(textwrap.dedent('''\
         ---
         name: alpha
@@ -63,6 +63,9 @@ def house_at(tmp_path, debt: str = "debt: []\n"):
         listens: {event.found: {mode: contained}}
         shows: []
         budget: {}
+        flow:
+          - signal: Hears event.found
+          - save: Keeps a row of its own
         ---
         '''))
     (apps / "gamma" / "g.py").write_text('Q = "SELECT * FROM alpha_rows"\nI = "INSERT INTO gamma_rows VALUES (1)"\n')
@@ -192,3 +195,28 @@ def test_routes_are_declared_and_have_one_owner(tmp_path):
     assert ("alpha", "routes-mismatch", "GET /api/alpha/old not in routes.py; DELETE /api/alpha/rows/{row_id} not declared") in got
     (apps / "alpha" / "module.md").write_text(head.replace("shows: [Alpha]\n", "shows: [Alpha]\nroutes:\n  - GET /api/alpha/rows\n  - DELETE /api/alpha/rows/{row_id}\n"))
     assert not [v for v in f.house(**paths)["debt"] if v["piece"] == "alpha" and "routes" in v["kind"] + v["subject"]]
+
+
+def test_flows_settings_and_split_values(tmp_path):
+    """A flow names known kinds; a comma inside a braced value is caught; settings keep their comments; the frame
+    writing a piece's table is debt."""
+    house_at(tmp_path)
+    apps, core = tmp_path / "apps", tmp_path / "core"
+    head = (apps / "alpha" / "module.md").read_text()
+    assert "sources: {alpha feed: {origin: outside}}" in head and "shows: [Alpha]\n" in head
+    (apps / "alpha" / "module.md").write_text(head.replace("sources: {alpha feed: {origin: outside}}",
+        "sources: {alpha feed: {origin: outside, access: an API, read-only}}").replace("shows: [Alpha]\n",
+        "shows: [Alpha]\nflow:\n  - fetch: Read the feed\n  - model: Rank it\n  - dance: Celebrate\n"))
+    (core / "api.py").write_text('Q = "INSERT INTO gamma_rows VALUES (1)"\n')
+    h = f.house(apps=apps, core=core, schema=tmp_path / "schema.sql", debt_path=tmp_path / "debt.yaml")
+    got = {(v["piece"], v["kind"], v["subject"]) for v in h["debt"]}
+    assert ("alpha", "bad-field", "flow step kind dance") in got
+    assert ("alpha", "bad-field", "flow (a model step, but no goal)") in got
+    assert ("alpha", "bad-field", 'sources: a comma split a value at "read-only"; quote it') in got
+    assert ("frame", "frame-writes-piece-table", "gamma_rows") in got
+    assert f.flow_steps([{"fetch": "Read"}, "save: Keep"]) == [{"kind": "fetch", "text": "Read"}, {"kind": "save", "text": "Keep"}]
+    rows = f.app_settings(apps / "alpha" / "app.yaml")
+    assert [(r["key"], r["value"], r["note"]) for r in rows][:2] == [("name", "alpha", ""), ("schedule", "*:00/30", "every half hour, it says")]
+    assert rows[2]["children"][0]["key"] == "run_cost_cap_usd"
+    (tmp_path / "s.sql").write_text("-- The archive: every item. Kept.\nCREATE TABLE items (id);\nCREATE TABLE b (id); -- beside it\n")
+    assert f.table_notes(tmp_path / "s.sql") == {"items": "The archive: every item.", "b": "beside it"}

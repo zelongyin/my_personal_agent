@@ -1,16 +1,29 @@
-"""Dev, Furniture: the house map and one five-part diagram per piece, drawn as inline SVG from what core/furniture.py
-reads in the module files and the code. Presentation only: no model, no writes. The map and the diagrams are drawn
-from the files at every site build, never by hand, so they cannot fall behind the house."""
+"""Dev, Furniture: the house map, and for each piece a chart of its five parts, a flowchart of how it works inside and
+its settings, all drawn from what core/furniture.py reads in the module files, app.yaml and the code. Presentation
+only: no model, no writes. Nothing here is drawn by hand, so the pages cannot fall behind the house."""
 from __future__ import annotations
 
 import datetime as dt
 import math
+import re
 import sqlite3
 from html import escape
 
 from core import furniture
 
-W = 360  # every drawing is 360 wide, the width of a phone
+W = 360  # the map is 360 wide, the width of a phone
+
+GATE_WORDS = {"tap": "only after your tap", "contained": "on its own, but only into a place set aside for the house"}
+ORIGIN_WORDS = {"outside": "From outside the house, so it is only ever read as data.", "owner": "Yours.",
+                "house": "Written by the house."}
+MODE_WORDS = {"contained": "It acts on its own, but only into a place set aside for the house",
+              "draft": "Each one waits for your tap"}
+STATUS_WORDS = {"standard": "It meets the house's standard.", "beta": "A trial piece, still changing.",
+                "flagged": "It breaks the house's standard in places, listed under Debt with their fixes.",
+                "retiring": "It is being phased out."}
+NAMES = {"icloud": "iCloud", "gmail": "Gmail", "arxiv": "arXiv", "github": "GitHub", "google calendar": "Google Calendar",
+         "hacker news": "Hacker News", "twelve data": "Twelve Data", "alpha vantage": "Alpha Vantage"}
+HIDDEN_SETTINGS = {"name", "title", "entry", "pages"}
 
 
 def short(title: str) -> str:
@@ -19,7 +32,48 @@ def short(title: str) -> str:
 
 def fit(text: str, n: int) -> str:
     text = " ".join(str(text or "").split())
-    return text if len(text) <= n else text[: max(n - 1, 1)].rstrip(" ,;") + "…"
+    return text if len(text) <= n else text[: max(n - 1, 1)].rstrip(" ,;:") + "…"
+
+
+def words(text: str, n: int) -> str:
+    """At most n characters, cut at a word, for a box's very short summary."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= n:
+        return text
+    cut = text[:n].rsplit(" ", 1)[0].rstrip(" ,;:")
+    return (cut or text[: n - 1]) + "…"
+
+
+def cap(s: str) -> str:
+    s = str(s or "").strip()
+    return s[:1].upper() + s[1:]
+
+
+def you(s: str) -> str:
+    """Module files speak of the owner; the page speaks to them."""
+    s = str(s or "")
+    for a, b in (("The owner's", "Your"), ("the owner's", "your"), ("The owner", "You"), ("the owner", "you")):
+        s = s.replace(a, b)
+    return s
+
+
+def name_of(s: str) -> str:
+    s = str(s)
+    for a in ("owner's ", "owner "):
+        if s.lower().startswith(a):
+            return "Your " + s[len(a):]
+    return NAMES.get(s.lower(), cap(s))
+
+
+def plain_clock(s) -> str:
+    w = furniture.clock_words(s)
+    m = re.fullmatch(r"every (\d+) min", w)
+    if m:
+        return f"Every {m.group(1)} minutes"
+    m = re.fullmatch(r"daily (\d\d:\d\d)", w)
+    if m:
+        return f"Every day at {m.group(1)}"
+    return cap(w)
 
 
 def _t(x, y, text, cls="t", anchor="middle", extra=""):
@@ -90,8 +144,7 @@ def house_map(h: dict) -> str:
     for p in pieces:
         x, y = pos[p["name"]]
         cls = {"standard": "fu-node", "beta": "fu-node fu-beta", "retiring": "fu-node fu-old"}.get(p["status"], "fu-node fu-flag")
-        href = f'{p["name"]}.html'
-        out.append(f'<a href="{href}"><rect x="{x - 36:.1f}" y="{y - 12:.1f}" width="72" height="24" rx="7" class="{cls}"/>')
+        out.append(f'<a href="{p["name"]}.html"><rect x="{x - 36:.1f}" y="{y - 12:.1f}" width="72" height="24" rx="7" class="{cls}"/>')
         out.append(_t(x, y + 4, fit(short(p["title"]), 12), "n"))
         if p["debt"]:
             out.append(f'<circle cx="{x + 33:.1f}" cy="{y - 11:.1f}" r="8" class="fu-badge"/>')
@@ -141,100 +194,179 @@ def _map_label(h: dict) -> str:
             "Red outlines are flagged pieces, a badge counts a piece's debt.")
 
 
-# ---- one piece ------------------------------------------------------------------------------------------------------
+# ---- one piece: its five parts in plain words ----------------------------------------------------------------------
 
-def piece_parts(p: dict, h: dict) -> dict:
-    """The five parts of a piece in a few words each, from its module file and its code."""
+def ports(p: dict, h: dict, notes: dict[str, str]) -> list[dict]:
+    """The chart's boxes, in order: each with a label, a very short summary for the box and the full plain-language
+    detail for the box that opens when it is tapped."""
     m = p["module"] or {}
+    k = furniture
+    out = []
+
     trig = m.get("trigger") or {}
-    clock = trig.get("clock") if isinstance(trig, dict) else None
-    if clock:
-        when = furniture.clock_words(clock)
-    elif isinstance(trig, dict) and trig.get("owner"):
-        when = "your " + ("message" if "message" in str(trig["owner"]) else "tap")
-    elif isinstance(trig, dict) and trig.get("build"):
-        when = "every site build"
-    else:
-        when = "nothing"
+    trig = trig if isinstance(trig, dict) else {}
+    sched, clock = p["app"].get("schedule"), trig.get("clock")
+    body, s = [], ""
+    if sched:
+        s = plain_clock(sched)
+        body.append(f"{s}, on its timer ({sched} in app.yaml).")
+    elif clock:
+        s = "Its own loop" if "loop" in str(clock) else fit(cap(clock), 26)
+        body.append(cap(you(clock)) + ".")
+    owner = [you(x) for x in k._as_list(trig.get("owner"))]
+    if owner:
+        s = s or "When you act"
+        body.append(("Also when you act: " if sched or clock else "When you act: ") + "; ".join(owner) + ".")
+    for x in k._as_list(trig.get("signals")):
+        senders = sorted({link["from"] for link in h["links"] if link.get("kind") == x and link["to"] == p["name"]})
+        body.append(f"And when it hears {x}" + (f" from {', '.join(senders)}" if senders else "") + ".")
+    if trig.get("build"):
+        s = s or "Every site build"
+        body.append("On every site build.")
+    out.append({"id": "trigger", "label": "Trigger", "short": [s or "Nothing yet"], "title": "What starts it", "body": body or ["Nothing starts it yet."]})
+
     srcs = m.get("sources") or {}
-    names = list(srcs) if isinstance(srcs, dict) else []
-    outside = any(isinstance(v, dict) and v.get("origin") == "outside" for v in (srcs.values() if isinstance(srcs, dict) else []))
+    srcs = srcs if isinstance(srcs, dict) else {}
+    items = [(n, spec if isinstance(spec, dict) else {}) for n, spec in srcs.items()]
+    outside = [n for n, spec in items if spec.get("origin") == "outside"]
+    names = ", ".join(name_of(n) for n, _ in items)
+    s = "Nothing outside" if not items else (names if len(names) <= 30 else f"{len(outside)} from outside" if outside else f"{len(items)} sources")
+    body = [f"{name_of(n)}: {you(spec.get('access', ''))}. {ORIGIN_WORDS.get(spec.get('origin'), '')}".strip() for n, spec in items]
+    if outside:
+        body.append("Text from outside reaches a model only as data, and that model holds no tools.")
+    out.append({"id": "sources", "label": "Sources", "short": [s], "title": "What it reads from outside its own record",
+                "body": body or ["It reads nothing from outside its own record."], "cls": "fp-out" if outside else ""})
+
     goal = m.get("goal")
     if isinstance(goal, dict):
-        prompts = furniture._as_list(goal.get("prompt"))
-        g1 = ", ".join(str(x).split("/")[-1].removesuffix(".md") for x in prompts) or "a prompt"
-        g2 = "no tools" if str(goal.get("tools", "")).strip() == "none" else "holds tools"
+        does = you(goal.get("does") or "Asks a model")
+        prompts = k._as_list(goal.get("prompt"))
+        tools = str(goal.get("tools", "")).strip()
+        body = [cap(does) + ".",
+                "The model holds no tools: it reads what it is given and answers." if tools == "none" else f"Tools: {you(tools)}.",
+                "Prompt: " + ", ".join(str(x) for x in prompts) + "." if prompts else ""]
+        if goal.get("output"):
+            body.append("Its answer is checked: " + you(goal["output"]) + ".")
+        out.append({"id": "goal", "label": "Goal", "short": [words(cap(does), 60)], "title": "What its model is asked",
+                    "body": [b for b in body if b], "cls": "fp-acc"})
     else:
-        g1, g2 = "plain code", "no model"
+        out.append({"id": "goal", "label": "Goal", "short": ["No model, plain code"], "title": "What its model is asked",
+                    "body": ["No model is asked anything. Plain code does all the work."]})
+
     acts = p["acts"]
-    if not acts:
-        a1 = "none outside"
-    elif len(acts) == 1:
-        a1 = {"tap": "on your tap", "contained": "contained"}.get(acts[0].get("gate"), "no gate")
+    if acts:
+        first = words(cap(you(acts[0]["what"])), 26)
+        s = [first] + ([f"and {len(acts) - 1} more"] if len(acts) > 1 else [])
+        body = []
+        for a in acts:
+            line = f"{cap(you(a['what']))}, {GATE_WORDS.get(a.get('gate'), 'with no gate, which is debt')}."
+            if a.get("ledger"):
+                line += f" Every change is kept in {a['ledger']}."
+            body.append(line)
     else:
-        a1 = f"{len(acts)}, gated"
-    emits = furniture._kinds(m.get("emits"))
+        s, body = ["Nothing outside"], ["It changes nothing outside the house. It only writes its own records."]
+    out.append({"id": "acts", "label": "Actions", "short": s, "title": "What it does outside the house", "body": body})
+
+    emits, listens = k._kinds(m.get("emits")), k._kinds(m.get("listens"))
+    body = []
+    for x in emits:
+        spec = (m.get("emits") or {}).get(x) if isinstance(m.get("emits"), dict) else {}
+        to = sorted({link["to"] for link in h["links"] if link.get("kind") == x and link["from"] == p["name"]})
+        line = f"Sends {x}" + (f" to {', '.join(to)}" if to else ", which nobody hears yet")
+        if isinstance(spec, dict) and spec.get("to"):
+            line += f": {you(spec['to'])}"
+        body.append(line + ".")
+    for x in listens:
+        spec = k._listen_spec(m.get("listens"), x)
+        frm = sorted({link["from"] for link in h["links"] if link.get("kind") == x and link["to"] == p["name"]})
+        line = f"Hears {x}" + (f" from {', '.join(frm)}" if frm else "")
+        if spec.get("does"):
+            line += f": {you(spec['does'])}"
+        line += ". " + MODE_WORDS.get(spec.get("mode", "draft"), "")
+        if spec.get("daily_cap"):
+            line += f", at most {spec['daily_cap']} a day"
+        body.append(line + ".")
+    s = ([f"Sends {', '.join(emits)}"] if emits else []) + ([f"Hears {', '.join(listens)}"] if listens else [])
+    out.append({"id": "signals", "label": "Signals", "short": s or ["None yet"], "title": "How it starts other pieces, and they it",
+                "body": body or ["It does not signal other pieces, and none signal it."], "cls": "fp-acc" if s else ""})
+
     rec = m.get("record") or {}
-    owns = furniture._as_list(rec.get("owns")) if isinstance(rec, dict) else []
-    reads = furniture._as_list(rec.get("reads")) if isinstance(rec, dict) else []
-    to = [link for link in h["links"] if link["from"] == p["name"]]
-    return {"when": when, "sources": ", ".join(names) or "none", "outside": outside, "goal1": g1, "goal2": g2,
-            "acts": a1, "emits": ", ".join(emits) or "none yet", "owns": ", ".join(map(str, owns)) or "nothing",
-            "reads": ", ".join(map(str, reads)) or "nothing",
-            "imports": [link["to"] for link in to if link["via"] == "import"],
-            "signals": [f"{link['kind']} to {link['to']}" for link in to if link["via"] == "signal"]}
+    rec = rec if isinstance(rec, dict) else {}
+    owns, reads, frame = (k._as_list(rec.get(x)) for x in ("owns", "reads", "frame"))
+    def lines(xs):
+        return [f"{x}: {you(notes[x])}" if notes.get(x) else (f"{x}, a file or folder" if "/" in str(x) or "." in str(x) else str(x)) for x in xs]
+    body = []
+    if owns:
+        body += ["Keeps, and nobody else writes:"] + [f"• {line}" for line in lines(owns)]
+    if reads:
+        body += ["Reads:"] + [f"• {line}" for line in lines(reads)]
+    if frame:
+        body += ["Uses the frame's shared tables, through the frame's own functions:"] + [f"• {line}" for line in lines(frame)]
+    s = f"Keeps {len(owns)}, reads {len(reads)}" if owns or reads else "Nothing of its own"
+    out.append({"id": "record", "label": "Record", "short": [s], "title": "What it keeps and reads in the record",
+                "body": body or ["It keeps nothing and reads nothing of the record."]})
+
+    imports = p["facts"]["imports"]
+    partners = sorted({link["to"] if link["from"] == p["name"] else link["from"] for link in h["links"]
+                       if link["via"] == "signal" and p["name"] in (link["from"], link["to"])})
+    plans = {v.get("subject"): v.get("plan", "") for v in p["debt"] if v["kind"] == "imports-piece"}
+    body = [f"It uses {x}'s code directly, which the standard counts as debt." + (f" The fix: {plans[x]}" if plans.get(x) else "")
+            for x in imports]
+    body += [f"It talks to {x} by signal, through the record." for x in partners]
+    if imports:
+        s, cls = ["Uses the code of " + ", ".join(imports)], "fp-bad"
+    elif partners:
+        s, cls = ["By signal: " + ", ".join(partners)], "fp-acc"
+    else:
+        s, cls = ["No other piece directly"], ""
+    out.append({"id": "talks", "label": "Talks to", "short": s, "title": "Which pieces it is tied to",
+                "body": body or ["It talks to no other piece directly. It may read their tables, which is allowed when declared."], "cls": cls})
+    return out
 
 
-def piece_diagram(p: dict, h: dict) -> str:
-    """The same five-part picture for every piece: trigger and sources on the left, the goal above, the record below,
-    actions and signals on the right, and what it talks to underneath."""
-    k = piece_parts(p, h)
-    st = {"standard": "fu-node", "beta": "fu-node fu-beta", "retiring": "fu-node fu-old"}.get(p["status"], "fu-node fu-flag")
-    talks = ([f"imports {x}" for x in k["imports"]] + k["signals"]) or ["nothing"]
-    bad = bool(k["imports"])
-    out = [f'<svg class="fu-part" viewBox="0 0 {W} 350" role="img" aria-label="{escape(_part_label(p, k))}">',
-           '<defs><marker id="fu-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
-           '<path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>',
-           '<g class="fu-box">',
-           '<rect x="110" y="6" width="140" height="46" rx="8"/>',
-           '<rect x="4" y="78" width="96" height="46" rx="8"/>',
-           f'<rect x="4" y="150" width="96" height="46" rx="8"{" stroke-dasharray=\"4 3\"" if k["outside"] else ""}/>',
-           '<rect x="262" y="78" width="94" height="46" rx="8"/>',
-           f'<rect x="262" y="150" width="94" height="46" rx="8"{" class=\"fu-acc\"" if k["emits"] != "none yet" else ""}/>',
-           '<rect x="56" y="222" width="240" height="54" rx="8"/>',
-           f'<rect x="232" y="290" width="124" height="56" rx="8"{" class=\"fu-bad\"" if bad else ""}/>',
-           "</g>",
-           f'<rect x="120" y="74" width="120" height="124" rx="10" class="{st}"/>',
-           '<g class="fu-arrow">',
-           '<path d="M180 52V71" marker-end="url(#fu-b)"/>',
-           '<path d="M100 101H117" marker-end="url(#fu-b)"/>',
-           '<path d="M100 173H117" marker-end="url(#fu-b)"/>',
-           '<path d="M240 101H259" marker-end="url(#fu-b)"/>',
-           '<path d="M240 173H259" marker-end="url(#fu-b)"/>',
-           '<path d="M180 201V219" marker-start="url(#fu-b)" marker-end="url(#fu-b)"/>',
-           f'<path d="M294 196V287" marker-end="url(#fu-b)"{" class=\"fu-imp\"" if bad else ""}/>',
-           "</g>",
-           _t(180, 24, "GOAL", "k"), _t(180, 41, fit(f"{k['goal1']}, {k['goal2']}", 24)),
-           _t(52, 96, "TRIGGER", "k"), _t(52, 113, fit(k["when"], 15)),
-           _t(52, 168, "SOURCES", "k"), _t(52, 185, fit(k["sources"] + (", outside" if k["outside"] else ""), 15)),
-           _t(180, 132, fit(short(p["title"]), 15), "b"),
-           _t(180, 150, fit(f"{len(p['debt'])} debt" if p["debt"] else p["status"], 15)),
-           _t(309, 96, "ACTIONS", "k"), _t(309, 113, fit(k["acts"], 15)),
-           _t(309, 168, "SIGNALS", "k"), _t(309, 185, fit(k["emits"], 15)),
-           _t(176, 239, "RECORD", "k"), _t(176, 254, fit("owns " + k["owns"], 40)), _t(176, 269, fit("reads " + k["reads"], 40)),
-           _t(294, 307, "TALKS TO", "k")]
-    for i, line in enumerate(talks[:2]):
-        out.append(_t(294, 322 + 14 * i, fit(line, 20)))
-    if len(talks) > 2:
-        out[-1] = _t(294, 336, fit(f"{talks[1]} +{len(talks) - 2}", 20))
-    out.append("</svg>")
-    return "".join(out)
+def centre(p: dict) -> dict:
+    m = p["module"] or {}
+    n = len(p["debt"])
+    body = [cap(you(m.get("purpose", "It has no module file yet."))), STATUS_WORDS.get(p["status"], "")]
+    if n:
+        body.append(f"{n} debt entr{'ies' if n != 1 else 'y'}, listed under Debt below with the plan for each.")
+    return {"id": "piece", "label": short(p["title"]), "short": [f"{n} debt" if n else p["status"]], "title": p["title"], "body": body}
 
 
-def _part_label(p: dict, k: dict) -> str:
-    return (f"{p['title']} as a five-part module. Trigger: {k['when']}. Sources: {k['sources']}. Goal: {k['goal1']}, "
-            f"{k['goal2']}. Record: owns {k['owns']}, reads {k['reads']}. Actions: {k['acts']}. Signals: {k['emits']}. "
-            f"Talks to: {', '.join(['imports ' + x for x in k['imports']] + k['signals']) or 'nothing'}.")
+def flow(p: dict) -> list[dict]:
+    steps = furniture.flow_steps((p["module"] or {}).get("flow"))
+    return [{"kind": s["kind"], "label": furniture.FLOW_KINDS.get(s["kind"], "Step"), "text": cap(you(s["text"]))} for s in steps]
+
+
+def fmt(v) -> str:
+    if isinstance(v, bool):
+        return "on" if v else "off"
+    if v is None:
+        return "none"
+    if isinstance(v, list):
+        if not v:
+            return "none"
+        if all(isinstance(x, dict) for x in v):
+            names = [str(x.get("label") or x.get("name") or x.get("kind") or next(iter(x.values()), "")) for x in v]
+            return ", ".join(f"{n} ×{names.count(n)}" if names.count(n) > 1 else n for n in dict.fromkeys(names))
+        return ", ".join(fmt(x) for x in v)
+    return str(v)
+
+
+def settings(p: dict) -> list[dict]:
+    """The piece's app.yaml, every setting with its value and the comment written beside it."""
+    def rows(items):
+        out = []
+        for r in items:
+            if r["key"] in HIDDEN_SETTINGS:
+                continue
+            label = cap(r["key"].replace("_", " "))
+            value = fmt(r["value"])
+            if r["key"] == "schedule" and r["value"]:
+                value = f"{plain_clock(r['value'])} ({r['value']})"
+            out.append({"label": label, "value": value, "note": r["note"], "children": rows(r["children"])})
+        return out
+    return rows(furniture.app_settings(p["dir"] / "app.yaml"))
 
 
 # ---- the page's view of the house ----------------------------------------------------------------------------------
@@ -254,10 +386,13 @@ def by_rule(debt: list[dict]) -> list[dict]:
 def view(conn: sqlite3.Connection | None = None, **paths) -> dict:
     """The house for the Furniture pages; `paths` (apps, core, schema, debt_path) point a test at its own folders."""
     h = furniture.house(**paths)
+    notes = furniture.table_notes(paths.get("schema", furniture.SCHEMA))
     spend = costs(conn, h)
     for p in h["pieces"]:
-        p["diagram"] = piece_diagram(p, h)
-        p["parts"] = piece_parts(p, h)
+        p["ports"] = {x["id"]: x for x in ports(p, h, notes)}
+        p["centre"] = centre(p)
+        p["flow"] = flow(p)
+        p["settings"] = settings(p)
         p["cost"] = spend.get(p["name"])
         p["clock_words"] = furniture.clock_words(p["app"].get("schedule"))
     h["map"] = house_map(h)
