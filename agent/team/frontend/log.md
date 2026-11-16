@@ -177,3 +177,4 @@
 ## 2026-11-16 — Settings overhaul; firmer bubbles; Swiss chat fix; profile pictures
 - Did: Settings glance tiles, sticky jump row, three bands (Appearance with preview, Alerts, The house; two across at 700px and up); compact schedule rows (Edit dropdown); Spend as stat tiles and a 14-day bar chart. Active bubbles at 82%. Swiss and other ruled styles reset on the lab. Profile pictures: /api/profile (kv avatar.<who>, private avatars/<who>.jpg), app.js sets --me-av/--agent-av with html.has-*-av, the owl is the fallback.
 - Gotcha again: a display rule on buttons beats [hidden]; add [hidden]{display:none} next to it.
+- Also (2026-11-16): core/costs.summary adds spent_api/not_api (builds excluded), and Settings uses them by default (pa.spend.builds switch). Card grid children get min-width:0 (the table had widened the page). Settings tiles open pop-outs: the section gets .set-pop (fixed, lifted in place), with a backdrop, × , Esc and history Back.
