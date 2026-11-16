@@ -3,8 +3,11 @@
 {% block body %}
 <h1>Settings</h1>
 <p class="sub">How the agent looks on this device, what it spends, and when it runs. You can also ask the owl on Home, like “make the text bigger” or “pause the market prices”.</p>
-<form class="settings" id="appearance" data-default='{{ ap|tojson }}'>
-  <section class="set-card"><h2 class="set-h">Look</h2>
+<nav class="set-glance" id="set-glance" aria-label="Settings at a glance"></nav>
+<nav class="set-jump" id="set-jump" aria-label="Jump to a section"></nav>
+<h2 class="set-band-h" id="b-look">Appearance</h2>
+<form class="settings set-band" id="appearance" data-default='{{ ap|tojson }}'>
+  <section class="set-card" id="s-look"><h2 class="set-h">Look</h2>
   <fieldset><legend>Style</legend>
     <div class="choices styles">
       <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
@@ -18,7 +21,7 @@
     <p class="sty-desc" id="sty-desc" aria-live="polite"></p>
   </fieldset>
   </section>
-  <section class="set-card"><h2 class="set-h">Reading</h2>
+  <section class="set-card" id="s-reading"><h2 class="set-h">Reading</h2>
   <fieldset><legend>Font <span class="val" data-for="font"></span></legend>
     <div class="choices fonts">
       <label><input type="radio" name="font" value="" aria-label="Style’s own"><span>Style’s own</span></label>
@@ -44,7 +47,7 @@
     </div>
   </fieldset>
   </section>
-  <section class="set-card"><h2 class="set-h">Colour and light</h2>
+  <section class="set-card" id="s-colour"><h2 class="set-h">Colour and light</h2>
   <fieldset><legend>Accent color <span class="val" data-for="accent"></span></legend>
     <div class="choices swatches">
       <label><input type="radio" name="accent" value="" aria-label="Style’s own"><span><i class="sw" id="sw-own"></i></span></label>
@@ -63,7 +66,7 @@
     </div>
   </fieldset>
   </section>
-  <section class="set-card"><h2 class="set-h">Home</h2>
+  <section class="set-card" id="s-home"><h2 class="set-h">Home</h2>
   <fieldset><legend>Home scene</legend>
     <div class="choices">
       <label><input type="radio" name="scene" value=""><span>Cryo lab</span></label>
@@ -88,8 +91,15 @@
   </section>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>
+{% set sample = top[0] if top else (items[0] if items else none) %}
+{% if sample %}
+<h2 class="set-h set-h-out" id="s-preview">Preview: today’s top item</h2>
+{% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
+{% endif %}
+<h2 class="set-band-h" id="b-alerts">Alerts</h2>
+<div class="set-band">
 <form class="settings" id="con-reminder">
-  <section class="set-card"><h2 class="set-h">Reminders</h2>
+  <section class="set-card" id="s-remind"><h2 class="set-h">Reminders</h2>
   <fieldset><legend>Construction reminder <span class="val" id="rem-val"></span></legend>
     <div class="choices">
       <label><input type="radio" name="reminder" value="off"><span>Off</span></label>
@@ -163,6 +173,9 @@
   })();
   </script>
 </section>
+</div>
+<h2 class="set-band-h" id="b-house">The house</h2>
+<div class="set-band set-band-house">
 <section class="set-card" id="agent-mode">
   <style>
   #agent-mode .am-beta{margin-left:.4rem;padding:.05rem .45rem;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font:600 .6875rem/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;vertical-align:.15em}
@@ -354,8 +367,10 @@
 </section>
 <section class="set-card" id="spend">
   <h2 class="set-h">Spend</h2>
-  <p class="sp-line" id="sp-line"></p>
-  <div class="sp-wrap"><table class="sp" id="sp-table"><caption class="vh">API spend by day and furniture, in dollars</caption></table></div>
+  <p class="sp-line vh" id="sp-line"></p>
+  <div class="sp-stats" id="sp-stats"></div>
+  <div class="sp-chart" id="sp-chart" role="img" aria-label="Spend per day, last 14 days"></div>
+  <details class="sp-more"><summary>Day by day, by piece</summary><div class="sp-wrap"><table class="sp" id="sp-table"><caption class="vh">API spend by day and furniture, in dollars</caption></table></div></details>
   <p class="small muted">Every model call records its tokens and dollars; this is the sum, in dollars, by local day. The daily cap is in <code>config/settings.yaml</code>.</p>
 </section>
 <section class="set-card" id="schedules">
@@ -368,6 +383,7 @@
   <ul class="sch" id="sig-list"><li class="small muted">Loading…</li></ul>
   <p class="small muted">How one piece hands work to another. Off takes effect at once: the arrow’s signals wait, unhandled, until it is on again. Counts are the last 30 days.</p>
 </section>
+</div>
 <script>
 // Signals: each arrow (kind → listener) with its record and its off switch (core/signals.py, GET/POST /api/signals).
 (function () {
@@ -414,6 +430,16 @@
     });
     h += "</tbody><tfoot><tr><th>" + costs.window_days + " days</th>" + apps.map(function (a) { return "<td>" + usd(costs.by_app[a] || 0) + "</td>"; }).join("") + "<td><b>" + usd(costs.spent.days) + "</b></td></tr></tfoot>";
     t.innerHTML = h;
+    // the picture: three numbers, then each day's total as a bar (oldest left, today marked)
+    var st = document.getElementById("sp-stats"), ch = document.getElementById("sp-chart");
+    st.innerHTML = [["Today", costs.spent.today], ["Last 7 days", costs.spent.week], ["This month", costs.spent.month]].map(function (x) {
+      return '<div class="sp-stat"><span>' + x[0] + "</span><b>" + usd(x[1]) + "</b></div>"; }).join("") +
+      (costs.caps && costs.caps.daily ? '<p class="small muted sp-cap">Daily cap $' + costs.caps.daily + "</p>" : "");
+    var ds = costs.days.slice(0, 14).reverse(), top = Math.max.apply(null, ds.map(function (d) { return d.total; }).concat([0.0001]));
+    ch.innerHTML = ds.map(function (d) {
+      var dt = new Date(d.day + "T00:00:00"), lab = d.day === costs.today ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+      return '<div class="sp-col' + (d.day === costs.today ? " today" : "") + '" title="' + esc(lab) + ": " + usd(d.total) + '"><span class="sp-bar" style="--h:' + (d.total / top * 100).toFixed(1) + '%"></span>' +
+        '<span class="sp-lab">' + esc(dt.toLocaleDateString(undefined, { weekday: "narrow" })) + "</span></div>"; }).join("");
   }
   function drawSch() {
     if (!sch) return;
@@ -425,7 +451,8 @@
       return '<li class="sch-it" data-id="' + esc(it.id) + '"' + (it.enabled ? "" : ' data-paused="1"') + '>' +
         '<label class="sch-sw"><input type="checkbox"' + (it.enabled ? " checked" : "") + ' aria-label="' + esc(it.title) + ' on"><span></span></label>' +
         '<div class="sch-b"><div class="sch-t"><b>' + esc(it.title) + "</b> <span class=\"sch-when\">" + esc(it.schedule) + "</span>" + (it.pending ? ' <span class="sch-st warn">apply pending</span>' : "") + "</div>" +
-        '<p class="sch-what">' + esc(it.what) + "</p><div class=\"sch-meta\">" + state + last + "</div>" + edit + "</div></li>";
+        '<div class="sch-meta">' + state + last +
+        '<details class="sch-more"><summary>' + (it.editable ? "Edit" : "About") + '</summary><p class="sch-what">' + esc(it.what) + "</p>" + edit + "</details></div></div></li>";
     }).join("");
     document.getElementById("sch-note").innerHTML = (pend ? '<b>' + pend + ' change' + (pend > 1 ? "s" : "") + ' waiting:</b> run <code>cd ~/pa && make install-units</code> to hand them to systemd. ' : "") +
       "Pause takes effect at once: the timer still fires, the run exits. A changed time is written to the app’s file and its timer; it reaches systemd after <code>make install-units</code>.";
@@ -444,12 +471,55 @@
   fetch(api + "schedules", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { sch = j; drawSch(); } }).catch(function () {});
 })();
 </script>
-{% set sample = top[0] if top else (items[0] if items else none) %}
-{% if sample %}
-<h2 class="set-h set-h-out">Preview: today’s top item</h2>
-{% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
-{% endif %}
+
 <p class="stats">Changes apply right away and are saved on this device only.</p>
 {% endblock %}
 {% block footer %}New devices start with {{ ap.style|capitalize }}. The default lives in config/settings.yaml (web.appearance).{% endblock %}
-{% block scripts %}<script src="{{ root }}construction.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ root }}construction.js" defer></script>
+<script>
+// Settings at a glance (owner, 2026-11-16): one tile per area with its current state; a tap scrolls to it and flashes
+// it. A row of chips sticks to the top once the tiles scroll away. Everything stays on this one page.
+(function () {
+  var g = document.getElementById("set-glance"), jump = document.getElementById("set-jump");
+  if (!g) return;
+  function $(s) { return document.querySelector(s); }
+  function txt(s) { var e = $(s); return e ? e.textContent.trim() : ""; }
+  function lab(name) { var i = $('input[name="' + name + '"]:checked'); var l = i && i.closest("label"); return l ? l.textContent.trim().replace(/\s+/g, " ") : ""; }
+  function on(s) { var i = $(s); return i ? i.checked : null; }
+  function count(s) { var l = document.querySelectorAll(s + " > li[data-id], " + s + " > li[data-kind]"); var p = 0; l.forEach(function (x) { if (x.dataset.paused) p++; }); return [l.length, p]; }
+  var TILES = [
+    ["s-look", "Look", '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', function () {
+      var v = function (n) { var i = $('input[name="' + n + '"]:checked'); return i ? i.value : ""; }, cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; };
+      return [cap(v("style")), { s: "Small", m: "Medium", l: "Large", xl: "Extra large" }[v("size")] || "", { auto: "Auto light", light: "Light", dark: "Dark" }[v("theme")] || ""].filter(Boolean).join(" · "); }],
+    ["s-home", "Home", '<path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/>', function () { return [lab("scene") || "Cryo lab", lab("icon")].filter(Boolean).join(" · "); }],
+    ["s-remind", "Reminders", '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M8 3.5 5 6M16 3.5 19 6"/>', function () { return txt("#rem-val") || lab("reminder") || "—"; }],
+    ["notify", "Notifications", '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>', function () { var o = on("#nt-on"); return (o === null ? "—" : o ? "On" : "Off") + (txt("#nt-devs") ? " · " + txt("#nt-devs") : ""); }],
+    ["agent-mode", "Agent", '<circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1.2"/><circle cx="14.5" cy="11" r="1.2"/><path d="M9.5 15c1.5 1 3.5 1 5 0"/>', function () { var o = on("#am-on"), m = txt("#am-line").match(/(\d+)\s+thoughts?/); return (o ? "On" : "Off") + (o && m ? " · " + m[1] + " thoughts today" : ""); }],
+    ["spend", "Spend", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', function () { var b = document.querySelectorAll("#sp-stats .sp-stat b"); return b.length ? "Today " + b[0].textContent + " · month " + b[2].textContent : "—"; }],
+    ["schedules", "Schedules", '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', function () { var c = count("#sch-list"); return c[0] ? (c[0] - c[1]) + " on" + (c[1] ? " · " + c[1] + " paused" : "") + (/waiting/.test(txt("#sch-note")) ? " · change waiting" : "") : "—"; }],
+    ["signals", "Signals", '<path d="M4 12h11M11 7l5 5-5 5"/><circle cx="19" cy="12" r="1.6"/>', function () { var c = count("#sig-list"); return c[0] ? (c[0] - c[1]) + " on" + (c[1] ? " · " + c[1] + " off" : "") : "—"; }],
+  ].filter(function (x) { return document.getElementById(x[0]); });
+  g.innerHTML = TILES.map(function (x) {
+    return '<a class="sg-tile" href="#' + x[0] + '" data-to="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + x[2] + '</svg><b>' + x[1] + '</b><span class="sg-st"></span></a>'; }).join("");
+  jump.innerHTML = TILES.map(function (x) { return '<a href="#' + x[0] + '" data-to="' + x[0] + '">' + x[1] + "</a>"; }).join("");
+  function paint() { TILES.forEach(function (x, i) { var s = ""; try { s = x[3]() || ""; } catch (e) {} g.children[i].querySelector(".sg-st").textContent = s; }); }
+  var t0 = 0; function soon() { clearTimeout(t0); t0 = setTimeout(paint, 120); }
+  paint(); document.addEventListener("change", soon); window.addEventListener("load", soon);
+  new MutationObserver(soon).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-to]"); if (!a) return;
+    var el = document.getElementById(a.dataset.to); if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("set-flash"); void el.offsetWidth; el.classList.add("set-flash");
+    history.replaceState(null, "", "#" + a.dataset.to);
+  });
+  // the chips show once the tiles have scrolled off, and mark the section in view
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { jump.classList.toggle("on", !es[0].isIntersecting); }).observe(g);
+    var cur = new IntersectionObserver(function (es) { es.forEach(function (en) { if (!en.isIntersecting) return;
+      jump.querySelectorAll("a").forEach(function (a) { a.classList.toggle("here", a.dataset.to === en.target.id); }); }); }, { rootMargin: "-30% 0px -60% 0px" });
+    TILES.forEach(function (x) { cur.observe(document.getElementById(x[0])); });
+  }
+})();
+</script>{% endblock %}

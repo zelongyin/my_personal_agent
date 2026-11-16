@@ -120,10 +120,10 @@ span.c1-obj{cursor:default;pointer-events:none}
   -webkit-backdrop-filter:none;backdrop-filter:none}
 /* the owl's messages in a bubble like the owner's (owner, 2026-11-14): frosted light glass on the dark lab */
 :root.pa-active .c1>section.brief.act .bq-log li.ai{padding:.4rem .7rem .45rem;border-radius:1.05rem;border-bottom-left-radius:.35rem;
-  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);color:#f2f3ec;text-shadow:none;
+  background:rgba(28,36,41,.82);border:1px solid rgba(255,255,255,.14);color:#f2f3ec;text-shadow:none;  /* less see-through (owner, 2026-11-16) */
   margin-left:2.05rem;max-width:calc(96% - 2.05rem)}
 :root.pa-active .c1>section.brief.act .bq-log li.ai.draft{padding:.45rem .6rem;border:1px solid rgba(255,255,255,.18);border-radius:.6rem;background:rgba(255,255,255,.06)}
-:root.pa-active .c1>section.brief.act .bq-log li.me{padding:.4rem .7rem .45rem;background:color-mix(in srgb,var(--accent) 70%,rgba(0,0,0,.3));color:#fff}
+:root.pa-active .c1>section.brief.act .bq-log li.me{padding:.4rem .7rem .45rem;background:color-mix(in srgb,var(--accent) 90%,rgba(0,0,0,.1));color:#fff}
 :root.pa-active .c1>section.brief.act .bq-log li :is(a,.bq-dh){color:#ffd58a}
 :root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai) :is(.bq-t,.bq-fbn,.small,.muted,.bq-ds,.bq-dt){color:rgba(244,239,228,.66)}
 /* the owl's avatar beside its messages, once per run (on the last one, like a messaging app) */
@@ -180,7 +180,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board h2{margin:.1rem 0 .55rem;color:#fff;font:700 1.05rem/1.25 var(--font)}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list){gap:.45rem}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{padding:.5rem .7rem;border:1px solid rgba(255,255,255,.16);border-radius:1rem;border-bottom-left-radius:.35rem;
-  background:rgba(255,255,255,.12);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
+  background:rgba(28,36,41,.82);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
 :root.pa-active .c1>.c1-board section.board :is(.since,.note,.bi-on,.reply,.bi-hint,.bi-msg,.empty,.muted,.small){color:rgba(244,239,228,.7)}
 :root.pa-active .c1>.c1-board section.board :is(.bi-title,.bi-text){color:#f2f3ec}
 :root.pa-active .c1>.c1-board section.board .bi-title::after{border-color:rgba(244,239,228,.7)}
