@@ -65,3 +65,9 @@
 **Why:** Owner request relayed by the back end: "treat AMO seminar emails as high priority this week", with pushes, and "what rules are on?" / "stop that".
 **Open:** The owl needs two lines in `apps/active/reply.py` (frozen for the trial until Tue 2026-11-17 06:30): `mail_rules=bchat.mail_rules_ready(conn)` on its reply call, `"mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)` in `say()`'s return; the card already renders on the owl's path. Asked the owner. My API restart loaded the back end's uncommitted mail-rules routes and table (owner-only, checked); their WIP still fails three tests.
 **Owner said:** (relayed) wants the owl to change mail preferences for a while, with push notifications.
+
+## 2026-11-15 · construction (Remote Control session) — mail rules in the owl
+**Did:** On the owner's go during the trial, the owl got the mail-rule tools (`f2b9773`): its answer, the kept-aside trial model and the test question all pass `mail_rules=bchat.mail_rules_ready(...)`, so both arms see the same tools; `say()` returns `mail_rule_draft`; a draft counts as an answer. Card wording (`1f97877`): a rule covers mail that arrives from now on; a malformed request's first error shows. Back end told.
+**Why:** Owner: "Now - I need to test tmrw".
+**Open:** The owner tests tomorrow; watch the owl's first real rule (does it set `until` for "this week" to Sunday, push only when asked). The trial now runs with three more tools for both models from 2026-11-15 evening; worth a line in the trial review.
+**Owner said:** "1. Now - I need to test tmrw".
