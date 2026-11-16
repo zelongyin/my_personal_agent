@@ -173,3 +173,7 @@
 **Why:** request #18: each signal arrow has its own off switch in Settings.
 **Open:** look at the card in Pixel-tech and dark; the Taste card on the Feedback page (apps/digest/pages/feedback.html) reuses `.con` and Dev, Changes (apps/wiki) has its own small `<style>`, both unchecked at phone width.
 **Owner said:** (approved idea signals-round).
+
+## 2026-11-16 — Settings overhaul; firmer bubbles; Swiss chat fix; profile pictures
+- Did: Settings glance tiles, sticky jump row, three bands (Appearance with preview, Alerts, The house; two across at 700px and up); compact schedule rows (Edit dropdown); Spend as stat tiles and a 14-day bar chart. Active bubbles at 82%. Swiss and other ruled styles reset on the lab. Profile pictures: /api/profile (kv avatar.<who>, private avatars/<who>.jpg), app.js sets --me-av/--agent-av with html.has-*-av, the owl is the fallback.
+- Gotcha again: a display rule on buttons beats [hidden]; add [hidden]{display:none} next to it.
