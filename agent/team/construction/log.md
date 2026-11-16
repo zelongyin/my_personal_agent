@@ -85,3 +85,8 @@
 **Why:** Owner: "make time zone a setting … calibrated from the system"; "keep track of how the feedback flows … little tags … each day foldable … You'll be in charge of the whole feedback module".
 **Open:** Most entries read "Not read yet" until each reader's next run (triage on new mail, scorer 06:00, briefing 06:20). Nothing folds feedback into profile.md: that is #16, in round #5 now; its proposals should cite `feedback_uses`. Closed Board items lose their replies (idea feedback-closed-kept, back end's piece). The owl's mail rule for "EBPG, EBL" matches only "EBPG". Round #5: if it stops at the cap, offer Restart with #18 alone (architect's advice).
 **Owner said:** the lines above; "the module should meet the architectural constraints from our released constitutions and architectural notes".
+
+## 2026-11-16 · construction (Remote Control session) — feedback Trends
+**Did:** `e003766`: a Trends fold on the Feedback box: totals, share used or acted on, 👍:👎, a bar per day (from the first day with feedback), a weekly table (also the chart's numbers), outcomes by each entry's most active tag (`feed.stats`, `feed.outcome`). Answered: tags are made by code, zero tokens; feedback costs tokens only where readers put ~30 lines into their own prompts.
+**Open:** The owner said yes to the three feedback Ideas (requests now waiting: unlike removes a wrong event, closed Board items kept, search feedback). Emoji render on the phone, not in the server's headless browser.
+**Owner said:** "Are the feedback tags created by programs or LLMs? … would be helpful to have some statistics".
