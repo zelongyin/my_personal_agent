@@ -239,8 +239,43 @@ def timeline(conn: sqlite3.Connection, days: int = 30, now: dt.datetime | None =
         label = ("Today, " if dd == today_d else "Yesterday, " if dd == yday else "") + f"{dd.strftime('%a %b')} {dd.day}"
         day_list.append({"day": d, "label": label, "entries": es, "counts": _counts(es)})
     return {"days": day_list, "counts": _counts(out), "readers": _readers(rec, tz), "since_days": days,
+            "stats": stats(out, now, days),
             "profile": "Nothing folds your feedback into profile.md yet. The readers above take your newest feedback straight into"
                        " their prompts; turning it into lasting lines in the taste file is approved request #16 (distill-with-receipts)."}
+
+
+RANK = ("live", "done", "past", "waiting", "none", "off")  # an entry's outcome is its most active tag
+
+
+def outcome(e: dict) -> str:
+    states = [t.get("state") for t in e.get("tags") or []]
+    return next((s for s in RANK if s in states), "none")
+
+
+def stats(es: list[dict], now: dt.datetime, days: int) -> dict:
+    """Plain counts for the Trends fold, from the same entries (no model): one bar per day, a row per week (Monday
+    first, newest first), outcomes by an entry's most active tag, and the verdict balance."""
+    first = now.date() - dt.timedelta(days=days - 1)
+    per_day = {(first + dt.timedelta(days=i)).isoformat(): 0 for i in range(days)}
+    weeks: dict[str, dict] = {}
+    for e in es:
+        if e["day"] in per_day:
+            per_day[e["day"]] += 1
+        d = dt.date.fromisoformat(e["day"])
+        w = (d - dt.timedelta(days=d.weekday())).isoformat()
+        row = weeks.setdefault(w, {"week": w, "n": 0, "up": 0, "down": 0, "words": 0})
+        row["n"] += 1
+        row["up"] += e.get("verdict") == 1
+        row["down"] += e.get("verdict") == -1
+        row["words"] += bool((e.get("text") or "").strip())
+    oc: dict[str, int] = {s: 0 for s in RANK}
+    for e in es:
+        oc[outcome(e)] += 1
+    return {"per_day": [{"day": k, "n": v} for k, v in per_day.items()],
+            "weeks": sorted(weeks.values(), key=lambda r: r["week"], reverse=True),
+            "outcomes": oc, "total": len(es), "used": oc["live"] + oc["done"] + oc["past"],
+            "up": sum(e.get("verdict") == 1 for e in es), "down": sum(e.get("verdict") == -1 for e in es),
+            "words": sum(bool((e.get("text") or "").strip()) for e in es)}
 
 
 def _counts(es: list[dict]) -> dict:

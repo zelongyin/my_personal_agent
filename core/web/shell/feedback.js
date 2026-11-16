@@ -28,8 +28,54 @@
   function summary(c) {
     return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (k) { return c[k] + " " + (c[k] === 1 ? (KIND[k] || k).toLowerCase() : PLURAL[k] || k); }).join(" · ");
   }
+  // Trends: plain counts from the house (no model). One bar per day from the first day with feedback, a row per week.
+  var statsEl = document.getElementById("fbk-stats"), trendSub = document.getElementById("fbk-trend-sub");
+  var STATE = { live: "in use now", done: "acted on", past: "used before", waiting: "waiting", none: "nothing reads it yet", off: "taken back or ended" };
+  function md(iso) { var d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  function bars(per) {
+    var start = per.findIndex(function (d) { return d.n > 0; });
+    if (start < 0) return "";
+    per = per.slice(Math.max(0, Math.min(start, per.length - 7)));
+    var W = 300, H = 92, top = 12, base = 74, max = Math.max.apply(null, per.map(function (d) { return d.n; })) || 1;
+    var step = W / per.length, bw = Math.max(2, step - 2), out = "";
+    per.forEach(function (d, i) {
+      var h = d.n ? Math.max(2, (base - top) * d.n / max) : 0, x = i * step + 1, y = base - h, r = Math.min(4, bw / 2, h);
+      var label = md(d.day) + ": " + d.n + " piece" + (d.n === 1 ? "" : "s");
+      out += '<g data-label="' + esc(label) + '"><rect class="hit" x="' + (i * step) + '" y="0" width="' + step + '" height="' + H + '"></rect>';
+      if (h) out += '<path class="bar" d="M' + x + "," + base + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y + "H" + (x + bw - r) +
+        "Q" + (x + bw) + "," + y + " " + (x + bw) + "," + (y + r) + "V" + base + 'Z"></path>';
+      out += "<title>" + esc(label) + "</title></g>";
+    });
+    return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Feedback per day; the weekly table below has the numbers">' +
+      '<line class="axis" x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '"></line>' + out +
+      '<text x="0" y="9">' + max + ' a day at most</text><text x="0" y="' + (H - 2) + '">' + esc(md(per[0].day)) + "</text>" +
+      '<text x="' + W + '" y="' + (H - 2) + '" text-anchor="end">' + esc(md(per[per.length - 1].day)) + "</text></svg>";
+  }
+  function renderStats(st) {
+    if (!st || !statsEl) return;
+    trendSub.textContent = st.total + " pieces · " + st.up + " 👍 · " + st.down + " 👎";
+    var share = st.total ? Math.round(100 * st.used / st.total) : 0;
+    statsEl.innerHTML = '<div class="tiles"><div class="tile"><b>' + st.total + "</b><span>pieces of feedback</span></div>" +
+      '<div class="tile"><b>' + share + "%</b><span>used or acted on</span></div>" +
+      '<div class="tile"><b>' + st.up + " : " + st.down + "</b><span>👍 to 👎</span></div></div>" +
+      bars(st.per_day) + '<p class="readout" aria-live="polite">Tap a bar for its day.</p>' +
+      '<table class="wk"><thead><tr><th>Week of</th><th>Pieces</th><th>👍</th><th>👎</th><th>In your words</th></tr></thead><tbody>' +
+      st.weeks.map(function (w) { return "<tr><td>" + esc(md(w.week)) + "</td><td>" + w.n + "</td><td>" + w.up + "</td><td>" + w.down + "</td><td>" + w.words + "</td></tr>"; }).join("") +
+      "</tbody></table>" +
+      '<div class="oc">' + Object.keys(STATE).filter(function (k) { return st.outcomes[k]; }).map(function (k) {
+        return '<span class="tg ' + k + '">' + st.outcomes[k] + " " + STATE[k] + "</span>"; }).join("") + "</div>";
+  }
+  if (statsEl) statsEl.addEventListener("pointerover", show);
+  if (statsEl) statsEl.addEventListener("click", show);
+  function show(e) {
+    var g = e.target.closest && e.target.closest("g[data-label]"); if (!g) return;
+    statsEl.querySelectorAll(".bar.on").forEach(function (b) { b.classList.remove("on"); });
+    var b = g.querySelector(".bar"); if (b) b.classList.add("on");
+    statsEl.querySelector(".readout").textContent = g.dataset.label;
+  }
   function render() {
     var j = data, total = 0, html = "";
+    renderStats(j.stats);
     Object.keys(j.counts || {}).forEach(function (k) { total += j.counts[k]; });
     countEl.textContent = total ? total + " in " + j.since_days + " days" : "Nothing yet";
     chipsEl.innerHTML = ['<button type="button" data-k=""' + (only ? "" : ' aria-pressed="true"') + ">All</button>"].concat(

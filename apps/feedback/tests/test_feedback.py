@@ -120,3 +120,15 @@ def test_receipts_are_one_row_per_reader_and_never_commit_an_open_transaction(ho
     c.rollback()
     assert c.execute("SELECT COUNT(*) FROM feedback_uses WHERE reader = 'morning briefing'").fetchone()[0] == 0
     assert used(c, "x", "nonsense", [1]) == 0 and used(None, "x", "vote", [1]) == 0 and used(c, "x", "vote", []) == 0
+
+
+def test_trends_are_plain_counts_of_the_same_entries(house):
+    c, root = house
+    j = feed.timeline(c, 30, now=NOW, root=root)
+    st = j["stats"]
+    assert st["total"] == sum(j["counts"].values()) == 15
+    assert len(st["per_day"]) == 30 and st["per_day"][-1]["day"] == "2026-11-16" and sum(d["n"] for d in st["per_day"]) == 15
+    assert [w["week"] for w in st["weeks"]] == ["2026-11-16", "2026-11-09"]  # Mondays, newest first
+    assert sum(w["n"] for w in st["weeks"]) == 15 and st["up"] == sum(w["up"] for w in st["weeks"])
+    assert sum(st["outcomes"].values()) == 15 and st["used"] == st["outcomes"]["live"] + st["outcomes"]["done"] + st["outcomes"]["past"]
+    assert feed.outcome({"tags": [{"state": "waiting"}, {"state": "live"}]}) == "live" and feed.outcome({"tags": []}) == "none"
