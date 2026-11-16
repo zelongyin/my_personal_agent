@@ -179,7 +179,7 @@
     var lvl = { high: "High", normal: "Normal", low: "Low" }[add ? d.priority : d.level] || "";
     li.querySelector(".bq-ds").textContent = "Mail whose sender, address, list or subject contains “" + d.match + "”";
     li.querySelector(".bq-dt").textContent = (add ? lvl + " priority · push " + (d.push ? "on" : "off") + " · until " + fmt(d.until)
-      + (d.default_until ? " (a week, as no end was given)" : d.capped ? " (90 days at most)" : "") : "#" + d.ref + " · " + lvl + " priority · until " + fmt(d.until));
+      + (d.default_until ? " (a week, as no end was given)" : d.capped ? " (90 days at most)" : "") + ". For mail that arrives from now on." : "#" + d.ref + " · " + lvl + " priority · until " + fmt(d.until));
     logEl.appendChild(li);
     li.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-act]");
@@ -191,7 +191,7 @@
         : fetch(api + "mail/rules/" + d.ref, { method: "DELETE" });
       req.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
-          if (!x.ok) throw new Error((x.j && typeof x.j.detail === "string" && x.j.detail) || "failed");
+          if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + (add ? L[3] + (x.j && x.j.id ? " as #" + x.j.id : "") + ", on until " + fmt(d.until) + "." : L[3] + ".") + "</span>";
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = (add ? "Not saved: " : "Not removed: ") + err.message; });

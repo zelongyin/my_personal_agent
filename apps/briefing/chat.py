@@ -185,7 +185,8 @@ MAIL_RULE_TOOL = {
     "name": "set_mail_rule",
     "description": "Draft a mail rule when the owner asks to treat some mail differently for a while, e.g. \"treat AMO "
                    "seminar emails as high priority this week\". Nothing changes until they tap Save. Push only when they "
-                   "ask to be notified. If they give no end, leave `until` empty and the house uses a week.",
+                   "ask to be notified. If they give no end, leave `until` empty and the house uses a week. A rule applies to mail that "
+                   "arrives while it is on, not to mail already in; say so if they seem to expect otherwise.",
     "input_schema": {
         "type": "object",
         "properties": {
