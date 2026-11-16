@@ -1,7 +1,7 @@
 ---
 name: feedback
 title: Feedback
-purpose: Show the owner every piece of feedback they gave, and where each went.
+purpose: Show the owner every piece of feedback they gave, with where each went.
 status: standard
 trigger:
   owner: [opening the Feedback page]
