@@ -128,6 +128,7 @@
           if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
           if (x.j.event_draft) eventCard(x.j.event_draft);  // a calendar change to confirm
+          if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);  // a mail rule to confirm
         }
         else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
       })
@@ -162,6 +163,38 @@
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  // a mail rule the owl drafted: saved by the mailbox (POST api/mail/rules) only when the owner taps Save; a removal
+  // likewise waits for Remove (DELETE api/mail/rules/<id>)
+  function mailRuleCard(d) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that rule: " + d.error; logEl.appendChild(li); return; }
+    function fmt(s) { return s ? new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "no end"; }
+    var add = d.action !== "remove", L = add ? ["Mail rule", "Save", "Not now", "Saved"] : ["Stop a mail rule", "Remove", "Keep it", "Removed"];
+    li.innerHTML = '<b class="bq-dh">' + L[0] + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + L[1] + '</button>' +
+      '<button type="button" class="toggle" data-act="drop">' + L[2] + '</button></div>';
+    var lvl = { high: "High", normal: "Normal", low: "Low" }[add ? d.priority : d.level] || "";
+    li.querySelector(".bq-ds").textContent = "Mail whose sender, address, list or subject contains “" + d.match + "”";
+    li.querySelector(".bq-dt").textContent = (add ? lvl + " priority · push " + (d.push ? "on" : "off") + " · until " + fmt(d.until)
+      + (d.default_until ? " (a week, as no end was given)" : d.capped ? " (90 days at most)" : "") : "#" + d.ref + " · " + lvl + " priority · until " + fmt(d.until));
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; return; }
+      var req = add ? fetch(api + "mail/rules", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ match: d.match, priority: d.priority, until: d.until, push: d.push, note: d.note, source: d.source || "owl" }) })
+        : fetch(api + "mail/rules/" + d.ref, { method: "DELETE" });
+      req.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && typeof x.j.detail === "string" && x.j.detail) || "failed");
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + (add ? L[3] + (x.j && x.j.id ? " as #" + x.j.id : "") + ", on until " + fmt(d.until) + "." : L[3] + ".") + "</span>";
+        })
+        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = (add ? "Not saved: " : "Not removed: ") + err.message; });
     });
     li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -435,6 +468,7 @@
         if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
         if (x.j.draft) draftCard(x.j.draft);
         if (x.j.event_draft) eventCard(x.j.event_draft);
+        if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);
         scrollEnd();
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })

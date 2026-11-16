@@ -210,3 +210,67 @@ def test_a_picture_reaches_the_owl_and_is_kept_only_when_asked(tmp_path, monkeyp
     assert tuple(n)[0] == "image" and n["file_path"].endswith(".jpg") and n["mime"] == "image/jpeg" and n["door"] == "chat"
     with pytest.raises(chat.ChatError):
         chat.ask(conn, day, "x", dry=True, image=("image/tiff", b"x"))
+
+
+MAIL_RULES_SQL = """CREATE TABLE mail_rules (id INTEGER PRIMARY KEY, match TEXT NOT NULL, priority INTEGER NOT NULL, push INTEGER NOT NULL DEFAULT 0,
+  until TEXT, note TEXT, source TEXT, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), removed_at TEXT)"""
+
+
+def test_mail_rule_tools_wait_for_the_mailbox_table_and_only_draft(tmp_path):
+    import datetime as dt
+
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    conn.execute("DROP TABLE IF EXISTS mail_rules")  # the mailbox's table, which this test makes itself from the agreed shape
+    conn.commit()
+    # no table yet: the tools are not offered, so the words get an ordinary answer and nothing is drafted
+    out = chat.ask(conn, day, "mailrule: AMO seminar", dry=True)
+    assert out["mail_rule_draft"] is None and not chat.mail_rules_ready(conn)
+    assert chat.list_mail_rules(conn) == "mail rules are not set up yet"
+    conn.execute(MAIL_RULES_SQL)
+    conn.commit()
+    today = chat._today()
+    out = chat.ask(conn, day, "mailrule: AMO seminar", dry=True)
+    d = out["mail_rule_draft"]
+    assert d == {"action": "add", "match": "AMO seminar", "priority": "high", "until": (today + dt.timedelta(days=7)).isoformat(),
+                 "push": True, "note": "mailrule: AMO seminar", "source": "owl", "capped": False, "default_until": True}
+    assert conn.execute("SELECT COUNT(*) FROM mail_rules").fetchone()[0] == 0  # drafting writes nothing
+    # the checks: a past end, an unreadable one, a long one capped, an empty match, several terms kept
+    past, far = (today - dt.timedelta(days=1)).isoformat(), (today + dt.timedelta(days=400)).isoformat()
+    assert "passed" in chat.mail_rule_draft({"action": "add", "match": "x", "until": past})["error"]
+    assert "couldn't read" in chat.mail_rule_draft({"action": "add", "match": "x", "until": "next week"})["error"]
+    capped = chat.mail_rule_draft({"action": "add", "match": "x", "until": far, "priority": "urgent"})
+    assert capped["capped"] and capped["until"] == (today + dt.timedelta(days=90)).isoformat() and capped["priority"] == "high"
+    assert "which mail" in chat.mail_rule_draft({"action": "add", "match": " , "})["error"]
+    assert chat.mail_rule_draft({"action": "add", "match": "AMO seminar,  JILA colloquium "})["match"] == "AMO seminar, JILA colloquium"
+    # listing and removing read the mailbox's table: removed and expired rules are not on
+    conn.execute("INSERT INTO mail_rules(match, priority, push, until, note, source) VALUES ('AMO seminar', 8, 1, ?, 'this week', 'owl')",
+                 ((today + dt.timedelta(days=3)).isoformat(),))
+    conn.execute("INSERT INTO mail_rules(match, priority, push, until, source) VALUES ('old', 8, 0, ?, 'owl')", (past,))
+    conn.execute("INSERT INTO mail_rules(match, priority, push, until, source, removed_at) VALUES ('gone', 2, 0, NULL, 'app', 'x')")
+    conn.commit()
+    listed = chat.run_read(conn, "list_mail_rules", {})
+    assert listed.startswith("- #1: mail whose sender, address, list or subject contains “AMO seminar” → high priority (8), push on")
+    assert "owner said: this week" in listed and "old" not in listed and "gone" not in listed
+    out = chat.ask(conn, day, "unrule: 1", dry=True)
+    assert out["mail_rule_draft"] == {"action": "remove", "ref": 1, "match": "AMO seminar", "level": "high",
+                                      "until": (today + dt.timedelta(days=3)).isoformat()}
+    assert "no mail rule" in chat.ask(conn, day, "unrule: 2", dry=True)["mail_rule_draft"]["error"]  # expired
+    assert chat._level(5) == "normal" and chat._level(2) == "low" and chat._level("x") == "x"
+
+
+def test_parse_reads_the_mail_rule_tools():
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class R:
+        content = [B(type="tool_use", name="set_mail_rule", input={"match": "AMO seminar", "priority": "high", "until": "",
+                                                                    "push": True, "note": "treat AMO seminar emails as high priority", "reply": "Drafted it; tap Save."})]
+
+    p = chat._parse_all(R())
+    assert p["mail_rule"] == {"action": "add", "match": "AMO seminar", "priority": "high", "until": "", "push": True,
+                              "note": "treat AMO seminar emails as high priority"} and p["text"] == "Drafted it; tap Save."
+    R.content = [B(type="tool_use", name="remove_mail_rule", input={"ref": 3, "reply": "Remove #3?"})]
+    assert chat._parse_all(R())["mail_rule"] == {"action": "remove", "ref": 3}
+    assert "list_mail_rules" in chat.READ_TOOLS and "set_mail_rule" not in chat.READ_TOOLS

@@ -10,11 +10,11 @@ sources:
   owner chat: {origin: owner, access: what the owner types}
 goal:
   prompt: [prompts/brief.v3.md, prompts/chat.v3.md]
-  tools: none for the briefing; nine for the chat, four that look, three that act in the house, two that only draft
+  tools: none for the briefing; twelve for the chat, five that look, three that act in the house, four that only draft (the mail-rule ones once the mailbox has its table)
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
-  reads: [mail, events]
+  reads: [mail, events, mail_rules]
   frame: [items, scores, feedback, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: event_writes}

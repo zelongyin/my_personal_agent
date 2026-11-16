@@ -171,7 +171,55 @@ EVENT_TOOL = {
     },
     "strict": True,
 }
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"])
+# Mail rules: the owner's own short-lived changes to how mail is triaged ("treat AMO seminar emails as high priority
+# this week"). The mailbox owns the `mail_rules` table and its routes; the chat reads the table and only drafts, and the
+# card's Save or Remove calls the mailbox's route on the owner's tap. Offered only once the table exists.
+MAIL_RULES_TOOL = {
+    "name": "list_mail_rules",
+    "description": "The owner's mail rules in force: each rule's ref (#id), the mail it matches, the priority it gives, "
+                   "whether it pushes, and its last day. Read it when they ask what rules are on, or before removing one.",
+    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    "strict": True,
+}
+MAIL_RULE_TOOL = {
+    "name": "set_mail_rule",
+    "description": "Draft a mail rule when the owner asks to treat some mail differently for a while, e.g. \"treat AMO "
+                   "seminar emails as high priority this week\". Nothing changes until they tap Save. Push only when they "
+                   "ask to be notified. If they give no end, leave `until` empty and the house uses a week.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "match": {"type": "string", "description": "Words the mail's sender or subject contains, as short as still identifies it, e.g. 'AMO seminar'."},
+            "priority": {"type": "string", "enum": ["high", "normal", "low"]},
+            "until": {"type": "string", "description": "YYYY-MM-DD, the rule's last day; empty for a week from today. 'This week' ends this Sunday."},
+            "push": {"type": "boolean", "description": "True only when they asked to be notified when such mail arrives."},
+            "note": {"type": "string", "description": "What they asked, in their words."},
+            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to check it and tap Save below."},
+        },
+        "required": ["match", "priority", "until", "push", "note", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+MAIL_UNRULE_TOOL = {
+    "name": "remove_mail_rule",
+    "description": "Draft removing one of the owner's mail rules, when they say to stop one. Find its ref with "
+                   "list_mail_rules first. Nothing changes until they tap Remove.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "ref": {"type": "integer", "description": "The rule's ref from list_mail_rules (the number after #)."},
+            "reply": {"type": "string", "description": "One sentence saying which rule you would remove and asking them to confirm below."},
+        },
+        "required": ["ref", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+MAIL_TOOLS = (MAIL_RULE_TOOL, MAIL_UNRULE_TOOL, MAIL_RULES_TOOL)
+MAIL_RULE_DAYS = 7         # a rule without an end lasts a week
+MAIL_RULE_MAX_DAYS = 90    # and none lasts longer than this; a standing preference belongs in profile.md
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"])
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -282,6 +330,7 @@ class Reply:
     event: dict | None = None  # a drafted calendar change, written only when the owner confirms
     keep_picture: bool = False  # save_note asked to keep this turn's picture
     thought: str = ""  # a readable summary of the model's reasoning (thinking display "summarized"), for review
+    mail_rule: dict | None = None  # a drafted mail rule ({"action": "add", …} or {"action": "remove", "ref": n}), saved only on a tap
 
 
 def valid_settings(inp: dict) -> dict | None:
@@ -304,7 +353,8 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
 
 
 def _parse_all(resp) -> dict:
-    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None, "keep_picture": False}, None
+    texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None,
+                             "mail_rule": None, "keep_picture": False}, None
     for b in resp.content:
         t = getattr(b, "type", "")
         if t == "text":
@@ -326,6 +376,10 @@ def _parse_all(resp) -> dict:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
             elif b.name == EVENT_TOOL["name"]:
                 out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")}
+            elif b.name == MAIL_RULE_TOOL["name"]:
+                out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
+            elif b.name == MAIL_UNRULE_TOOL["name"]:
+                out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture")) or out["keep_picture"]) and reply:
         texts = [reply]  # the action's own sentence; text written beside the call usually says the same again
     out["text"] = clean(" ".join(texts))
@@ -334,6 +388,8 @@ def _parse_all(resp) -> dict:
 
 def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
+    if name == MAIL_RULES_TOOL["name"]:
+        return list_mail_rules(conn) if conn is not None else "no mail rules"
     if name == EVENTS_TOOL["name"]:
         return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
     if name == STATUS_TOOL["name"]:
@@ -369,10 +425,13 @@ class ClaudeChat:
         self.model, self.effort, self.prices = model, effort, prices
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
 
-    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
-        """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts."""
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
+        """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
+        `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
         msgs, cost, tin, tout, thought = list(messages), 0.0, 0, 0, []
         tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL]
+        if mail_rules:
+            tools += list(MAIL_TOOLS)
         for n in range(MAX_ROUNDS):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
                                                tools=tools,  # the last round must answer: no more tools
@@ -397,15 +456,21 @@ class ClaudeChat:
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
         return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
-                     "\n".join(x for x in thought if x))
+                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"])
 
 
 class MockChat:
     model = "mock"
     BUILD_WORDS = ("add ", "build ", "change ", "make ", "fix ", "remove ", "move ")
 
-    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None) -> Reply:
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
         last = messages[-1]["content"]
+        if mail_rules and isinstance(last, str) and last.lower().startswith("mailrule:"):  # "mailrule: AMO seminar"
+            return Reply("Drafted a mail rule; check it and tap Save.", self.model, 0.001, 10, 5,
+                         mail_rule={"action": "add", "match": last[9:].strip(), "priority": "high", "until": "", "push": True, "note": last})
+        if mail_rules and isinstance(last, str) and last.lower().startswith("unrule:"):  # "unrule: 3"
+            return Reply("Drafted removing it; confirm below.", self.model, 0.001, 10, 5,
+                         mail_rule={"action": "remove", "ref": int(last[7:].strip() or 0)})
         if isinstance(last, list):  # a picture came with the question
             q = " ".join(b.get("text", "") for b in last if b.get("type") == "text")
             if any(b.get("type") == "image" for b in last):
@@ -498,7 +563,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
             {"type": "text", "text": q}]})
     else:
         messages.append({"role": "user", "content": q})
-    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn)
+    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn, mail_rules=mail_rules_ready(conn))
     conn.execute("INSERT INTO briefing_chat(day, role, text, image) VALUES (?, 'owner', ?, ?)", (day, q, path))
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",
                  (day, r.text, r.model, r.cost_usd, r.tokens_in, r.tokens_out))
@@ -517,7 +582,84 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)  # "" restores the default
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
-            "note_saved": saved, "settings": r.settings, "event_draft": event_draft(r.event, conn)}
+            "note_saved": saved, "settings": r.settings, "event_draft": event_draft(r.event, conn),
+            "mail_rule_draft": mail_rule_draft(r.mail_rule, conn)}
+
+
+# ---- mail rules: read the mailbox's table, draft for the owner's tap (the mailbox's routes write) --------------------
+
+def mail_rules_ready(conn: sqlite3.Connection | None) -> bool:
+    """The mailbox has its `mail_rules` table, so a rule drafted here can be saved."""
+    return conn is not None and conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mail_rules'").fetchone() is not None
+
+
+def _level(priority) -> str:
+    """The triage scale (0-10) in words, as the mailbox's POST takes them: high 8, normal 5, low 2."""
+    try:
+        n = int(priority)
+    except (TypeError, ValueError):
+        return str(priority or "")
+    return "high" if n >= 7 else "normal" if n >= 4 else "low"
+
+
+def _today():
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    return _dt.datetime.now(ZoneInfo(settings().tz)).date()
+
+
+def _active_rules(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Rules not removed and not past their last day (local, inclusive), as the mailbox's GET returns them."""
+    return conn.execute("SELECT * FROM mail_rules WHERE removed_at IS NULL AND (until IS NULL OR until = '' OR until >= ?)"
+                        " ORDER BY id", (_today().isoformat(),)).fetchall()
+
+
+def list_mail_rules(conn: sqlite3.Connection) -> str:
+    """The owner's mail rules in force, for the model. Their own words, so no data wall is needed."""
+    if not mail_rules_ready(conn):
+        return "mail rules are not set up yet"
+    rows = _active_rules(conn)
+    if not rows:
+        return "no mail rules are on"
+    return "\n".join(f"- #{r['id']}: mail whose sender, address, list or subject contains “{r['match']}” → {_level(r['priority'])} "
+                     f"priority ({r['priority']}), push {'on' if r['push'] else 'off'}, until {r['until'] or 'no end'}"
+                     + (f" — owner said: {r['note']}" if r["note"] else "") for r in rows)
+
+
+def mail_rule_draft(d: dict | None, conn: sqlite3.Connection | None = None) -> dict | None:
+    """A drafted mail rule, checked and ready to show for the owner's tap; or {"error": …}."""
+    if not d:
+        return None
+    import datetime as _dt
+    today = _today()
+    if d.get("action") == "remove":
+        try:
+            ref = int(d.get("ref") or 0)
+        except (TypeError, ValueError):
+            ref = 0
+        row = next((r for r in (_active_rules(conn) if mail_rules_ready(conn) else []) if r["id"] == ref), None)
+        if row is None:
+            return {"error": "no mail rule with that number is on"}
+        return {"action": "remove", "ref": ref, "match": row["match"], "level": _level(row["priority"]), "until": row["until"] or ""}
+    match = ", ".join(t for t in (clean(x)[:60] for x in str(d.get("match") or "").split(",")) if t)[:120]
+    if not match:
+        return {"error": "say which mail the rule is for"}
+    level = str(d.get("priority") or "high")
+    if level not in ("high", "normal", "low"):
+        level = "high"
+    until = str(d.get("until") or "").strip()
+    try:
+        last = _dt.date.fromisoformat(until) if until else today + _dt.timedelta(days=MAIL_RULE_DAYS)
+    except ValueError:
+        return {"error": f"I couldn't read the end date “{until}”"}
+    if last < today:
+        return {"error": f"that end date, {last.isoformat()}, has already passed"}
+    capped = last > today + _dt.timedelta(days=MAIL_RULE_MAX_DAYS)
+    if capped:
+        last = today + _dt.timedelta(days=MAIL_RULE_MAX_DAYS)
+    return {"action": "add", "match": match, "priority": level, "until": last.isoformat(), "push": bool(d.get("push")),
+            "note": clean(str(d.get("note") or ""))[:300], "source": "owl", "capped": capped, "default_until": not until}
 
 
 def event_draft(ev: dict | None, conn: sqlite3.Connection | None = None) -> dict | None:
