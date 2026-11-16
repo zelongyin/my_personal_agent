@@ -132,3 +132,13 @@ def test_trends_are_plain_counts_of_the_same_entries(house):
     assert sum(w["n"] for w in st["weeks"]) == 15 and st["up"] == sum(w["up"] for w in st["weeks"])
     assert sum(st["outcomes"].values()) == 15 and st["used"] == st["outcomes"]["live"] + st["outcomes"]["done"] + st["outcomes"]["past"]
     assert feed.outcome({"tags": [{"state": "waiting"}, {"state": "live"}]}) == "live" and feed.outcome({"tags": []}) == "none"
+
+
+def test_a_vote_cited_in_profile_md_says_so(house):
+    c, root = house
+    (root / "profile.md").write_text("# Taste\n\n## Learned from votes\n- Prefers hardware readout papers <!-- votes: 10 -->\n\n"
+                                     "## For now\n- (until 2026-11-10) More on IBM <!-- votes: 11 -->\n")
+    j = feed.timeline(c, 30, now=NOW, root=root)
+    v10, v11 = by(j, "vote", 10)[0]["tags"], by(j, "vote", 11)[0]["tags"]
+    assert v10[0] == {"text": "In profile.md", "state": "done", "title": "Prefers hardware readout papers"}
+    assert v11[0]["text"] == "Was in profile.md until 2026-11-10" and v11[0]["state"] == "past"

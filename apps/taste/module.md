@@ -15,7 +15,7 @@ goal:
 record:
   owns: []
   reads: [profile.md, apps/digest/prompts/score.v2.md]
-  frame: [feedback, items, profile_versions, runs]
+  frame: [feedback, feedback_uses, items, profile_versions, runs]
 acts:
   - write profile.md: {gate: tap, ledger: profile_versions}
 emits: {}

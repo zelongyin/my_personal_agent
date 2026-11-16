@@ -143,11 +143,16 @@ def timeline(conn: sqlite3.Connection, days: int = 30, now: dt.datetime | None =
         out.append({"kind": kind, "id": str(ref), "at": t.isoformat(), "day": t.date().isoformat(), "text": text or "",
                     "subject": subject or "", "where": where, "verdict": verdict, "tags": tags})
 
+    # lines of profile.md that cite votes (the taste distiller's receipts, <!-- votes: 12, 15 -->), as the owner approved them
+    in_profile = _profile_votes(root / "profile.md", now.date())
     # votes on papers, news and mail
     for r in _q(conn, "SELECT f.id, f.verdict, f.note, f.created_at, i.title, i.app, i.source FROM feedback f JOIN items i ON i.id = f.item_id"
                       " WHERE f.created_at >= ? ORDER BY f.created_at DESC", (since,)):
         where = "Mail" if r["app"] == "mailbox" else "Research" if r["source"] in ("arxiv", "journal") else "News"
-        add("vote", r["id"], r["created_at"], r["note"], r["title"], where, r["verdict"], rec.tags("vote", r["id"]),
+        ptags = [_tag("In profile.md" if not until or until >= now.date().isoformat() else f"Was in profile.md until {until}",
+                      "done" if not until or until >= now.date().isoformat() else "past", line)
+                 for line, until in in_profile.get(r["id"], [])]
+        add("vote", r["id"], r["created_at"], r["note"], r["title"], where, r["verdict"], ptags + rec.tags("vote", r["id"]),
             "Not read yet: the readers take your newest votes at their next run")
     # notes dropped in the chat or on the old drop box
     for r in _q(conn, "SELECT id, kind, text, url, created_at FROM notes WHERE deleted_at IS NULL AND created_at >= ? ORDER BY created_at DESC", (since,)):
@@ -289,6 +294,26 @@ def _readers(rec: Receipts, tz: ZoneInfo) -> list[dict]:
     """Who reads feedback, and when each last did: the receipts' readers, build rounds left out."""
     return [{"reader": k, "last": _md(_when(v, tz)) + " " + (_when(v, tz).strftime("%H:%M") if _when(v, tz) else "")}
             for k, v in sorted(rec.latest.items()) if not k.startswith("build round #")]
+
+
+def _profile_votes(path: Path, today: dt.date) -> dict[int, list[tuple[str, str]]]:
+    """{vote id: [(the profile line, its until-date or "")]} from the receipts the taste distiller writes into profile.md
+    lines the owner approved ("Prefers hardware readout papers <!-- votes: 12, 15 -->", "(until 2026-11-30) …")."""
+    import re
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    out: dict[int, list[tuple[str, str]]] = {}
+    for ln in text.splitlines():
+        m = re.search(r"<!--\s*votes:\s*([\d,\s]+)-->", ln)
+        if not m:
+            continue
+        until = (re.search(r"\(until (\d{4}-\d{2}-\d{2})\)", ln) or [None, ""])[1]
+        line = re.sub(r"<!--.*?-->", "", ln).strip(" -*")
+        for v in re.findall(r"\d+", m.group(1)):
+            out.setdefault(int(v), []).append((line[:200], until))
+    return out
 
 
 def _board(path: Path) -> list[dict]:

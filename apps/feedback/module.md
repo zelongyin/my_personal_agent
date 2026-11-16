@@ -11,7 +11,7 @@ sources:
 goal: none
 record:
   owns: []
-  reads: [mail, event_feedback, active_ratings, active_messages, active_distill_inputs, active_distills, mail_rules, wiki/board.yaml, wiki/suggestions.yaml]
+  reads: [profile.md, mail, event_feedback, active_ratings, active_messages, active_distill_inputs, active_distills, mail_rules, wiki/board.yaml, wiki/suggestions.yaml]
   frame: [feedback, notes, items, inbox, jobs, conversation, feedback_uses]
 acts: []
 emits: {}
@@ -28,7 +28,7 @@ The owner gives feedback in many places: a vote on a paper or a message, a Done 
 
 ## How it decides
 
-It does not decide anything. A tag comes from a record, never a guess. Readers that put feedback into a prompt or a round leave a receipt through the frame (`core/feedback_uses.used`): the paper scorer, the mail triage, the mail event finder, the morning briefing and each build round. A receipt read in the reader's latest run is "in use now"; an older one has dropped out of that reader's window. The owl's ratings are tagged from the owl's own record of which ratings each memory update folded in. A request's tag follows it from the build inbox to its round. A piece of feedback that nothing has read says so.
+It does not decide anything. A tag comes from a record, never a guess. Readers that put feedback into a prompt or a round leave a receipt through the frame (`core/feedback_uses.used`): the paper scorer, the mail triage, the mail event finder, the morning briefing, the taste distiller and its replay, and each build round. A vote cited in an approved line of profile.md (the distiller writes `<!-- votes: … -->` beside it) is tagged "In profile.md". A receipt read in the reader's latest run is "in use now"; an older one has dropped out of that reader's window. The owl's ratings are tagged from the owl's own record of which ratings each memory update folded in. A request's tag follows it from the build inbox to its round. A piece of feedback that nothing has read says so.
 
 ## Take it out and
 
