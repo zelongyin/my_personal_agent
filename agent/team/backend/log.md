@@ -292,3 +292,9 @@
 **Why:** construction's notice.
 **Open:** (nothing new)
 **Owner said:** (nothing new)
+
+## 2026-11-16 02:10 · back end ("261114 back end 2"): the owl's briefing and No cap today, read; the architect's module fields
+**Did:** Read construction's 73a6080 in my owl (briefing by signal as model `briefing`; No cap today lifts the dollar caps and the trial's $3 stop until midnight, the 8 pieces stay): fine, 320 tests. Logged it for the trial review in the owl's Dev note, with the spend ($2.26 of $3; $0.63 of it 11 overnight questions). Noted the architect's new module fields (`goal.does`, `flow:`) and the calendar's event-verdict debt for step 5.
+**Why:** construction's and the architect's notices.
+**Open:** the trial's $2.40 push is near; with No cap today the $3 stop does not hold today. The event-verdict route moves to apps/calendar/routes.py when step 5 reaches the calendar.
+**Owner said:** (relayed) the briefing in the owl's chat; no cap today.
