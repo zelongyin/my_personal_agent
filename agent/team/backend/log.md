@@ -286,3 +286,9 @@
 **Why:** owner: "A deploy problem string did not match expected pattern".
 **Open:** round #5 touched only pyproject's test paths, yet any pyproject change counts as a dependency change and syncs; harmless now.
 **Owner said:** as above.
+
+## 2026-11-16 02:00 · back end ("261114 back end 2"): construction's deploy-order fix, read
+**Did:** Read b0d4587 (a round is recorded the moment main moves; sync, cleanup and rebuild report into `problems` instead of raising; a second tap is refused; undo ignores unrelated dirty files) and 5482a45 (taste distiller receipts). My uv_bin and the JSON error answer are kept; pa-api reloaded at 01:39; 316 tests, lint clean.
+**Why:** construction's notice.
+**Open:** (nothing new)
+**Owner said:** (nothing new)
