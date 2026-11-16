@@ -256,3 +256,9 @@
 **Why:** the architect's answer on routes (e68715f, module files declare `routes:`) came with these two suggestions for step 5.
 **Open:** (nothing new)
 **Owner said:** (nothing new)
+
+## 2026-11-16 00:30 · back end ("261114 back end 2"): mail rules in the owl, checked
+**Did:** Read construction's f2b9773 (the owl's say, test_ask and the kept-aside reply get the mail-rule tools; the page already renders the card on both paths). One gap for the trial review: the kept-aside model's "would also have drafted" note left out mail rules; added, with a test. Logged the mid-trial change in the owl's Dev note (both arms, ~555 tokens more per question call). 285 tests; pa-api restarted.
+**Why:** construction's notice; the owner said go now for mail rules in the owl, mid-trial ("Now - I need to test tmrw").
+**Open:** the owner tests rules with the owl on Mon 11-16; the trial review on Tue should treat questions before and after 00:17 11-16 separately.
+**Owner said:** (relayed) "Now - I need to test tmrw".

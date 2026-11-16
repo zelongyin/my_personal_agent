@@ -620,6 +620,15 @@ def test_answers_get_a_slim_context_and_a_test_question_writes_nothing(conn, mon
 
 
 
+def test_the_kept_aside_models_rule_drafts_are_noted_for_the_review(conn, monkeypatch):
+    on(conn)
+    c = {**trial_cfg(), "compare": {**trial_cfg()["compare"], "speaker": "opus", "after": "opus"}}
+    monkeypatch.setattr(store, "cfg", lambda: c)
+    assert reply.say(conn, "mailrule: AMO seminar", dry=True)["mail_rule_draft"]["match"] == "AMO seminar"
+    row = conn.execute("SELECT note FROM active_calls WHERE kind = 'reply_shadow'").fetchone()
+    assert row and row["note"] == "would also have drafted: mail_rule"
+
+
 def test_the_owl_drafts_a_mail_rule_and_both_trial_arms_get_the_tools(conn, monkeypatch):
     """The owner tells the owl to treat some mail differently for a while: it drafts, the page shows Save; the model kept
     aside in a trial is offered the same tools as the speaker."""
