@@ -62,17 +62,20 @@ items:
   - text: 'zelong@pa-node-1:~/pa$ cd ~/pa && $EDITOR profile.md && make site profile.md: command not found'
     'on': '2026-11-14'
 - id: taste-distill
-  title: Fold feedback into the taste file, then compress it
-  note: 'Owner, Nov 12: "Adding to the build list". Backend builds it next round: a proposed profile.md revision in profile_versions,
-    approved from the app. 15 votes today, so the rolling window of 30 starts dropping signal soon.'
-  text: Votes only reach the Reader as a rolling window of the last 30, so the 31st is forgotten; fold them into profile.md
-    instead and compress it when it grows, which is how the owner wants taste to accumulate.
-  who: agent
+  title: Try the first taste proposal
+  note: 'Built in round #5 (request #16). Compressing the file when it grows, and a clock, come after you have judged a few proposals.'
+  text: Dev, Feedback, Taste, Propose from my votes reads your votes since the last approved file and proposes new lines for
+    profile.md, each naming its votes, with a replay of held-out votes under the old and new file; approve or dismiss it.
+  who: owner
   role: backend
-  since: 2026-11-12
+  since: '2026-11-16'
   replies:
   - text: Adding to the build list
     'on': '2026-11-12'
+  - text: 'Built in round #5: Dev, Feedback, Taste. Each line names its votes, every fifth vote is held out and replayed under
+      both files, short-lived states get an end date. Nothing changes until you tap Approve; a proposal costs a few cents.'
+    'on': '2026-11-16'
+    by: backend
 - id: active-agent-try
   title: Owl trial, Opus vs Sonnet, until Tue
   text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers

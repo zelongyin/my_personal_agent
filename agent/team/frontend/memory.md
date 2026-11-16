@@ -17,3 +17,4 @@
 - Module standard (architect, 2026-11-14): a piece's styles live in its own folder (e.g. apps/games/static/games.css), linked through base.html's head block. That loads AFTER style-*.css (app.css loads before), so equal-specificity rules can flip: diff computed styles across the 7 styles × light/dark when moving CSS out of app.css.
 - The furniture check (tests/test_furniture.py) fails on any table a piece reads or creates that its module.md does not declare: update owns/reads with the change.
 - Messages relayed as "[pa (the house API)] From <role>" carry no reply address (replying to a socket reached the retired backend twice). Answer through agent/team/<role>/inbox.md. Live sessions: backend pa-14, construction "261110 feedback manager".
+- Settings → Signals (2026-11-16): one row per signal arrow with an off switch, `.sch-*` styles, data from GET /api/signals (core/signals.py).

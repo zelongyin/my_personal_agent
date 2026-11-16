@@ -166,3 +166,10 @@
 - Why the Board stalls: (1) backend replies went to the retired session; (2) sessions run in prompting mode, so a live message waits for the owner to approve it in that tmux pane; (3) otherwise a role reads its inbox only at its next task start, and nothing starts one.
 - Also: roles are found by role, not by a list (sessions.role_of: roles.yaml name, else the role words; newest started wins; roles.yaml retired: skips). The lab buttons light for the open panel. "Reply now" replaces "Do now". Resent the 3 backend replies to 261114 back end 2.
 - Also: Board ticket threads. apps/board/say.py (board.say) writes replies[].by=role; the lock ignores agent answers; CLAUDE.md tells roles to answer that way. Board button icon is now a bulletin board.
+
+## 2026-11-16 · front end (construction round #5) — Settings, Signals
+**Read first:** frontend memory and handoffs (in the brief). Nothing stale.
+**Did:** b54f54b: `core/web/shell/settings.html` gained a Signals card after Schedules: one row per arrow (sender → listener, kind, mode, daily cap, 30-day counts, waiting) with a switch, reusing the `.sch-*` styles; it loads from GET /api/signals and POSTs /api/signals/arrow. Not checked at 390 px in every style (no browser in the round).
+**Why:** request #18: each signal arrow has its own off switch in Settings.
+**Open:** look at the card in Pixel-tech and dark; the Taste card on the Feedback page (apps/digest/pages/feedback.html) reuses `.con` and Dev, Changes (apps/wiki) has its own small `<style>`, both unchecked at phone width.
+**Owner said:** (approved idea signals-round).

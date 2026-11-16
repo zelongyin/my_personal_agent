@@ -53,3 +53,10 @@
 **Why:** moving kinds between sections must not strand bookmarks or a phone's remembered page.
 **Open:** nothing new. Recipe check at the ICP300 waits on the owner. Note to self: `git commit -- <paths>`, never a bare `git commit` after `git add`, since the shared index may hold other sessions' staged files (345df88 swept in the front end's calendar rename).
 **Owner said:** "The wiki page didn't open now."
+
+## 2026-11-16 · wiki (construction round #5) — Dev, Changes; the wiki listens for page.written
+**Read first:** wiki memory and handoffs (in the brief). Nothing stale.
+**Did:** 7420eee: Dev gains a Changes tab (`content.CHANGES_TAB`, after Furniture; `apps/wiki/pages/wiki_changes.html`, built in `build.py` beside Furniture for the real house only) listing `core.history.changes()` by day, redrawn live from /api/history with an Undo button where it reverses cleanly. b54f54b: `apps/wiki/signals.py` handles `page.written` (rebuilds the wiki once per batch), so the diary no longer imports the wiki builder; module.md lists it under listens and trigger. The module standard's step 2 records the signals round.
+**Why:** requests #17 (house-history) and #18 (signals-round).
+**Open:** nothing.
+**Owner said:** (approved ideas house-history and signals-round).
