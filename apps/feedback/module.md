@@ -23,8 +23,9 @@ budget: {run_cost_cap_usd: 0}
 flow:
   - wait: "When you open Dev, Feedback"
   - code: "Gathers every vote, mark, rating, reply and request from the pieces that keep them"
-  - code: "Tags each with where it went, from the receipts readers leave"
-  - show: "Lists them by day, newest first"
+  - code: "Tags each with where it went, from the receipts readers leave and the votes profile.md cites"
+  - code: "Counts the trends: a bar per day, a row per week, how much was used"
+  - show: "Lists them by day, newest first, under the trends"
 ---
 
 ## What it is for
