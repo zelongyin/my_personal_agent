@@ -70,6 +70,7 @@ WARNINGS = {
     "status-optimistic": "says it is standard but has {subject} debt",
     "status-stale": "says it is flagged but has no debt of its own",
     "no-flow": "has no flow yet, so its page has no flowchart",
+    "no-show-step": "builds pages, but its flow has no show step",
     "no-goal-words": "its goal has no does: line, so its page cannot say it in plain words",
 }
 
@@ -347,6 +348,8 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
                 out.append(_v(name, "bad-field", f"flow step kind {step['kind']}"))
             elif step["kind"] == "model" and not isinstance(goal, dict):
                 out.append(_v(name, "bad-field", "flow (a model step, but no goal)"))
+    if flow is not None and (p["dir"] / "build.py").exists() and "show" not in {x["kind"] for x in flow_steps(flow)}:
+        out.append(_v(name, "no-show-step", level="warn"))
     if isinstance(goal, dict) and not goal.get("does"):
         out.append(_v(name, "no-goal-words", level="warn"))
     for field in ("acts", "emits", "listens", "goal", "sources"):

@@ -71,7 +71,7 @@ What each field means:
 - **acts** lists its actions in the world, each with its gate. Writing its own tables is the default and needs no entry.
 - **emits** and **listens** are the signals it sends and handles. A listener names its rule and its mode.
 - **shows** and **budget** are its pages and its spending caps.
-- **flow** is the piece's inside, step by step, in plain words. Each step is one of fetch, model, code, save, signal, show, tell, act or wait, and the page draws the flow as a flowchart.
+- **flow** is the piece's inside, step by step, in plain words. Each step is one of fetch, model, code, save, signal, show, tell, act or wait, and the page draws the flow as a flowchart. The flow covers the whole job: a piece that only shows a static page still has its build step, and every file in the record's reads is read in some step, or the flow and the record contradict each other. A piece with a page builder and no show step gets a warning; the rest is for the reader to check, since a step says in plain words what happens, not which file.
 - **routes** are the paths in the piece's own `routes.py`, the doors the owner's taps come through. A piece with a `routes.py` lists every route, no path has two owners, and the frame answers them for the owner only.
 
 Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.

@@ -124,3 +124,9 @@
 **Why:** The owner found the boxes cryptic ("policy.v1, no tools", "2, gated") and asked for plain words, settings shown directly, internal flowcharts, and pop-out boxes.
 **Open:** The frame's event_feedback write moves with step 5. Construction's briefing.written signal is in both flows.
 **Owner said:** "Can you rework the furniture page so that it's easier to understand? Like parameters and settings can be displayed directly, and internal programs shown in simple flowcharts ... If spaces are tight around the boxes can make it pop out boxes when tapped."
+
+## 2026-11-16 · architect — flows cover the whole job
+**Did:** Took the games role's point (66f1517): a static page still has its build step, and a declared read belongs in some step. Wrote it into the standard's flow field; added a warning for a piece with a page builder and no show step; split the briefing's save-and-show step in two. No check on file names inside steps, since steps are plain words for the owner.
+**Why:** The games role found its flow began at "when you open Games" and missed the build that renders the page.
+**Open:** Nothing new.
+**Owner said:** nothing new; the point came from the games session.
