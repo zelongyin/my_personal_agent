@@ -92,7 +92,7 @@ def shadow_reply(db_path: str, system: list[dict], messages: list[dict], model: 
 
         c2 = db.connect(db_path)  # its own connection: the shown reply's request has finished with the first
         try:
-            r = bchat.make_chat(dry, model, effort).reply(system, messages, c2)
+            r = bchat.make_chat(dry, model, effort).reply(system, messages, c2, mail_rules=bchat.mail_rules_ready(c2))  # the same tools as the speaker
             acts = [k for k in ("request", "event", "note", "settings", "welcome") if getattr(r, k) is not None and getattr(r, k) != ""]
             store.record_call(c2, "reply_shadow", "reply", model=r.model, said=r.text, pair_id=pair_id,
                               note=("would also have drafted: " + ", ".join(acts)) if acts else None, answer=r.text,

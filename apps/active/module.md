@@ -18,7 +18,7 @@ record:
   frame: [items, scores, runs, notes]
   costs: active_calls     # its own cost table: every model call with tokens and dollars
 acts:
-  - answer through the Agent chat's tools: {gate: tap, ledger: event_writes and the build inbox}
+  - answer through the Agent chat's tools: {gate: tap, ledger: event_writes, mail_rules and the build inbox}
 emits: {}
 listens: {}
 shows: [Home, the chat on the scene, Settings, Agent]

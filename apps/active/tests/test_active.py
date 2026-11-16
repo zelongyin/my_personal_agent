@@ -233,9 +233,9 @@ def test_reply_sees_what_pieces_rested_on(conn, monkeypatch):
     seen = {}
 
     class Spy(bchat.MockChat):
-        def reply(self, system, messages, conn=None):
+        def reply(self, system, messages, conn=None, **kw):
             seen["system"], seen["messages"] = system, messages
-            return super().reply(system, messages, conn)
+            return super().reply(system, messages, conn, **kw)
 
     monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Spy())
     reply.say(conn, "what is his talk about?")
@@ -353,8 +353,8 @@ def test_speaker_is_shown_and_both_answers_are_kept(conn, monkeypatch):
         def __init__(self, model):
             self.model = model
 
-        def reply(self, system, messages, conn=None):
-            r = super().reply(system, messages, conn)
+        def reply(self, system, messages, conn=None, **kw):
+            r = super().reply(system, messages, conn, **kw)
             r.text, r.model = f"{self.model} says: {r.text}", self.model
             return r
 
@@ -387,8 +387,8 @@ def test_the_owl_can_react_and_answer(conn, monkeypatch):
     answers = iter(["[react: 🤩] And it costs almost nothing to try on your next cooldown.", "[react:🤔]", "[react: wow] Odd marker."])
 
     class Feels(bchat.MockChat):
-        def reply(self, system, messages, conn=None):
-            r = super().reply(system, messages, conn)
+        def reply(self, system, messages, conn=None, **kw):
+            r = super().reply(system, messages, conn, **kw)
             r.text = next(answers)
             return r
 
@@ -424,9 +424,9 @@ def test_memory_doc_from_chat_and_settings(conn, monkeypatch):
                     "[forget: skip colloquia outside QEC] Fine, they're back."])
 
     class Memo(bchat.MockChat):
-        def reply(self, system, messages, conn=None):
+        def reply(self, system, messages, conn=None, **kw):
             seen_system.append(system[-1]["text"])
-            r = super().reply(system, messages, conn)
+            r = super().reply(system, messages, conn, **kw)
             r.text = next(answers)
             return r
 
@@ -602,9 +602,9 @@ def test_answers_get_a_slim_context_and_a_test_question_writes_nothing(conn, mon
     seen = {}
 
     class Spy(bchat.MockChat):
-        def reply(self, system, messages, conn=None):
+        def reply(self, system, messages, conn=None, **kw):
             seen["system"] = system
-            r = super().reply(system, messages, conn)
+            r = super().reply(system, messages, conn, **kw)
             r.thought = "Mock reasoning."
             return r
 
@@ -618,3 +618,26 @@ def test_answers_get_a_slim_context_and_a_test_question_writes_nothing(conn, mon
     assert "look it up with" in text and out["live"]["thought"] == "Mock reasoning."
     assert store.thread(conn) == [] and conn.execute("SELECT kind, prompt FROM active_calls").fetchone()["kind"] == "test"
 
+
+
+def test_the_owl_drafts_a_mail_rule_and_both_trial_arms_get_the_tools(conn, monkeypatch):
+    """The owner tells the owl to treat some mail differently for a while: it drafts, the page shows Save; the model kept
+    aside in a trial is offered the same tools as the speaker."""
+    offered = []
+
+    class Seen(bchat.MockChat):
+        def reply(self, system, messages, conn=None, **kw):
+            offered.append(kw.get("mail_rules"))
+            return super().reply(system, messages, conn, **kw)
+
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Seen())
+    out = reply.say(conn, "mailrule: AMO seminar", dry=True)
+    d = out["mail_rule_draft"]
+    assert d["action"] == "add" and d["match"] == "AMO seminar" and d["priority"] == "high" and d["push"] and d["source"] == "owl"
+    assert out["reply"] == "Drafted a mail rule; check it and tap Save."  # a draft is an answer, not a bare reaction
+    assert conn.execute("SELECT COUNT(*) FROM mail_rules").fetchone()[0] == 0  # nothing saved until the tap
+    assert offered and all(offered)
+    conn.execute("DROP TABLE mail_rules")  # a house without the mailbox's table: the tools are not offered
+    offered.clear()
+    out = reply.say(conn, "mailrule: AMO seminar", dry=True)
+    assert out["mail_rule_draft"] is None and offered == [False]
