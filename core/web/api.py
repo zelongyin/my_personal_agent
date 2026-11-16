@@ -437,6 +437,34 @@ class ScheduleIn(BaseModel):
     schedule: str | None = Field(default=None, max_length=40)  # HH:MM, *:MM/NN, or "off" for the evening push
 
 
+@app.get("/api/history")
+def history_get(n: int = 120, check: int = 25, login: str = Depends(owner_login)):
+    """Every change to the house, newest first, in plain words with its role (core/history.py); the newest `check`
+    say whether they can be undone cleanly right now."""
+    from core import history
+
+    rows = history.changes(min(max(n, 1), 500))
+    undone = {r["revert_of"] for r in rows if r["revert_of"]}
+    for i, r in enumerate(rows):
+        r["undone"] = any(u and r["sha"].startswith(u) for u in undone)
+        if i < check and not r["undone"]:
+            c = history.check(r["sha"])
+            r["undo"] = {"ok": c["ok"], "why": c["why"]}
+    return {"items": rows}
+
+
+@app.post("/api/history/undo/{sha}")
+def history_undo(sha: str, login: str = Depends(owner_login)):
+    """Undo one change on the owner's tap: a new commit that reverses it, only when that is clean (core/history.py)."""
+    from core import history
+    from core.jobs.kinds.repo_change import _rebuild, _restart_api
+
+    try:
+        return history.undo(sha, login, rebuild=_rebuild, restart=_restart_api)
+    except history.UndoError as e:
+        raise HTTPException(409, str(e)) from e
+
+
 class ArrowIn(BaseModel):
     kind: str
     to: str

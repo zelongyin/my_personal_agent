@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 import markdown
 from markupsafe import Markup, escape
 
+from core import history
 from core.config import settings
 from core.web import build as web_build
 
@@ -119,6 +120,11 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             out.append(web_build.write(fdir / f"{p['name']}.html", e.get_template("wiki_furniture_piece.html").render(
                 **fb, root="../../", p=p, h=h)))
         n_fur = len(h["pieces"])
+        # Dev, Changes: every change to the house from git, newest first (core/history.py); the page redraws from
+        # /api/history when it opens, which also says which changes can be undone cleanly now.
+        cdir = priv / "dev" / "changes"
+        out.append(web_build.write(cdir / "index.html", e.get_template("wiki_changes.html").render(
+            **{**base0, "section": "dev", "tab": "changes"}, root="../../", changes=history.changes(120))))
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)

@@ -38,11 +38,13 @@ FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href"
 BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.html"}  # apps/board: the board and Ideas
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
 
+CHANGES_TAB = {"key": "changes", "label": "Changes", "section": "dev", "href": "dev/changes/index.html"}  # git, core/history.py
+
 
 def dev_row(tabs: list[dict]) -> list[dict]:
     """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), Board (open items and
     Ideas), Furniture (every piece drawn from its module file and checked), then the Dev kinds."""
-    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, *[t for t in tabs if t["section"] == "dev"]]
+    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, CHANGES_TAB, *[t for t in tabs if t["section"] == "dev"]]
 
 
 def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:

@@ -10,6 +10,7 @@ sources:
   wiki files: {origin: house, access: wiki/, written by the owner and the agents}
   team memory: {origin: house, access: agent/team/}
   module files: {origin: house, access: apps/*/module.md, read through core.furniture}
+  the house's changes: {origin: house, access: the git log of main, read through core.history (Dev, Changes; undo is the frame's)}
 goal: none
 record:
   owns: []
