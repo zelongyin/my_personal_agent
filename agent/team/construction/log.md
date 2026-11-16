@@ -90,3 +90,9 @@
 **Did:** `e003766`: a Trends fold on the Feedback box: totals, share used or acted on, 👍:👎, a bar per day (from the first day with feedback), a weekly table (also the chart's numbers), outcomes by each entry's most active tag (`feed.stats`, `feed.outcome`). Answered: tags are made by code, zero tokens; feedback costs tokens only where readers put ~30 lines into their own prompts.
 **Open:** The owner said yes to the three feedback Ideas (requests now waiting: unlike removes a wrong event, closed Board items kept, search feedback). Emoji render on the phone, not in the server's headless browser.
 **Owner said:** "Are the feedback tags created by programs or LLMs? … would be helpful to have some statistics".
+
+## 2026-11-16 · construction (Remote Control session) — deploy order, undo, profile tags
+**Did:** `b0d4587`: deploy and undo save the record as soon as main moves; sync, cleanup and rebuild run through `_after` and write failures into `problems` (round #5's Deploy had left main moved and the round "ready"; the back end finished it and fixed uv's path in `025bec0`). Undo refuses only on edits to files it reverts, and on an empty range. `_dirty()` replaces `_git(status)` in both clash checks: `_git`'s strip() ate the first path's first letter. `5482a45`: the taste distiller (round #5's #16, apps/taste) leaves receipts; a vote cited in an approved profile.md line (`<!-- votes: … -->`) is tagged "In profile.md".
+**Why:** Back end's report of round #5's deploy; the owner's ask to see which profile a vote went into.
+**Open:** None of the new taste proposals is approved yet, so no vote shows "In profile.md" until the owner approves one (Dev, Feedback, Taste).
+**Owner said:** (via the back end) asked for round #5's deploy to be finished.
