@@ -4,7 +4,7 @@ title: Mail
 purpose: Sort the owner's mail by what matters to them.
 status: flagged
 trigger:
-  clock: "*:00/30"
+  clock: "*:00/5"
   owner: [a mail rule saved or removed on the Mail page, or saved from the owl's card]
 sources:
   gmail: {origin: outside, access: IMAP, read-only; nothing is marked, moved or deleted}
@@ -31,7 +31,7 @@ budget: {run_cost_cap_usd: 0.2}
 
 ## What it is for
 
-Every half hour it reads new mail and the Reader gives each message a priority, a kind, a one-line summary and whether it needs a reply. Priority 8 and above pushes a notification to the phone.
+Every five minutes it reads new mail and the Reader gives each message a priority, a kind, a one-line summary and whether it needs a reply. Priority 8 and above pushes a notification to the phone.
 
 The owner can also set rules for a while, such as "mail from Plassys is high priority until Friday, and push it". A rule is a few words, a priority, a last day and whether to push. The owner sets rules on the Mail page, or the owl drafts one and the owner taps Save. Rules end by themselves after their last day. Code: `rules.py`; routes: `routes.py`.
 

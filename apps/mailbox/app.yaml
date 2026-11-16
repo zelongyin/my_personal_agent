@@ -1,6 +1,6 @@
 name: mailbox
 title: Mailbox
-schedule: "*:00/30"             # every 30 minutes (ops/systemd/mailbox.timer)
+schedule: "*:00/5"              # every 5 minutes (ops/systemd/mailbox.timer); owner, 2026-11-16: cost follows mail count, not checks
 entry: apps.mailbox.run
 pages:
   - route: /mailbox.html        # private only: priorities, inbox, completed

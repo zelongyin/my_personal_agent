@@ -1,9 +1,9 @@
 [Unit]
-Description=pa mailbox every 30 minutes (apps/mailbox/app.yaml: schedule)
+Description=pa mailbox every 5 minutes (apps/mailbox/app.yaml: schedule)
 
 [Timer]
-OnCalendar=*:00/30
-RandomizedDelaySec=120
+OnCalendar=*:00/5
+RandomizedDelaySec=20
 Persistent=true
 
 [Install]
