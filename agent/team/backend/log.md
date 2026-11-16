@@ -250,3 +250,9 @@
 **Why:** the owner's request, relayed by the retired back-end session on 2026-11-15: rules the owl can set, with pushes. Construction built the chat side (6486bc2).
 **Open:** the owl (apps/active/reply.py) gets the rule cards only with construction's one line, which waits on the owner (trial until Tue 06:30). The optional calendar effect is not built. Rules apply to mail that arrives while they are in force, not to mail already in.
 **Owner said:** (relayed) temporary priority rules the owl can set, with push notifications.
+
+## 2026-11-16 00:20 · back end ("261114 back end 2"): the architect's two route suggestions
+**Did:** `core/web/api.py:include_piece` mounts each piece's router with `dependencies=[Depends(owner_login)]`, so a piece that forgets the check is still closed (tested with a forgetful router). `tests/test_piece_routes.py` now also walks `app.routes` in order through `route.matches` and fails when a frame route fully matches a piece path first (checked against a planted `GET /api/mail/{item_id}`). 283 tests, debt 29; pa-api restarted.
+**Why:** the architect's answer on routes (e68715f, module files declare `routes:`) came with these two suggestions for step 5.
+**Open:** (nothing new)
+**Owner said:** (nothing new)

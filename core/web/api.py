@@ -1135,16 +1135,22 @@ def timeline(login: str = Depends(owner_login), c=Depends(conn), limit: int = 30
     return events
 
 
+def include_piece(target: FastAPI, router) -> None:
+    """Mount one piece's routes behind the frame's own owner check, so a piece that forgets Depends(owner_login) is
+    still closed to anyone else (FastAPI runs the check once a request either way)."""
+    target.include_router(router, dependencies=[Depends(owner_login)])
+
+
 def _mount_piece_routes() -> None:
     """Module standard step 5, begun: a piece may bring its own routes (apps/<piece>/routes.py, an APIRouter named
-    `router`); the frame mounts every one it finds without naming the piece. Each must depend on owner_login
-    (tests/test_piece_routes.py)."""
+    `router`, listed under `routes:` in its module.md); the frame mounts every one it finds without naming the piece,
+    after its own routes. tests/test_piece_routes.py checks each is owner-only and not answered first by a frame route."""
     import importlib
 
     from core.config import ROOT
     for d in sorted((ROOT / "apps").iterdir()):
         if (d / "routes.py").is_file():
-            app.include_router(importlib.import_module(f"apps.{d.name}.routes").router)
+            include_piece(app, importlib.import_module(f"apps.{d.name}.routes").router)
 
 
 _mount_piece_routes()

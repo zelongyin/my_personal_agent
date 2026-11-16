@@ -1,12 +1,14 @@
 """Routes a piece brings itself (apps/<piece>/routes.py), which the frame mounts without naming the piece (module
-standard, step 5): every one is mounted and owner-only."""
+standard, step 5): every one is mounted, owner-only, and answered by its piece."""
 import importlib
 import re
 from types import SimpleNamespace
 
 import pytest
+from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from starlette.routing import Match
 
 import core.auth
 from core import db
@@ -58,3 +60,31 @@ def test_every_piece_route_is_mounted_and_refuses_anyone_else(client):
             for headers in ({}, {"Tailscale-User-Login": "intruder@example.com"}):
                 got = client.request(method, path, json={}, headers=headers).status_code
                 assert got == 403, f"{piece}: {method} {r.path} answered {got} to someone other than the owner"
+
+
+def test_the_frame_closes_a_piece_route_that_forgot_the_check(monkeypatch):
+    forgetful = APIRouter()
+
+    @forgetful.get("/api/zz-test/open")
+    def wide_open():
+        return {"ok": True}
+
+    target = FastAPI()
+    api.include_piece(target, forgetful)
+    monkeypatch.setattr(core.auth, "settings", lambda: SimpleNamespace(owner_login="owner@example.com"))
+    c = TestClient(target)
+    assert c.get("/api/zz-test/open").status_code == 403
+    assert c.get("/api/zz-test/open", headers={"Tailscale-User-Login": "owner@example.com"}).json() == {"ok": True}
+
+
+def test_no_frame_route_answers_a_piece_path_first():
+    """The first route that fully matches answers, and the frame's own come first: a frame route such as
+    GET /api/mail/{item_id} would quietly take GET /api/mail/rules from the mailbox."""
+    for piece, r in piece_routes():
+        path = re.sub(r"\{[^}]+\}", "1", r.path)
+        for method in r.methods:
+            scope = {"type": "http", "path": path, "root_path": "", "method": method, "headers": []}
+            first = next((x for x in api.app.routes if x.matches(dict(scope))[0] == Match.FULL), None)
+            assert first is not None, f"{piece}: {method} {r.path} is not mounted"
+            frame = isinstance(first, APIRoute) and not first.endpoint.__module__.startswith("apps.")
+            assert not frame, f"{piece}: {method} {r.path} is answered first by the frame's {first.path}"
