@@ -173,3 +173,13 @@ debt:
     lines, so taking a piece out leaves them behind.
   plan: Each piece brings its own stylesheet and script, linked from its pages; the frame keeps the shell's own (path step
     5). Raised by the games role, which moved its own first (3905244); follow the move check in the standard.
+- manual: true
+  piece: feedback
+  kind: page-in-another-piece
+  subject: feedback.html
+  rule: 2
+  since: '2026-11-16'
+  text: The feedback piece's list renders inside the digest's Feedback page template (apps/digest/pages/feedback.html),
+    so two pieces share one page and taking the digest out would take the list with it.
+  plan: Once the frame finds page builders by itself (step 5), the feedback piece brings its own Feedback page and the
+    digest keeps its vote buttons.

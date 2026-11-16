@@ -106,3 +106,9 @@
 **Why:** The owner asked for the state of the debt and reforms, whether new modules are safe, and what work remains.
 **Open:** Builder discovery (front end, small); step 2 on the owner's yes; the two notes writes and steps 3 and 4 after 11-17 06:30. The check runs at test time only: with one shared working tree, a commit hook would trip over other sessions' half-done work.
 **Owner said:** "Can you summarize current state of the architectural debts & reforms. Are we safe to add new modules? What works need to be done and how?"
+
+## 2026-11-16 · architect — the feedback piece, reviewed
+**Did:** Reviewed construction's new feedback piece (8ca74d1) against the standard: it owns nothing, declares its reads, brings its own route, and the frame ledger feedback_uses is written through one frame function, like the cost ledger. 295 tests pass. Recorded by hand that its list renders inside the digest's Feedback page template, so two pieces share one page (manual debt, rule 2; 30 entries). Warned construction that round #5's #16 was briefed before feedback_uses existed.
+**Why:** Construction reported the piece; the owner had put it in charge of the feedback module.
+**Open:** Page discovery is now the blocker for two things: new pieces with pages, and this shared page. #16 at review should cite feedback_uses, not add its own receipts.
+**Owner said:** nothing to me; the owner gave construction the feedback module.
