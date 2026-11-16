@@ -500,3 +500,28 @@ html{overflow-x:hidden}body{overflow-x:clip}
   .set-band{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .set-band-house #agent-mode{grid-column:1/-1}
 }
+
+/* profile pictures in the chat: the agent's replaces the owl when set; the owner's sits beside their messages,
+   once per run, like the owl's */
+html.has-agent-av .brief{--owl:var(--agent-av) !important}
+html.has-me-av .brief .bq-log li.me{position:relative;margin-right:2.4rem;max-width:calc(92% - 2.4rem)}
+html.has-me-av .brief .bq-log li.me::before{content:"";position:absolute;right:-2.4rem;bottom:0;width:1.9rem;height:1.9rem;border-radius:50%;
+  background:var(--me-av) center/cover no-repeat,var(--soft);box-shadow:0 0 0 1px var(--line)}
+html.has-me-av .brief .bq-log li.me:has(+ li.me)::before{visibility:hidden}
+html[data-style=pixel-tech].has-me-av section.brief .bq-log li.me::before{--px:2px;border-radius:0;box-shadow:var(--pb)}
+html[data-style=swiss].has-me-av section.brief .bq-log li.me::before{border-radius:0;box-shadow:none}
+/* the Settings card */
+.av-row{display:grid;grid-template-columns:auto 1fr;gap:.8rem;align-items:center}
+.av-row+.av-row{padding-top:.8rem;border-top:1px solid var(--line)}
+.av{width:3.6rem;height:3.6rem;border-radius:50%;background:var(--soft) center/cover no-repeat;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;color:var(--muted);font:600 1.3rem/1 var(--ui)}
+html.has-me-av .av-me{background-image:var(--me-av)}
+.av-ag{background-image:var(--owl-sys)}
+html.has-agent-av .av-ag{background-image:var(--agent-av)}
+.av-b{display:grid;gap:.35rem;min-width:0}
+.av-b b{font:600 .9375rem/1.2 var(--ui)}
+.av-acts{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.av-acts :is(button,.av-up){display:inline-flex;align-items:center;min-height:2.1rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+.av-up input{position:absolute;width:1px;height:1px;opacity:0}
+.av-acts [hidden]{display:none}
+.av-up:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+html[data-style=pixel-tech] .av{border-radius:0;box-shadow:var(--pb)}

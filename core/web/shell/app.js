@@ -451,3 +451,23 @@ window.paAppearance = (function () {
   });
   try { ["agent", "wiki"].forEach((s) => localStorage.removeItem("pa.section." + s)); } catch (e) {}
 })();
+
+// Profile pictures (owner, 2026-11-16): which are set, from api/profile (remembered on this device for a fast first
+// paint). They become --me-av / --agent-av on <html>, with has-me-av / has-agent-av, so the chat shows them; with no
+// agent picture the owl stays.
+(function () {
+  const root = document.body.dataset.root || "", api = root + "api/";
+  const abs = (p) => new URL(root + p, location.href).href;
+  function apply(j) {
+    const d = document.documentElement;
+    [["owner", "me"], ["agent", "agent"]].forEach(([w, k]) => {
+      if (j && j[w]) { d.style.setProperty("--" + k + "-av", 'url("' + abs(j[w]) + '")'); d.classList.add("has-" + k + "-av"); }
+      else { d.style.removeProperty("--" + k + "-av"); d.classList.remove("has-" + k + "-av"); }
+    });
+    document.dispatchEvent(new CustomEvent("pa:avatars", { detail: j || {} }));
+  }
+  function keep(j) { try { localStorage.setItem("pa.avatars", JSON.stringify(j)); } catch (e) {} apply(j); }
+  try { const c = JSON.parse(localStorage.getItem("pa.avatars") || "null"); if (c) apply(c); } catch (e) {}
+  fetch(api + "profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) keep(j); }).catch(() => {});
+  window.paAvatars = { set: keep };
+})();

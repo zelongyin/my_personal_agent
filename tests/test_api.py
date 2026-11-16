@@ -292,3 +292,16 @@ def test_brief_chat_new_and_history(client):
 def test_brief_chat_file_draft(client):
     assert client.post("/api/brief/chat/file", json={"question": "x", "summary": "y"}).status_code == 403
     assert client.post("/api/brief/chat/file", json={"question": "x", "summary": "y"}, headers=OWNER).status_code == 422  # no briefing yet
+
+
+def test_profile_pictures(client, tmp_path, monkeypatch):
+    import base64
+    monkeypatch.setattr(_S, "paths", type("P", (), {"site_private": str(tmp_path)}), raising=False)
+    assert client.get("/api/profile").status_code == 403
+    assert client.get("/api/profile", headers=OWNER).json() == {"owner": "", "agent": ""}
+    jpg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff fake jpeg").decode()
+    r = client.post("/api/profile/avatar", json={"who": "owner", "image": jpg}, headers=OWNER).json()
+    assert r["owner"].startswith("avatars/owner.jpg?v=") and r["agent"] == "" and (tmp_path / "avatars" / "owner.jpg").exists()
+    assert client.post("/api/profile/avatar", json={"who": "owner", "image": "data:text/plain;base64,eA=="}, headers=OWNER).status_code == 422
+    assert client.post("/api/profile/avatar", json={"who": "someone", "image": jpg}, headers=OWNER).status_code == 422
+    assert client.delete("/api/profile/avatar/owner", headers=OWNER).json()["owner"] == ""

@@ -91,6 +91,55 @@
   </section>
   <div class="settings-foot"><button type="button" id="ap-reset">Back to default</button><span class="small muted" id="ap-status" aria-live="polite"></span></div>
 </form>
+<section class="set-card" id="s-avatars" style="--owl-sys:url('{{ root }}logos/agent/owl-avatar.webp?v=2')"><h2 class="set-h">Profile pictures</h2>
+  <div class="av-row"><span class="av av-me" id="av-me" aria-hidden="true">{{ (owner_name or "You")[:1] }}</span>
+    <div class="av-b"><b>You</b><span class="small muted" id="av-me-st">No picture yet: your messages show without one.</span>
+      <div class="av-acts"><label class="av-up">Choose a photo<input type="file" accept="image/*" data-who="owner"></label><button type="button" data-clear="owner" hidden>Remove</button></div></div></div>
+  <div class="av-row"><span class="av av-ag" aria-hidden="true"></span>
+    <div class="av-b"><b>{{ agent_name }}</b><span class="small muted" id="av-ag-st">The owl, the house's own picture.</span>
+      <div class="av-acts"><button type="button" data-clear="agent" hidden>Use the owl</button><label class="av-up">Choose a photo<input type="file" accept="image/*" data-who="agent"></label></div></div></div>
+  <p class="small muted" id="av-note">Pictures are cropped to a square on this device and kept privately on the house, so every device shows them.</p>
+</section>
+<script>
+(function () {  // Profile pictures: choose a photo (shrunk to a 256px square here), remove it, or put the owl back
+  var api = (document.body.dataset.root || "") + "api/", note = document.getElementById("av-note"), card = document.getElementById("s-avatars");
+  function show(j) {
+    j = j || {};
+    var me = card.querySelector('[data-clear="owner"]'), ag = card.querySelector('[data-clear="agent"]');
+    me.hidden = !j.owner; ag.hidden = !j.agent;
+    document.getElementById("av-me").textContent = j.owner ? "" : document.getElementById("av-me").dataset.init || document.getElementById("av-me").textContent;
+    document.getElementById("av-me-st").textContent = j.owner ? "Shown beside your messages in the chat." : "No picture yet: your messages show without one.";
+    document.getElementById("av-ag-st").textContent = j.agent ? "Your picture, in place of the owl." : "The owl, the house's own picture.";
+  }
+  document.getElementById("av-me").dataset.init = document.getElementById("av-me").textContent;
+  document.addEventListener("pa:avatars", function (e) { show(e.detail); });
+  function square(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+        g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.9));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); bad(new Error("unreadable")); };
+      im.src = url;
+    });
+  }
+  function done(r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); if (window.paAvatars) window.paAvatars.set(j); note.textContent = "Saved."; }); }
+  card.addEventListener("change", function (e) {
+    var f = e.target.closest('input[type=file]'); if (!f || !f.files || !f.files[0]) return;
+    note.textContent = "Saving…";
+    square(f.files[0]).then(function (d) {
+      return fetch(api + "profile/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who: f.dataset.who, image: d }) }).then(done);
+    }).catch(function (err) { note.textContent = "Not saved: " + err.message; }).then(function () { f.value = ""; });
+  });
+  card.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-clear]"); if (!b) return;
+    fetch(api + "profile/avatar/" + b.dataset.clear, { method: "DELETE" }).then(done).catch(function (err) { note.textContent = "Not saved: " + err.message; });
+  });
+})();
+</script>
 {% set sample = top[0] if top else (items[0] if items else none) %}
 {% if sample %}
 <h2 class="set-h set-h-out" id="s-preview">Preview: today’s top item</h2>

@@ -207,3 +207,5 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>section.brief.act .bq-form :is(input,textarea){border:0;padding-left:.7rem;padding-right:.7rem;font-weight:400}
 :root.pa-active .c1>section.brief.act .bq-pic{border:0;border-radius:50%}
 :root.pa-active .c1>section.brief.act .bq-form .toggle{min-height:2.25rem;padding:0 1.05rem;border:0;border-radius:999px;background:var(--accent);color:var(--on-acc);font-weight:600;text-decoration:none}
+:root.pa-active.has-me-av .c1>section.brief.act .bq-log li.me{margin-right:2.05rem;max-width:calc(80% - 2.05rem)}
+:root.pa-active.has-me-av .c1>section.brief.act .bq-log li.me::before{right:-2.05rem;width:1.65rem;height:1.65rem;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}

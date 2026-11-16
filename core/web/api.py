@@ -1227,3 +1227,61 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# Profile pictures (owner, 2026-11-16): the owner's own picture, and the agent's (the owl is the system picture and
+# always available). Kept on the private site as avatars/<who>.jpg, shrunk to a square on the phone before sending;
+# kv avatar.<who> holds a version so pages refetch after a change.
+AVATARS = ("owner", "agent")
+
+
+class AvatarIn(BaseModel):
+    who: str = Field(pattern="^(owner|agent)$")
+    image: str = Field(max_length=2_000_000)  # a data: URL
+
+
+def _avatar_state(c) -> dict:
+    from core import db as _db
+
+    out = {}
+    for who in AVATARS:
+        v = _db.kv_get(c, f"avatar.{who}") or ""
+        out[who] = f"avatars/{who}.jpg?v={v}" if v and (Path(settings().paths.site_private) / "avatars" / f"{who}.jpg").exists() else ""
+    return out
+
+
+@app.get("/api/profile")
+def profile_state(login: str = Depends(owner_login), c=Depends(conn)):
+    """The profile pictures in use, as site-relative paths; empty means the default (none for the owner, the owl)."""
+    return _avatar_state(c)
+
+
+@app.post("/api/profile/avatar")
+def profile_avatar(m: AvatarIn, login: str = Depends(owner_login), c=Depends(conn)):
+    import time
+
+    from core import db as _db
+
+    got = _data_url(m.image)
+    if not got:
+        raise HTTPException(422, "choose a picture")
+    media, data = got
+    if len(data) > 1_000_000:
+        raise HTTPException(422, "that picture is too large")
+    folder = Path(settings().paths.site_private) / "avatars"  # private site only; never in the public build
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{m.who}.jpg").write_bytes(data)
+    _db.kv_set(c, f"avatar.{m.who}", str(int(time.time())))
+    return _avatar_state(c)
+
+
+@app.delete("/api/profile/avatar/{who}")
+def profile_avatar_clear(who: str, login: str = Depends(owner_login), c=Depends(conn)):
+    """Back to the default: no picture for the owner, the owl for the agent."""
+    from core import db as _db
+
+    if who not in AVATARS:
+        raise HTTPException(404, "no such picture")
+    (Path(settings().paths.site_private) / "avatars" / f"{who}.jpg").unlink(missing_ok=True)
+    _db.kv_set(c, f"avatar.{who}", "")
+    return _avatar_state(c)
