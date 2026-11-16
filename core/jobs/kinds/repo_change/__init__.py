@@ -430,6 +430,18 @@ def _union(tree: Path, f: str) -> None:
     theirs.unlink()
 
 
+def _dirty(cwd: Path | None = None) -> list[str]:
+    """The live tree's uncommitted paths. Not through _git: its strip() eats the first line's leading space, which made
+    the first path lose a letter (" M README.md" read as "EADME.md") and slip past the clash checks."""
+    out = subprocess.run(["git", "status", "--porcelain"], cwd=cwd or ROOT, capture_output=True, text=True).stdout
+    paths = []
+    for ln in out.splitlines():
+        if len(ln) > 3:
+            path = ln[3:]
+            paths.append(path.split(" -> ", 1)[1] if " -> " in path else path)
+    return paths
+
+
 def _rebase_onto_main(tree: Path) -> list[str]:
     """Replay the round on today's main. Conflicts the house makes every day resolve themselves: team logs and memory
     (`agent/team/*/log.md`, `memory.md`) keep both sides' lines, since every session appends to them; the Board and Ideas
@@ -472,7 +484,7 @@ def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
         raise RoundError(f"round #{job_id} is {job['status']}, not awaiting approval")
     p = payload(job)
     branch, tree, files = p.get("branch") or branch_name(job_id), Path(p.get("tree") or workdir(job) / "tree"), p.get("files") or []
-    dirty = [ln[3:] for ln in _git(["status", "--porcelain"], ROOT).splitlines()]
+    dirty = _dirty()
     clash = [f for f in dirty if f in files]
     if clash:
         raise RoundError(f"the live tree has uncommitted edits to {', '.join(clash[:3])}; commit or stash them first")
@@ -487,15 +499,39 @@ def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     head = _git(["rev-parse", "main"], ROOT)
     deps = any(f in DEP_FILES for f in files)
     p["deploy"] = {"at": _now(), "from": main_now, "to": head, "api_restarted": _needs_api_restart(files) or deps}
-    if deps:  # the live environment gets the round's packages now, not whenever a timer next runs `uv run`
-        p["deploy"]["deps_synced"] = (SYNC or _sync)()
+    # main has moved: record it now, before anything below can fail, so the round reads deployed with the right undo
+    # range even if a later step breaks (round #5, 2026-11-16: a failed sync left it "ready", and a second tap recorded
+    # an empty range)
     _save(conn, job_id, p, status=STATUS_DONE, finished_at=_now())
-    _cleanup(tree, branch)
     log(f"  round #{job_id}: deployed {main_now[:7]}..{head[:7]}")
-    (REBUILD or _rebuild)()
+    problems = _after(p["deploy"], [("deps_synced", (SYNC or _sync)) if deps else None,
+                                    ("cleanup", lambda: _cleanup(tree, branch)), ("rebuild", REBUILD or _rebuild)])
+    if problems:
+        _save(conn, job_id, p)
     if p["deploy"]["api_restarted"]:
         (RESTART_API or _restart_api)()
     return {"job_id": job_id, "status": STATUS_DONE, **p["deploy"]}
+
+
+def _after(rec: dict, steps: list) -> list[str]:
+    """The steps after main has moved: each runs even if one before it fails, and a failure is written into the round's
+    record (rec["problems"]) instead of raised, since the deploy or undo itself has already happened."""
+    problems = []
+    for step in steps:
+        if not step:
+            continue
+        name, fn = step
+        try:
+            out = fn()
+            if name == "deps_synced":
+                rec[name] = bool(out)
+                if not out:
+                    problems.append("the packages did not sync; run `uv sync --frozen` in the repo")
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"{name} failed: {type(e).__name__}: {str(e)[:160]}")
+    if problems:
+        rec["problems"] = problems
+    return problems
 
 
 def discard(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
@@ -517,19 +553,23 @@ def undo(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     d = p.get("deploy")
     if job["status"] != STATUS_DONE or not d:
         raise RoundError(f"round #{job_id} was not deployed")
-    if _git(["status", "--porcelain"], ROOT):
-        raise RoundError("the live tree has uncommitted changes; commit or stash them first")
+    if not d.get("from") or d.get("from") == d.get("to"):
+        raise RoundError(f"round #{job_id} has no commits recorded to undo; undo it from a terminal")
+    touched = set(_git(["diff", "--name-only", d["from"], d["to"]], ROOT, check=False).splitlines())
+    dirty = _dirty()
+    clash = [f for f in dirty if f in touched]  # other sessions' edits elsewhere in the live tree do not block an undo
+    if clash:
+        raise RoundError(f"the live tree has uncommitted edits to {', '.join(clash[:3])}; commit or stash them first")
     r = subprocess.run(["git", "revert", "--no-edit", f"{d['from']}..{d['to']}"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         subprocess.run(["git", "revert", "--abort"], cwd=ROOT, capture_output=True)
         raise RoundError("revert does not apply cleanly; undo it from a terminal")
     p["undo"] = {"at": _now(), "head": _git(["rev-parse", "main"], ROOT)}
     deps = any(f in DEP_FILES for f in p.get("files") or [])
-    if deps:
-        p["undo"]["deps_synced"] = (SYNC or _sync)()
-    _save(conn, job_id, p, status=STATUS_UNDONE)
+    _save(conn, job_id, p, status=STATUS_UNDONE)  # main has moved back: record it before anything below can fail
     log(f"  round #{job_id}: undone")
-    (REBUILD or _rebuild)()
+    if _after(p["undo"], [("deps_synced", (SYNC or _sync)) if deps else None, ("rebuild", REBUILD or _rebuild)]):
+        _save(conn, job_id, p)
     if _needs_api_restart(p.get("files") or []) or deps:
         (RESTART_API or _restart_api)()
     return {"job_id": job_id, "status": STATUS_UNDONE, **p["undo"]}

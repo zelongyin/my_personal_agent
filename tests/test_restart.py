@@ -208,3 +208,42 @@ def test_deploy_rebase_stops_on_a_code_conflict(house, monkeypatch):  # noqa: F8
     tree = Path(json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (jid,)).fetchone()["payload"])["tree"])
     assert (tree / "core/web/api.py").read_text() == "round\n"  # the round is left as it was built
     assert c.execute("SELECT status FROM jobs WHERE id = ?", (jid,)).fetchone()["status"] == "awaiting_approval"
+
+
+def test_a_step_that_breaks_after_main_moves_never_leaves_the_round_ready(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    """Round #5, 2026-11-16: the sync raised after the fast-forward, the round stayed 'ready', a second tap recorded an
+    empty undo range. Now the record is saved as soon as main moves, and later failures are written into it."""
+    c, repo, jid = house["conn"], house["repo"], house["job_id"]
+    monkeypatch.setattr(rc, "BUILDER", builder({"pyproject.toml": "[project]\nname='x'\n", "agent/team/x.md": "h\n"}))
+    assert worker.run_one(c, worker.claim_next(c))["status"] == "awaiting_approval"
+
+    def broken():
+        raise FileNotFoundError("uv")
+    monkeypatch.setattr(rc, "SYNC", broken)
+    out = rc.deploy(c, jid)
+    assert out["status"] == "done" and out["from"] != out["to"] and "deps_synced failed: FileNotFoundError" in out["problems"][0]
+    assert rc.rounds(c)[0]["status"] == "done" and rc.rounds(c)[0]["deploy"]["problems"]
+    with pytest.raises(rc.RoundError, match="not awaiting approval"):
+        rc.deploy(c, jid)  # a second tap is refused, so the undo range stays right
+    # an unrelated uncommitted file (the app writes the Ideas file all day) does not block the undo
+    (repo / "notes.txt").write_text("another session\n")
+    monkeypatch.setattr(rc, "SYNC", lambda: True)
+    u = rc.undo(c, jid)
+    assert u["status"] == "undone" and (repo / "notes.txt").exists() and not (repo / "pyproject.toml").exists()
+
+
+def test_undo_refuses_an_empty_range_and_a_clash(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    c, repo, jid = house["conn"], house["repo"], house["job_id"]
+    monkeypatch.setattr(rc, "BUILDER", builder({"README.md": "x\n", "agent/team/x.md": "h\n"}))
+    worker.run_one(c, worker.claim_next(c))
+    rc.deploy(c, jid)
+    (repo / "README.md").write_text("edited live\n")
+    with pytest.raises(rc.RoundError, match="uncommitted edits to README.md"):
+        rc.undo(c, jid)
+    (repo / "README.md").write_text("x\n")
+    p = json.loads(c.execute("SELECT payload FROM jobs WHERE id = ?", (jid,)).fetchone()["payload"])
+    p["deploy"]["from"] = p["deploy"]["to"]
+    c.execute("UPDATE jobs SET payload = ? WHERE id = ?", (json.dumps(p), jid))
+    c.commit()
+    with pytest.raises(rc.RoundError, match="no commits recorded"):
+        rc.undo(c, jid)
