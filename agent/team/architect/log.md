@@ -112,3 +112,9 @@
 **Why:** Construction reported the piece; the owner had put it in charge of the feedback module.
 **Open:** Page discovery is now the blocker for two things: new pieces with pages, and this shared page. #16 at review should cite feedback_uses, not add its own receipts.
 **Owner said:** nothing to me; the owner gave construction the feedback module.
+
+## 2026-11-16 · architect — a correction on round #5
+**Did:** Corrected my earlier note, checked in the round's tree: round #5's base is 8ca74d1, the feedback piece's own commit, so it already has core/feedback_uses.py and the readers' receipts, and no rebase conflict with them is expected. Only its brief does not mention the ledger, so construction checks at review that #16 cites feedback_uses. The feedback piece's purpose no longer has an "and".
+**Why:** Construction pointed it out; I had told the owner the round might clash with those edits.
+**Open:** As before.
+**Owner said:** nothing new.
