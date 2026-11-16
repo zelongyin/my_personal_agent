@@ -14,15 +14,3 @@ items:
   status: 'yes'
   reply: ''
   replied: '2026-11-14'
-- id: signals-round
-  title: Signals between pieces, starting with mail
-  text: Build the frame's signals as the module standard describes them (wiki/notes/module-standard.md, Signals), with a
-    signals table and its delivery, kinds defined in the frame, an origin on every signal, a hop cap, a daily cap, a key and
-    an off switch per arrow. Then move mail's events to the calendar onto event.found, newsletter links to the digest onto
-    links.found and the diary's new entry to the wiki onto a signal, so nothing you see changes, and delete the matching
-    entries in apps/debt.yaml.
-  who: architect
-  since: '2026-11-14'
-  note: Step 2 of the plan in the module standard, in a round of its own. Mail to the calendar stays automatic into From
-    the agent, the contained mode it has already earned.
-  status: open
