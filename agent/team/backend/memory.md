@@ -1,11 +1,12 @@
 # Back end memory
 
 ## State of the house (2026-11-11)
-- Furniture live: digest (06:00), briefing (06:20, Sonnet, follow-up chat under the card capped $0.30/day, ~$0.01 a turn after the first), mailbox (every 30 min, Gmail IMAP read-only, Haiku triage, push for priority ≥ 8), markets (14:30, Twelve Data primary; Alpha Vantage is rate-limited and only a fallback), diary (23:30, Sonnet, ~$0.015 an entry, writes `wiki/diary/<day>.md`), board (static, from `wiki/board.yaml`). See [[pa-phase1-status-2026-11-09]].
+- Furniture live: digest (06:00), briefing (06:20, Sonnet, follow-up chat under the card capped $0.30/day, ~$0.01 a turn after the first), mailbox (every 5 min since 11-16, owner: cost follows mail count; Gmail IMAP read-only, Haiku triage, push for priority ≥ 8 or a push rule), markets (14:30, Twelve Data primary; Alpha Vantage is rate-limited and only a fallback), diary (23:30, Sonnet, ~$0.015 an entry, writes `wiki/diary/<day>.md`), board (static, from `wiki/board.yaml`). See [[pa-phase1-status-2026-11-09]].
 - Units: `ops/deploy/pa-units`, installed root-owned at /usr/local/sbin by the owner 2026-11-14 (--init done; manifest /etc/pa-units.list), installs ops/systemd's cards, refusing any that run as root or use settings outside its allowlist; `sudoers-pa` allows only the bare helper plus restarts/runs/logs. Agents run `make install-units`; Settings schedule changes apply at once. digest-retry and markets-intraday timers are on.
 - Phase 1 acceptance passed: 2026-11-11 to 11-13 ran unattended (11-12's digest partial: arXiv listed nothing on Veterans Day); Board item removed 2026-11-14.
 - SSH to pa-node-1 accepts the `zelong-home` key and the owner's MacBook key (added 2026-11-11); password auth and Tailscale SSH are off.
-- Stanford mail: Office 365 tenant blocks IMAP and app registrations; the owner has not decided on forwarding. Gmail is read over IMAP with an app password.
+- Stanford mail: Office 365 blocks IMAP and app registrations, so the owner forwards it to Gmail (working since 11-12: 44 messages to @stanford.edu by 11-16). Gmail is read over IMAP with an app password.
+- Before removing a Board item, answer its replies in the thread (`python -m apps.board.say`): removing it drops them unseen (the owner's "Stanford email is forwarded, check" went unanswered from 11-12 to 11-16).
 - A claude.ai subscription cannot power the app (no API); the pipeline uses the Console key, the construction builder uses the Claude Code login.
 
 ## How things are done here

@@ -262,3 +262,9 @@
 **Why:** construction's notice; the owner said go now for mail rules in the owl, mid-trial ("Now - I need to test tmrw").
 **Open:** the owner tests rules with the owl on Mon 11-16; the trial review on Tue should treat questions before and after 00:17 11-16 separately.
 **Owner said:** (relayed) "Now - I need to test tmrw".
+
+## 2026-11-16 00:40 · back end ("261114 back end 2"): construction's owl and mail changes, checked
+**Did:** Read construction's 9385cf7 (owl drafts kept with the answer until tapped; POST /api/active/drafts/{id}/{kind} in apps/active/routes.py) and 7d9744c (mail every 5 minutes): both fine; 287 tests; the timer runs at :x0/:x5. Checked the Stanford claim: 44 messages to @stanford.edu since 11-12. Memory: Stanford forwarding works; the 5-minute mail check; answer a Board item's replies before removing it.
+**Why:** construction's notice of the owner's requests of 11-16; a back-end session removed the stanford-mail item on 11-12 with the owner's reply unanswered.
+**Open:** (nothing new)
+**Owner said:** (relayed) "The Stanford email is forwarded, check".
