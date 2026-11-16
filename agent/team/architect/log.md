@@ -94,3 +94,9 @@
 **Why:** The back end asked whether the header should declare routes. They are the doors the owner's taps come through, so they belong in the definition.
 **Open:** Suggested to the back end: attach owner_login when the frame mounts a router, so a piece that forgets it is refused anyway, and a test that no frame route swallows a piece's path.
 **Owner said:** nothing new; the question came from the back end.
+
+## 2026-11-16 · architect — the routes hardening, checked
+**Did:** Checked the back end's 2e39e2d: include_piece mounts each piece router with the frame's own owner check, and a test fails when a frame route would answer a piece path first. Tests pass, debt unchanged at 29. Recorded it in the standard's step 5.
+**Why:** The back end built both suggestions.
+**Open:** Step 2 waits on the owner's yes; steps 3 and 4 after 11-17 06:30.
+**Owner said:** nothing new.
