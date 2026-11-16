@@ -16,8 +16,10 @@ listens: {}
 shows: [Games]
 budget: {run_cost_cap_usd: 0}
 flow:
-  - wait: "When you open Games"
-  - show: "Plays Minesweeper in your browser; nothing is saved in the house"
+  - code: "On every site build, reads config/games.yaml for the defaults a device starts with"
+  - show: "Writes the Games page, with its own script and stylesheet beside it"
+  - wait: "Until you open Games"
+  - code: "Plays in your browser; your look, board size and best time stay on the device"
 ---
 
 ## What it is for

@@ -172,3 +172,14 @@ not called unless the feed opts in, and a broken API records an error without lo
 **Open:** CNBC, Yahoo, Nasdaq, OpenAI and Hugging Face publish no image a reader can see; only the article
 page's `og:image` would work, which means fetching the page and is outside "official APIs and feeds only".
 Asked the owner rather than deciding.
+
+## 2026-11-16 · games session — the flow field, corrected
+**Did:** the architect added `flow:` to every module file (21f6c78). The two steps written for games skipped
+the build entirely, so the page appeared from nowhere and the `config/games.yaml` read declared in
+`record.reads` had no step to live in. Now four steps: read the config on every site build, write the page
+with its script and stylesheet beside it, wait for the owner to open Games, play in the browser with the
+device keeping its own look, size and best time. All four render on the Furniture page.
+**Why:** each role keeps its own module file true.
+**Open:** nothing. games has no debt or warnings; the house reads 29 debt and 5 warnings.
+**Checked:** the three new checks do not touch games — no commas inside braced values, status is standard not
+flagged, and the piece owns no table for the frame to write.
