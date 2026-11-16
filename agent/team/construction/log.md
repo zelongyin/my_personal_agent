@@ -96,3 +96,9 @@
 **Why:** Back end's report of round #5's deploy; the owner's ask to see which profile a vote went into.
 **Open:** None of the new taste proposals is approved yet, so no vote shows "In profile.md" until the owner approves one (Dev, Feedback, Taste).
 **Owner said:** (via the back end) asked for round #5's deploy to be finished.
+
+## 2026-11-16 · construction (Remote Control session) — briefing in the owl, no cap today
+**Did:** `73a6080`: the briefing sends `briefing.written` (new kind in core/signals.py) and the owl says it in its chat (apps/active/signals.py; model "briefing"; waits while the mode is off; heard at each look before quiet hours). "No cap today" under the chat and on Settings, Agent lifts the owl's dollar caps until local midnight (kv `active.uncapped_day`; count cap stays). Staged the two module files and settings.html as HEAD plus my lines, since another session (architect: flow sections; someone: settings.html) had uncommitted edits there.
+**Why:** Owner: "Give the owl an option to ignore spending cap today"; "the briefing is not displayed today … merge them … let the owl say that".
+**Open:** The first briefing in the owl's chat is this morning's (06:20); yesterday's is skipped by design. Owl changes made during the trial at the owner's word; the trial review should note the briefing messages.
+**Owner said:** the two lines above.
