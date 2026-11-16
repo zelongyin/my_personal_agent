@@ -6,8 +6,8 @@
 - Recipe YAML: `set` values are strings or label→value maps; anything missing is Unchanged; `extras` hold toolbox entries; Steps/Grid toggle remembered in `pa.wiki.recipe-view`. Format doc: `wiki/README.md`.
 - `.rx-set .pv` must wrap: a nowrap value widened the page 4–6 px on 2026-11-11.
 - Pixel-tech's pixel face draws C like 0 (Cl2 → 0l2), so recipe step headings use `--read` there; Wiki headings get `logos/pixel-tech/quantum-lab.webp`, Team gets `agent.webp`.
-- Shell conventions relied on: `section` template var (agent|wiki), `wiki_tabs` global set in `core/web/build.env()`, pages under `wiki/<kind>/` use `root="../../"`, templates get `agent_name`.
-- The Ox-gen etch was read from photos: the recipe name after "(from" and whether Pump-out is a step are unverified until the owner checks at the ICP300 (Board item recipe-check).
+- Shell conventions relied on: `section` template var (agent|dev|wiki), `wiki_tabs`/`dev_tabs` globals from `core/web/build.env()`, pages under `<section>/<kind>/` use `root="../../"`, templates get `agent_name`.
+- Recipes (2026-11-16): Ox-gen etch (S088 … (from slab), rev 7) and Ox-gen chamber clean (20260205 Chamber clean Ar Cl2 O2, rev 4), both ICP300 #1, both from photos. The owner said Pump out is the system default: leave it out of recipes. When a screen shows no duration, count it like the tool (stabilise phases at their maximum) and say so in a comment.
 - 2026-11-11 the owner chose the original Remote Control sessions as the role owners; the tmux "wiki manager" copy of this transcript stood down. Before touching wiki files, still check ListAgents and `git status apps/wiki` for a second copy.
 - Team tab (2026-11-11, a84614e): `wiki/team/index.html` directory + `wiki/team/<role>/{index,memory,handoffs}.html` and `notes/<slug>.html`; handoff anchors `h<n>` count from the file's first entry; a handoff's `**Label:**` lines render as separate paragraphs, so keep one label per line.
 - Blog (2026-11-11, 8648c80): `wiki/blog/<date>-<slug>.md`, frontmatter title/date/author/summary, one H1 then `##` sections; the page shows a Contents list and links Notes whose title the text mentions, so name notes by their exact title in articles.
@@ -16,3 +16,4 @@
 - Every subpage includes `_back.html` (href, label) above its h1; keep that when adding a kind. Pixel-tech logo selectors allow `.back+h1`.
 - Dev's tab row is `content.dev_row(tabs)`: Feedback (apps/digest's feedback.html, the owner's choice 2026-11-12) first, then the Dev kinds; keep Feedback first when reordering. The Dev button defaults to feedback.html.
 - Dev, Changes (2026-11-16): `content.CHANGES_TAB` in `dev_row` after Furniture; page from `core.history.changes()`, redrawn from /api/history. The wiki listens for `page.written` (`apps/wiki/signals.py`) instead of being called by the diary.
+- Board items in `wiki/board.yaml` gain app-written replies that sit uncommitted; to close an item, stage only its removal on top of HEAD (`git hash-object -w` + `git update-index --cacheinfo`), never commit the whole file.

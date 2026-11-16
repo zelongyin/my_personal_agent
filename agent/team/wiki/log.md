@@ -60,3 +60,10 @@
 **Why:** requests #17 (house-history) and #18 (signals-round).
 **Open:** nothing.
 **Owner said:** (approved ideas house-history and signals-round).
+
+## 2026-11-16 · wiki (Remote Control session pa-c7)
+**Read at start:** shared/memory.md, wiki/memory.md, the last three handoffs, wiki/inbox.md (five messages: two FYIs, two owner replies on recipe-check, the architect's module-file fields).
+**Did:** new recipe `wiki/recipes/oxgen-chamber-clean.yaml` ("Ox-gen chamber clean": 20260205 Chamber clean Ar Cl2 O2, rev 4, author slab, ICP300 #1; five steps, from two photos taken 2026-11-16 14:06); the duration (42 min) is computed, not read. The Ox-gen etch took the owner's answers: name "… (from slab)", Pump out removed as the system default (`2b5d555`). Board item recipe-check closed (`dc7cdbe`, only the removal staged; the app's other replies stay uncommitted). Inbox cleared; memory folded (stale recipe-check line replaced, shell-conventions line updated to three sections).
+**Why:** the owner: "Can you add these to the recipe as ox-gen chamber clean", and their replies on recipe-check.
+**Open:** nothing. apps/wiki/module.md unchanged: adding recipes changes no piece behaviour.
+**Owner said:** "it is (from slab) in the title. and you can leave the pump out part out - that's system default."; "Closing this".
