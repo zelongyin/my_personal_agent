@@ -22,10 +22,11 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from core import db, sources_cfg
 from core import inbox as inbox_mod
+from core import sources_cfg
 from core.auth import owner_login
 from core.config import settings
+from core.web.deps import conn  # one per request, for the frame's routes and the pieces' own
 
 app = FastAPI(title="pa", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -66,14 +67,6 @@ class NoteIn(BaseModel):
 URL_RE = re.compile(r"^https?://\S+$")
 IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "image/heic": ".heic"}
 MAX_UPLOAD = 15 * 1024 * 1024
-
-
-def conn():
-    c = db.connect()
-    try:
-        yield c
-    finally:
-        c.close()
 
 
 @app.get("/api/health")
@@ -1140,6 +1133,21 @@ def timeline(login: str = Depends(owner_login), c=Depends(conn), limit: int = 30
         " FROM feedback f JOIN items i ON i.id = f.item_id ORDER BY f.created_at DESC LIMIT ?", (limit,))]
     events = sorted(notes + votes, key=lambda e: e["created_at"], reverse=True)[:limit]
     return events
+
+
+def _mount_piece_routes() -> None:
+    """Module standard step 5, begun: a piece may bring its own routes (apps/<piece>/routes.py, an APIRouter named
+    `router`); the frame mounts every one it finds without naming the piece. Each must depend on owner_login
+    (tests/test_piece_routes.py)."""
+    import importlib
+
+    from core.config import ROOT
+    for d in sorted((ROOT / "apps").iterdir()):
+        if (d / "routes.py").is_file():
+            app.include_router(importlib.import_module(f"apps.{d.name}.routes").router)
+
+
+_mount_piece_routes()
 
 
 def main() -> None:

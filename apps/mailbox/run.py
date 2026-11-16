@@ -18,7 +18,7 @@ from core import db, runs, schedules
 from core.config import secret
 from core.items import utcnow
 
-from . import events, imap, news, store, triage
+from . import events, imap, news, rules, store, triage
 from .build import build, cfg
 
 APP = "mailbox"
@@ -51,15 +51,16 @@ def fetch(conn: sqlite3.Connection, c: dict, account: str, password: str, log=lo
 
 
 def alert(conn: sqlite3.Connection, c: dict, dry: bool, log=log) -> int:
-    """Newly triaged messages at or above alert_threshold: push to the installed app (and email only if alert_email)."""
+    """Newly triaged messages at or above alert_threshold, or matched by an owner's rule that asks for a push: push to
+    the installed app once each (and email only if alert_email)."""
     thr = int(c.get("alert_threshold", 8))
     rows = conn.execute("SELECT m.item_id, m.from_name, m.from_addr, m.summary, m.priority, i.title, i.url, i.published_at FROM mail m JOIN items i ON i.id=m.item_id"
-                        " WHERE m.status='open' AND m.alerted_at IS NULL AND m.priority >= ? ORDER BY m.priority DESC", (thr,)).fetchall()
+                        " WHERE m.status='open' AND m.alerted_at IS NULL AND (m.priority >= ? OR m.rule_push = 1) ORDER BY m.priority DESC", (thr,)).fetchall()
     if not rows:
         return 0
     all_ids = [r["item_id"] for r in rows]
     rows = store.collapse([dict(r) for r in rows])  # four identical "Security alert" mails → one line, one push
-    lines = [f"[{r['priority']}] {r['from_name'] or r['from_addr']} — {r['title']}" + (f" (×{r['copies']})" if r["copies"] > 1 else "")
+    lines = [f"[{r['priority'] if r['priority'] is not None else '–'}] {r['from_name'] or r['from_addr']} — {r['title']}" + (f" (×{r['copies']})" if r["copies"] > 1 else "")
              + f"\n    {r['summary']}\n    {r['url']}" for r in rows]
     text = f"{len(rows)} key message(s) in Gmail:\n\n" + "\n\n".join(lines) + "\n\nMailbox tab: see the private site."
     if not dry:
@@ -121,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
             _, version = triage.system_prompt(conn)
             res = reader.triage(triage.inputs_for(conn, ids))
             store.apply_triage(conn, run_id, res.rows, res.model, version)
+            n_ruled = rules.stamp(conn, ids)  # the owner's rules: their priority for what they match, and a push even if the Reader failed
+            if n_ruled:
+                log(f"  rules: {n_ruled} message(s) matched the owner's mail rules")
             cost, tok_in, tok_out = res.cost_usd, res.tokens_in, res.tokens_out
             log(f"  triage: {len(res.rows)} of {len(ids)} with {res.model}, ${cost:.4f}" + (f"; {res.n_invalid} invalid, {res.n_missing} missing" if res.n_invalid or res.n_missing else ""))
             errors += [f"triage: {e}" for e in res.errors]

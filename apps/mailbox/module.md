@@ -5,14 +5,16 @@ purpose: Sort the owner's mail by what matters to them.
 status: flagged
 trigger:
   clock: "*:00/30"
+  owner: [a mail rule saved or removed on the Mail page, or saved from the owl's card]
 sources:
   gmail: {origin: outside, access: IMAP, read-only; nothing is marked, moved or deleted}
+  owner's mail rules: {origin: owner, access: typed on the Mail page, or drafted by the owl and saved by the owner's tap}
 goal:
-  prompt: prompts/triage.v3.md
+  prompt: prompts/triage.v4.md
   tools: none
   output: Triage checked with pydantic, with at most one MailEvent per message
 record:
-  owns: [mail, mail_events]
+  owns: [mail, mail_events, mail_rules]
   reads: [profile.md, events]
   frame: [items, scores, feedback, runs]
 acts:
@@ -27,10 +29,16 @@ budget: {run_cost_cap_usd: 0.2}
 
 Every half hour it reads new mail and the Reader gives each message a priority, a kind, a one-line summary and whether it needs a reply. Priority 8 and above pushes a notification to the phone.
 
+The owner can also set rules for a while, such as "mail from Plassys is high priority until Friday, and push it". A rule is a few words, a priority, a last day and whether to push. The owner sets rules on the Mail page, or the owl drafts one and the owner taps Save. Rules end by themselves after their last day. Code: `rules.py`; routes: `routes.py`.
+
 ## How it decides
 
 A tool-less model reads each message as data. It may attach one dated event, which plain code adds to the From the agent calendar, a calendar only the house writes. Article links from newsletters go to the reading tabs.
 
+Rules in force are part of the Reader's instructions, as the owner's words, outside the mail's `<data>`. After the Reader answers, plain code applies them again: a message is matched when one of the rule's comma-separated words appears in its sender's name, its address, its list or its subject, ignoring case. A matched message gets the rule's priority, the highest one when several rules match. A push rule pushes each matched message once, through the usual alert path, even below priority 8. The Reader's own priority stays in its `scores` row for comparison, and `mail.rules` notes which rules matched.
+
+Routes (the frame mounts `routes.py`; owner only): `GET /api/mail/rules` lists the rules in force, `POST /api/mail/rules` takes `{match, priority (0-10 or high/normal/low), until (YYYY-MM-DD, inclusive, local; empty means a week), push, note, source (app or owl)}` and returns the rule or a 422 with the reason, and `DELETE /api/mail/rules/{id}` takes a rule off. A rule taken off or past its day stays on record.
+
 ## Take it out and
 
-The Mail page goes, events stop arriving from mail, and newsletter links leave the reading tabs. It does the calendar's job and the digest's job itself, which is its debt; signals will hand both back.
+The Mail page goes, events stop arriving from mail, and newsletter links leave the reading tabs. The owl's mail-rule cards stop working: Save gets a 404. It does the calendar's job and the digest's job itself, which is its debt; signals will hand both back.

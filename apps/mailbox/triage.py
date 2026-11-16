@@ -18,7 +18,9 @@ from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE, chunks
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v3.md"
+from . import rules
+
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v4.md"
 KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
 
 TRIAGE_TOOL = {
@@ -187,9 +189,20 @@ def examples(conn: sqlite3.Connection | None, limit: int = EXAMPLES) -> str:
     return "\n".join(ln for _, ln in lines[:limit]) or "(nothing yet)"
 
 
+def rules_text(conn: sqlite3.Connection | None) -> str:
+    """The owner's live mail rules (rules.py), for the prompt: their own words, outside <data>."""
+    if conn is None:
+        return "(none in force)"
+    try:
+        return rules.prompt_text(rules.active(conn))
+    except sqlite3.OperationalError:  # a database from before the rules table
+        return "(none in force)"
+
+
 def system_prompt(conn: sqlite3.Connection | None = None) -> tuple[str, str]:
     p = load_prompt(PROMPT_FILE)
-    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip(), examples=examples(conn)), p.version
+    return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip(), examples=examples(conn),
+                    rules=rules_text(conn)), p.version
 
 
 class ClaudeTriage:

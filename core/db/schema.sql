@@ -208,6 +208,8 @@ CREATE TABLE IF NOT EXISTS mail (
   done_at      TEXT,
   alerted_at   TEXT,
   news_at      TEXT,                          -- when links were exported to the digest (newsletters)
+  rules        TEXT,                          -- the owner's mail rules this message matched (JSON ids, apps/mailbox/rules.py)
+  rule_push    INTEGER NOT NULL DEFAULT 0,    -- 1 when one of them asks for a push
   created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE (account, folder, uidvalidity, uid)
 );
@@ -454,4 +456,15 @@ CREATE TABLE IF NOT EXISTS active_distill_inputs (    -- which ratings a memory 
   run_id      INTEGER NOT NULL REFERENCES active_distills(id),
   rating_id   INTEGER NOT NULL REFERENCES active_ratings(id),
   PRIMARY KEY (run_id, rating_id)
+);
+CREATE TABLE IF NOT EXISTS mail_rules (               -- the owner's temporary mail rules (apps/mailbox/rules.py), set in the app or by the owl
+  id          INTEGER PRIMARY KEY,
+  match       TEXT NOT NULL,                 -- comma-separated terms; a rule applies when one appears in sender name, address, list or subject
+  priority    INTEGER NOT NULL,              -- 0-10, the triage scale; it replaces the model's priority for the mail it matches
+  push        INTEGER NOT NULL DEFAULT 0,    -- 1: each matching message is pushed once, even below alert_threshold
+  until       TEXT NOT NULL,                 -- local date (YYYY-MM-DD), inclusive: the rule stops when that day ends
+  note        TEXT,                          -- the owner's words
+  source      TEXT NOT NULL DEFAULT 'app',   -- app | owl
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  removed_at  TEXT                           -- taken off by the owner: kept for the record
 );

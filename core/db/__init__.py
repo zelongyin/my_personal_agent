@@ -43,6 +43,8 @@ MIGRATIONS = [
     ("active_memory", "retired_by", "INTEGER"),
     ("active_calls", "answer", "TEXT"),  # apps/active traces (2026-11-14): the whole answer and a summary of the reasoning
     ("active_calls", "thought", "TEXT"),
+    ("mail", "rules", "TEXT"),  # apps/mailbox/rules.py (2026-11-15): the owner's rules this message matched (JSON ids)
+    ("mail", "rule_push", "INTEGER NOT NULL DEFAULT 0"),  # 1 when one of them asks for a push
 ]
 
 

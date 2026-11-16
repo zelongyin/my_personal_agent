@@ -4,7 +4,7 @@
 <article class="card ml{{ ' is-done' if m.status == 'done' }}" data-id="{{ m.item_id }}" data-priority="{{ m.priority if m.priority is not none else '' }}" id="m{{ m.item_id }}">
   {% if m.priority is not none %}<span class="score" title="priority"><span class="vh">Priority </span>{{ m.priority }}</span>{% endif %}
   <div class="head"><div class="lead">
-    <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %} <span class="when">{{ m.when }}</span></div>
+    <div class="outlet">{{ m.from_name or m.from_addr }}{% if m.list_id %} <span class="kind">{{ m.kind or 'newsletter' }}</span>{% elif m.kind and m.kind != 'other' %} <span class="kind">{{ m.kind }}</span>{% endif %}{% if m.needs_reply %} <span class="kind reply">reply</span>{% endif %}{% if m.rules %} <span class="kind rule" title="One of your mail rules set this priority">rule</span>{% endif %} <span class="when">{{ m.when }}</span></div>
     <h3 class="title"><button type="button" class="open" aria-haspopup="dialog">{{ m.title }}</button>{% if m.on_cal %} <svg class="oncal" viewBox="0 0 16 16" role="img" aria-label="Its event is on your calendar"><title>Its event is on your calendar</title><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1.5v3M11 1.5v3M5.5 10.5l1.7 1.6 3.3-3.3"/></svg>{% endif %}{% if m.copies > 1 %} <span class="copies" title="{{ m.copies }} copies of this message; Done covers all of them">×{{ m.copies }}</span>{% endif %}</h3>
   </div></div>
   {% if m.summary or m.ev %}<div class="sumrow">{% if m.summary %}<p class="reason">{{ m.summary }}</p>{% endif %}
@@ -57,6 +57,21 @@ html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[dat
 .ml .fb-pop[hidden]{display:none}
 .ml .fb-pop .note{flex:1 1 100%;min-width:0}
 .ml-empty{color:var(--muted);padding:.5rem 0 1rem}
+.ml .outlet .kind.rule{color:var(--accent);border-color:var(--accent)}
+.ml-rules{list-style:none;margin:0 0 .6rem;padding:0;border:1px solid var(--line);border-radius:.7rem;background:var(--card)}
+.ml-rules li{display:grid;grid-template-columns:1fr auto;gap:.1rem .5rem;align-items:baseline;padding:.45rem .7rem;font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
+.ml-rules li+li{border-top:1px solid var(--line)}
+.ml-rules li.ml-empty{display:block;padding:.45rem .7rem}
+.ml-rules .w{font-weight:600}.ml-rules .p,.ml-rules .u,.ml-rules .n{grid-column:1;color:var(--muted);font:500 .8125rem/1.35 var(--ui)}
+.ml-rules .x{all:unset;grid-column:2;grid-row:1 / span 3;cursor:pointer;width:2rem;height:2rem;border-radius:999px;text-align:center;font:400 1.25rem/2rem var(--ui);color:var(--muted)}
+.ml-rules .x:hover,.ml-rules .x:focus-visible{color:var(--bad);background:var(--soft)}
+.ml-rule-form{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .6rem}
+.ml-rule-form input:not([type=checkbox]),.ml-rule-form select{min-width:0;min-height:2.4rem;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.ml-rule-form input[name=match]{flex:1 1 100%}
+.ml-rule-form input[type=checkbox]{width:1.2rem;height:1.2rem;margin:0;accent-color:var(--accent)}
+.ml-rule-form button{min-height:2.4rem;border:0;border-radius:.6rem;padding:0 1rem;background:var(--accent);color:var(--on-acc);font:600 .9375rem/1 var(--ui);cursor:pointer}
+.ml-rule-form .push{display:inline-flex;gap:.3rem;align-items:center;font:500 .875rem/1 var(--ui)}
+.ml-rule-form .st{flex:1 1 100%;margin:0;color:var(--muted);font:500 .8125rem/1.35 var(--ui)}.ml-rule-form .st:empty{display:none}
 .ml-ev{align-self:stretch;margin:.3rem 0 0;padding:.4rem .6rem;border:1px dashed var(--line);border-radius:.5rem;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
 .ml-ev.ok{border-style:solid;border-color:var(--ok)}
 .ml-ev .st{display:block;color:var(--muted);font:500 .75rem/1.4 var(--ui)}
@@ -99,6 +114,19 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 <details class="ml-done" id="ml-done-wrap"{% if not inbox and not priority %} open{% endif %}>
   <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
   <section id="ml-done">{% for m in done %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing completed yet.</p>{% endfor %}</section>
+</details>
+<details class="ml-done" id="ml-rules-wrap">
+  <summary>Your rules for now <span id="ml-rules-count"></span></summary>
+  <p class="small muted">Mail whose sender, address, list or subject contains a rule's words gets the rule's priority until its last day, and a push rule sends each such message to your phone. Rules apply to mail that arrives while they are in force; the owl can set them too.</p>
+  <ul class="ml-rules" id="ml-rules"><li class="ml-empty">Loading…</li></ul>
+  <form class="ml-rule-form" id="ml-rule-form" autocomplete="off">
+    <input name="match" required minlength="2" maxlength="300" placeholder="Words, e.g. Plassys, quac.org" aria-label="Which mail: words from the sender, address, list or subject, with commas between">
+    <select name="priority" aria-label="Priority"><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+    <input type="date" name="until" aria-label="Last day (inclusive)">
+    <label class="push"><input type="checkbox" name="push"> Push</label>
+    <button type="submit">Add</button>
+    <p class="st" id="ml-rule-st" aria-live="polite"></p>
+  </form>
 </details>
 <dialog class="ml-dlg" id="ml-dlg" aria-labelledby="ml-dlg-title">
   <div class="hd"><div><div class="from" id="ml-dlg-from"></div><h2 id="ml-dlg-title"></h2></div><button type="button" class="x" id="ml-dlg-x" aria-label="Close">×</button></div>
@@ -223,6 +251,32 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   });
   document.getElementById('ml-dlg-x').addEventListener('click', function(){ dlg.close(); });
   dlg.addEventListener('click', function(e){ if(e.target===dlg) dlg.close(); });
+  // the owner's mail rules (rules.py), read from the API since the owl can add one between builds
+  var rl=document.getElementById('ml-rules'), rf=document.getElementById('ml-rule-form'), rst=document.getElementById('ml-rule-st'), rc=document.getElementById('ml-rules-count');
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function dayName(s){ var d=new Date(s+'T12:00:00'); return isNaN(d)?s:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
+  function showRules(list){
+    rc.textContent=list.length?'('+list.length+')':'';
+    rl.innerHTML=list.length?list.map(function(r){
+      return '<li data-id="'+(+r.id)+'"><span class="w">'+esc(r.match)+'</span><span class="p">'+esc(r.level)+' priority ('+(+r.priority)+')'+(r.push?', with a push':'')+'</span>'
+        +'<span class="u">until '+esc(dayName(r.until))+' inclusive'+(r.source==='owl'?' · set with the owl':'')+'</span>'+(r.note?'<span class="n">“'+esc(r.note)+'”</span>':'')
+        +'<button type="button" class="x" aria-label="Remove the rule for '+esc(r.match)+'" title="Remove">×</button></li>';
+    }).join(''):'<li class="ml-empty">None in force.</li>';
+  }
+  function loadRules(){ return fetch(api+'mail/rules',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) showRules(j.rules||[]); else rl.innerHTML='<li class="ml-empty">Could not load the rules.</li>'; }).catch(function(){ rl.innerHTML='<li class="ml-empty">Could not load the rules.</li>'; }); }
+  function why(j, r){ return typeof j.detail==='string'?j.detail:Array.isArray(j.detail)?j.detail.map(function(x){ return x.msg; }).join('; '):'HTTP '+r.status; }
+  function resetUntil(){ var t=new Date(), w=new Date(t.getFullYear(),t.getMonth(),t.getDate()+7); rf.elements.until.min=ymd(t); rf.elements.until.value=ymd(w); }
+  rl.addEventListener('click', async function(e){ var b=e.target.closest('.x'); if(!b) return; var li=b.closest('li');
+    try{ var r=await fetch(api+'mail/rules/'+li.dataset.id,{method:'DELETE'}); if(!r.ok) throw new Error(why(await r.json().catch(function(){ return {}; }), r)); rst.textContent='Removed.'; loadRules(); }
+    catch(err){ rst.textContent='Not removed: '+err.message; } });
+  rf.addEventListener('submit', async function(e){ e.preventDefault(); var el=rf.elements;
+    var body={match:el.match.value, priority:el.priority.value, until:el.until.value||null, push:el.push.checked, source:'app'};
+    try{ var r=await fetch(api+'mail/rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}), j=await r.json().catch(function(){ return {}; });
+      if(!r.ok) throw new Error(why(j, r));
+      rf.reset(); resetUntil(); rst.textContent='Saved: '+j.match+', '+j.level+' until '+dayName(j.until)+'.'; loadRules();
+    }catch(err){ rst.textContent='Not saved: '+err.message; } });
+  resetUntil(); loadRules();
   // statuses from the API (the built page can be stale)
   fetch(api+'mail/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){ if(!st) return;
     document.querySelectorAll('.card.ml').forEach(function(card){ var s=st[card.dataset.id]; if(s && (s==='done')!==(card.querySelector('.done-btn').dataset.done==='1')) paint(card, s==='done'); }); }).catch(function(){});

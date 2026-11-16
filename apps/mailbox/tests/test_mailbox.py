@@ -170,7 +170,8 @@ def test_done_marks_and_votes_become_triage_examples(conn):
     assert len(lines) == 2 and any(ln.startswith("- done (given 6, personal):") for ln in lines)
     assert any(ln.startswith("- not useful (given 3):") and "This week" in ln and 'they wrote: "never need these"' in ln for ln in lines)
     system, version = triage.system_prompt(conn)
-    assert version == "3" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
+    assert version == "4" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
+    assert "<rules>\n(none in force)\n</rules>" in system and system.index("<rules>") < system.index("<examples>")
 
 
 def test_triage_event_is_optional_and_malformed_events_are_dropped():

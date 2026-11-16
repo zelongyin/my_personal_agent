@@ -452,6 +452,9 @@ def test_batches_are_paced_unless_urgent(conn):
     on(conn)
     loop.tick(conn, NOW, thinker=Scripted({"say": "Smith talks Friday; I'd go.", "topic": "qfarm", "refs": ["m1"]}))
     assert store.last_finished(conn) is not None
+    # store.finish stamps the real clock; pin it to the test's clock, or before 9:30 in the morning NOW + 10 minutes is
+    # hours after the batch and nothing is held
+    conn.execute("UPDATE active_updates SET finished_at = ? WHERE status = 'done'", (store.iso(NOW),))
     later = NOW + dt.timedelta(minutes=10)
     conn.execute("INSERT INTO items(app, source, external_id, url, title, abstract, content_hash, raw) VALUES"
                  " ('digest','arxiv','c','u9','A fluxonium readout trick','Abstract.','h9','{}')")
