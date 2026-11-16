@@ -763,6 +763,17 @@ def note_event(conn: sqlite3.Connection, day: str, out: dict) -> int | None:
     return ref
 
 
+def _local(ts: str | None) -> str:
+    """A stored UTC time as the owner's local "Sun 11-15 18:00"."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    try:
+        t = _dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return str(ts)[:16]
+    return (t if t.tzinfo else t.replace(tzinfo=_dt.UTC)).astimezone(ZoneInfo(settings().tz)).strftime("%a %m-%d %H:%M")
+
+
 def build_status(conn: sqlite3.Connection) -> str:
     """What the owner's build requests are doing: those waiting for a round, and the last three rounds."""
     waiting = conn.execute("SELECT id, created_at, substr(text, 1, 140) AS t FROM inbox WHERE handled_at IS NULL ORDER BY id").fetchall()
@@ -771,8 +782,8 @@ def build_status(conn: sqlite3.Connection) -> str:
     out = [f"Waiting for the next round: {len(waiting)}"] + [f"- #{r['id']} ({r['created_at'][:10]}) {r['t']}" for r in waiting[:8]]
     for j in rounds:
         took = conn.execute("SELECT id, substr(text, 1, 80) AS t FROM inbox WHERE job_id = ? ORDER BY id", (j["id"],)).fetchall()
-        out.append(f"Round {j['id']}: {j['status']}, started {j['created_at'][:16].replace('T', ' ')}"
-                   + (f", finished {j['finished_at'][:16].replace('T', ' ')}" if j["finished_at"] else "")
+        out.append(f"Round {j['id']}: {j['status']}, started {_local(j['created_at'])}"
+                   + (f", finished {_local(j['finished_at'])}" if j["finished_at"] else "")
                    + f", ${j['cost_usd'] or 0:.2f}; took " + (", ".join(f"#{x['id']} {x['t']}" for x in took) or "no requests"))
     if not rounds:
         out.append("No build rounds yet.")

@@ -20,7 +20,7 @@ from core.llm.reader import DATA_PREAMBLE, chunks
 
 from . import rules
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v4.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v5.md"
 KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
 
 TRIAGE_TOOL = {
@@ -123,6 +123,27 @@ class TriageResult:
     errors: list[str] = field(default_factory=list)
 
 
+def local_date(published_at: str | None) -> str:
+    """A message's send time in the owner's own zone, with its weekday and offset ("Sun 2026-11-15 18:00 PST (UTC-08:00)"),
+    so "today", "tonight" and "8 PM" resolve to the sender's day. Times are stored in UTC: given raw, a Sunday-evening
+    reminder read as Monday (2026-11-15, the NEMO booking)."""
+    if not published_at:
+        return ""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+
+    from core.config import settings
+    try:
+        t = _dt.datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+    except ValueError:
+        return published_at[:16]
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=_dt.UTC)
+    t = t.astimezone(ZoneInfo(settings().tz))
+    off = t.strftime("%z")
+    return t.strftime("%a %Y-%m-%d %H:%M %Z") + f" (UTC{off[:3]}:{off[3:]})"
+
+
 def mail_block(m: MailInput, max_chars: int = 1800) -> str:
     lines = [f'<mail id="{m.id}">', f"From: {m.from_}", f"Subject: {m.subject}"]
     if m.date:
@@ -189,6 +210,30 @@ def examples(conn: sqlite3.Connection | None, limit: int = EXAMPLES) -> str:
     return "\n".join(ln for _, ln in lines[:limit]) or "(nothing yet)"
 
 
+EVENT_EXAMPLES = 20  # the owner's most recent verdicts on events the triage put on the From the agent calendar
+
+
+def event_examples(conn: sqlite3.Connection | None, limit: int = EVENT_EXAMPLES) -> str:
+    """What the owner said about events added from mail (the calendar's event_feedback: Good to add / Not for me and a
+    note), newest first, with the message each came from. Notes are the owner's words; titles and headers are fetched."""
+    if conn is None:
+        return "(none yet)"
+    try:
+        rows = conn.execute(
+            "SELECT ef.verdict, ef.note, ef.summary, m.from_name, m.from_addr, i.title FROM event_feedback ef"
+            " LEFT JOIN mail m ON m.item_id = ef.item_id LEFT JOIN items i ON i.id = ef.item_id"
+            " WHERE ef.verdict != 0 OR (ef.note IS NOT NULL AND ef.note != '') ORDER BY ef.at DESC LIMIT ?", (int(limit),)).fetchall()
+    except sqlite3.OperationalError:  # a database from before event feedback
+        return "(none yet)"
+    out = []
+    for r in rows:
+        verdict = "wanted" if r["verdict"] > 0 else "not wanted" if r["verdict"] < 0 else "a note"
+        frm = clean(r["from_name"] or r["from_addr"] or "")[:60]
+        out.append(f"- {verdict}: event “{clean(r['summary'] or '')[:120]}”" + (f", from {frm}: {clean(r['title'] or '')[:120]}" if frm else "")
+                   + (f" — they wrote: \"{clean(r['note'])[:300]}\"" if r["note"] else ""))
+    return "\n".join(out) or "(none yet)"
+
+
 def rules_text(conn: sqlite3.Connection | None) -> str:
     """The owner's live mail rules (rules.py), for the prompt: their own words, outside <data>."""
     if conn is None:
@@ -202,7 +247,7 @@ def rules_text(conn: sqlite3.Connection | None) -> str:
 def system_prompt(conn: sqlite3.Connection | None = None) -> tuple[str, str]:
     p = load_prompt(PROMPT_FILE)
     return p.render(profile=(ROOT / "profile.md").read_text(encoding="utf-8").strip(), examples=examples(conn),
-                    rules=rules_text(conn)), p.version
+                    rules=rules_text(conn), event_examples=event_examples(conn)), p.version
 
 
 class ClaudeTriage:
@@ -291,6 +336,6 @@ def inputs_for(conn: sqlite3.Connection, item_ids: list[int]) -> list[MailInput]
     for r in rows:
         list_name = list_display(r["list_id"] or "")
         out.append(MailInput(id=str(r["item_id"]), from_=f"{r['from_name']} <{r['from_addr']}>", subject=r["title"],
-                             date=(r["published_at"] or "")[:16], list_name=list_name,
+                             date=local_date(r["published_at"]), list_name=list_name,
                              labels=json.loads(r["labels"] or "[]"), text=r["body_text"] or ""))
     return out

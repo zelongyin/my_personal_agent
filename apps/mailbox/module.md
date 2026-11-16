@@ -10,12 +10,12 @@ sources:
   gmail: {origin: outside, access: IMAP, read-only; nothing is marked, moved or deleted}
   owner's mail rules: {origin: owner, access: typed on the Mail page, or drafted by the owl and saved by the owner's tap}
 goal:
-  prompt: prompts/triage.v4.md
+  prompt: prompts/triage.v5.md
   tools: none
   output: Triage checked with pydantic, with at most one MailEvent per message
 record:
   owns: [mail, mail_events, mail_rules]
-  reads: [profile.md, events]
+  reads: [profile.md, events, event_feedback]
   frame: [items, scores, feedback, runs]
 acts:
   - add events to the From the agent calendar, through the calendar's code: {gate: contained, ledger: event_writes}

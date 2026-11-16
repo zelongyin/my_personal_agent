@@ -55,7 +55,11 @@ def check_config() -> None:
     s = settings()
     try:
         ZoneInfo(s.tz)
-        say("OK", "timezone", s.tz)
+        import yaml as _yaml
+
+        from core.config import SETTINGS_FILE
+        raw = str((_yaml.safe_load(SETTINGS_FILE.read_text()) or {}).get("tz") or "auto")
+        say("OK", "timezone", s.tz + (" (auto: this server's own zone)" if raw.lower() == "auto" else " (set in config/settings.yaml)"))
     except Exception:  # noqa: BLE001
         say("!!", "timezone", f"{s.tz!r} is not a valid zone")
     say("OK" if s.owner.agent_name else "!!", "owner.agent_name", s.owner.agent_name or "set it in config/settings.yaml")

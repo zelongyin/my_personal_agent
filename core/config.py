@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_FILE = ROOT / "config" / "settings.yaml"
@@ -48,11 +48,29 @@ class Construction(_Section):
     round_cap_usd: float = 10.0   # --max-budget-usd for one round (nominal under login auth; ~$0.25 per turn in this repo)
 
 
+def system_tz() -> str:
+    """This machine's own time zone, as `timedatectl set-timezone` leaves it (/etc/localtime points into the zoneinfo
+    tree); then $TZ; then UTC. /etc/timezone is not read: on this server it still said Etc/UTC after the zone was set."""
+    try:
+        path = os.path.realpath("/etc/localtime")
+        if "/zoneinfo/" in path:
+            return path.split("/zoneinfo/", 1)[1]
+    except OSError:
+        pass
+    return os.environ.get("TZ", "").lstrip(":") or "UTC"
+
+
 class Settings(_Section):
-    tz: str = "America/Los_Angeles"
+    tz: str = Field("auto", validate_default=True)  # "auto" = this machine's own zone (system_tz); or an IANA name such as Europe/Berlin
     owner_login: str = ""
     owner: Owner = Owner()
     construction: Construction = Construction()
+
+    @field_validator("tz", mode="before")
+    @classmethod
+    def _tz(cls, v: Any) -> str:
+        v = str(v or "").strip()
+        return system_tz() if v.lower() in ("", "auto") else v
 
 
 def _resolve_paths(data: dict[str, Any]) -> dict[str, Any]:

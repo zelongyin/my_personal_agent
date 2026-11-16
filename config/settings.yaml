@@ -1,5 +1,5 @@
 # pa settings. No secrets here; secrets live in .env (see config/.env.example).
-tz: America/Los_Angeles
+tz: auto                           # "auto" = this server's own zone (timedatectl; now America/Los_Angeles), or an IANA name like Europe/Berlin
 owner_login: zelongy2000@gmail.com   # Tailscale login that may use the private API
 owner:
   name: Zelong                       # how the agent addresses you
