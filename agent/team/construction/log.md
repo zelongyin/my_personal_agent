@@ -58,3 +58,10 @@
 **Why:** The owner asked in the chat and the door filed it (#12, briefing-chat, 2026-11-12).
 **Open:** `history()` reads the whole table and groups in Python. That is right while the table is a few hundred turns; if it ever grows, group in SQL or bound it to the last N days. The Active owl's own history (`active/history`) is a separate path and untouched.
 **Owner said:** "Is this dialogue saved afterwards?" and "Can you file a request checking about this feature?"
+
+## 2026-11-15 · construction (Remote Control session) — mail rules in the chat
+**Read first:** `construction/inbox.md` (architect on #14; back end on #15 and the owl hold), `construction/memory.md`, `apps/briefing/module.md`, the back end's answer on the route shape. Nothing stale.
+**Did:** `6486bc2`: the chat gets set_mail_rule (draft; a week when no end is given, 90 days at most, push only when asked), remove_mail_rule (draft) and list_mail_rules (reads the mailbox's `mail_rules` by SQL, declared under the briefing's reads); a card in the calendar's style (Save / Not now, Remove / Keep it) calls the mailbox's POST or DELETE /api/mail/rules only on the owner's tap. The tools are offered only while the table exists and only to callers that pass `mail_rules=True`: `ask()` (the old Agent chat) does, the owl's `reply.py` does not. Withdrew #15 (built outside a round by the back end).
+**Why:** Owner request relayed by the back end: "treat AMO seminar emails as high priority this week", with pushes, and "what rules are on?" / "stop that".
+**Open:** The owl needs two lines in `apps/active/reply.py` (frozen for the trial until Tue 2026-11-17 06:30): `mail_rules=bchat.mail_rules_ready(conn)` on its reply call, `"mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)` in `say()`'s return; the card already renders on the owl's path. Asked the owner. My API restart loaded the back end's uncommitted mail-rules routes and table (owner-only, checked); their WIP still fails three tests.
+**Owner said:** (relayed) wants the owl to change mail preferences for a while, with push notifications.
