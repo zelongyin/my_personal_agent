@@ -23,3 +23,6 @@
 - Restarting pa-api serves whatever is on disk, including other sessions' uncommitted work: check `git status` for routes and schema before restarting, and tell the session whose work went live.
 - Owl drafts persist (2026-11-16): `active_messages.drafts` holds pending drafts by kind; `briefing.js` `pendingCards(m)` redraws them; any tap calls `POST /api/active/drafts/{id}/{kind}` (apps/active/routes.py). New routes go in a piece's routes.py, never the frame's api.py (test_furniture counts frame lines naming a piece).
 - Stanford mail is forwarded to Gmail since 2026-11-12 (Board item closed then). Mail is checked every 5 minutes since 2026-11-16.
+- Feedback module (owner's call 2026-11-16): piece `apps/feedback` (owns nothing, reads all feedback kinds, route GET /api/feedback/all, page box in feedback.html + shell feedback.js). Tags come from records only: frame ledger `feedback_uses` via `core/feedback_uses.used(conn, reader, kind, refs)` (one row per reader/kind/ref, never commits a caller's open transaction); 'in use now' = last_at equals the reader's newest receipt. Any new reader of feedback must call `used`.
+- Time zone: settings `tz: auto` = /etc/localtime; mail triage sees local send times (`triage.local_date`); prompt v5 carries event verdicts.
+

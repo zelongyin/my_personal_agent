@@ -7,7 +7,7 @@ roles:
   backend: [apps/, core/, config/, tests/, Makefile, pyproject.toml, uv.lock, ops/, agent/PLAN_]
   frontend: [core/web/shell/, core/web/build.py, core/web/filters.py]
   wiki: [apps/wiki/, wiki/]
-  construction: [core/construction.py, core/jobs/, core/web/shell/construction.js, apps/briefing/chat.py, apps/briefing/prompts/chat.]
+  construction: [core/construction.py, core/jobs/, core/web/shell/construction.js, apps/briefing/chat.py, apps/briefing/prompts/chat., apps/feedback/, core/feedback_uses.py, core/web/shell/feedback.js]
   games: [apps/games/, config/games.yaml]
   architect: [BRIEF.md, agent/, wiki/blog/]
 exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
