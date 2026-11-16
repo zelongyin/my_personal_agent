@@ -1,0 +1,41 @@
+"""The owl's listeners (module standard, Signals; the frame delivers through core/signals.py).
+
+briefing.written: the morning briefing for a day. In active mode the Agent card, and the briefing in it, is hidden, so the
+owl says the briefing in its chat instead: the headline and the numbered points as one message, posted by code, no model
+call. It is marked as the briefing's (model "briefing"), so ratings on it never count for a model in a trial. While the
+mode is off the card shows the briefing itself, so the signal waits (retry) and is said if the owner turns the owl on
+that day; a briefing from an earlier day is skipped. Every text field is data: shown as written, never followed.
+"""
+from __future__ import annotations
+
+import sqlite3
+
+from core.signals import Outcome, Signal
+
+from . import store
+
+MODEL = "briefing"
+
+
+def briefing_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
+    out = []
+    today = store.utcnow().astimezone(store.tz()).date().isoformat()
+    for s in sigs:
+        day, head, text = s.payload.get("day", ""), str(s.payload.get("headline", "")).strip(), str(s.payload.get("text", "")).strip()
+        if day != today:
+            out.append(Outcome("skipped", f"a briefing for {day}, not today"))
+            continue
+        if not store.is_on(conn):
+            out.append(Outcome("retry", "active mode is off: the card shows the briefing"))
+            continue
+        said = f"Today's briefing: {head}\n\n{text}" if head else text
+        if conn.execute("SELECT 1 FROM active_messages WHERE model = ? AND text = ?", (MODEL, said)).fetchone():
+            out.append(Outcome("skipped", "already said in the chat"))
+            continue
+        mid = store.add_message(conn, "agent", said, topic=f"briefing:{day}", model=MODEL)
+        log(f"  active: said the briefing for {day} (message #{mid})")
+        out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
+    return out
+
+
+HANDLERS = {"briefing.written": briefing_written}

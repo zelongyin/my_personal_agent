@@ -74,10 +74,19 @@ class PageWritten(BaseModel):
     site: str = Field(default="", max_length=500)  # a test or dry run builds into this folder instead of the live site
 
 
+class BriefingWritten(BaseModel):
+    """The morning briefing for a day was written. A piece that holds a chat may say it there (the owl, in active mode,
+    where the briefing card is hidden). The text was written by a model from the day's material, outside content included."""
+    day: str = Field(min_length=10, max_length=10)
+    headline: str = Field(min_length=1, max_length=300)
+    text: str = Field(min_length=1, max_length=4000)
+
+
 KINDS: dict[str, type[BaseModel]] = {
     "event.found": EventFound,
     "links.found": LinksFound,
     "page.written": PageWritten,
+    "briefing.written": BriefingWritten,
 }
 
 

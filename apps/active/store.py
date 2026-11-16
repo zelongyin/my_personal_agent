@@ -53,6 +53,22 @@ def day_start(now: dt.datetime | None = None) -> str:
 
 # ---- the switch ---------------------------------------------------------------------------------------------------
 
+UNCAP_KEY = "active.uncapped_day"  # the local date on which the owner lifted the owl's spending caps
+
+
+def uncapped(conn: sqlite3.Connection, now: dt.datetime | None = None) -> bool:
+    """The owner said "no cap today": the dollar caps (thinking, answering, the trial's budget) do not apply until local
+    midnight. The count caps (thoughts a day, steps a batch) still do, so a loop cannot run away."""
+    from core.db import kv_get
+    day = (now or utcnow()).astimezone(tz()).date().isoformat()
+    return kv_get(conn, UNCAP_KEY) == day
+
+
+def set_uncapped(conn: sqlite3.Connection, on: bool) -> None:
+    from core.db import kv_set
+    kv_set(conn, UNCAP_KEY, utcnow().astimezone(tz()).date().isoformat() if on else "")
+
+
 def is_on(conn: sqlite3.Connection) -> bool:
     from core.db import kv_get
     try:
@@ -468,7 +484,7 @@ def state(conn: sqlite3.Connection, after: int = 0) -> dict:
              "budget_usd": float(t.get("budget_usd") or 0)} if t else None
     cap = float((t or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))
     rcap = float((t or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
-    return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn),
+    return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn), "uncapped": uncapped(conn),
             "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap, "reply_usd_day": rcap},
             "thinking": bool(u), "next_at": u.get("next_at") if u else None,
             "model": (f"{compare.arms(c, 1)[0]} speaks, {compare.arms(c, 1)[1]} kept aside" if t.get("speaker") in t["models"]

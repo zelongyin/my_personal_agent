@@ -83,6 +83,15 @@ def notice(conn, now: dt.datetime, c: dict) -> dict | None:
     return store.new_update(conn, ", ".join(kinds), _refs(None, new), start)
 
 
+def _hear(conn) -> None:
+    """Deliver the signals waiting for the owl (a briefing written while the mode was off). Never stops a look."""
+    try:
+        from core import signals
+        signals.deliver(conn, to="active", log=lambda *_: None)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = None, force: bool = False, shadow=None,
          provider=None) -> dict:
     """One look: notice new things (when a run finished, the clock says so, or `force`), then take a due step.
@@ -92,6 +101,7 @@ def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = No
     now = now or store.utcnow()
     if not store.is_on(conn):
         return {"did": "off"}
+    _hear(conn)  # signals for the owl (the morning briefing), before quiet hours: saying the briefing is not speaking up
     if quiet(now, c) and not force:
         return {"did": "quiet"}
     loop = store.sub(c, "loop")
@@ -115,8 +125,9 @@ def tick(conn, now: dt.datetime | None = None, thinker=None, c: dict | None = No
         return {"did": "holding", "update": u["id"]}
     lim, day, trial = store.sub(c, "limits"), store.today(conn, now), compare.trial(c, now)
     cap = float((trial or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))  # a trial runs two models: its own cap
-    over = compare.budget(conn, c, now) == "over"
-    if over or day["pieces"] >= int(lim.get("pieces_per_day", 30)) or day["think_usd"] >= cap:
+    free = store.uncapped(conn, now)  # "no cap today": the dollar caps wait until midnight; the count cap stays
+    over = compare.budget(conn, c, now) == "over" and not free
+    if over or day["pieces"] >= int(lim.get("pieces_per_day", 30)) or (day["think_usd"] >= cap and not free):
         store.mark_seen(conn, u["items"])
         store.close_update(conn, u, "budget")
         return {"did": "budget", "update": u["id"], "why": "trial budget spent" if over else "daily cap"}

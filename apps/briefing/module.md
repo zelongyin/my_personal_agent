@@ -18,7 +18,8 @@ record:
   frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: event_writes}
-emits: {}
+emits:
+  briefing.written: {origin: outside, key: "the day and the text", to: "the owl, which says it in its chat in active mode"}
 listens: {}
 shows: [Home, the Agent card, Dev, History]
 budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}

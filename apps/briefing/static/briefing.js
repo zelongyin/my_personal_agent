@@ -298,6 +298,15 @@
   }
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   if (cnote) cnote.addEventListener("click", function (e) {
+    var u = e.target.closest("a[data-act=uncap]");
+    if (u) {  // the owl's dollar caps lifted for the rest of today, or put back (apps/active/routes.py)
+      e.preventDefault();
+      var on = u.dataset.on === "1";
+      if (on && !confirm("Let the owl spend past its daily caps for the rest of today? Its limit of thoughts a day still holds, and the caps return at midnight.")) return;
+      fetch(api + "active/uncap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: on }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) renderActive(j); }).catch(function () {});
+      return;
+    }
     var a = e.target.closest("a[data-act=history]");
     if (!a) return;
     e.preventDefault();
@@ -438,7 +447,8 @@
   if (backBtn) backBtn.addEventListener("click", function () { viewing = null; box.classList.remove("past"); loadActive(); });
   function activeFoot(j) {
     var t = j.today || {}, usd = (t.think_usd || 0) + (t.reply_usd || 0);
-    cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "");
+    cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "") +
+      (j.uncapped ? ' · no cap today (<a href="#" data-act="uncap" data-on="0">caps back on</a>)' : ' · <a href="#" data-act="uncap" data-on="1">No cap today</a>');
     if (bar) bar.textContent = j.thinking ? "Thinking it over…" : (t.pieces ? t.pieces + " thought" + (t.pieces === 1 ? "" : "s") + " today" : "Listening for news");
   }
   function scrollEnd() { logEl.scrollTop = logEl.scrollHeight; }

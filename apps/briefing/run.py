@@ -33,6 +33,20 @@ def cfg() -> dict:
     return yaml.safe_load(APP_YAML.read_text()) or {}
 
 
+def announce(conn, day: str, headline: str, text: str, log=print) -> None:
+    """Tell the house the day's briefing is written (signal briefing.written), so a piece showing a chat can say it.
+    Origin outside: the writer read mail and feeds. Keyed on the text, so a rewrite (--force) is said again, once."""
+    import hashlib
+
+    from core import signals
+    try:
+        signals.send(conn, "briefing.written", {"day": day, "headline": headline[:300], "text": text[:4000]}, sender="briefing",
+                     origin="outside", record=f"briefing:{day}", key=f"briefing:{day}:{hashlib.sha1(text.encode()).hexdigest()[:10]}")
+        signals.deliver(conn, kinds=["briefing.written"], log=log)
+    except Exception as e:  # noqa: BLE001  (the briefing is written either way; the card shows it)
+        log(f"  briefing: signal not sent: {type(e).__name__}: {e}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
@@ -68,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
                      " created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
                      (day, res.briefing.headline, res.briefing.text, res.model, version, res.cost_usd, json.dumps(trace), data))
         runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd)
+        announce(conn, day, res.briefing.headline, res.briefing.text, log=log)
         build(conn, site_root=site, log=log)
         log(f"briefing run {run_id} ok: \"{res.briefing.headline}\" ({len(res.briefing.text.split())} words, {res.model}, ${res.cost_usd:.3f})")
         return 0

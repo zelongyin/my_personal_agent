@@ -681,3 +681,54 @@ def test_api_clears_a_draft(client):
     assert client.post(f"/api/active/drafts/{mid}/nonsense", headers=OWNER).status_code == 404
     assert client.post(f"/api/active/drafts/{mid}/draft", headers=OWNER).json() == {"ok": True}
     assert "drafts" not in client.get("/api/active", headers=OWNER).json()["messages"][-1]
+
+
+def test_the_owl_says_the_morning_briefing_by_signal(conn, monkeypatch):
+    """In active mode the briefing card is hidden: the briefing reaches the owl as briefing.written and it says it."""
+    from apps.briefing import run as brun
+    from core import signals
+    day = store.utcnow().astimezone(store.tz()).date().isoformat()
+    conn.execute("DELETE FROM kv WHERE key = 'active.enabled'")
+    conn.commit()
+    brun.announce(conn, day, "Check your Google account", "1. A takeover-looking alert.\n2. A recruiter.", log=lambda *_: None)
+    said = lambda: [m for m in store.thread(conn) if m.get("topic") == f"briefing:{day}"]  # noqa: E731
+    assert said() == []  # mode off: the card shows it, the signal waits
+    assert conn.execute("SELECT COUNT(*) FROM signals WHERE kind = 'briefing.written'").fetchone()[0] == 1
+    from core.db import kv_set
+    kv_set(conn, "active.enabled", "1")
+    signals.deliver(conn, to="active", log=lambda *_: None)  # the owl's next look hears it
+    m = said()
+    assert len(m) == 1 and m[0]["role"] == "agent" and m[0]["text"].startswith("Today's briefing: Check your Google account\n\n1. A takeover")
+    assert conn.execute("SELECT model FROM active_messages WHERE id = ?", (m[0]["id"],)).fetchone()["model"] == "briefing"
+    brun.announce(conn, day, "Check your Google account", "1. A takeover-looking alert.\n2. A recruiter.", log=lambda *_: None)
+    assert len(said()) == 1  # the same briefing again: one signal (same key), said once
+    from apps.active import signals as asig
+    old = signals.Signal(id=0, kind="briefing.written", payload={"day": "2020-01-01", "headline": "h", "text": "t"}, sender="briefing",
+                         origin="outside", record="", key="k", hop=0, created_at="")
+    assert asig.briefing_written(conn, [old])[0].status == "skipped"
+
+
+def test_no_cap_today_lifts_the_dollar_caps_until_midnight(conn, monkeypatch):
+    from core.db import kv_set
+    kv_set(conn, "active.enabled", "1")
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    real_today = store.today
+    monkeypatch.setattr(store, "today", lambda c, now=None: {**real_today(c, now), "reply_usd": 99.0})
+    with pytest.raises(reply.ReplyError, match="No cap today"):
+        reply.say(conn, "what is on today?", dry=True)
+    assert not store.uncapped(conn)
+    store.set_uncapped(conn, True)
+    assert store.uncapped(conn) and store.state(conn)["uncapped"] is True
+    assert reply.say(conn, "what is on today?", dry=True)["reply"]
+    assert not store.uncapped(conn, store.utcnow() + dt.timedelta(days=1))  # tomorrow the caps are back by themselves
+    store.set_uncapped(conn, False)
+    assert not store.uncapped(conn)
+
+
+def test_api_no_cap_today_is_said_in_the_chat(client):
+    client.post("/api/active/mode", json={"enabled": True}, headers=OWNER)
+    assert client.post("/api/active/uncap", json={"on": True}).status_code == 403
+    j = client.post("/api/active/uncap", json={"on": True}, headers=OWNER).json()
+    assert j["uncapped"] is True and j["messages"][-1]["text"].startswith("No spending cap for the rest of today")
+    j = client.post("/api/active/uncap", json={"on": False}, headers=OWNER).json()
+    assert j["uncapped"] is False and j["messages"][-1]["text"] == "Spending caps are back on."

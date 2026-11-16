@@ -191,7 +191,7 @@
     <div class="sch-b"><div class="sch-t"><b>Active agent</b></div>
     <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
   <p class="am-line" id="am-line"></p>
-  <div class="am-acts"><button type="button" id="am-look">Look now</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
+  <div class="am-acts"><button type="button" id="am-look">Look now</button><button type="button" id="am-uncap" data-on="1">No cap today</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
   <details id="am-mem"><summary>The owl's memory: summary, wishes, skills, ratings, and its updates</summary>
     <p class="small muted">The owl follows these whenever it speaks up. Tell it in the chat (“don't send me this kind of thing”) or add a wish here. Every
       version is kept: a removed wish can be restored, and an automatic update can be undone.</p>
@@ -212,6 +212,13 @@
     var cb = document.getElementById("am-on"), line = document.getElementById("am-line"), log = document.getElementById("am-log");
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function c(x) { return x >= 1 ? "$" + x.toFixed(2) : (x * 100).toFixed(1) + "¢"; }
+    var ub = document.getElementById("am-uncap");
+    if (ub) ub.addEventListener("click", function () {  // lift the owl's dollar caps for the rest of today, or put them back
+      var on = ub.dataset.on === "1";
+      if (on && !confirm("Let the owl spend past its daily caps for the rest of today? Its limit of thoughts a day still holds, and the caps return at midnight.")) return;
+      fetch(api + "active/uncap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: on }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) draw(j); }).catch(function () {});
+    });
     function draw(j) {
       cb.checked = !!j.enabled; document.getElementById("am-it").toggleAttribute("data-paused", !j.enabled);
       try { localStorage.setItem("pa.active", j.enabled ? "1" : "0"); } catch (e) { /* private mode */ }
@@ -219,7 +226,10 @@
       line.innerHTML = (j.enabled ? "On. " : "Off. ") + "Today " + (t.pieces || 0) + " thought" + (t.pieces === 1 ? "" : "s") + ", " + c(t.think_usd || 0) +
         " thinking, " + c(t.reply_usd || 0) + " answering <span class=\"muted\">(caps " + c(j.caps.cost_usd_day) + " and " + c(j.caps.reply_usd_day) +
         " a day, " + j.caps.pieces_per_day + " thoughts; " + esc(j.model) + ")</span>" + (j.thinking ? " · thinking it over now" : "") +
-        (j.trial ? '<br><span class="small">Trial: ' + c(j.trial.spent_usd) + " of $" + j.trial.budget_usd.toFixed(2) + " spent.</span>" : "");
+        (j.trial ? '<br><span class="small">Trial: ' + c(j.trial.spent_usd) + " of $" + j.trial.budget_usd.toFixed(2) + " spent.</span>" : "") +
+        (j.uncapped ? '<br><span class="small">No spending cap for the rest of today.</span>' : "");
+      var ub = document.getElementById("am-uncap");
+      if (ub) { ub.textContent = j.uncapped ? "Caps back on" : "No cap today"; ub.dataset.on = j.uncapped ? "0" : "1"; }
       if (j.calls) log.innerHTML = j.calls.map(function (x) {
         var when = new Date(x.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
         return '<li class="' + esc(x.outcome) + '"><span class="am-k">' + esc(when) + " · " + esc(x.kind) + " · " + esc(nm(x.model)) + " · " + esc(x.outcome) +

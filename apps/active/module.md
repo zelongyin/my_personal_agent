@@ -20,10 +20,12 @@ record:
 acts:
   - answer through the Agent chat's tools: {gate: tap, ledger: event_writes, mail_rules and the build inbox}
 emits: {}
-listens: {}
+listens:
+  briefing.written: {mode: contained, daily_cap: 3, does: "says today's briefing in the chat when active mode is on (signals.py)"}
 shows: [Home, the chat on the scene, Settings, Agent]
 routes:
   - POST /api/active/drafts/{message_id}/{kind}
+  - POST /api/active/uncap
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 ---
 
