@@ -264,11 +264,22 @@ def _rebuild() -> None:
     subprocess.run([sys.executable, "-m", "core.web.build"], cwd=ROOT, capture_output=True, text=True, timeout=600, check=False)
 
 
+def uv_bin() -> str:
+    """The uv program. Under systemd the API's PATH has no ~/.local/bin, but `uv run` tells its children where it is
+    ($UV); then the PATH; then uv's usual home."""
+    return os.environ.get("UV") or shutil.which("uv") or str(Path.home() / ".local" / "bin" / "uv")
+
+
 def _sync() -> bool:
     """`uv sync --frozen` in the live tree: install exactly what main's lock file says, after a deploy or undo that
-    changed the dependencies. Returns whether it worked."""
+    changed the dependencies. Returns whether it worked. A uv that cannot be run is a False, never an exception: main
+    has already moved by then, so the deploy must still be recorded (2026-11-16: the owner's Deploy of round #5 merged,
+    then died on a missing `uv`, leaving the round unrecorded)."""
     env = {k: v for k, v in os.environ.items() if k not in ("UV_PROJECT_ENVIRONMENT", "UV_NO_SYNC")}
-    r = subprocess.run(["uv", "sync", "--frozen"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    try:
+        r = subprocess.run([uv_bin(), "sync", "--frozen"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.SubprocessError):
+        return False
     return r.returncode == 0
 
 

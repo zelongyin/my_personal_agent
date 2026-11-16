@@ -25,10 +25,19 @@ from pydantic import BaseModel, Field
 from core import inbox as inbox_mod
 from core import sources_cfg
 from core.auth import owner_login
-from core.config import settings
+from core.config import scrub, settings
 from core.web.deps import conn  # one per request, for the frame's routes and the pieces' own
 
 app = FastAPI(title="pa", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, e: Exception):
+    """What no route expected still answers in JSON with the reason, so a page can show it: a plain-text 500 reaches
+    the owner as Safari's "The string did not match the expected pattern" (round #5's Deploy, 2026-11-16)."""
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse({"detail": f"{type(e).__name__}: {scrub(str(e))}"[:400]}, status_code=500)
 
 
 @app.middleware("http")

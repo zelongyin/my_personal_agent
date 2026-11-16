@@ -280,3 +280,9 @@
 **Why:** the owner's three approved Ideas: signals-round, house-history, distill-with-receipts.
 **Open:** after deploy, restart pa-api (new routes). Watch the first mail event after deploy reach the calendar by signal (Settings → Signals shows the counts). The Undo on Dev, Changes acts on the live main: try it first on a harmless change. Taste: no compression yet and no run-cost cap enforcement beyond the small replay (replay_max 12); a clock needs the owner's go. The calendar still imports mailbox (step 3), and `core/web/api.py` imports `_rebuild`/`_restart_api` from repo_change for the history undo.
 **Owner said:** (the three approved ideas, quoted in the round's brief).
+
+## 2026-11-16 01:45 · back end ("261114 back end 2"): round #5's Deploy failed halfway; fixed and finished
+**Did:** The owner's Deploy of round #5 (01:29, twice) fast-forwarded main, then died in `_sync` (`FileNotFoundError: 'uv'`: pa-api's PATH has no ~/.local/bin), so the round stayed "ready", the site and the API were not refreshed, and the page showed Safari's "The string did not match the expected pattern" for the plain-text 500. Finished it from a terminal (repo_change.deploy: done, deps synced, worktree and build/5 removed, site rebuilt), set the record's undo range to main before the merge (8cda7b6..740a5eb; it had read 740a5eb..740a5eb), restarted pa-api. Fix: `_sync` runs uv from $UV (set by `uv run`), the PATH or ~/.local/bin, and a uv that cannot run is a False, not a crash; the API answers any unexpected error in JSON with the reason. 313 tests.
+**Why:** owner: "A deploy problem string did not match expected pattern".
+**Open:** round #5 touched only pyproject's test paths, yet any pyproject change counts as a dependency change and syncs; harmless now.
+**Owner said:** as above.
