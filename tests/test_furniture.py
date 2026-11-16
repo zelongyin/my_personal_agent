@@ -164,3 +164,28 @@ def test_a_counted_entry_may_only_fall(tmp_path):
     h = f.house(apps=tmp_path / "apps", core=tmp_path / "core", schema=tmp_path / "schema.sql", debt_path=tmp_path / "debt.yaml")
     grown = next(v for v in h["debt"] if v["key"] == "frame:frame-names-piece:alpha")
     assert grown["state"] == "new" and grown["text"].endswith("in 2 lines, up from 1")
+
+
+def test_routes_are_declared_and_have_one_owner(tmp_path):
+    """A piece with routes.py lists its routes in its module file, and no route is answered by two owners."""
+    house_at(tmp_path)
+    apps = tmp_path / "apps"
+    (apps / "alpha" / "routes.py").write_text(textwrap.dedent('''\
+        router = APIRouter(prefix="/api/alpha")
+        @router.get("/rows")
+        def rows(): ...
+        @router.delete("/rows/{row_id}")
+        def drop(row_id: int): ...
+        '''))
+    (apps / "gamma" / "routes.py").write_text('router = APIRouter()\n@router.get("/api/alpha/rows")\ndef also(): ...\n')
+    paths = {"apps": apps, "core": tmp_path / "core", "schema": tmp_path / "schema.sql", "debt_path": tmp_path / "debt.yaml"}
+    h = f.house(**paths)
+    got = {(v["piece"], v["kind"], v["subject"]) for v in h["debt"]}
+    assert ("alpha", "missing-field", "routes") in got and ("gamma", "missing-field", "routes") in got  # routes.py, no list
+    assert ("house", "route-two-owners", "GET /api/alpha/rows") in got
+    head = (apps / "alpha" / "module.md").read_text()
+    (apps / "alpha" / "module.md").write_text(head.replace("shows: [Alpha]\n", "shows: [Alpha]\nroutes:\n  - GET /api/alpha/rows\n  - GET /api/alpha/old\n"))
+    got = {(v["piece"], v["kind"], v["subject"]) for v in f.house(**paths)["debt"]}
+    assert ("alpha", "routes-mismatch", "GET /api/alpha/old not in routes.py; DELETE /api/alpha/rows/{row_id} not declared") in got
+    (apps / "alpha" / "module.md").write_text(head.replace("shows: [Alpha]\n", "shows: [Alpha]\nroutes:\n  - GET /api/alpha/rows\n  - DELETE /api/alpha/rows/{row_id}\n"))
+    assert not [v for v in f.house(**paths)["debt"] if v["piece"] == "alpha" and "routes" in v["kind"] + v["subject"]]

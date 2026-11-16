@@ -20,6 +20,7 @@
   {% if p.facts.live_prompts %}<dt>Prompts</dt><dd>{{ p.facts.live_prompts|join(', ') }}</dd>{% endif %}
   <dt>Writes</dt><dd>{{ p.facts.writes|join(', ') or 'no table' }}</dd>
   <dt>Reads</dt><dd>{{ p.facts.reads|join(', ') or 'no table' }}</dd>
+  {% if p.facts.routes %}<dt>Routes</dt><dd>{{ p.facts.routes|join(', ') }}, owner only</dd>{% endif %}
   {% if p.facts.imports %}<dt>Imports</dt><dd>{{ p.facts.imports|join(', ') }}</dd>{% endif %}
   {% if p.framed %}<dt>Named by the frame</dt><dd>in {{ p.framed }} line{{ 's' if p.framed != 1 }}</dd>{% endif %}
   <dt>Outside content</dt><dd>{{ p.outside|join('; ') if p.outside else 'does not reach it' }}</dd>

@@ -22,6 +22,10 @@ acts:
 emits: {}
 listens: {}
 shows: [Work, Mail]
+routes:
+  - GET /api/mail/rules
+  - POST /api/mail/rules
+  - DELETE /api/mail/rules/{rule_id}
 budget: {run_cost_cap_usd: 0.2}
 ---
 

@@ -88,3 +88,9 @@
 **Why:** The back end reported step 1; a ratchet that counts entries but not their size lets debt grow inside an entry.
 **Open:** Step 2 on the owner's yes; steps 3 and 4 after 11-17 06:30.
 **Owner said:** nothing new this time; the report came from the back end.
+
+## 2026-11-16 · architect (same session, after midnight) — routes in the module file
+**Did:** Reviewed the back end's start on step 5: core/web/api.py mounts every apps/<piece>/routes.py without naming the piece; tests/test_piece_routes.py checks owner-only. Checked that no frame route shadows mail's three (FastAPI 0.162 mounts an included router as one lazy entry, so a scan of app.routes misses them). Decided the header declares routes: core/furniture.py reads routes.py and api.py, flags a piece with routes.py but no `routes:` list, a list that differs from the code, and a path with two owners; mailbox/module.md lists its three; the piece page shows them; a test. Wrote the field and step 5's start into the standard.
+**Why:** The back end asked whether the header should declare routes. They are the doors the owner's taps come through, so they belong in the definition.
+**Open:** Suggested to the back end: attach owner_login when the frame mounts a router, so a piece that forgets it is refused anyway, and a test that no frame route swallows a piece's path.
+**Owner said:** nothing new; the question came from the back end.

@@ -63,6 +63,7 @@ What each field means:
 - **acts** lists its actions in the world, each with its gate. Writing its own tables is the default and needs no entry.
 - **emits** and **listens** are the signals it sends and handles. A listener names its rule and its mode.
 - **shows** and **budget** are its pages and its spending caps.
+- **routes** are the paths in the piece's own `routes.py`, the doors the owner's taps come through. A piece with a `routes.py` lists every route, no path has two owners, and the frame answers them for the owner only.
 
 Below the header come three short sections in plain words: what the piece is for, how it decides, and what breaks if it is taken out.
 
@@ -205,7 +206,7 @@ Agreed with the owner on November 14. Six steps take the debt list from 39 to ze
 2. **Signals.** The frame gains the signals table and its delivery. Mail's events reach the calendar as `event.found`, newsletter links reach the digest as `links.found`, and the diary's new entry reaches the wiki as a signal instead of a call to its builder. It removes 2 entries, in a construction round of its own, on the owner's yes in Ideas.
 3. **Read rows, not code.** Where a piece imports another only to read its data, it reads the other's tables or files instead and declares them, and the owner of the data publishes what readers need, such as the watchlist's indicators. It removes 8 entries: the active owl's reads of the calendar, mail, markets and to-do, the briefing's of mail and markets, and the calendar's of mail and to-do. It starts after the trial.
 4. **The owl, one piece.** The Agent chat leaves the briefing and joins the active owl as one piece, the house's only holder of tools, and the briefing keeps the morning note. The chat's tools reach other pieces through reads and signals, never their code. It removes 4 entries, the rule 3 one among them, after the trial.
-5. **A frame that names no piece.** Each piece brings its own routes, page builder, loop and stylesheet, and the frame finds them through the module files. Home moves into the shell and the digest builds its own pages. It removes 12 entries, a piece at a time, by the back end and the front end, and every route keeps the owner-only sign-in, with a test for it.
+5. **A frame that names no piece.** Each piece brings its own routes, page builder, loop and stylesheet, and the frame finds them through the module files. Home moves into the shell and the digest builds its own pages. It removes 12 entries, a piece at a time, by the back end and the front end, and every route keeps the owner-only sign-in, with a test for it. Begun on November 16: the frame mounts each piece's `routes.py` without naming the piece, and mail's rules are the first (7b4d09b). The frame's own routes are matched first, so a frame path with a placeholder must never swallow a piece's path.
 6. **Construction as a piece.** The round's brief and its rules move into a piece with its own module file, and the worker stays in the frame. It removes the last entry. It touches `core/jobs/`, so it waits for the owner's go.
 
 Features fit in between. Request #15, the owl's reactions, was withdrawn because the owl's ratings already do that job. Request #16, taste updates with their sources, can take any round as its own piece. Request #17, the house's history, is a new piece built to the standard from its first line.

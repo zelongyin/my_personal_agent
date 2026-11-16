@@ -52,6 +52,8 @@ RULES = {
     "table-two-owners": (5, "`{subject}` is claimed by more than one owner"),
     "table-no-owner": (5, "`{subject}` has no owner"),
     "frame-names-piece": (6, "the frame names {subject}"),
+    "routes-mismatch": (2, "its routes differ from its module file: {subject}"),
+    "route-two-owners": (2, "`{subject}` is answered by more than one owner"),
     "act-no-gate": (9, "an action in the world has no tap or contained gate: {subject}"),
 }
 WARNINGS = {
@@ -67,6 +69,8 @@ _READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)")
 _IMPORT = re.compile(r"^\s*(?:from\s+apps\.([a-z_0-9]+)|import\s+apps\.([a-z_0-9]+)|from\s+apps\s+import\s+([a-z_0-9]+))", re.M)
 _MODEL = re.compile(r"\bcore\.llm\b|from core import llm|\banthropic\b|ClaudeChat")
 _NAMED = re.compile(r"[\"']apps\.([a-z_0-9]+)(?:\.[a-z_0-9]+)*[\"']")  # "apps.x.build" handed to importlib
+_ROUTE = re.compile(r"@(router|app)\.(get|post|put|delete|patch)\(\s*[\"']([^\"']+)[\"']")
+_PREFIX = re.compile(r"APIRouter\([^)]*prefix\s*=\s*[\"']([^\"']*)[\"']")
 _TABLE = re.compile(r"CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)", re.I)
 
 
@@ -116,8 +120,20 @@ def code_facts(d: Path, known: set[str]) -> dict:
     prompts = sorted(str(p.relative_to(d)) for p in d.rglob("prompts/*.md"))
     live = [p for p in prompts if Path(p).name in code]
     return {"writes": sorted(writes), "reads": sorted(reads - writes), "imports": sorted(_imports(code) - {name}),
+            "routes": routes_in(d / "routes.py"),
             "prompts": prompts, "live_prompts": live, "has_model": bool(_MODEL.search(code)),
             "lines": sum(t.count("\n") for t in texts.values()), "files": len(texts)}
+
+
+def routes_in(path: Path, owner: str = "router") -> list[str]:
+    """"METHOD /path" for every route a file declares with @router.<method>("...") (or @app. for the frame), with the
+    router's prefix. Read from the source, like everything else here."""
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    m = _PREFIX.search(text) if owner == "router" else None
+    prefix = m.group(1) if m else ""
+    return sorted({f"{verb.upper()} {prefix}{route}" for who, verb, route in _ROUTE.findall(text) if who == owner})
 
 
 def frame_imports(core: Path = CORE) -> dict[str, int]:
@@ -277,6 +293,12 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
             out.append(_v(name, "owns-unused", t, level="warn"))
     for x in f["imports"]:
         out.append(_v(name, "imports-piece", x))
+    declared, found = {str(r).strip() for r in _as_list(h.get("routes"))}, set(f["routes"])
+    if found and "routes" not in h:
+        out.append(_v(name, "missing-field", "routes"))
+    elif declared != found:
+        gap = [f"{r} not in routes.py" for r in sorted(declared - found)] + [f"{r} not declared" for r in sorted(found - declared)]
+        out.append(_v(name, "routes-mismatch", "; ".join(gap)))
     budget, caps = h.get("budget"), p["app"].get("budgets")
     if isinstance(budget, dict) and isinstance(caps, dict) and budget != caps:
         out.append(_v(name, "bad-field", "budget (it differs from app.yaml)"))
@@ -288,9 +310,10 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
     return out
 
 
-def check_house(pieces: list[dict], known: list[str], framed: dict[str, int]) -> list[dict]:
+def check_house(pieces: list[dict], known: list[str], framed: dict[str, int], frame_routes: list[str] | None = None) -> list[dict]:
     """The standard's house-wide checks: one owner per table, a frame that names no piece, signals that meet."""
     out = []
+    frame_routes = frame_routes or []
     owners = table_owners(pieces, set(known))
     if all(p["module"] is not None for p in pieces):
         for t in known:
@@ -306,6 +329,15 @@ def check_house(pieces: list[dict], known: list[str], framed: dict[str, int]) ->
             v["text"] = f"the frame names {piece} in {n} line{'s' if n != 1 else ''}"
             v["count"] = n
             out.append(v)
+    answered: dict[str, list[str]] = {}
+    for p in pieces:
+        for r in p["facts"]["routes"]:
+            answered.setdefault(r, []).append(p["name"])
+    for r in frame_routes:
+        answered.setdefault(r, []).append("frame")
+    for r, who in sorted(answered.items()):
+        if len(who) > 1:
+            out.append(_v("house", "route-two-owners", r))
     sent = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("emits"))}
     heard = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("listens"))}
     for k in sorted(sent - heard):
@@ -404,7 +436,7 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
             vs.insert(0, _v(p["name"], "bad-field", f"header ({p['error']})"))
         p["violations"] = vs
         found += vs
-    found += check_house(pieces, known, framed)
+    found += check_house(pieces, known, framed, routes_in(core / "web" / "api.py", owner="app"))
     ls = links(pieces)
     reach = outside_reach(pieces, owners, ls)
     for p in pieces:
