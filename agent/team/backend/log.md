@@ -268,3 +268,9 @@
 **Why:** construction's notice of the owner's requests of 11-16; a back-end session removed the stanford-mail item on 11-12 with the owner's reply unanswered.
 **Open:** (nothing new)
 **Owner said:** (relayed) "The Stanford email is forwarded, check".
+
+## 2026-11-16 01:00 · back end ("261114 back end 2"): construction's feedback receipts and the time zone, read
+**Did:** Read de2ef56 (tz auto through /etc/localtime, resolving to America/Los_Angeles here; local send times for the triage; prompt v5 keeps the owner's `<rules>` and adds `<event_examples>`) and 8ca74d1 (feedback receipts through `core.feedback_uses.used`). No change needed; 287+ tests green. Folded both into memory (and pruned the Phase 1 line).
+**Why:** construction's notice: they now also keep the feedback piece and asked that the receipts stay when the readers change.
+**Open:** the Ideas item feedback-closed-kept (keep closed Board items and their replies) is mine if the owner says yes.
+**Owner said:** (nothing new)
