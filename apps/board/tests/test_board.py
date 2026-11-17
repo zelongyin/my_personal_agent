@@ -14,6 +14,19 @@ def test_items_are_cleaned(tmp_path):
     assert [i["id"] for i in its] == ["a", "item-3"] and its[1]["who"] == "agent" and its[0]["who"] == "owner"
 
 
+def test_a_closed_item_is_kept_with_its_replies(tmp_path):
+    from apps.board import board
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: a\n  text: Forward Stanford mail\n  who: owner\n- id: b\n  text: Other\n")
+    assert board.keep_closed(f) == []
+    board.reply("a", "Done, forwarded on Nov 12", path=f, today="2026-11-12")
+    f.write_text("items:\n- id: b\n  text: Other\n")  # an agent closes `a` by deleting it
+    closed = board.keep_closed(f, today="2026-11-13")
+    assert [c["id"] for c in closed] == ["a"] and closed[0]["closed"] == "2026-11-13"
+    assert closed[0]["replies"][0]["text"] == "Done, forwarded on Nov 12"
+    assert board.keep_closed(f) == closed and board.load_closed(f) == closed  # nothing new: kept once
+
+
 def test_build_publishes_json_and_script(tmp_path):
     f = tmp_path / "board.yaml"
     f.write_text("items:\n- id: a\n  text: Paste the key\n  who: owner\n")

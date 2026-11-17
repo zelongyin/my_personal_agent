@@ -11,7 +11,7 @@ sources:
 goal: none
 record:
   owns: []
-  reads: [profile.md, mail, event_feedback, active_ratings, active_messages, active_distill_inputs, active_distills, mail_rules, wiki/board.yaml, wiki/suggestions.yaml]
+  reads: [profile.md, mail, event_feedback, active_ratings, active_messages, active_distill_inputs, active_distills, mail_rules, wiki/board.yaml, wiki/board-closed.yaml, wiki/suggestions.yaml]
   frame: [feedback, notes, items, inbox, jobs, conversation, feedback_uses]
 acts: []
 emits: {}

@@ -10,7 +10,7 @@ sources:
   owner's answers: {origin: owner, access: "taps in the app"}
 goal: none
 record:
-  owns: [wiki/board.yaml, wiki/suggestions.yaml]
+  owns: [wiki/board.yaml, wiki/suggestions.yaml, wiki/board-closed.yaml]
   reads: []
 acts: []
 emits: {}

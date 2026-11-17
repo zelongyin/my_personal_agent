@@ -26,6 +26,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     s = settings()
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     its = items(board_file)
+    closed = board.keep_closed(board_file)  # items an agent deleted since the last look move to the closed list
     ideas = suggestions.load(suggestions_file)
     out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False)),
            web_build.write(priv / "suggestions.json", json.dumps({"items": ideas}, ensure_ascii=False)),
@@ -42,5 +43,5 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     dupes = board.repeated_keys(board_file)
     if dupes:
         log(f"  board: WARNING repeated keys in wiki/board.yaml ({', '.join(sorted(set(dupes)))}); one copy was lost")
-    log(f"  board: {len(its)} open items, {sum(i['status'] == 'open' for i in ideas)} ideas awaiting the owner")
+    log(f"  board: {len(its)} open items, {len(closed)} closed kept,{sum(i['status'] == 'open' for i in ideas)} ideas awaiting the owner")
     return out

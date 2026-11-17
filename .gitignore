@@ -11,4 +11,6 @@ __pycache__/
 # editor
 .DS_Store
 wiki/*.lock
+wiki/*.tmp
+wiki/board-closed.yaml
 agent/team/*/inbox.lock

@@ -186,13 +186,15 @@ def timeline(conn: sqlite3.Connection, days: int = 30, now: dt.datetime | None =
         else:
             tags.append(_tag("Replaced by a later rating of the same message", "off"))
         add("rating", r["id"], r["created_at"], r["note"], r["text"], "The owl", r["verdict"], tags)
-    # Board replies, on the items still on the Board
-    for it in _board(root / "wiki" / "board.yaml"):
+    # Board replies, on the items still on the Board and on those an agent closed (the board keeps them, with replies)
+    board_items = [(it, "") for it in _board(root / "wiki" / "board.yaml")]
+    board_items += [(it, str(it.get("closed") or "closed")) for it in _board(root / "wiki" / "board-closed.yaml", "closed")]
+    for it, closed in board_items:
         role = it.get("role") or "backend"
         for n, rep in enumerate(it.get("replies") or []):
-            if not isinstance(rep, dict) or not str(rep.get("text") or "").strip():
+            if not isinstance(rep, dict) or not str(rep.get("text") or "").strip() or rep.get("by"):
                 continue
-            tags = [_tag(f"Sent to the {role} role", "done")]
+            tags = [_tag(f"Sent to the {role} role", "done")] + ([_tag(f"Item closed {closed}", "past")] if closed else [])
             if rep.get("work"):
                 hit = _q(conn, "SELECT id FROM inbox WHERE json_extract(attachments, '$[0].source') = 'board'"
                                " AND json_extract(attachments, '$[0].board_item') = ? AND text LIKE ? ORDER BY id DESC LIMIT 1",
@@ -316,9 +318,9 @@ def _profile_votes(path: Path, today: dt.date) -> dict[int, list[tuple[str, str]
     return out
 
 
-def _board(path: Path) -> list[dict]:
+def _board(path: Path, key: str = "items") -> list[dict]:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return []
-    return [it for it in (raw.get("items") or []) if isinstance(it, dict)]
+    return [it for it in (raw.get(key) or []) if isinstance(it, dict)]

@@ -137,11 +137,49 @@ def say(item_id: str, role: str, text: str, path: Path | None = None, today: str
                 tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
                                encoding="utf-8")
                 tmp.replace(path)
+                keep_closed(path)
                 return next(i for i in load(path) if i["id"] == item_id)
     raise KeyError(item_id)
 
 
-ROLES = ("backend", "frontend", "wiki", "construction", "games", "architect")
+CLOSED = ROOT / "wiki" / "board-closed.yaml"
+CLOSED_KEEP = 300  # newest closed items kept
+
+
+def closed_path(path: Path | None = None) -> Path:
+    """The closed list beside its board file (wiki/board-closed.yaml for the real one)."""
+    return CLOSED if path in (None, FILE) else path.with_name(path.stem + "-closed.yaml")
+
+
+def keep_closed(path: Path | None = None, today: str | None = None) -> list[dict]:
+    """Items gone from the Board since the last look are kept, with the owner's replies, in the closed list (agents
+    close an item by deleting it from board.yaml; the owner asked on 2026-11-16 that their replies not vanish with it).
+    `seen` holds the last look's open items. Called after every write here and at every build. Returns the closed list."""
+    path = path or FILE
+    cp = closed_path(path)
+    data = (yaml.safe_load(cp.read_text(encoding="utf-8")) if cp.exists() else None) or {}
+    seen, closed = data.get("seen") or {}, data.get("closed") or []
+    now_open = {i["id"]: i for i in load(path)}
+    day = today or dt.date.today().isoformat()
+    gone = [dict(it, closed=day) for k, it in seen.items() if k not in now_open and isinstance(it, dict)]
+    if not gone and set(seen) == set(now_open) and all(seen[k] == now_open[k] for k in seen):
+        return closed
+    closed = (gone + closed)[:CLOSED_KEEP]
+    tmp = cp.with_suffix(".tmp")
+    tmp.write_text("# Board items the agents closed, with the owner's replies (apps/board keep_closed; written by code, do not edit).\n"
+                   + yaml.safe_dump({"closed": closed, "seen": now_open}, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+    tmp.replace(cp)
+    return closed
+
+
+def load_closed(path: Path | None = None) -> list[dict]:
+    cp = closed_path(path)
+    if not cp.exists():
+        return []
+    return [c for c in ((yaml.safe_load(cp.read_text(encoding="utf-8")) or {}).get("closed") or []) if isinstance(c, dict)]
+
+
+ROLES =("backend", "frontend", "wiki", "construction", "games", "architect")
 
 
 def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]:
@@ -166,6 +204,7 @@ def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]
                 tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
                                encoding="utf-8")
                 tmp.replace(path)
+                keep_closed(path)
                 return next(i for i in load(path) if i["id"] == item_id), gone
     raise KeyError(item_id)
 
@@ -200,5 +239,6 @@ def reply(item_id: str, text: str, work: bool = False, path: Path | None = None,
                 tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
                                encoding="utf-8")
                 tmp.replace(path)
+                keep_closed(path)
                 return next(i for i in load(path) if i["id"] == item_id)
     raise KeyError(item_id)
