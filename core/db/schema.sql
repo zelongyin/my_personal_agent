@@ -227,6 +227,18 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   failures    INTEGER NOT NULL DEFAULT 0
 );
 
+-- Every push the house sent (core/notify/push.send), so past notifications can be looked back on (Settings, Notifications).
+CREATE TABLE IF NOT EXISTS push_log (
+  id          INTEGER PRIMARY KEY,
+  title       TEXT NOT NULL,
+  body        TEXT,
+  url         TEXT,
+  tag         TEXT,
+  delivered   INTEGER NOT NULL DEFAULT 0,
+  failed      INTEGER NOT NULL DEFAULT 0,
+  at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 -- Morning briefing (apps/briefing): one paragraph per local day, written by a stronger model from everything
 -- the house knows. Private only (it draws on mail).
 CREATE TABLE IF NOT EXISTS briefings (

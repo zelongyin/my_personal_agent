@@ -627,6 +627,14 @@ def push_devices(login: str = Depends(owner_login), c=Depends(conn)):
     return push.subscriptions(c)
 
 
+@app.get("/api/push/log")
+def push_log(limit: int = 100, login: str = Depends(owner_login), c=Depends(conn)):
+    """Past notifications, newest first."""
+    from core.notify import push
+
+    return {"items": push.history(c, limit)}
+
+
 @app.post("/api/push/test")
 def push_test(login: str = Depends(owner_login), c=Depends(conn)):
     from core.notify import push

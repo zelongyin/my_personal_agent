@@ -42,3 +42,5 @@ def test_subscribe_send_and_prune(conn, monkeypatch):
     monkeypatch.setattr(push, "SENDER", lambda s, p: (_ for _ in ()).throw(Gone()))
     assert push.send(conn, "T", "B", log=lambda *_: None) == (0, 1)
     assert push.subscriptions(conn) == []  # pruned
+    past = push.history(conn)  # every push is kept, delivered or not
+    assert [(p["title"], p["delivered"], p["failed"]) for p in past] == [("T", 0, 1), ("T", 1, 0)] and past[1]["tag"] == "mail-1"

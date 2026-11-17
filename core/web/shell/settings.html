@@ -180,6 +180,25 @@
     <p class="sch-what">Pushes to this installed app, only for what can't wait: important mail (priority 8 or more), tomorrow's first event in the evening, and the owl's trial notices.</p>
     <p class="sch-what" id="nt-note"></p></div></li></ul>
   <div class="am-acts"><button type="button" id="nt-test" hidden>Send a test</button><span class="small muted" id="nt-devs"></span></div>
+  <details id="nt-past"><summary class="small">Past notifications</summary><ul class="small" id="nt-past-list" style="margin:.4rem 0 0;padding-left:1.1rem"></ul></details>
+  <script>
+  (function () {  // every push the house sent (api/push/log), loaded when opened
+    var d = document.getElementById("nt-past"), ul = document.getElementById("nt-past-list"), api = (document.body.dataset.root || "") + "api/";
+    d.addEventListener("toggle", function () {
+      if (!d.open) return;
+      fetch(api + "push/log?limit=100", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).then(function (j) {
+        ul.textContent = "";
+        (j.items || []).forEach(function (it) {
+          var li = document.createElement("li"), when = new Date(it.at.replace(" ", "T") + (/Z$/.test(it.at) ? "" : "Z"));
+          li.textContent = when.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + it.title +
+            (it.body ? " — " + it.body : "") + (it.delivered ? "" : " (not delivered)");
+          ul.appendChild(li);
+        });
+        if (!ul.children.length) ul.innerHTML = "<li>None recorded yet; the record starts with this change.</li>";
+      }).catch(function () { ul.innerHTML = "<li>Could not load.</li>"; });
+    });
+  })();
+  </script>
   <script>
   // Notifications (moved here from the Mail page, owner 2026-11-14): Web Push to this installed app, via api/push/*.
   (function () {

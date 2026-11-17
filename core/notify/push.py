@@ -98,5 +98,19 @@ def send(conn: sqlite3.Connection, title: str, body: str, url: str = "", tag: st
                 conn.execute("UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?", (r["id"],))
                 log(f"  push failed: {type(e).__name__}: {str(e)[:120]}")
             failed += 1
+    try:  # the record of past notifications (Settings, Notifications); a database from before it just skips this
+        conn.execute("INSERT INTO push_log(title, body, url, tag, delivered, failed) VALUES (?,?,?,?,?,?)",
+                     (title, body, url or None, tag or None, ok, failed))
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
     return ok, failed
+
+
+def history(conn: sqlite3.Connection, limit: int = 100) -> list[dict]:
+    """The pushes sent, newest first."""
+    try:
+        return [dict(r) for r in conn.execute("SELECT id, title, body, url, tag, delivered, failed, at FROM push_log ORDER BY id DESC LIMIT ?",
+                                              (max(1, min(500, int(limit))),))]
+    except sqlite3.OperationalError:
+        return []
