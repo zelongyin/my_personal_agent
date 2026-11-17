@@ -72,6 +72,10 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
                 "where": r.get("location") or "", "desc": plain(r.get("description"))[:4000],
                 "mail": {**mail, "when": _mail_when(mail["at"], tz)} if mail else None,
             }
+            if r["calendar"].startswith("Google · ") and r.get("href") and r.get("id"):  # Edit in the box (routes.py)
+                e["box"]["edit"] = {"ref": r["id"], "all_day": bool(r["all_day"]), "date": r["start"].isoformat()[:10],
+                                    "start": "" if r["all_day"] else r["start"].strftime("%H:%M"),
+                                    "end": "" if r["all_day"] else r["end"].strftime("%H:%M"), "where": r.get("location") or ""}
             if r["all_day"]:
                 e["when"] = "all day" if len(r["days"]) == 1 else f"all day, day {r['days'].index(d) + 1} of {len(r['days'])}"
                 e["past"] = d < today

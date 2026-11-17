@@ -156,3 +156,25 @@ def test_only_the_primary_calendar_is_the_owners():
                                             {"id": "q", "summary": "QUAC", "accessRole": "owner"},
                                             {"id": "a", "summary": "From the agent", "accessRole": "owner"}]}
     assert {x.name: x.own for x in c.calendars()} == {"Gmail": True, "QUAC": False, "From the agent": False}
+
+
+def test_thumbs_down_removes_a_contained_event_and_undo_puts_it_back(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=3)).isoformat()
+    write.CLIENT._get = lambda path, **p: {"items": [{"id": "fta-id", "accessRole": "owner", "summary": "From the agent"},
+                                                     {"id": "primary-id", "primary": True, "accessRole": "owner"}]}
+    for cal, href in (("Google · From the agent", "g-old"), ("Google · Gmail", "g-mine")):
+        conn.execute("INSERT INTO events(calendar, uid, recurrence_id, summary, all_day, start_utc, end_utc, href, etag)"
+                     " VALUES (?, ?, '', 'WeGreened webinar', 0, ?, ?, ?, 'e')", (cal, href, f"{day}T18:00:00Z", f"{day}T19:00:00Z", href))
+    conn.execute("INSERT INTO event_feedback(google_id, calendar, summary, verdict) VALUES ('g-old', 'Google · From the agent', 'x', -1)")
+    with pytest.raises(write.WriteError):
+        write.remove_contained(conn, "g-mine", "From the agent")  # the owner's own calendars are never touched
+    out = write.remove_contained(conn, "g-old", "From the agent")
+    assert write.CLIENT.calls[-1][0] == "DELETE" and "g-old" in write.CLIENT.calls[-1][1]
+    assert not conn.execute("SELECT 1 FROM events WHERE href = 'g-old'").fetchone()
+    back = write.restore(conn, out["write_id"])
+    method, path, body = write.CLIENT.calls[-1]
+    assert method == "POST" and "fta-id" in path and body["summary"] == "WeGreened webinar"
+    assert back["start"] == dt.datetime.fromisoformat(f"{day}T18:00:00+00:00").astimezone(LA).strftime("%H:%M")
+    assert not conn.execute("SELECT 1 FROM event_feedback").fetchone()  # the 👎 is lifted; there was no note to keep
+    with pytest.raises(write.WriteError):
+        write.restore(conn, out["write_id"])

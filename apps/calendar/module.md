@@ -22,6 +22,13 @@ record:
 acts:
   - change events on the owner's Google calendars: {gate: tap, ledger: "event_writes"}
   - add events heard as event.found to the From the agent calendar: {gate: contained, ledger: "event_writes"}
+  - "take an event off From the agent at the owner's 👎, with Undo": {gate: tap, ledger: "event_writes"}
+  - "add, change or delete an event from the Calendar page's form": {gate: tap, ledger: "event_writes"}
+routes:
+  - GET /api/calendar/writable
+  - POST /api/calendar/page/event
+  - POST /api/calendar/event/remove
+  - POST /api/calendar/event/restore/{write_id}
 emits: {}
 listens:
   event.found: {mode: contained, daily_cap: 30, does: "skips past and known events, writes the rest to From the agent (signals.py)"}

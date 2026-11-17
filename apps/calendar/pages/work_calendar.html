@@ -60,6 +60,15 @@
 .ev-dlg .ev-fb button[aria-pressed=true][data-v="-1"]{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
 .ev-dlg .ev-fb textarea{flex:1 1 100%;min-width:0;min-height:2.3rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
 .ev-dlg .ev-fb small{flex:1 1 100%;color:var(--muted)}
+.ev-add{float:right;min-height:2.1rem;padding:0 .9rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.ev-form{display:grid;gap:.5rem}.ev-form label{display:grid;gap:.2rem;font:500 .8125rem/1.3 var(--ui);color:var(--muted)}
+.ev-form .row{display:flex;gap:.5rem;flex-wrap:wrap}.ev-form .row label{flex:1 1 7rem}
+.ev-form input,.ev-form select{min-height:2.3rem;padding:0 .6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:16px var(--ui)}
+.ev-form label.chk{display:flex;align-items:center;gap:.4rem}.ev-form label.chk input{min-height:0}
+.ev-form .acts{display:flex;gap:.5rem;flex-wrap:wrap}.ev-form .acts button,.ev-dlg .ev-edit{min-height:2.3rem;padding:0 1rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
+.ev-form .acts button.go{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}.ev-form .acts button.del{color:var(--bad)}
+.ev-form small,.ev-dlg .undo-msg{color:var(--muted)}.ev-dlg .undo-msg button{margin-left:.4rem;border:0;background:none;color:var(--accent);font:600 .875rem var(--ui);cursor:pointer;text-decoration:underline}
+.cal-ev.removed{opacity:.4;text-decoration:line-through}
 .cal-ev[data-fb="1"] .title::after{content:" 👍";font-size:.8em}.cal-ev[data-fb="-1"] .title::after{content:" 👎";font-size:.8em}
 .ag .cal-empty,.ag .cal-quiet{margin:0;padding:.4rem .8rem;color:var(--muted);font-size:.8125rem}
 .ag .cal-quiet{border-top:1px solid var(--line);font-style:italic}
@@ -103,6 +112,7 @@
 <div class="cv-switch" role="group" aria-label="Calendar view">
   <button type="button" data-view="list" aria-pressed="true">List</button><button type="button" data-view="days" aria-pressed="false">3 days</button><button type="button" data-view="month" aria-pressed="false">Month</button>
 </div>
+<button type="button" class="ev-add" id="ev-add">+ Add event</button>
 <div class="cv" data-view="list">
 {% if n_events == 0 %}
 <p class="cal-empty">Nothing on the calendar{% if not last_run %} yet: the first sync has not run{% elif last_run.status != 'ok' %}. The last sync {{ last_run.status }}{% if last_run.error %}: {{ last_run.error }}{% endif %}{% else %} for the next {{ ahead }} days{% endif %}.</p>
@@ -199,8 +209,18 @@
     function save(v, note){
       fetch(api+"calendar/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({google_id:gid,verdict:v,note:note})})
         .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function(j){ f={verdict:j.verdict,note:j.note}; fbs[gid]=f; paint(); paintMark(li); msg.textContent="Saved. This teaches the mail pipeline what to add."; })
+        .then(function(j){ f={verdict:j.verdict,note:j.note}; fbs[gid]=f; paint(); paintMark(li); msg.textContent="Saved. This teaches the mail pipeline what to add.";
+          if(j.verdict===-1 && !li.classList.contains("removed")) remove(); })
         .catch(function(){ msg.textContent="Not saved: no connection to the house."; });
+    }
+    function remove(){  // a 👎 takes the event off From the agent at once; Undo puts it back
+      post("calendar/event/remove",{google_id:gid}).then(function(j){
+        li.classList.add("removed"); msg.innerHTML='<span class="undo-msg">Removed from your calendar. This teaches the mail pipeline what not to add.<button type="button">Undo</button></span>';
+        msg.querySelector("button").addEventListener("click", function(){
+          post("calendar/event/restore/"+j.write_id,{}).then(function(){ msg.textContent="Put back. Reloading…"; setTimeout(function(){ location.reload(); }, 800); })
+            .catch(function(e){ msg.textContent="Not put back: "+e.message; });
+        });
+      }).catch(function(e){ msg.textContent="Saved, but not removed: "+e.message; });
     }
     sec.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
     inp.addEventListener("keydown", function(e){ if(window.paEnterSends?window.paEnterSends(e):e.key==="Enter"){ e.preventDefault(); inp.blur(); } });
@@ -230,8 +250,36 @@
       if(ev.gid) bd.appendChild(feedback(li, ev.gid));
     }
     if(!bd.children.length){ var n=document.createElement("p"); n.className="none"; n.textContent="No details on this event."; bd.appendChild(n); }
+    if(ev.edit && !li.classList.contains("removed")){ var eb=document.createElement("button"); eb.type="button"; eb.className="ev-edit"; eb.textContent="Edit";
+      eb.addEventListener("click", function(){ form(ev); }); var es=document.createElement("div"); es.className="sec"; es.appendChild(eb); bd.appendChild(es); }
     dlg.showModal(); bd.scrollTop=0;
   }
+  function post(path, body){
+    return fetch(api+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.detail||("error "+r.status)); return j; }); });
+  }
+  function form(ev){  // Add (ev null) or Edit: written to your own Google calendar at Save, and shown here at once
+    var e=ev&&ev.edit, today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    document.getElementById("ev-dlg-title").textContent=e?"Edit event":"Add event"; facts.innerHTML=""; bd.dataset.for="";
+    bd.innerHTML='<form class="ev-form sec"><label>Title<input name="title" maxlength="200" required></label>'+
+      (e?'':'<label>Calendar<select name="calendar"><option>Gmail</option></select></label>')+
+      '<div class="row"><label>Date<input type="date" name="date" required></label><label>Start<input type="time" name="start"></label><label>End<input type="time" name="end"></label></div>'+
+      '<label class="chk"><input type="checkbox" name="all_day"> All day</label><label>Place<input name="location" maxlength="200"></label>'+
+      '<div class="acts"><button type="submit" class="go">Save</button>'+(e?'<button type="button" class="del">Delete</button>':'')+'</div><small></small></form>';
+    var f=bd.querySelector("form"), msg=f.querySelector("small");
+    f.elements.title.value=ev?(ev.title||""):""; f.date.value=e?e.date:today; f.start.value=e?e.start:""; f.end.value=e?e.end:""; f.all_day.checked=e?e.all_day:false; f.location.value=e?(e.where||""):"";
+    if(!e) fetch(api+"calendar/writable",{cache:"no-store"}).then(function(r){ return r.ok?r.json():{calendars:[]}; }).then(function(j){
+      if((j.calendars||[]).length) f.calendar.innerHTML=j.calendars.map(function(c){ return "<option>"+esc(c)+"</option>"; }).join(""); }).catch(function(){});
+    function send(body, done){ msg.textContent="Saving…"; post("calendar/page/event", body).then(function(){ msg.textContent=done+" Reloading…"; setTimeout(function(){ location.reload(); }, 700); })
+      .catch(function(x){ msg.textContent="Not saved: "+x.message; }); }
+    f.addEventListener("submit", function(x){ x.preventDefault();
+      send({action:e?"edit":"add", ref:e?e.ref:0, calendar:e?"":f.calendar.value, title:f.elements.title.value.trim(), date:f.date.value,
+            start:f.all_day.checked?"":f.start.value, end:f.all_day.checked?"":f.end.value, all_day:f.all_day.checked, location:f.location.value.trim()}, "Saved.");
+    });
+    var del=f.querySelector(".del"); if(del) del.addEventListener("click", function(){ if(confirm("Delete this event from your calendar?")) send({action:"delete", ref:e.ref, date:e.date}, "Deleted."); });
+    if(!dlg.open) dlg.showModal();
+  }
+  document.getElementById("ev-add").addEventListener("click", function(){ form(null); });
   document.querySelectorAll(".ag .cal-ev").forEach(function(li){
     li.addEventListener("click", function(e){ if(e.target.closest("a")) return; open(li); });
     li.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(li); } });

@@ -1,0 +1,88 @@
+"""The calendar's own API routes (mounted by the frame, owner-only): the Calendar page's Add and Edit, and a 👎 that takes
+a From the agent event off at once, with Undo. Every write goes through write.py and lands in event_writes."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from core.web.deps import conn, owner_login
+
+from . import build as cbuild
+from . import signals, store, write
+
+router = APIRouter()
+
+
+class PageEventIn(BaseModel):
+    action: str = Field(pattern="^(add|edit|delete)$")
+    ref: int = 0
+    calendar: str = Field(default="", max_length=120)
+    title: str = Field(default="", max_length=200)
+    date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    end_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    start: str = Field(default="", max_length=5)
+    end: str = Field(default="", max_length=5)
+    all_day: bool = False
+    location: str = Field(default="", max_length=200)
+
+
+class RemoveIn(BaseModel):
+    google_id: str = Field(min_length=1, max_length=200)
+
+
+def _rebuild(c) -> None:
+    try:
+        cbuild.build(c, log=lambda *_: None)
+    except Exception:  # noqa: BLE001  (the write is done; the pages catch up at the next sync)
+        pass
+
+
+def _contained() -> str:
+    return str(store.load_cfg().get("contained_calendar") or signals.DEFAULT_CONTAINED)
+
+
+@router.get("/api/calendar/writable")
+def calendar_writable(login: str = Depends(owner_login)):
+    """The calendars the Add form may write to: the owner's own Google calendars (owner or writer access)."""
+    try:
+        client = write._client()
+        try:
+            return {"calendars": list(write.writable(client))}
+        finally:
+            if client is not write.CLIENT:
+                client.close()
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Google could not be reached: {type(e).__name__}") from e
+
+
+@router.post("/api/calendar/page/event")
+def calendar_page_event(m: PageEventIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Add, change or delete an event from the Calendar page (the owner typed it; no chat involved)."""
+    try:
+        out = write.apply(c, m.model_dump(), login=login)
+    except write.WriteError as e:
+        raise HTTPException(422, str(e)) from e
+    _rebuild(c)
+    return out
+
+
+@router.post("/api/calendar/event/remove")
+def calendar_event_remove(m: RemoveIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's 👎 on an event the agent added: off the From the agent calendar now; Undo puts it back."""
+    try:
+        out = write.remove_contained(c, m.google_id, _contained(), login=login)
+    except write.WriteError as e:
+        raise HTTPException(422, str(e)) from e
+    _rebuild(c)
+    return out
+
+
+@router.post("/api/calendar/event/restore/{write_id}")
+def calendar_event_restore(write_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    """Undo a 👎 removal."""
+    try:
+        out = write.restore(c, write_id, login=login)
+    except write.WriteError as e:
+        raise HTTPException(422, str(e)) from e
+    _rebuild(c)
+    return out

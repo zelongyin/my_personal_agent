@@ -146,7 +146,7 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
     out = {k: d.get(k, "") for k in ("action", "calendar", "title", "date", "end_date", "start", "end", "all_day")} | {"id": res.get("id", "")}
     conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login) VALUES (?,?,?,?,?,?)",
                  (d["action"], PREFIX + d["calendar"], res.get("id", ""),
-                  json.dumps({k: before.get(k) for k in ("summary", "location", "all_day", "start_utc", "end_utc")}, ensure_ascii=False) if before else None,
+                  json.dumps({k: before.get(k) for k in ("summary", "location", "description", "all_day", "start_utc", "end_utc")}, ensure_ascii=False) if before else None,
                   json.dumps(out, ensure_ascii=False), login or None))
     conn.commit()
     return out
@@ -178,3 +178,53 @@ def _local(conn: sqlite3.Connection, d: dict, res: dict, tz: ZoneInfo) -> None:
                      (cal, res.get("iCalUID") or res.get("id") or f"pa-{start}", d["title"], d["location"] or None, d.get("description") or None,
                       int(d["all_day"]), start, end, res.get("id", ""), res.get("etag", "")))
     conn.commit()
+
+
+def remove_contained(conn: sqlite3.Connection, google_id: str, contained: str, login: str = "") -> dict:
+    """Take an event off the contained calendar (From the agent) at the owner's 👎: deleted at Google, kept with its
+    before in event_writes so restore() can put it back. Only the contained calendar; the owner's own are never touched."""
+    row = conn.execute("SELECT id, calendar FROM events WHERE href = ? ORDER BY id DESC LIMIT 1", (google_id,)).fetchone()
+    if row is None:
+        raise WriteError("that event is no longer on the calendar")
+    if row["calendar"] != PREFIX + contained:
+        raise WriteError(f"only events on “{contained}” are removed this way")
+    out = apply(conn, {"action": "delete", "ref": row["id"]}, login=login)
+    wid = conn.execute("SELECT max(id) FROM event_writes WHERE action = 'delete' AND google_id = ?", (google_id,)).fetchone()[0]
+    return out | {"write_id": wid}
+
+
+def restore(conn: sqlite3.Connection, write_id: int, login: str = "") -> dict:
+    """Undo a removal: write the deleted event back from its before (it gets a new Google id) and move the owner's
+    verdict onto it with the 👎 lifted (a note stays). Recorded in event_writes as action 'restore'."""
+    w = conn.execute("SELECT * FROM event_writes WHERE id = ? AND action = 'delete'", (int(write_id),)).fetchone()
+    if w is None or not w["before"]:
+        raise WriteError("nothing to undo")
+    if conn.execute("SELECT 1 FROM event_writes WHERE action = 'restore' AND google_id = ?", (str(write_id),)).fetchone():
+        raise WriteError("already put back")
+    b = json.loads(w["before"])
+    tz = ZoneInfo(settings().tz)
+    draft = {"action": "add", "calendar": w["calendar"].removeprefix(PREFIX), "title": b.get("summary") or "(untitled)",
+             "location": b.get("location") or "", "description": b.get("description") or "", "all_day": bool(b.get("all_day"))}
+    if draft["all_day"]:
+        first = dt.date.fromisoformat(b["start_utc"][:10])
+        last = dt.date.fromisoformat(b["end_utc"][:10]) - dt.timedelta(days=1) if b.get("end_utc") else first
+        draft |= {"date": first.isoformat(), "end_date": last.isoformat() if last > first else ""}
+    else:
+        def local(ts: str) -> dt.datetime:
+            return dt.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC).astimezone(tz)
+        s = local(b["start_utc"])
+        e = local(b["end_utc"]) if b.get("end_utc") else s + dt.timedelta(hours=1)
+        draft |= {"date": s.date().isoformat(), "start": s.strftime("%H:%M"), "end": e.strftime("%H:%M"),
+                  "end_date": e.date().isoformat() if e.date() > s.date() else ""}
+    out = apply(conn, draft, login=login)
+    old, new = w["google_id"], out.get("id", "")
+    conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login) VALUES ('restore', ?, ?, NULL, ?, ?)",
+                 (w["calendar"], str(write_id), json.dumps({"from": old, "to": new}), login or None))
+    fb = conn.execute("SELECT note FROM event_feedback WHERE google_id = ?", (old,)).fetchone()
+    if fb is not None:
+        if fb["note"]:
+            conn.execute("UPDATE event_feedback SET google_id = ?, verdict = 0 WHERE google_id = ?", (new, old))
+        else:
+            conn.execute("DELETE FROM event_feedback WHERE google_id = ?", (old,))
+    conn.commit()
+    return out
