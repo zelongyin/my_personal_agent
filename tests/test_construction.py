@@ -142,3 +142,20 @@ def test_file_request_keeps_one_waiting_row_per_thing_asked(conn, tmp_path):
     # once the request went into a round it is handled; asking again is a new request
     con.queue(conn, workdir=tmp_path / "jobs")
     assert con.file_request(conn, "o", "Approved idea “diary-weekly”: again", source="ideas", context={"idea": "diary-weekly", "who": "backend"}) not in (a, b)
+
+
+def test_a_round_says_when_it_starts_and_ends(conn, tmp_path):
+    """round.update carries the round's requests and their doors, so the chat that filed one can say how it went."""
+    import json
+
+    from core.jobs.kinds import repo_change as rc
+    rid = con.file_request(conn, "o", "Let the owl edit mail rules", source="active-chat", context={"summary": "s", "confirmed": True})
+    job = con.queue(conn, workdir=tmp_path / "jobs", inbox_ids=[rid], include_feedback=False)["job_id"]
+    p = json.loads(conn.execute("SELECT payload FROM jobs WHERE id = ?", (job,)).fetchone()["payload"])
+    rc.tell(conn, job, p, "building", log=lambda *_: None)
+    rc.tell(conn, job, p, "failed", 2.5, "tests failed", log=lambda *_: None)
+    rows = [json.loads(r["payload"]) for r in conn.execute("SELECT payload FROM signals WHERE kind = 'round.update' ORDER BY id")]
+    assert [r["status"] for r in rows] == ["building", "failed"] and rows[0]["requests"] == [{"id": rid, "source": "active-chat"}]
+    assert rows[1]["cost_usd"] == 2.5 and rows[1]["error"] == "tests failed"
+    said = [r["text"] for r in conn.execute("SELECT text FROM active_messages ORDER BY id")]
+    assert any(f"round #{job} started" in t for t in said) and any(f"round #{job} failed" in t for t in said)

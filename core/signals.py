@@ -82,12 +82,32 @@ class BriefingWritten(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
 
 
+class RoundRequest(BaseModel):
+    id: int
+    source: str = Field(default="", max_length=40)  # the door it came through (briefing-chat, active-chat, feedback-tab, …)
+
+
+class RoundUpdate(BaseModel):
+    """A construction round started building or finished. A piece that holds a chat may say so to the owner where the
+    request was filed. Written by the round runner; the error text may quote the builder's output."""
+    job_id: int
+    status: str = Field(pattern=r"^(building|awaiting_approval|done|failed)$")
+    cost_usd: float = 0.0
+    cost_label: str = Field(default="", max_length=120)
+    error: str = Field(default="", max_length=300)
+    requests: list[RoundRequest] = Field(default_factory=list, max_length=50)
+
+
 KINDS: dict[str, type[BaseModel]] = {
     "event.found": EventFound,
     "links.found": LinksFound,
     "page.written": PageWritten,
     "briefing.written": BriefingWritten,
+    "round.update": RoundUpdate,
 }
+# Kinds the frame itself sends, not a piece: the construction round runner (core/jobs/kinds/repo_change) says when a
+# round starts and ends. core/furniture.py counts these as sent. Added in round #6 (2026-11-17), for the architect to review.
+FRAME_SENDS = ("round.update",)
 
 
 # ---- the row and its outcome ----------------------------------------------------------------------------------------

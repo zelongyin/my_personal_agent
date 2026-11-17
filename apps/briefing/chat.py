@@ -35,13 +35,15 @@ REQUEST_TOOL = {
     "name": "file_build_request",
     "description": "File a request to build, add, change or fix something in the app or in how the briefing is written. "
                    "Use it when the owner asks for a change rather than asks a question. The request goes to their construction "
-                   "inbox; a coding agent works through the inbox in batches when the owner confirms a build round.",
+                   "inbox; a coding agent works through the inbox in batches when the owner confirms a build round. The card "
+                   "also has Build now: their tap files it and starts a round for it at once, and this chat is told when the "
+                   "round starts and ends and what it cost. This is the direct line to construction; nothing builds without their tap.",
     "input_schema": {
         "type": "object",
         "properties": {
             "summary": {"type": "string", "description": "One to three sentences, in the owner's terms: what they want changed, and why, with any detail from the conversation a builder would need."},
             "test_steps": {"type": "string", "description": "One to three short steps the builder should check before calling it done, from the owner's point of view (what to open, what they should see)."},
-            "reply": {"type": "string", "description": "What to say to the owner now: one or two sentences saying what you drafted and asking them to check it below and tap File it. No promises about when."},
+            "reply": {"type": "string", "description": "What to say to the owner now: one or two sentences saying what you drafted and asking them to check it below and tap File it, or Build now to start building it right away. No promises about when it is done."},
         },
         "required": ["summary", "test_steps", "reply"],
         "additionalProperties": False,
@@ -217,7 +219,28 @@ MAIL_UNRULE_TOOL = {
     },
     "strict": True,
 }
-MAIL_TOOLS = (MAIL_RULE_TOOL, MAIL_UNRULE_TOOL, MAIL_RULES_TOOL)
+MAIL_EDIT_TOOL = {
+    "name": "edit_mail_rule",
+    "description": "Draft a change to one of the owner's saved mail rules, when they ask to widen, narrow or extend one "
+                   "(e.g. add 'EBL, e-beam' beside 'EBPG'). Find its ref with list_mail_rules first and give the rule as it "
+                   "should be after the change, every field. Nothing changes until they tap Save change; the old rule stays on record.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "ref": {"type": "integer", "description": "The rule's ref from list_mail_rules (the number after #)."},
+            "match": {"type": "string", "description": "All the words the rule should match after the change, comma-separated, e.g. 'EBPG, EBL, e-beam'."},
+            "priority": {"type": "string", "enum": ["high", "normal", "low"]},
+            "until": {"type": "string", "description": "YYYY-MM-DD, the rule's last day after the change; the rule's current last day to keep it."},
+            "push": {"type": "boolean", "description": "Whether matching mail pushes, after the change."},
+            "note": {"type": "string", "description": "What they asked, in their words."},
+            "reply": {"type": "string", "description": "One sentence saying the change you drafted and asking them to tap Save change below."},
+        },
+        "required": ["ref", "match", "priority", "until", "push", "note", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+MAIL_TOOLS = (MAIL_RULE_TOOL, MAIL_EDIT_TOOL, MAIL_UNRULE_TOOL, MAIL_RULES_TOOL)
 MAIL_RULE_DAYS = 7         # a rule without an end lasts a week
 MAIL_RULE_MAX_DAYS = 90    # and none lasts longer than this; a standing preference belongs in profile.md
 READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"])
@@ -379,6 +402,8 @@ def _parse_all(resp) -> dict:
                 out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")}
             elif b.name == MAIL_RULE_TOOL["name"]:
                 out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
+            elif b.name == MAIL_EDIT_TOOL["name"]:
+                out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
             elif b.name == MAIL_UNRULE_TOOL["name"]:
                 out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture")) or out["keep_picture"]) and reply:
@@ -634,6 +659,19 @@ def mail_rule_draft(d: dict | None, conn: sqlite3.Connection | None = None) -> d
         return None
     import datetime as _dt
     today = _today()
+    if d.get("action") == "edit":
+        try:
+            ref = int(d.get("ref") or 0)
+        except (TypeError, ValueError):
+            ref = 0
+        row = next((r for r in (_active_rules(conn) if mail_rules_ready(conn) else []) if r["id"] == ref), None)
+        if row is None:
+            return {"error": "no mail rule with that number is on"}
+        new = mail_rule_draft({**d, "action": "add"}, conn)
+        if not new or new.get("error"):
+            return new
+        return {**new, "action": "edit", "ref": ref, "was": {"match": row["match"], "level": _level(row["priority"]), "until": row["until"] or "",
+                                                              "push": bool(row["push"])}}
     if d.get("action") == "remove":
         try:
             ref = int(d.get("ref") or 0)
@@ -723,9 +761,21 @@ def list_events(conn: sqlite3.Connection, days: int = 7) -> str:
     return "\n".join(out)
 
 
-def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, summary: str, test_steps: str = "") -> dict:
-    """The owner tapped File it on a drafted build request: file it in the construction inbox with the conversation, and
-    say so in the thread. Raises ChatError on an empty draft or a missing briefing."""
+def build_now(conn: sqlite3.Connection, login: str, filed: int) -> tuple[str, int | None]:
+    """The owner tapped Build now: the one request becomes its own build round at once (no votes or notes), which the
+    worker picks up within seconds. Returns (the line to say, the round's id or None when it could not be queued)."""
+    try:
+        job = construction.queue(conn, login=login, inbox_ids=[filed], include_feedback=False)["job_id"]
+    except construction.ConstructionError as e:
+        return f"Filed as request #{filed}, but no round started ({e}); start one from Feedback, Construction.", None
+    return (f"Filed as request #{filed} and queued as build round #{job}; it starts within a minute, and I'll say here when it"
+            " starts and when it is done."), job
+
+
+def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, summary: str, test_steps: str = "",
+               now: bool = False) -> dict:
+    """The owner tapped File it (or Build now: `now`) on a drafted build request: file it in the construction inbox with
+    the conversation, and say so in the thread. Raises ChatError on an empty draft or a missing briefing."""
     question, summary, test_steps = clean(question)[:MAX_QUESTION], clean(summary)[:1500], clean(test_steps)[:600]
     if not question or not summary:
         raise ChatError("nothing to file")
@@ -736,10 +786,10 @@ def file_draft(conn: sqlite3.Connection, day: str, login: str, question: str, su
     filed = construction.file_request(conn, login, question, source="briefing-chat",
                                       context={"day": day, "headline": row["headline"], "summary": summary, "test_steps": test_steps,
                                                "confirmed": True, "thread": thread})  # the owner tapped File it on this summary
-    conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')",
-                 (day, f"Filed for the next build round (request #{filed})."))
+    said, job = build_now(conn, login, filed) if now else (f"Filed for the next build round (request #{filed}).", None)
+    conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (day, said))
     conn.commit()
-    return {**state(conn, day), "request_filed": filed}
+    return {**state(conn, day), "request_filed": filed, "round": job}
 
 
 def note_event(conn: sqlite3.Connection, day: str, out: dict) -> int | None:

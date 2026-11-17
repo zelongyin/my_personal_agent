@@ -344,6 +344,7 @@ def run(conn: sqlite3.Connection, job: sqlite3.Row, log=print) -> dict:
     budget = float(getattr(s.construction, "round_cap_usd", 0) or s.budgets.job_cost_cap_usd)
     timeout_s = int(job["budget_seconds"] or s.budgets.job_default_budget_seconds)
     log(f"  round #{jid}: building on {branch} (cap ${budget:.2f}, {timeout_s}s)")
+    tell(conn, jid, p, "building", log=log)
     tagged = list((p.get("batch") or {}).get("roles") or [])
     b = (BUILDER or _claude_builder)(tree, prompt_for(brief_path.read_text(encoding="utf-8"), jid, tagged, note=note), budget, timeout_s)
     (wd / "summary.md").write_text(b.get("text") or "", encoding="utf-8")
@@ -388,6 +389,7 @@ def _finish(conn, jid: int, p: dict, status: str, error: str | None = None, cost
         p["note"] = note
     _save(conn, jid, p, status=status, error=error, cost_usd=cost, finished_at=_now())
     log(f"  round #{jid}: {status}" + (f" ({error})" if error else "") + (f" ({note})" if note else "") + f" ${cost:.2f}")
+    tell(conn, jid, p, status, cost, error or "", log=log)
     if status == STATUS_FAILED:
         from core.notify import push
 
@@ -573,6 +575,31 @@ def undo(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     if _needs_api_restart(p.get("files") or []) or deps:
         (RESTART_API or _restart_api)()
     return {"job_id": job_id, "status": STATUS_UNDONE, **p["undo"]}
+
+
+def tell(conn: sqlite3.Connection, jid: int, p: dict, status: str, cost: float = 0.0, error: str = "", log=print) -> None:
+    """Send round.update (core/signals.py) and deliver it at once, so a chat that filed one of the round's requests can
+    say that it started, finished and what it cost. Never stops the round."""
+    try:
+        from core import signals
+
+        ids = [int(i) for i in (p.get("batch") or {}).get("inbox_ids") or []]
+        reqs = []
+        for i in ids[:50]:
+            r = conn.execute("SELECT attachments FROM inbox WHERE id = ?", (i,)).fetchone()
+            try:
+                att = json.loads(r["attachments"] or "[]") if r else []
+            except json.JSONDecodeError:
+                att = []
+            src = next((str(a.get("source") or "") for a in att if isinstance(a, dict) and a.get("type") == "build_request"), "")
+            reqs.append({"id": i, "source": src[:40]})
+        login = getattr(settings().construction, "builder_auth", "login") == "login"
+        signals.send(conn, "round.update", {"job_id": jid, "status": status, "cost_usd": round(float(cost or 0), 4),
+                                            "cost_label": cost_label(cost, login), "error": (error or "")[:300], "requests": reqs},
+                     sender="construction", origin="house", record="jobs", key=f"round-{jid}-{status}")
+        signals.deliver(conn, kinds=["round.update"], log=log)
+    except Exception as e:  # noqa: BLE001
+        log(f"  round #{jid}: round.update not sent: {type(e).__name__}: {e}")
 
 
 def cost_label(cost: float | None, login: bool) -> str:

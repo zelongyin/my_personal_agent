@@ -38,4 +38,26 @@ def briefing_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) ->
     return out
 
 
-HANDLERS = {"briefing.written": briefing_written}
+def round_said(p: dict) -> str:
+    """One line on a build round, for a chat that filed one of its requests. The error is the runner's own text."""
+    reqs = ", ".join(f"#{r['id']}" for r in p.get("requests") or [])
+    jid, cost = p.get("job_id"), p.get("cost_label") or f"${float(p.get('cost_usd') or 0):.2f}"
+    return {"building": f"Build round #{jid} started on request {reqs}. I'll say here when it is done.",
+            "awaiting_approval": f"Build round #{jid} is done and ready to review ({cost}). Deploy, Discard or Undo it under Feedback, Construction.",
+            "done": f"Build round #{jid} finished with nothing to change ({cost}).",
+            "failed": f"Build round #{jid} failed ({cost}): {p.get('error') or 'see Feedback, Construction'}"}.get(p.get("status"), "")
+
+
+def round_update(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
+    """round.update: said in the owl's chat when the round carries a request filed from it (source active-chat)."""
+    out = []
+    for s in sigs:
+        if not any(r.get("source") == "active-chat" for r in s.payload.get("requests") or []):
+            out.append(Outcome("skipped", "no request from the owl's chat"))
+            continue
+        mid = store.add_message(conn, "house", round_said(s.payload))
+        out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
+    return out
+
+
+HANDLERS = {"briefing.written": briefing_written, "round.update": round_update}

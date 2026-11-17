@@ -181,12 +181,13 @@
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that rule: " + d.error; logEl.appendChild(li); return; }
     function fmt(s) { return s ? new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "no end"; }
-    var add = d.action !== "remove", L = add ? ["Mail rule", "Save", "Not now", "Saved"] : ["Stop a mail rule", "Remove", "Keep it", "Removed"];
+    var add = d.action !== "remove", edit = d.action === "edit",
+      L = edit ? ["Change mail rule #" + d.ref, "Save change", "Keep it as is", "Changed"] : add ? ["Mail rule", "Save", "Not now", "Saved"] : ["Stop a mail rule", "Remove", "Keep it", "Removed"];
     li.innerHTML = '<b class="bq-dh">' + L[0] + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
       '<div class="ba"><button type="button" class="toggle" data-act="ok">' + L[1] + '</button>' +
       '<button type="button" class="toggle" data-act="drop">' + L[2] + '</button></div>';
     var lvl = { high: "High", normal: "Normal", low: "Low" }[add ? d.priority : d.level] || "";
-    li.querySelector(".bq-ds").textContent = "Mail whose sender, address, list or subject contains “" + d.match + "”";
+    li.querySelector(".bq-ds").textContent = (edit && d.was ? "Was “" + d.was.match + "”; now mail" : "Mail") + " whose sender, address, list or subject contains “" + d.match + "”";
     li.querySelector(".bq-dt").textContent = (add ? lvl + " priority · push " + (d.push ? "on" : "off") + " · until " + fmt(d.until)
       + (d.default_until ? " (a week, as no end was given)" : d.capped ? " (90 days at most)" : "") + ". For mail that arrives from now on." : "#" + d.ref + " · " + lvl + " priority · until " + fmt(d.until));
     logEl.appendChild(li);
@@ -195,7 +196,7 @@
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
       if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; draftDone(mid, "mail_rule_draft"); return; }
-      var req = add ? fetch(api + "mail/rules", { method: "POST", headers: { "Content-Type": "application/json" },
+      var req = add ? fetch(api + "mail/rules" + (edit ? "/" + d.ref : ""), { method: edit ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ match: d.match, priority: d.priority, until: d.until, push: d.push, note: d.note, source: d.source || "owl" }) })
         : fetch(api + "mail/rules/" + d.ref, { method: "DELETE" });
       req.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -212,7 +213,7 @@
   function draftCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     li.innerHTML = '<b class="bq-dh">Build request</b><p class="bq-ds"></p>' + (d.test_steps ? '<p class="bq-dt"><span>Check:</span> </p>' : "") +
-      '<div class="ba"><button type="button" class="toggle" data-act="file">File it</button><button type="button" class="toggle" data-act="drop">Not now</button></div>';
+      '<div class="ba"><button type="button" class="toggle" data-act="file">File it</button><button type="button" class="toggle" data-act="now" title="File it and start a build round for it right away">Build now</button><button type="button" class="toggle" data-act="drop">Not now</button></div>';
     li.querySelector(".bq-ds").textContent = d.summary;
     if (d.test_steps) li.querySelector(".bq-dt").appendChild(document.createTextNode(d.test_steps));
     logEl.appendChild(li);
@@ -222,12 +223,13 @@
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
       if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Not filed.</span>'; draftDone(mid, "draft"); return; }
       fetch(api + (active ? "active/file" : "brief/chat/file"), { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day: active ? undefined : brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "" }) })
+        body: JSON.stringify({ day: active ? undefined : brief.day, question: d.question, summary: d.summary, test_steps: d.test_steps || "", now: b.dataset.act === "now" }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
           draftDone(mid, "draft");
-          li.querySelector(".ba").innerHTML = '<span class="small muted">Filed as request #' + x.j.request_filed + ' for the next build round.</span>';
+          li.querySelector(".ba").innerHTML = '<span class="small muted">Filed as request #' + x.j.request_filed +
+            (x.j.round ? ", building now as round #" + x.j.round + "." : " for the next build round.") + "</span>";
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Couldn’t file it: " + err.message; });
     });

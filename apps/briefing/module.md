@@ -21,7 +21,8 @@ acts:
   - change the owner's Google calendars: {gate: tap, ledger: "event_writes"}
 emits:
   briefing.written: {origin: outside, key: "the day and the text", to: "the owl, which says it in its chat in active mode"}
-listens: {}
+listens:
+  round.update: {mode: contained, daily_cap: 40, does: "says in the chat when a round with a request filed here starts and ends, and its cost (signals.py)"}
 shows: [Home, the Agent card, Dev, History]
 budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}
 flow:

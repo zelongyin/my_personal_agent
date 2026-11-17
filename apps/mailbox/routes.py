@@ -35,6 +35,17 @@ def mail_rule_add(m: RuleIn, login: str = Depends(owner_login), c=Depends(conn))
         raise HTTPException(422, str(e)) from e
 
 
+@router.put("/api/mail/rules/{rule_id}")
+def mail_rule_change(rule_id: int, m: RuleIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Change a rule (the owl's edit draft once the owner taps Save change): the old one stays on record, taken off."""
+    try:
+        return rules.change(c, rule_id, m.match, m.priority, m.until, m.push, m.note, m.source)
+    except KeyError:
+        raise HTTPException(404, "no such rule") from None
+    except rules.RuleError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 @router.delete("/api/mail/rules/{rule_id}")
 def mail_rule_remove(rule_id: int, login: str = Depends(owner_login), c=Depends(conn)):
     if not rules.remove(c, rule_id):

@@ -497,7 +497,8 @@ def check_house(pieces: list[dict], known: list[str], framed: dict[str, int], fr
     for r, who in sorted(answered.items()):
         if len(who) > 1:
             out.append(_v("house", "route-two-owners", r))
-    sent = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("emits"))}
+    from core.signals import FRAME_SENDS  # kinds the frame's round runner sends
+    sent = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("emits"))} | set(FRAME_SENDS)
     heard = {k for p in pieces if p["module"] for k in _kinds(p["module"].get("listens"))}
     for k in sorted(sent - heard):
         out.append(_v("house", "signal-unmatched", f"{k} is sent but nobody listens"))

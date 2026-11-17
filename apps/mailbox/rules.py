@@ -80,6 +80,17 @@ def add(conn: sqlite3.Connection, match: str, priority: int | str, until: str | 
     return _row(conn.execute("SELECT * FROM mail_rules WHERE id = ?", (rid,)).fetchone())
 
 
+def change(conn: sqlite3.Connection, rule_id: int, match: str, priority: int | str, until: str | None = None, push: bool = False,
+           note: str = "", source: str = "app") -> dict:
+    """Change a live rule (more words, another priority or end): the old one is taken off and stays on record, the new
+    one is saved in its place. KeyError when no such live rule; RuleError on a bad change, and then nothing changes."""
+    if conn.execute("SELECT 1 FROM mail_rules WHERE id = ? AND removed_at IS NULL", (rule_id,)).fetchone() is None:
+        raise KeyError(rule_id)
+    new = add(conn, match, priority, until, push, note, source)  # checks first; a bad change leaves the old rule on
+    remove(conn, rule_id)
+    return new
+
+
 def remove(conn: sqlite3.Connection, rule_id: int) -> bool:
     """Take a rule off (it stays on record). False when there is no such live rule."""
     n = conn.execute("UPDATE mail_rules SET removed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND removed_at IS NULL",

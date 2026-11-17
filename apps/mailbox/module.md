@@ -27,6 +27,7 @@ shows: [Work, Mail]
 routes:
   - GET /api/mail/rules
   - POST /api/mail/rules
+  - PUT /api/mail/rules/{rule_id}
   - DELETE /api/mail/rules/{rule_id}
 budget: {run_cost_cap_usd: 0.2}
 flow:

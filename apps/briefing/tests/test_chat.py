@@ -257,6 +257,31 @@ def test_mail_rule_tools_wait_for_the_mailbox_table_and_only_draft(tmp_path):
                                       "until": (today + dt.timedelta(days=3)).isoformat()}
     assert "no mail rule" in chat.ask(conn, day, "unrule: 2", dry=True)["mail_rule_draft"]["error"]  # expired
     assert chat._level(5) == "normal" and chat._level(2) == "low" and chat._level("x") == "x"
+    # an edit: checked like a new rule, naming the rule it replaces
+    until = (today + dt.timedelta(days=3)).isoformat()
+    ed = chat.mail_rule_draft({"action": "edit", "ref": 1, "match": "EBPG, EBL, e-beam", "priority": "high", "until": until, "push": True}, conn)
+    assert ed["action"] == "edit" and ed["ref"] == 1 and ed["match"] == "EBPG, EBL, e-beam" and ed["was"]["match"] == "AMO seminar"
+    assert "no mail rule" in chat.mail_rule_draft({"action": "edit", "ref": 2, "match": "x"}, conn)["error"]
+    from apps.mailbox import rules
+    new = rules.change(conn, 1, ed["match"], ed["priority"], ed["until"], ed["push"], "add EBL", "owl")
+    assert new["match"] == "EBPG, EBL, e-beam" and [r["id"] for r in rules.active(conn)] == [new["id"]]
+    with pytest.raises(KeyError):
+        rules.change(conn, 1, "x y", "high")  # the old one is off now
+
+
+def test_build_now_queues_a_round_and_the_chat_hears_how_it_went(tmp_path):
+    from apps.briefing import signals as bsig
+    from core import signals
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    out = chat.file_draft(conn, day, "o", "Let the owl edit mail rules", "Owner wants rule edits.", now=True)
+    job = conn.execute("SELECT * FROM jobs WHERE id = ?", (out["round"],)).fetchone()
+    assert job["status"] == "queued" and f"build round #{out['round']}" in chat.turns(conn, day)[-1]["text"]
+    req = [{"id": out["request_filed"], "source": "briefing-chat"}]
+    signals.send(conn, "round.update", {"job_id": job["id"], "status": "awaiting_approval", "cost_usd": 1.5, "cost_label": "~$1.50", "requests": req},
+                 sender="construction", origin="house", key="t1")
+    signals.deliver(conn, handlers={("briefing", "round.update"): bsig.round_update}, log=lambda *_: None)
+    assert "ready to review (~$1.50)" in chat.turns(conn, day)[-1]["text"]
 
 
 def test_parse_reads_the_mail_rule_tools():

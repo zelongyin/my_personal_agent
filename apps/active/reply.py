@@ -293,16 +293,25 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}
 
 
-def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str, test_steps: str = "") -> dict:
-    """The owner tapped File it on a build request drafted in the active chat."""
+def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str, test_steps: str = "", now: bool = False) -> dict:
+    """The owner tapped File it on a build request drafted in the active chat; with `now` (Build now) the request becomes
+    its own build round at once, and the round's start and end are said here (signals.py, round.update)."""
     question, summary, test_steps = clean(question)[:2000], clean(summary)[:1500], clean(test_steps)[:600]
     if not question or not summary:
         raise ReplyError("nothing to file")
     thread = [{"role": "owner" if m["role"] == "owner" else "agent", "text": m["text"]} for m in store.thread(conn)[-6:]]
     filed = construction.file_request(conn, login, question, source="active-chat",
                                       context={"summary": summary, "test_steps": test_steps, "confirmed": True, "thread": thread})
-    store.add_message(conn, "house", f"Filed for the next build round (request #{filed}).")
-    return {**store.state(conn), "request_filed": filed}
+    said, job = f"Filed for the next build round (request #{filed}).", None
+    if now:
+        try:
+            job = construction.queue(conn, login=login, inbox_ids=[filed], include_feedback=False)["job_id"]
+            said = (f"Filed as request #{filed} and queued as build round #{job}; it starts within a minute, and I'll say here"
+                    " when it starts and when it is done.")
+        except construction.ConstructionError as e:
+            said = f"Filed as request #{filed}, but no round started ({e}); start one from Feedback, Construction."
+    store.add_message(conn, "house", said)
+    return {**store.state(conn), "request_filed": filed, "round": job}
 
 
 def note_event(conn: sqlite3.Connection, out: dict) -> int | None:

@@ -698,6 +698,7 @@ class DraftIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     summary: str = Field(min_length=1, max_length=1500)
     test_steps: str = Field(default="", max_length=600)
+    now: bool = False  # Build now: the request becomes its own round at once (the owner's tap is the confirmation)
 
 
 @app.post("/api/brief/chat/file")
@@ -706,7 +707,7 @@ def brief_file(m: DraftIn, login: str = Depends(owner_login), c=Depends(conn)):
     from apps.briefing import chat as bchat
 
     try:
-        return bchat.file_draft(c, _chat_day(c, m.day), login, m.question, m.summary, m.test_steps)
+        return bchat.file_draft(c, _chat_day(c, m.day), login, m.question, m.summary, m.test_steps, now=m.now)
     except bchat.ChatError as e:
         raise HTTPException(422, str(e)) from e
 
@@ -824,6 +825,7 @@ class ActiveDraftIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     summary: str = Field(min_length=1, max_length=1500)
     test_steps: str = Field(default="", max_length=600)
+    now: bool = False
 
 
 def _wake_loop() -> None:
@@ -892,7 +894,7 @@ def active_file(m: ActiveDraftIn, login: str = Depends(owner_login), c=Depends(c
     from apps.active import reply
 
     try:
-        return reply.file_draft(c, login, m.question, m.summary, m.test_steps)
+        return reply.file_draft(c, login, m.question, m.summary, m.test_steps, now=m.now)
     except reply.ReplyError as e:
         raise HTTPException(422, str(e)) from e
 
