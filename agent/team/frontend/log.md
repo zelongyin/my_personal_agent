@@ -178,3 +178,9 @@
 - Did: Settings glance tiles, sticky jump row, three bands (Appearance with preview, Alerts, The house; two across at 700px and up); compact schedule rows (Edit dropdown); Spend as stat tiles and a 14-day bar chart. Active bubbles at 82%. Swiss and other ruled styles reset on the lab. Profile pictures: /api/profile (kv avatar.<who>, private avatars/<who>.jpg), app.js sets --me-av/--agent-av with html.has-*-av, the owl is the fallback.
 - Gotcha again: a display rule on buttons beats [hidden]; add [hidden]{display:none} next to it.
 - Also (2026-11-16): core/costs.summary adds spent_api/not_api (builds excluded), and Settings uses them by default (pa.spend.builds switch). Card grid children get min-width:0 (the table had widened the page). Settings tiles open pop-outs: the section gets .set-pop (fixed, lifted in place), with a backdrop, × , Esc and history Back.
+
+## 2026-11-17 · construction (build round #6), touching front-end paths
+**Did:** `core/web/shell/settings.html`: a "Past notifications" fold under Notifications (api/push/log). Calendar page (apps/calendar/pages/work_calendar.html): + Add event, Edit in the event box, Undo after a 👎. Feedback page search box (feedback.js).
+**Why:** requests #24, #26, #21.
+**Open:** #25 (the app opens slower on the phone): sw.js sends pages, CSS and JS to the network first with a 2.5 s fallback each; worth timing on the phone (Safari Web Inspector) before changing. Memory read: shared only.
+**Owner said:** "Check why the app starts loading slower when I open it up on the mobile side."

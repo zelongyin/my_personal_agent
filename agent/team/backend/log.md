@@ -298,3 +298,9 @@
 **Why:** construction's and the architect's notices.
 **Open:** the trial's $2.40 push is near; with No cap today the $3 stop does not hold today. The event-verdict route moves to apps/calendar/routes.py when step 5 reaches the calendar.
 **Owner said:** (relayed) the briefing in the owl's chat; no cap today.
+
+## 2026-11-17 · construction (build round #6), touching back-end paths
+**Did:** calendar writes from the page and a 👎 that removes an agent event with Undo (`apps/calendar/routes.py`, `write.remove_contained/restore`, event_writes gets 'restore' rows); mailbox `rules.change` + `PUT /api/mail/rules/{id}`; triage event examples carry the event date; board `keep_closed` (`wiki/board-closed.yaml`, gitignored); `core/signals.py` kind `round.update` + `FRAME_SENDS`; `push_log` table (frame) written by `push.send`, `GET /api/push/log`.
+**Why:** construction round #6, requests #19–#28.
+**Open:** none for the back end; `push_log` starts empty at deploy. Memory read: shared only (the brief did not carry backend memory).
+**Owner said:** see the construction log.
