@@ -15,7 +15,7 @@ goal:
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
-  reads: [mail, events, mail_rules]
+  reads: [mail, events, mail_rules, feedback, notes, event_feedback, active_ratings, inbox, wiki/board.yaml, wiki/board-closed.yaml]
   frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: "event_writes"}

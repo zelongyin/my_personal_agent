@@ -19,6 +19,7 @@ listens: {}
 shows: [Dev, Feedback]
 routes:
   - GET /api/feedback/all
+  - GET /api/feedback/search
 budget: {run_cost_cap_usd: 0}
 flow:
   - wait: "When you open Dev, Feedback"

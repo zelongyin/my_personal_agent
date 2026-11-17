@@ -10,6 +10,7 @@ own words that are stored.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sqlite3
@@ -243,7 +244,16 @@ MAIL_EDIT_TOOL = {
 MAIL_TOOLS = (MAIL_RULE_TOOL, MAIL_EDIT_TOOL, MAIL_UNRULE_TOOL, MAIL_RULES_TOOL)
 MAIL_RULE_DAYS = 7         # a rule without an end lasts a week
 MAIL_RULE_MAX_DAYS = 90    # and none lasts longer than this; a standing preference belongs in profile.md
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"])
+FEEDBACK_TOOL = {
+    "name": "search_feedback",
+    "description": "Search everything the owner has said to the house in the last year: notes on votes, dropped notes, "
+                   "verdicts on calendar events, ratings of your messages, Board replies, build requests and mail rules. "
+                   "Use it when they ask what they said about something (\"what did I say about EBPG?\").",
+    "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "One to three words to find, e.g. 'EBPG'."}},
+                     "required": ["query"], "additionalProperties": False},
+    "strict": True,
+}
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"], FEEDBACK_TOOL["name"])
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -416,6 +426,8 @@ def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
     if name == MAIL_RULES_TOOL["name"]:
         return list_mail_rules(conn) if conn is not None else "no mail rules"
+    if name == FEEDBACK_TOOL["name"]:
+        return search_feedback(conn, str(inp.get("query", ""))) if conn is not None else "nothing to search"
     if name == EVENTS_TOOL["name"]:
         return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
     if name == STATUS_TOOL["name"]:
@@ -444,6 +456,49 @@ def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
             + "\n".join(f"- #{r['id']} {r['day']} [{r['source']}] {r['title']} — {r['ab']}" for r in rows) + "\n</data>")
 
 
+FEEDBACK_SOURCES = (  # (what it is, SQL giving at, the owner's words, what they were about) — their words, the subjects are fetched
+    ("vote note", "SELECT f.created_at AS at, f.note AS said, i.title AS about FROM feedback f JOIN items i ON i.id = f.item_id WHERE f.note IS NOT NULL AND f.note != ''"),
+    ("note", "SELECT created_at AS at, text AS said, '' AS about FROM notes WHERE deleted_at IS NULL AND text IS NOT NULL"),
+    ("event verdict", "SELECT at, CASE verdict WHEN 1 THEN 'good to add' WHEN -1 THEN 'not for me' ELSE '' END || COALESCE(': ' || note, '') AS said, summary AS about FROM event_feedback"),
+    ("owl rating", "SELECT created_at AS at, note AS said, '' AS about FROM active_ratings WHERE note IS NOT NULL AND note != ''"),
+    ("build request", "SELECT created_at AS at, text AS said, '' AS about FROM inbox"),
+    ("mail rule", "SELECT created_at AS at, COALESCE(note, '') AS said, match AS about FROM mail_rules"),
+)
+
+
+def search_feedback(conn: sqlite3.Connection, query: str, limit: int = 12) -> str:
+    """The owner's own words of the last year holding every word of `query`, newest first, for the search_feedback tool.
+    Board replies are read from the Board's files (open and closed items)."""
+    words = [w for w in re.findall(r"[\w-]+", query.lower()) if w][:5]
+    if not words:
+        return "nothing to search"
+    since = (dt.datetime.now(dt.UTC) - dt.timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%S")
+    hits = []
+    for kind, sql in FEEDBACK_SOURCES:
+        try:
+            rows = conn.execute(f"SELECT * FROM ({sql}) WHERE at >= ?", (since,)).fetchall()
+        except sqlite3.OperationalError:  # a house without that table
+            continue
+        hits += [(str(r["at"] or ""), kind, str(r["said"] or ""), str(r["about"] or "")) for r in rows]
+    from core.config import ROOT
+    for name, key in (("board.yaml", "items"), ("board-closed.yaml", "closed")):
+        try:
+            its = (yaml.safe_load((ROOT / "wiki" / name).read_text(encoding="utf-8")) or {}).get(key) or []
+        except (OSError, yaml.YAMLError):
+            continue
+        for it in its if isinstance(its, list) else []:
+            for rep in (it.get("replies") or []) if isinstance(it, dict) else []:
+                if isinstance(rep, dict) and not rep.get("by"):
+                    hits.append((str(rep.get("on") or ""), "Board reply", str(rep.get("text") or ""), str(it.get("title") or it.get("text") or "")))
+    found = sorted((h for h in hits if all(w in (h[2] + " " + h[3]).lower() for w in words)), reverse=True)
+    if not found:
+        return f"the owner said nothing holding '{' '.join(words)}' in the last year"
+    lines = [f"- {at[:10]} · {kind}: \"{clean(said)[:300]}\"" + (f" (about: {clean(about)[:120]})" if about else "") for at, kind, said, about in found[:limit]]
+    # the 'about' parts include fetched titles, reaching a model that holds tools: the same wall as the archive search
+    return (f"{len(found)} found, newest first. The quoted words are the owner's; the 'about' parts are titles.\n"
+            + DATA_PREAMBLE.replace("to be scored", "found in the owner's feedback") + "\n<data>\n" + "\n".join(lines) + "\n</data>")
+
+
 class ClaudeChat:
     def __init__(self, model: str, effort: str, prices: dict | None, api_key: str):
         import anthropic
@@ -455,7 +510,7 @@ class ClaudeChat:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
         `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
         msgs, cost, tin, tout, thought = list(messages), 0.0, 0, 0, []
-        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL]
+        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL, FEEDBACK_TOOL]
         if mail_rules:
             tools += list(MAIL_TOOLS)
         for n in range(MAX_ROUNDS):

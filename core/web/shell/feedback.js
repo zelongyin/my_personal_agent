@@ -111,5 +111,25 @@
     fetch(api + "notes/" + b.closest(".fe").dataset.id, { method: "DELETE" }).then(load);
   });
   more.addEventListener("click", function (e) { e.preventDefault(); days = days < 90 ? 90 : 365; load(); });
+  // search: your own words of the last year (api/feedback/search); an empty box brings the days back
+  var sq = document.createElement("input"); sq.type = "search"; sq.placeholder = "Search what you said (e.g. EBPG)"; sq.setAttribute("aria-label", "Search your feedback");
+  sq.className = "fbk-q"; sq.style.cssText = "width:100%;box-sizing:border-box;min-height:2.3rem;margin:0 0 .6rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px var(--ui)";
+  chipsEl.parentNode.insertBefore(sq, chipsEl);
+  var timer = null;
+  sq.addEventListener("input", function () {
+    clearTimeout(timer);
+    var q = sq.value.trim();
+    if (!q) { chipsEl.hidden = false; if (data) render(); return; }
+    timer = setTimeout(function () {
+      fetch(api + "feedback/search?q=" + encodeURIComponent(q), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) {
+          if (sq.value.trim() !== q) return;
+          chipsEl.hidden = true;
+          daysEl.innerHTML = '<p class="small muted">' + (j.n ? j.n + " found in the last year" + (j.n > j.entries.length ? ", newest " + j.entries.length + " shown" : "") : "Nothing you said holds “" + esc(q) + "”.") + "</p>" +
+            j.entries.map(function (e) { return '<p class="small muted" style="margin:.6rem 0 .1rem">' + esc(md(e.day)) + "</p>" + entry(e); }).join("");
+        })
+        .catch(function (e) { daysEl.innerHTML = '<p class="small muted">Search failed (' + esc(e.message) + ").</p>"; });
+    }, 250);
+  });
   load();
 })();

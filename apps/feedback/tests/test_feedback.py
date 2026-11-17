@@ -99,6 +99,18 @@ def test_every_kind_shows_with_where_it_went(house):
     assert "profile.md" in j["profile"]
 
 
+def test_search_finds_the_owners_words_and_closed_board_replies(house):
+    c, root = house
+    (root / "wiki" / "board-closed.yaml").write_text(
+        "closed:\n- id: stanford-mail\n  title: Forward Stanford mail\n  text: Forward it\n  role: backend\n  closed: '2026-11-16'\n"
+        "  replies:\n  - text: forwarded restic logs too\n    'on': '2026-11-16'\n  - text: agent answer\n    by: backend\n    'on': '2026-11-16'\n")
+    j = feed.search(c, "Restic", now=NOW, root=root)
+    assert {e["id"] for e in j["entries"]} == {"backup:0", "stanford-mail:0"} and j["n"] == 2
+    closed = next(e for e in j["entries"] if e["id"] == "stanford-mail:0")
+    assert ("Item closed 2026-11-16", "past") in [(t["text"], t["state"]) for t in closed["tags"]]
+    assert feed.search(c, "  ", now=NOW, root=root)["n"] == 0
+
+
 def test_a_short_window_and_a_house_without_the_newer_tables(house, tmp_path):
     c, root = house
     later = NOW + dt.timedelta(days=40)

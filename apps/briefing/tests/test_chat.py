@@ -269,6 +269,16 @@ def test_mail_rule_tools_wait_for_the_mailbox_table_and_only_draft(tmp_path):
         rules.change(conn, 1, "x y", "high")  # the old one is off now
 
 
+def test_the_owl_finds_what_the_owner_said(tmp_path):
+    conn = _ready(tmp_path)
+    conn.execute("INSERT INTO notes(kind, text, door) VALUES ('text', 'EBPG is booked out on Fridays', 'chat')")
+    conn.execute("INSERT INTO event_feedback(google_id, summary, verdict, note) VALUES ('g', 'EBPG training', -1, 'wrong date')")
+    conn.commit()
+    out = chat.run_read(conn, "search_feedback", {"query": "ebpg"})
+    assert out.startswith("2 found") and '"EBPG is booked out on Fridays"' in out and '"not for me: wrong date" (about: EBPG training)' in out
+    assert "<data>" in out and "said nothing" in chat.run_read(conn, "search_feedback", {"query": "plassys"})
+
+
 def test_build_now_queues_a_round_and_the_chat_hears_how_it_went(tmp_path):
     from apps.briefing import signals as bsig
     from core import signals

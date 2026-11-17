@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -249,6 +250,21 @@ def timeline(conn: sqlite3.Connection, days: int = 30, now: dt.datetime | None =
             "stats": stats(out, now, days),
             "profile": "Nothing folds your feedback into profile.md yet. The readers above take your newest feedback straight into"
                        " their prompts; turning it into lasting lines in the taste file is approved request #16 (distill-with-receipts)."}
+
+
+def search(conn: sqlite3.Connection, q: str, limit: int = 60, now: dt.datetime | None = None, root: Path | None = None) -> dict:
+    """Everything the owner said in the last year whose words, subject or place hold every word of `q` (case-insensitive),
+    newest first: "what did I say about EBPG?" across votes, notes, events, ratings, replies, requests and rules."""
+    words = [w for w in re.findall(r"[\w-]+", str(q or "").lower()) if w][:8]
+    if not words:
+        return {"q": q, "entries": [], "n": 0}
+    hits = []
+    for d in timeline(conn, 365, now=now, root=root)["days"]:
+        for e in d["entries"]:
+            hay = " ".join((e.get("text") or "", e.get("subject") or "", e.get("where") or "")).lower()
+            if all(w in hay for w in words):
+                hits.append(e)
+    return {"q": q, "entries": hits[:limit], "n": len(hits)}
 
 
 RANK = ("live", "done", "past", "waiting", "none", "off")  # an entry's outcome is its most active tag

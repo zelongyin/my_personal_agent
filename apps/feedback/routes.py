@@ -14,3 +14,9 @@ router = APIRouter()
 def all_feedback(days: int = 30, login: str = Depends(owner_login), c=Depends(conn)):
     """The owner's feedback of the last `days` days (7 to 365), grouped by day, each with where it went."""
     return feed.timeline(c, max(7, min(365, int(days))))
+
+
+@router.get("/api/feedback/search")
+def search_feedback(q: str = "", login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's own words of the last year that hold every word of `q`."""
+    return feed.search(c, q[:200])
