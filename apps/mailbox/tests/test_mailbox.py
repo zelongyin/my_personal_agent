@@ -312,12 +312,13 @@ def test_event_verdicts_reach_the_reader_with_their_notes(tmp_path):
     db.init(c)
     c.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (7,'mailbox','gmail','x','u','[NEMO] heidelberg reservation reminder','h')")
     c.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_addr, from_name) VALUES (7,'a','INBOX',1,1,'snf@stanford.edu','snf-access')")
+    c.execute("INSERT INTO mail_events(item_id, calendar, google_id, event) VALUES (7, 'From the agent', 'g1', '{\"date\": \"2026-11-20\", \"start\": \"09:00\"}')")
     c.execute("INSERT INTO event_feedback(google_id, item_id, calendar, summary, verdict, note) VALUES ('g1',7,'From the agent','Heidelberg tool reservation',-1,'wrong date')")
     c.execute("INSERT INTO event_feedback(google_id, item_id, calendar, summary, verdict, note) VALUES ('g2',NULL,'From the agent','PhD defense',1,NULL)")
     c.execute("INSERT INTO event_feedback(google_id, item_id, calendar, summary, verdict, note) VALUES ('g3',NULL,'From the agent','Taken back',0,NULL)")
     c.commit()
     ex = triage.event_examples(c)
-    assert "- not wanted: event “Heidelberg tool reservation”, from snf-access: [NEMO] heidelberg reservation reminder — they wrote: \"wrong date\"" in ex
+    assert "- not wanted: event “Heidelberg tool reservation” on 2026-11-20 09:00, from snf-access: [NEMO] heidelberg reservation reminder — they wrote: \"wrong date\"" in ex
     assert "- wanted: event “PhD defense”" in ex and "Taken back" not in ex
     system, version = triage.system_prompt(c)
     assert version == "5" and "<event_examples>\n" + ex + "\n</event_examples>" in system

@@ -224,8 +224,9 @@ def event_examples(conn: sqlite3.Connection | None, limit: int = EVENT_EXAMPLES)
         return "(none yet)"
     try:
         rows = conn.execute(
-            "SELECT ef.google_id, ef.verdict, ef.note, ef.summary, m.from_name, m.from_addr, i.title FROM event_feedback ef"
-            " LEFT JOIN mail m ON m.item_id = ef.item_id LEFT JOIN items i ON i.id = ef.item_id"
+            "SELECT ef.google_id, ef.verdict, ef.note, ef.summary, m.from_name, m.from_addr, i.title, i.published_at, me.event"
+            " FROM event_feedback ef"
+            " LEFT JOIN mail m ON m.item_id = ef.item_id LEFT JOIN items i ON i.id = ef.item_id LEFT JOIN mail_events me ON me.item_id = ef.item_id"
             " WHERE ef.verdict != 0 OR (ef.note IS NOT NULL AND ef.note != '') ORDER BY ef.at DESC LIMIT ?", (int(limit),)).fetchall()
     except sqlite3.OperationalError:  # a database from before event feedback
         return "(none yet)"
@@ -233,7 +234,13 @@ def event_examples(conn: sqlite3.Connection | None, limit: int = EVENT_EXAMPLES)
     for r in rows:
         verdict = "wanted" if r["verdict"] > 0 else "not wanted" if r["verdict"] < 0 else "a note"
         frm = clean(r["from_name"] or r["from_addr"] or "")[:60]
-        out.append(f"- {verdict}: event “{clean(r['summary'] or '')[:120]}”" + (f", from {frm}: {clean(r['title'] or '')[:120]}" if frm else "")
+        try:  # the date it was put on and the day the mail was sent, so "wrong date" can be checked against them
+            ev = json.loads(r["event"] or "{}")
+        except ValueError:
+            ev = {}
+        when = (f" on {ev['date']}" + (f" {ev['start']}" if ev.get("start") else " (all day)")) if ev.get("date") else ""
+        sent = f", sent {local_date(r['published_at'])}" if r["published_at"] else ""
+        out.append(f"- {verdict}: event “{clean(r['summary'] or '')[:120]}”{when}" + (f", from {frm}{sent}: {clean(r['title'] or '')[:120]}" if frm else "")
                    + (f" — they wrote: \"{clean(r['note'])[:300]}\"" if r["note"] else ""))
     from core.feedback_uses import used
     used(conn, "mail event finder", "event", [r["google_id"] for r in rows])
