@@ -152,3 +152,38 @@ def test_agents_answer_in_the_items_thread(tmp_path):
         board.say("a", "nobody", "hi", path=f)
     with pytest.raises(KeyError):
         board.say("zzz", "backend", "hi", path=f)
+
+
+def test_each_yes_says_what_became_of_it(tmp_path):
+    """After a round the card is right by itself: each yes reads its request and the round that took it (owner, 2026-11-18)."""
+    import json as _json
+
+    from core import construction as con
+    from core import db
+    conn = db.connect(tmp_path / "s.sqlite")
+    db.init(conn)
+    f = tmp_path / "s.yaml"
+    f.write_text("items:\n" + "".join(f"- id: {i}\n  text: Idea {i}\n  who: backend\n" for i in "abcdef"))
+    for i in "abcde":
+        sg.review(i, "yes", path=f)
+    req = {i: con.file_request(conn, "o", f"Approved idea “{i}”", source="ideas", context={"idea": i, "who": "backend"}) for i in "abcd"}
+
+    def round_(status, payload):
+        return conn.execute("INSERT INTO jobs(kind, status, payload) VALUES ('repo-change', ?, ?)", (status, _json.dumps(payload))).lastrowid
+
+    ready = round_("awaiting_approval", {})
+    shipped = round_("done", {"deploy": {"at": "2026-11-18T00:55:51Z"}})
+    conn.execute("UPDATE inbox SET job_id = ?, handled_at = '2026-11-17T23:40:30Z' WHERE id = ?", (ready, req["b"]))
+    conn.execute("UPDATE inbox SET job_id = ?, handled_at = '2026-11-17T23:40:30Z' WHERE id = ?", (shipped, req["c"]))
+    conn.execute("UPDATE inbox SET handled_at = '2026-11-15T04:14:08Z' WHERE id = ?", (req["d"],))  # withdrawn: already built
+    conn.commit()
+    got = {it["id"]: it.get("build") for it in sg.progress(conn, sg.load(f))}
+    assert got["a"]["stage"] == "waiting" and not got["a"]["done"] and f"#{req['a']}" in got["a"]["label"]
+    assert got["b"]["stage"] == "ready" and got["b"]["label"] == f"Built in round #{ready}; it waits for your Deploy."
+    assert got["c"]["stage"] == "deployed" and got["c"]["done"] and got["c"]["label"] == f"Built in round #{shipped}, deployed on Nov 17."
+    assert got["d"]["stage"] == "closed" and got["d"]["done"]
+    assert got["e"] is None and got["f"] is None  # a yes with no request on record, and an open idea, say nothing
+    assert sg.progress(None, sg.load(f)) == sg.load(f)  # no database (a dry build): the file as it is
+    out = bbuild.build(conn, site_root=tmp_path / "site", log=lambda *_: None, board_file=tmp_path / "none.yaml", suggestions_file=f)
+    j = _json.loads((tmp_path / "site" / "private" / "suggestions.json").read_text())
+    assert any(p.name == "suggestions.json" for p in out) and {it["id"]: (it.get("build") or {}).get("stage") for it in j["items"]}["c"] == "deployed"

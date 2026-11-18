@@ -11,11 +11,14 @@ sources:
 goal: none
 record:
   owns: [wiki/board.yaml, wiki/suggestions.yaml, wiki/board-closed.yaml]
-  reads: []
+  reads: [inbox, jobs]  # what became of each yes: its build request and the round that took it
 acts: []
 emits: {}
 listens: {}
 shows: [Dev, Board]
+routes:
+  - GET /api/suggestions
+  - POST /api/suggestions/{sid}
 budget: {run_cost_cap_usd: 0}
 flow:
   - code: "Reads the Board and Ideas files the agents keep"
@@ -23,6 +26,7 @@ flow:
   - wait: "Your reply, yes or no"
   - save: "Writes your answer back into the file"
   - code: "Hands a reply to the role that posted it; a yes becomes a build request"
+  - code: "Says under each yes what became of it: waiting, building, built and waiting for Deploy, deployed"
 ---
 
 ## What it is for
@@ -31,7 +35,7 @@ Two lists the agents keep for the owner. The Board holds what needs them now, an
 
 ## How it decides
 
-It does not. It shows the two files and writes the owner's answers back into them. A reply reaches the role that posted the item, and a yes on an idea files a build request through the frame. The owner can delete a reply; one that went to the agents' work is withdrawn from the construction inbox through the frame, unless a round already took it.
+It does not. It shows the two files and writes the owner's answers back into them. Under each yes it says what became of it, read from the construction inbox and the rounds, so the card is right after every round without an agent editing the file; built and deployed ideas, and noes, fold into Done. A reply reaches the role that posted the item, and a yes on an idea files a build request through the frame. The owner can delete a reply; one that went to the agents' work is withdrawn from the construction inbox through the frame, unless a round already took it.
 
 ## Take it out and
 

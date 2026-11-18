@@ -7,7 +7,6 @@
   GET  /api/me         who Tailscale says you are
   GET/POST/DELETE /api/brief/chat   follow-up thread under the morning briefing (apps/briefing/chat.py)
   /api/construction/*  the feedback inbox and build rounds (core/construction.py)
-  GET /api/suggestions, POST /api/suggestions/{id}   the agents' ideas and the owner's answers (apps/board/suggestions.py)
   GET /api/board, POST /api/board/{id}   the bulletin board and the owner's replies (apps/board/board.py)
   GET /api/todo, POST /api/todo          the owner's to-do list file, read and edited line by line (apps/todo/todo.py)
 """
@@ -228,41 +227,6 @@ def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
 def delete_source(url: str, login: str = Depends(owner_login)):
     sources_cfg.remove_feed(url)
     return {"ok": True}
-
-
-class SuggestionReview(BaseModel):
-    status: str = Field(pattern=r"^(open|yes|no)$")
-    reply: str = Field(default="", max_length=2000)
-
-
-@app.get("/api/suggestions")
-def suggestions(login: str = Depends(owner_login)):
-    """The agents' ideas (wiki/suggestions.yaml) with the owner's answers so far."""
-    from apps.board import suggestions as sg
-    return {"items": sg.load()}
-
-
-@app.post("/api/suggestions/{sid}")
-def review_suggestion(sid: str, r: SuggestionReview, login: str = Depends(owner_login), c=Depends(conn)):
-    """The owner answers an idea: yes, no, or open (reopen, or feedback alone), with an optional line of feedback. Written
-    back to the YAML; feedback alone is also sent to the posting role; a yes files a request in the construction inbox."""
-    from apps.board import suggestions as sg
-    from core import construction
-    try:
-        it = sg.review(sid, r.status, r.reply)
-    except KeyError:
-        raise HTTPException(404, "no such suggestion") from None
-    if r.status == "open" and it["reply"]:  # feedback without a verdict: kept on the item and sent to the role that posted it
-        from core.notify import sessions
-
-        sessions.notify_role(it["who"], f"Feedback on your idea “{it['id']}” ({it.get('title') or it['text'][:60]}): {it['reply']}", source="ideas")
-    if r.status == "yes":
-        text = f"Approved idea “{it['id']}” (posted by the {it['who']} role): {it['text']}"
-        if it["reply"]:
-            text += f" Owner's note: {it['reply']}"
-        role = it["who"] if it["who"] in ("backend", "frontend", "wiki", "construction", "games") else None
-        it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]}, role=role)
-    return it
 
 
 class BoardReply(BaseModel):

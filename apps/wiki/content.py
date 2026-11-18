@@ -1,8 +1,11 @@
 """Read the owner's wiki pages from wiki/<kind>/. No rendering here, so core/web/build can ask for the tabs."""
 from __future__ import annotations
 
+import datetime as dt
+import json
 import re
 import sqlite3
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -89,7 +92,61 @@ def note(path: Path) -> dict:
     m = re.match(r"^#\s+(.+?)\s*$", text, re.M)
     title = m.group(1) if m else path.stem.replace("-", " ")
     body = text[: m.start()] + text[m.end():] if m else text
-    return {"slug": path.stem, "title": title, "markdown": body.strip(), "summary": first_paragraph(body)}
+    written_at, updated_at = note_dates(path)
+    return {"slug": path.stem, "title": title, "markdown": body.strip(), "summary": first_paragraph(body),
+            "written_at": written_at, "updated_at": updated_at, "written": _day(written_at), "updated": _day(updated_at)}
+
+
+def note_dates(path: Path) -> tuple[str, str]:
+    """(written, updated) as UTC times, YYYY-MM-DDTHH:MM:SSZ: the note's first and last commit in git, so the order survives
+    a fresh clone. A note git does not know yet, or one changed since its last commit, takes its file's own time instead."""
+    def utc(t: dt.datetime) -> str:
+        return t.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    mtime = utc(dt.datetime.fromtimestamp(path.stat().st_mtime, dt.UTC))
+    try:
+        log = subprocess.run(["git", "log", "--follow", "--format=%cI", "--", path.name], cwd=path.parent,
+                             capture_output=True, text=True, timeout=10)
+        times = [utc(dt.datetime.fromisoformat(t)) for t in log.stdout.split()] if log.returncode == 0 else []
+        dirty = bool(times) and bool(subprocess.run(["git", "status", "--porcelain", "--", path.name], cwd=path.parent,
+                                                    capture_output=True, text=True, timeout=10).stdout.strip())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        times, dirty = [], False
+    if not times:
+        return mtime, mtime
+    return times[-1], (max(times[0], mtime) if dirty else times[0])
+
+
+def _day(ts: str) -> str:
+    """The owner's local day (YYYY-MM-DD) of a UTC time."""
+    from zoneinfo import ZoneInfo
+
+    from core.config import settings
+    return dt.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC).astimezone(ZoneInfo(settings().tz)).date().isoformat()
+
+
+PIN_KEY = "wiki.pinned_notes"  # kv: the slugs of the notes the owner pinned, newest pin first
+
+
+def pinned(conn: sqlite3.Connection | None) -> list[str]:
+    if conn is None:
+        return []
+    from core.db import kv_get
+
+    try:
+        v = json.loads(kv_get(conn, PIN_KEY) or "[]")
+    except (sqlite3.OperationalError, ValueError, TypeError):
+        return []
+    return [str(x) for x in v if isinstance(x, str)] if isinstance(v, list) else []
+
+
+def ordered(notes: list[dict], pins: list[str]) -> list[dict]:
+    """Pinned notes first, newest pin first; then every other note newest first (by the day it was written)."""
+    rank = {s: i for i, s in enumerate(pins)}
+    for n in notes:
+        n["pinned"] = n["slug"] in rank
+    rest = sorted((n for n in notes if not n["pinned"]), key=lambda n: n.get("written_at") or n.get("written") or "", reverse=True)
+    return sorted((n for n in notes if n["pinned"]), key=lambda n: rank[n["slug"]]) + rest
 
 
 def article(path: Path, notes: list[dict] | None = None) -> dict:

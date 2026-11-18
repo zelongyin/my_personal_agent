@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import datetime as dt
 import fcntl
+import json
+import sqlite3
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
 
-from core.config import ROOT
+from core.config import ROOT, settings
 from core.items import clean_lines
 
 from .board import title_of
@@ -77,3 +80,72 @@ def review(sid: str, status: str, reply: str = "", path: Path | None = None, tod
                 save(items, path)
                 return it
     raise KeyError(sid)
+
+
+# ---- what became of each yes (read from the record: the construction inbox and the rounds) ---------------------------
+
+def progress(conn: sqlite3.Connection | None, items: list[dict]) -> list[dict]:
+    """Each approved idea with what became of it: its build request in the construction inbox, and the round that took
+    it. The card says it by itself ("Built in round #6, deployed on Nov 17"), so it is right after every round without an
+    agent editing the file (owner, 2026-11-18: the Ideas card was not updated after round #6). `build.done` marks the
+    ones that are finished, which the card folds away."""
+    yes = {it["id"] for it in items if it["status"] == "yes"}
+    if conn is None or not yes:
+        return items
+    try:
+        rows = conn.execute("SELECT id, attachments, handled_at, job_id FROM inbox WHERE attachments LIKE '%ideas%' ORDER BY id").fetchall()
+    except sqlite3.OperationalError:  # a database from before the construction inbox
+        return items
+    reqs: dict[str, sqlite3.Row] = {}
+    for r in rows:
+        try:
+            att = json.loads(r["attachments"] or "[]")
+        except ValueError:
+            continue
+        for a in att if isinstance(att, list) else []:
+            if isinstance(a, dict) and a.get("source") == "ideas" and a.get("idea") in yes:
+                reqs[a["idea"]] = r  # the latest request for an idea wins
+    return [{**it, "build": _stage(conn, reqs[it["id"]])} if it["id"] in reqs and it["status"] == "yes" else it for it in items]
+
+
+ROUND_STAGES = {  # a round's status → (stage, words, finished)
+    "queued": ("building", "Queued in build round #{n}.", False),
+    "running": ("building", "Being built in round #{n}.", False),
+    "awaiting_approval": ("ready", "Built in round #{n}; it waits for your Deploy.", False),
+    "done": ("nothing", "Round #{n} found nothing to change.", True),  # done with no deploy
+    "failed": ("failed", "Round #{n} failed; see Feedback, Construction.", False),
+    "discarded": ("discarded", "Round #{n} was discarded.", False),
+}
+
+
+def _stage(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
+    base = {"request": r["id"]}
+    if r["job_id"] is None:
+        if r["handled_at"]:
+            return {**base, "stage": "closed", "done": True, "label": "Closed without a build round: already built, or folded into another request."}
+        return {**base, "stage": "waiting", "done": False, "label": f"Request #{r['id']} waits for the next build round."}
+    n = int(r["job_id"])
+    j = conn.execute("SELECT status, payload FROM jobs WHERE id = ?", (n,)).fetchone()
+    if j is None:
+        return {**base, "round": n, "stage": "waiting", "done": False, "label": f"Taken by build round #{n}."}
+    try:
+        p = json.loads(j["payload"] or "{}")
+    except ValueError:
+        p = {}
+    deploy, undo = p.get("deploy") or {}, p.get("undo") or {}
+    if j["status"] == "undone":
+        return {**base, "round": n, "stage": "undone", "done": False, "label": f"Built in round #{n}, then undone{_on(undo.get('at'))}."}
+    if j["status"] == "done" and deploy:
+        return {**base, "round": n, "stage": "deployed", "done": True, "at": deploy.get("at"),
+                "label": f"Built in round #{n}, deployed{_on(deploy.get('at'))}."}
+    stage, words, done = ROUND_STAGES.get(j["status"], (j["status"], "Round #{n}: " + str(j["status"]) + ".", False))
+    return {**base, "round": n, "stage": stage, "done": done, "label": words.format(n=n)}
+
+
+def _on(ts: str | None) -> str:
+    """' on Nov 17', the local day of a stored UTC time."""
+    try:
+        t = dt.datetime.fromisoformat(str(ts or "").replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return " on " + t.astimezone(ZoneInfo(settings().tz)).strftime("%b %-d")

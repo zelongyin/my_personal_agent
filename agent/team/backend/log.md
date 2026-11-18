@@ -328,3 +328,9 @@
 **Why:** owner: "summarize this ... and put it up as a report ... so that we know how the decisions are made and why. Prioritize concrete examples/comparison".
 **Open:** the owner picks the owl's model; the near-term-calendar-is-urgent rule waits for their yes.
 **Owner said:** as above.
+
+## 2026-11-18 14:50 · back end ("261114 back end 2"): Notes newest first with pins; the Ideas card follows the rounds
+**Did:** Dev, Notes lists pinned notes first, then newest first by each note's first commit (uncommitted ones by file time), with "Written … · updated …" on each row and a pin button (POST /api/wiki/notes/{slug}/pin in apps/wiki/routes.py; pins in kv `wiki.pinned_notes`; the pages rebuild in the background). The Ideas card now says under each yes what became of it, from the inbox and the rounds (waiting, building, built and waiting for Deploy, deployed on …), and folds deployed, closed and declined ideas into Done; the Ideas routes moved from core/web/api.py into apps/board/routes.py (board count 6 → 4). Removed my answered owl-reactions idea. 340 tests; checked both pages on a phone-sized browser; pa-api restarted.
+**Why:** owner: "Make the notes sorted in time order, new first (give a pinned option that appears first)"; "The board idea section is not properly updated after the build round."
+**Open:** construction's three built ideas sit under Done; they may remove them from wiki/suggestions.yaml.
+**Owner said:** as above.

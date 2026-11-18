@@ -155,12 +155,29 @@
   });
   // each idea shows as its title with Yes/No (or the verdict) at the right of that line; opened, the full text, the note,
   // the feedback box or the reply, and Reopen
+  // a yes carries what became of it (it.build, from the inbox and the rounds): built and deployed ones, and noes, fold
+  // into Done under the list, so the card holds only what is open or on its way
+  var VERDICT = { deployed: "built", ready: "ready", building: "building", failed: "failed" };
+  function finished(it) { return it.status === "no" || !!(it.build && it.build.done); }
   function renderIdeas() {
-    ilist.innerHTML = sugg.map(function (it) {
-      var open = it.status === "open";
+    var live = sugg.filter(function (it) { return !finished(it); }), done = sugg.filter(finished);
+    ilist.innerHTML = live.map(ideaHtml).join("");
+    var dwrap = document.getElementById("ideas-done");
+    if (dwrap) {
+      document.getElementById("ideas-done-list").innerHTML = done.map(ideaHtml).join("");
+      document.getElementById("ideas-done-count").textContent = "(" + done.length + ")";
+      dwrap.hidden = !done.length;
+    }
+    iempty.hidden = live.length > 0;
+    var open = sugg.filter(function (s) { return s.status === "open"; }).length;
+    icount.textContent = open ? "(" + open + ")" : "";
+    signed("ideas", sugg.filter(function (s) { return s.status === "open"; }).map(function (s) { return s.id; }).join("|"));
+  }
+  function ideaHtml(it) {
+      var open = it.status === "open", b = it.build || null, v = (b && VERDICT[b.stage]) || it.status;
       var act = open
         ? '<span class="bi-act"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button></span>'
-        : '<span class="bi-act"><span class="verdict ' + esc(it.status) + '">' + esc(it.status) + '</span></span>';
+        : '<span class="bi-act"><span class="verdict ' + esc(v) + '">' + esc(v) + '</span></span>';
       // open: a feedback box (Send keeps the note without a verdict; Yes/No take it along); answered: the note and Reopen
       var more = open
         ? (it.reply ? '<p class="note">Your note: ' + esc(it.reply) + '</p>' : "") +
@@ -169,7 +186,8 @@
         : '<div class="rv">' + (it.reply ? '<span class="reply">' + esc(it.reply) + '</span>' : '<span class="reply muted">no feedback</span>') +
           '<button type="button" class="lnk" data-v="open">Reopen</button></div>';
       return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who">' + esc(it.who) + '</span>' +
-        '<span class="bi-title">' + (open ? dot("ideas", it.id) : "") + code(it.title || it.text) + '</span>' + act + '</summary>' +
+        '<span class="bi-title">' + (open ? dot("ideas", it.id) : "") + code(it.title || it.text) +
+        (b ? '<span class="bi-build">' + esc(b.label) + '</span>' : "") + '</span>' + act + '</summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
         (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
         ((it.commands || []).length ? '<ol class="bi-cmds">' + it.commands.map(function (c) {
@@ -177,11 +195,6 @@
             '<code>' + esc(c.run) + '</code>' +
             '<button type="button" class="bi-copy" data-run="' + esc(c.run) + '">Copy</button></li>';
         }).join("") + '</ol>' : "") + more + '</div></details></li>';
-    }).join("");
-    iempty.hidden = sugg.length > 0;
-    var open = sugg.filter(function (s) { return s.status === "open"; }).length;
-    icount.textContent = open ? "(" + open + ")" : "";
-    signed("ideas", sugg.filter(function (s) { return s.status === "open"; }).map(function (s) { return s.id; }).join("|"));
   }
   function answer(li, status) {
     var inp = li.querySelector(".bi-fb textarea"), body = { status: status, reply: inp ? inp.value.trim() : "" };

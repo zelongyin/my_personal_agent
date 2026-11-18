@@ -62,7 +62,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     base = {**base0, "section": sec["recipes"]}
     out = []
     recipes = [content.recipe(p) for p in content.files("recipes", wiki_dir)]
-    notes = [content.note(p) for p in content.files("notes", wiki_dir)]
+    notes = content.ordered([content.note(p) for p in content.files("notes", wiki_dir)], content.pinned(conn))  # pinned, then newest
     if recipes:
         base = {**base0, "section": sec["recipes"]}
         out.append(web_build.write(priv / sec["recipes"] / "recipes" / "index.html",

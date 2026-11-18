@@ -22,6 +22,12 @@
   .board .verdict{padding:.05rem .45rem;border-radius:999px;border:1px solid;font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;text-transform:uppercase}
   .board .verdict.yes{color:var(--ok);border-color:var(--ok)}
   .board .verdict.no{color:var(--bad);border-color:var(--bad)}
+  .board .verdict.built{color:var(--card);background:var(--ok);border-color:var(--ok)}
+  .board .verdict.ready,.board .verdict.building{color:var(--accent);border-color:var(--accent)}
+  .board .verdict.failed{color:var(--bad);border-color:var(--bad)}
+  .board .bi-build{display:block;color:var(--ok);font:500 .8125rem/1.35 var(--ui);margin-top:.15rem}
+  .board .bi-done{margin:.6rem 0 0}.board .bi-done>summary{cursor:pointer;color:var(--muted);font:600 .8125rem/1.3 var(--ui)}
+  #ideas-done-list>li{display:block;opacity:.85}
   #board-list>li,#ideas-list>li,.board .bi-replies li{display:block}
   .board .bi>summary{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:start;cursor:pointer}
   .board .bi-act{display:flex;gap:.3rem;align-items:center;margin-top:.05rem}
@@ -74,4 +80,5 @@
   <h2>Ideas for you to judge</h2>
   <ol id="ideas-list"></ol>
   <p class="empty" id="ideas-empty" hidden>No suggestions right now. Agents post ideas here; you answer yes, no or a line of feedback.</p>
+  <details class="bi-done" id="ideas-done" hidden><summary>Done <span id="ideas-done-count"></span></summary><ol id="ideas-done-list"></ol></details>
 </section>

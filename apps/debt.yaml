@@ -78,7 +78,7 @@ debt:
 - piece: frame
   kind: frame-names-piece
   subject: board
-  lines: 6  # 5 when the list was seeded; 8e8250c added one on 11-14, before counts were kept
+  lines: 4  # the Ideas routes moved into apps/board/routes.py on 11-18 (was 6)
   since: '2026-11-14'
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame

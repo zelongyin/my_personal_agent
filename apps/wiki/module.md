@@ -6,6 +6,7 @@ status: standard
 trigger:
   build: [every site build]
   signals: [page.written]
+  owner: [a pin on a note in Dev, Notes]
 sources:
   wiki files: {origin: house, access: "wiki/, written by the owner and the agents"}
   team memory: {origin: house, access: "agent/team/"}
@@ -15,17 +16,21 @@ goal: none
 record:
   owns: []
   reads: [briefings, wiki/, agent/team/]
-  frame: [runs]       # and each piece's own cost table, when its module file names one
+  frame: [runs, kv]   # and each piece's own cost table, when its module file names one; kv holds the pinned notes
 acts: []
 emits: {}
 listens:
   page.written: {mode: contained, daily_cap: 20, does: "rebuilds the Wiki and Dev pages (signals.py)"}
 shows: [Wiki, Recipes, Dev, Furniture, Blog, Notes, Diary, History, Team]
+routes:
+  - POST /api/wiki/notes/{slug}/pin
 budget: {run_cost_cap_usd: 0}
 flow:
   - wait: "On every site build, and when another piece says a page was written"
   - code: "Reads wiki/, the team's memory, every piece's module file and the house's history"
   - show: "Builds Wiki and the Dev tabs: Furniture, Changes, Blog, Notes, Diary, History, Team"
+  - wait: "Your pin on a note: Notes lists pinned ones first, then newest first"
+  - save: "Keeps the pins in the house's key-value store and rebuilds the pages"
 ---
 
 ## What it is for

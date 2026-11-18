@@ -27,7 +27,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     its = items(board_file)
     closed = board.keep_closed(board_file)  # items an agent deleted since the last look move to the closed list
-    ideas = suggestions.load(suggestions_file)
+    ideas = suggestions.progress(conn, suggestions.load(suggestions_file))  # each yes says what became of it
     out = [web_build.write(priv / "board.json", json.dumps({"items": its}, ensure_ascii=False)),
            web_build.write(priv / "suggestions.json", json.dumps({"items": ideas}, ensure_ascii=False)),
            web_build.write(priv / "board.js", (STATIC_DIR / "board.js").read_text(encoding="utf-8"))]

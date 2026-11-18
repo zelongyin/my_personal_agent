@@ -1,12 +1,57 @@
 {% extends "base.html" %}
 {% block title %}Notes · Wiki · {{ agent_name }}{% endblock %}
 {% block body %}
+<style>
+.wk-notes .wk-row{display:grid;grid-template-columns:1fr auto;align-items:start;gap:.4rem}
+.wk-notes .wk-item .when{color:var(--muted);font:500 .8125rem/1.3 var(--ui)}
+.wk-notes .wk-pin{all:unset;cursor:pointer;display:grid;place-items:center;width:2.6rem;height:2.6rem;margin-top:.35rem;border-radius:999px;color:var(--muted)}
+.wk-notes .wk-pin svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wk-notes .wk-pin[aria-pressed=true]{color:var(--accent)}.wk-notes .wk-pin[aria-pressed=true] svg{fill:currentColor}
+.wk-notes .wk-pin:focus-visible{outline:2px solid var(--accent)}
+.wk-notes .pinned .wk-item{border-color:var(--accent)}
+.wk-notes .wk-st{color:var(--muted);font:500 .8125rem/1.35 var(--ui);margin:.4rem 0 0}.wk-notes .wk-st:empty{display:none}
+</style>
 <h1>Notes</h1>
-<p class="sub">Pages written in Markdown.</p>
-<div class="wk-list">
+<p class="sub">Pages written in Markdown, newest first. Tap the pin beside a note to keep it at the top.</p>
+<p class="wk-st" id="wk-st" aria-live="polite"></p>
+<div class="wk-list wk-notes" id="wk-notes">
   {% for n in notes %}
-  <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
+  <div class="wk-row{{ ' pinned' if n.pinned }}" data-slug="{{ n.slug }}" data-written="{{ n.written_at }}">
+    <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b><span class="when">{% if n.pinned %}Pinned · {% endif %}Written {{ n.written|mdate }}{% if n.updated and n.updated != n.written %} · updated {{ n.updated|mdate }}{% endif %}</span>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
+    <button type="button" class="wk-pin" aria-pressed="{{ 'true' if n.pinned else 'false' }}" aria-label="{{ 'Unpin' if n.pinned else 'Pin' }}: {{ n.title }}" title="{{ 'Unpin' if n.pinned else 'Pin to the top' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
+  </div>
   {% endfor %}
 </div>
 {% endblock %}
 {% block footer %}From wiki/notes/ · built {{ built_at }}{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var api=(document.body.dataset.root||"")+"api/", list=document.getElementById("wk-notes"), st=document.getElementById("wk-st");
+  // pinned first, newest pin first; then newest written first: the same order the build writes
+  function order(pins){
+    var rows=Array.prototype.slice.call(list.children);
+    rows.sort(function(a,b){
+      var pa=pins.indexOf(a.dataset.slug), pb=pins.indexOf(b.dataset.slug);
+      if(pa>=0||pb>=0) return (pa<0?1e9:pa)-(pb<0?1e9:pb);
+      return a.dataset.written<b.dataset.written?1:a.dataset.written>b.dataset.written?-1:0;
+    }).forEach(function(r){ list.appendChild(r); });
+  }
+  list.addEventListener("click", async function(e){
+    var b=e.target.closest(".wk-pin"); if(!b) return;
+    var row=b.closest(".wk-row"), on=b.getAttribute("aria-pressed")!=="true";
+    b.disabled=true;
+    try{
+      var r=await fetch(api+"wiki/notes/"+encodeURIComponent(row.dataset.slug)+"/pin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pinned:on})});
+      if(!r.ok) throw new Error(r.status);
+      var j=await r.json();
+      list.querySelectorAll(".wk-row").forEach(function(x){ var p=j.pinned.indexOf(x.dataset.slug)>=0, btn=x.querySelector(".wk-pin"), w=x.querySelector(".when");
+        x.classList.toggle("pinned",p); btn.setAttribute("aria-pressed",p?"true":"false"); btn.title=p?"Unpin":"Pin to the top";
+        if(w) w.textContent=(p?"Pinned · ":"")+w.textContent.replace(/^Pinned · /,""); });
+      order(j.pinned); st.textContent=on?"Pinned to the top.":"Unpinned.";
+    }catch(err){ st.textContent="Couldn’t change the pin ("+err.message+")."; }
+    b.disabled=false;
+  });
+})();
+</script>
+{% endblock %}
