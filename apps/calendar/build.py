@@ -16,6 +16,15 @@ from . import store
 PAGES_DIR = Path(__file__).with_name("pages")
 
 
+def default_mark(calendar: str) -> str:
+    """A calendar's own highlight, used unless the owner picked one for the event (owner, 2026-11-18): green for the
+    owner's own Google calendar (what they and the owl add), yellow for the agent's From the agent calendar."""
+    from . import signals
+
+    contained = "Google · " + str(store.load_cfg().get("contained_calendar") or signals.DEFAULT_CONTAINED)
+    return {"Google · Gmail": "green", contained: "yellow"}.get(calendar, "")
+
+
 def mark_key(r: dict) -> str:
     """One occurrence of an event, stable across syncs (the events row id is not): its calendar, uid and start."""
     return f"{r.get('calendar') or ''}|{r.get('uid') or ''}|{r.get('start_utc') or ''}"
@@ -77,7 +86,8 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
             mail = from_mail.get(r.get("href") or "")
             e["mail_id"] = mail["id"] if mail else None
             e["mark_key"] = mark_key(r)
-            e["mark"] = marks.get(e["mark_key"], "")
+            own = marks.get(e["mark_key"], "")
+            e["mark"] = "" if own == "none" else (own or default_mark(r["calendar"]))
             e["box"] = {  # what the event's box shows (work_calendar.html), as one JSON blob
                 "gid": r.get("href") or "", "mark_key": e["mark_key"], "mark": e["mark"], "title": r.get("summary") or "(untitled)", "cal": r["calendar"].split(" · ", 1)[-1],
                 "where": r.get("location") or "", "desc": plain(r.get("description"))[:4000],

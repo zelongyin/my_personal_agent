@@ -11,13 +11,13 @@
 .cal-low li .d{font:500 .8125rem/1.4 var(--ui);white-space:nowrap}
 .cal-ev[data-mark]{--mk:var(--accent);background:color-mix(in oklab,var(--mk) 22%,var(--card));box-shadow:inset 5px 0 0 var(--mk)}
 .cal-ev[data-mark=red],.mk[data-c=red]{--mk:#d33b2c}.cal-ev[data-mark=amber],.mk[data-c=amber]{--mk:#d99a06}.cal-ev[data-mark=green],.mk[data-c=green]{--mk:#2f9e5a}
-.cal-ev[data-mark=blue],.mk[data-c=blue]{--mk:#2f6fd6}.cal-ev[data-mark=violet],.mk[data-c=violet]{--mk:#8a4fd8}
+.cal-ev[data-mark=yellow],.mk[data-c=yellow]{--mk:#e3bd12}.cal-ev[data-mark=blue],.mk[data-c=blue]{--mk:#2f6fd6}.cal-ev[data-mark=violet],.mk[data-c=violet]{--mk:#8a4fd8}
 .ev-dlg .hd-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.65rem}
 .ev-dlg .hd-acts:empty{display:none}
 .ev-dlg .marks{display:flex;align-items:center;gap:.35rem}
 .ev-dlg .marks .lab{margin-right:.15rem;color:var(--muted);font:600 .75rem/1 var(--ui)}
 .ev-dlg .mk{width:1.6rem;height:1.6rem;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--mk,transparent);box-shadow:0 0 0 1px var(--line);cursor:pointer}
-.ev-dlg .mk[data-c=""]{background:linear-gradient(135deg,transparent 45%,var(--muted) 45% 55%,transparent 55%),var(--card)}
+.ev-dlg .mk[data-c=none]{background:linear-gradient(135deg,transparent 45%,var(--muted) 45% 55%,transparent 55%),var(--card)}
 .ev-dlg .mk[aria-pressed=true]{box-shadow:0 0 0 2px var(--fg)}
 .ev-dlg .ev-form textarea{width:100%;min-height:2.3rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px/1.35 var(--ui)}
 .cal-low .cal-lh{margin:.6rem 0 .35rem;font:600 .75rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -282,16 +282,16 @@
     dlg.showModal(); bd.scrollTop=0;
   }
   // the top of the box (owner, 2026-11-17): a highlight for events that need you, on any calendar, and Edit where it can be changed
-  var COLORS = [["", "None"], ["red", "Red"], ["amber", "Amber"], ["green", "Green"], ["blue", "Blue"], ["violet", "Violet"]];
+  var COLORS = [["none", "None"], ["red", "Red"], ["amber", "Amber"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["violet", "Violet"]];
   function acts(li, ev){
     var box = document.getElementById("ev-dlg-acts"); box.innerHTML = "";
     if(ev.mark_key){
       var sw = document.createElement("div"); sw.className = "marks"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Highlight");
-      sw.innerHTML = '<span class="lab">Highlight</span>' + COLORS.map(function(c){ return '<button type="button" class="mk" data-c="' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + String((li.dataset.mark || "") === c[0]) + '"></button>'; }).join("");
+      sw.innerHTML = '<span class="lab">Highlight</span>' + COLORS.map(function(c){ return '<button type="button" class="mk" data-c="' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + String((li.dataset.mark || "none") === c[0]) + '"></button>'; }).join("");
       sw.addEventListener("click", function(e){
         var b = e.target.closest("button[data-c]"); if(!b) return; var c = b.dataset.c;
         post("calendar/mark", {key: ev.mark_key, color: c, summary: ev.title || ""}).then(function(){
-          if(c) li.dataset.mark = c; else delete li.dataset.mark;
+          if(c && c !== "none") li.dataset.mark = c; else delete li.dataset.mark;
           try { var j = JSON.parse(li.dataset.ev); j.mark = c; li.dataset.ev = JSON.stringify(j); } catch(x) {}
           sw.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x.dataset.c === c)); });
         }).catch(function(x){ alert("Not saved: " + x.message); });

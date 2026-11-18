@@ -206,3 +206,16 @@ def test_a_highlight_follows_its_event_occurrence_across_syncs(conn):
     conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES (?,?,?,?,?,?)", row)
     ev = cbuild.days(conn, LA, 2, now)[0]["events"][0]
     assert ev["mark"] == "red" and ev["box"]["mark"] == "red" and ev["box"]["mark_key"] == key
+
+
+def test_calendars_have_a_default_highlight_the_owner_can_override(conn):
+    from apps.calendar import build as cbuild
+    now = dt.datetime(2026, 11, 18, 8, 0, tzinfo=LA)
+    for cal, uid in (("Google · Gmail", "a"), ("Google · From the agent", "b"), ("Stanford · Work", "c")):
+        conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES (?,?,?,0,'2026-11-18T18:00:00Z','2026-11-18T19:00:00Z')", (cal, uid, uid))
+    marks = {e["summary"]: e["mark"] for e in cbuild.days(conn, LA, 1, now)[0]["events"]}
+    assert marks == {"a": "green", "b": "yellow", "c": ""}
+    conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'none')", (cbuild.mark_key({"calendar": "Google · Gmail", "uid": "a", "start_utc": "2026-11-18T18:00:00Z"}),))
+    conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'red')", (cbuild.mark_key({"calendar": "Google · From the agent", "uid": "b", "start_utc": "2026-11-18T18:00:00Z"}),))
+    marks = {e["summary"]: e["mark"] for e in cbuild.days(conn, LA, 1, now)[0]["events"]}
+    assert marks == {"a": "", "b": "red", "c": ""}  # the owner's pick wins: none clears a default, a colour replaces it

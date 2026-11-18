@@ -307,7 +307,7 @@ CREATE INDEX IF NOT EXISTS event_scores_key ON event_scores(calendar, uid, polic
 -- require actions"). Kept here, not at Google, so it works on read-only calendars and survives every sync.
 CREATE TABLE IF NOT EXISTS event_marks (
   key        TEXT PRIMARY KEY,                  -- calendar|uid|start_utc (build.mark_key)
-  color      TEXT NOT NULL,                     -- red | amber | green | blue | violet
+  color      TEXT NOT NULL,                     -- red | amber | yellow | green | blue | violet | none (no colour, over a calendar default)
   summary    TEXT,
   at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );

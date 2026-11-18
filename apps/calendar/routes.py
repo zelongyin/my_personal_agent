@@ -88,12 +88,12 @@ def calendar_event_restore(write_id: int, login: str = Depends(owner_login), c=D
     return out
 
 
-MARK_COLORS = ("red", "amber", "green", "blue", "violet")
+MARK_COLORS = ("red", "amber", "yellow", "green", "blue", "violet")  # and "none": no colour, even where the calendar has one
 
 
 class MarkIn(BaseModel):
     key: str = Field(min_length=3, max_length=600)
-    color: str = Field(default="", pattern="^(|red|amber|green|blue|violet)$")
+    color: str = Field(default="", pattern="^(|none|red|amber|yellow|green|blue|violet)$")
     summary: str = Field(default="", max_length=200)
 
 
