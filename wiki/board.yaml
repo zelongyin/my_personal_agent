@@ -34,25 +34,10 @@ items:
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
     to share them to your Gmail. If the school blocks the house's own sign-in, a large vendor's verified connector may get
     through (Dev, Notes, Similar apps).
-- id: markets-taste
-  title: Reword the two news tiers in profile.md
-  text: 'profile.md now has two tiers the agent drafted rather than you: Markets and the economy, and AI, developer tools
-    and the tech sector. Reword either in your own words, or just vote and the Reader follows your votes.'
-  who: owner
-  role: backend
-  since: 2026-11-12
-  note: 'Both cap at 7 so quantum keeps the top of the page. Scored A/B on real items: AI items rose from a mean of 2.1 to
-    3.5 while quantum stayed at 5.4. Sources and rates in agent/team/shared/notes/market-feeds-2026-11-12.md.'
-  commands:
-  - run: cd ~/pa && nano profile.md && make site
-    why: 'Opens the taste file in nano (the earlier $EDITOR was not set on this computer). Edit, then Ctrl+O and Enter to save, Ctrl+X to leave; the site rebuilds. Or reply here with your wording and the back end makes the edit.'
-    optional: true
-  replies:
-  - text: 'zelong@pa-node-1:~/pa$ cd ~/pa && $EDITOR profile.md && make site profile.md: command not found'
-    'on': '2026-11-14'
 - id: taste-distill
   title: Try the first taste proposal
-  note: 'Built in round #5 (request #16). Compressing the file when it grows, and a clock, come after you have judged a few proposals.'
+  note: 'Built in round #5 (request #16). Compressing the file when it grows, and a clock, come after you have judged a few
+    proposals.'
   text: Dev, Feedback, Taste, Propose from my votes reads your votes since the last approved file and proposes new lines for
     profile.md, each naming its votes, with a replay of held-out votes under the old and new file; approve or dismiss it.
   who: owner
@@ -66,11 +51,11 @@ items:
     'on': '2026-11-16'
     by: backend
 - id: active-agent-try
-  title: Owl trial, Opus vs Sonnet, until Tue
-  text: The active owl runs a three-day trial until Tue Nov 17, 06:30. Opus 5.5 speaks in the chat and Sonnet 5.5 answers
-    every look and question beside it, kept in the database. Settings → Agent shows both side by side.
-  who: agent
+  title: 'Owl trial over: ask for the review'
+  text: 'The Opus 5.5 vs Sonnet 5.5 trial ended Tue Nov 17, 06:30, and Opus speaks alone until you pick. Ask the back end
+    for the review when you want it: both models'' looks and answers are kept side by side.'
+  who: owner
   role: backend
   since: '2026-11-14'
-  note: 'A push when it ends: then ask the back end to review. Budget $3 (both models and the answers): a push at $2.40, a
-    stop at $3 until you raise it. Plan and log: Dev → Notes → Active agent.'
+  note: The trial spent $3.04 in all, a few cents past its $3 because the stop is checked before each call. Settings → Agent
+    shows the comparison.

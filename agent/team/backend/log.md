@@ -310,3 +310,9 @@
 **Why:** owner: "Check new rounds of build"; the architect's review of round #6; construction asked me to finish it alone in the worktree.
 **Open:** the owner deploys round #6; then close markets-taste into the closed list.
 **Owner said:** "Check new rounds of build"; on markets-taste: "Let's just proceed with the agents recommendation - I'll vote afterwards".
+
+## 2026-11-17 17:05 · back end ("261114 back end 2"): round #6 deployed; Board tidied
+**Did:** The owner deployed round #6 at 16:55 (8d0fbc3..25603b4, API restarted, no problems recorded; 332 tests on main). Closed markets-taste: it is in wiki/board-closed.yaml with its three replies. Rewrote active-agent-try for the owner: the trial ended Tue 06:30 (the owl said so and pushed), $3.04 spent, a few cents past $3 since the stop is checked before each call; the review waits for the owner to ask.
+**Why:** the round's deploy, and the open items from my round #6 review.
+**Open:** the trial review, when the owner asks.
+**Owner said:** (nothing new)
