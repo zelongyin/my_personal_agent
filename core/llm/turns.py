@@ -18,9 +18,9 @@ def is_house(role: str, model: str | None) -> bool:
 
 def _defused(text: str) -> str:
     """The line's own <data> or </data> tags made harmless, so a line cannot close the fence early and put the rest of
-    itself outside it (case and spaces ignored: "</ DATA >" too)."""
+    itself outside it (case, spaces and attributes ignored: "</ DATA >", "</data x>", "<data id=1>"; "<database>" is left)."""
     import re
-    return re.sub(r"<\s*(/?)\s*data\s*>", lambda m: f"[{m.group(1)}data]", str(text), flags=re.IGNORECASE)
+    return re.sub(r"<\s*(/?)\s*data\b[^>]*>", lambda m: f"[{m.group(1)}data]", str(text), flags=re.IGNORECASE)
 
 
 def data_turn(text: str, model: str | None = "house") -> dict:
