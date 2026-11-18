@@ -130,3 +130,9 @@
 **Why:** The games role found its flow began at "when you open Games" and missed the build that renders the page.
 **Open:** Nothing new.
 **Owner said:** nothing new; the point came from the games session.
+
+## 2026-11-17 · architect — round #6 reviewed before deploy
+**Did:** Reviewed build/6's frame sender: core/jobs/kinds/repo_change.tell sends round.update (sender construction, origin house), FRAME_SENDS counts it as sent, and the Agent chat and the owl write a line by code. Accepted the exception as a rule in the standard: the frame signals only its own events, never a piece's, and round.update moves into the construction piece's emits at step 6 (debt plan updated). Found that the line's error text, which may quote the builder's output, enters the tool-holding chat's model as an assistant turn, because chat.py sends every non-owner turn as one. Asked construction to drop the error text from the line, and to fence house lines as data in both chats. Added that rule to the standard.
+**Why:** The back end said the builder asked for the architect's review of the exception.
+**Open:** The owner's deploy of round #6; the fix to the two listeners; fencing house lines in both chats.
+**Owner said:** nothing new.

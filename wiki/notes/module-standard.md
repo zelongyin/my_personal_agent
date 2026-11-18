@@ -134,12 +134,13 @@ A piece starts another by sending a signal, never by calling its code.
 - **A signal is a row** in the frame's `signals` table. It holds its kind, a payload, the sender, where its content came from, the record it came from, a key, its hop count and, later, the outcome.
 - **The frame delivers it at once.** When the sender's run commits, the frame hands each new signal to every piece that listens for its kind. A missed delivery waits for the receiver's next run, so nothing is lost and nothing waits for a clock in the normal case.
 - **The kinds are a shared dictionary.** Each kind and its payload shape live in the frame, so both sides agree on the shape without importing each other.
+- **The frame sends only its own events.** It may send a signal about something it does itself, listed in `FRAME_SENDS` with its reason, and never sends on a piece's behalf. While construction rounds run in the frame, `round.update` is such a signal (round #6); when construction becomes a piece, the signal moves into its module file.
 - **The receiver decides.** It checks the payload again, treats every text field as data, applies its own rules and writes the outcome on the signal. The same rules then apply to every sender.
 - **Each arrow has limits.** A signal sent while handling another counts one hop more, and the frame drops anything past three hops. Each arrow also has a daily cap, a key so a retry never acts twice, and its own off switch in Settings.
 
 ### Where content came from
 
-Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's.
+Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's. A line a piece writes into a chat by code is not the owner's words either: a chat whose model holds tools reads such lines as data, never as its own earlier turns, and a line carries no text another model wrote.
 
 Each arrow runs in one of two modes:
 

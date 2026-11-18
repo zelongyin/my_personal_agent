@@ -152,7 +152,8 @@ debt:
   rule: 6
   since: '2026-11-14'
   text: The construction round has a goal prompt, the builder's brief, but lives in the frame (core/construction.py, core/jobs/).
-  plan: Make it a piece with its own module file; the worker that runs rounds stays in the frame.
+  plan: Make it a piece with its own module file; the worker that runs rounds stays in the frame, and round.update
+    moves from FRAME_SENDS into the new piece's emits.
 - manual: true
   piece: frame
   kind: frame-holds-piece-styles
