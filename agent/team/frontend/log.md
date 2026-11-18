@@ -193,3 +193,4 @@
 ## 2026-11-17 — event highlights; Edit at the top
 - Did: event_marks table and POST /api/calendar/mark. build.mark_key per occurrence; e.mark goes on the li data-mark (tint plus edge) and into box JSON. Dialog #ev-dlg-acts: swatches and Edit. Edit form title is a textarea.grow. The module check also wants routes listed in module.md routes:.
 - 2026-11-18: calendar default highlights (build.default_mark: Gmail green, contained calendar yellow). event_marks "none" overrides a default. Yellow joins the swatches.
+- 2026-11-18: event_writes.source (owl via /api/calendar/event, page via routes, mailbox); past owner adds backfilled as owl (all 9 came through the chat). Green highlight only for owl adds (build.owl_made), yellow for the contained calendar. Settings: Look box = Look, Reading, Colour, preview; Home tile pops #s-home alone (form#appearance stays shown while a child pops).
