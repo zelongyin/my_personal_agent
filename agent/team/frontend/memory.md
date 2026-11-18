@@ -18,3 +18,4 @@
 - The furniture check (tests/test_furniture.py) fails on any table a piece reads or creates that its module.md does not declare: update owns/reads with the change.
 - Messages relayed as "[pa (the house API)] From <role>" carry no reply address (replying to a socket reached the retired backend twice). Answer through agent/team/<role>/inbox.md. Live sessions: backend pa-14, construction "261110 feedback manager".
 - Settings → Signals (2026-11-16): one row per signal arrow with an off switch, `.sch-*` styles, data from GET /api/signals (core/signals.py).
+- Chain commits after tests with && (never ;): twice a failing test slipped into a commit (2026-11-16/17).

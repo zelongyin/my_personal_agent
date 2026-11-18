@@ -184,3 +184,7 @@
 **Why:** requests #24, #26, #21.
 **Open:** #25 (the app opens slower on the phone): sw.js sends pages, CSS and JS to the network first with a 2.5 s fallback each; worth timing on the phone (Safari Web Inspector) before changing. Memory read: shared only.
 **Owner said:** "Check why the app starts loading slower when I open it up on the mobile side."
+
+## 2026-11-17 — bubble colour; draft pills; Settings is tiles plus solid pop-outs
+- Did: filters.APPEARANCE "bubble" ("" ink, night, forest, plum, paper, glass), base.html data-bubble, app.js OFF in both places, Settings choice. scene.css --ob/--ob-t/--ob-m drive owl bubbles, drafts and lab Board items. Draft buttons are pills. .set-pop always solid; body.set-pops hides every section unless popped; the preview moves into #appearance. The owl may set bubble (chat.py APPEARANCE_KEYS).
+- Lesson: chain git commit after make test with && (twice a failing test got committed).
