@@ -192,3 +192,4 @@
 
 ## 2026-11-17 — event highlights; Edit at the top
 - Did: event_marks table and POST /api/calendar/mark. build.mark_key per occurrence; e.mark goes on the li data-mark (tint plus edge) and into box JSON. Dialog #ev-dlg-acts: swatches and Edit. Edit form title is a textarea.grow. The module check also wants routes listed in module.md routes:.
+- 2026-11-18: calendar default highlights (build.default_mark: Gmail green, contained calendar yellow). event_marks "none" overrides a default. Yellow joins the swatches.
