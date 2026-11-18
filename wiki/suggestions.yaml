@@ -4,34 +4,3 @@
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
 items:
-- id: feedback-unlike-removes
-  title: A "Not for me" takes a wrong event off the calendar
-  text: A 👎 on an event the agent added from mail removes it from the From the agent calendar at once, with Undo; today it
-    stays there and only teaches the reader for next time.
-  who: construction
-  since: '2026-11-16'
-  note: Allowed without a confirm step, since From the agent is the house's own calendar; every write stays in event_writes.
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-16'
-- id: feedback-closed-kept
-  title: Closed Board items keep their replies in view
-  text: When an agent closes a Board item, keep it and your replies in a closed list the Feedback page shows, instead of deleting
-    them; your Stanford-mail reply of Nov 12 vanished this way.
-  who: construction
-  since: '2026-11-16'
-  note: Needs the Board's owner (the back end) to stop deleting closed items; the Feedback page then tags them as done.
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-16'
-- id: feedback-search
-  title: Search your own feedback
-  text: A search box on the Feedback page, and a tool for the owl, over every note and comment you have left, so "what did
-    I say about EBPG?" finds your words across votes, ratings, events and replies.
-  who: construction
-  since: '2026-11-16'
-  note: Plain full-text search first, which SQLite already does here at no cost; meaning-based search only if words are not
-    enough.
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-16'
