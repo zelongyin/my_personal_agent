@@ -121,6 +121,8 @@
 .fbk .tg.live{color:var(--on-acc);background:var(--accent);border-color:var(--accent)}
 .fbk .tg.done{color:var(--fg)}
 .fbk .tg.waiting{color:#94500c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fbk .tg.waiting{color:#f0a64a}}
+:root[data-theme=dark] .fbk .tg.waiting{color:#f0a64a}
 .fbk .tg.none{color:var(--muted);border-style:dashed;background:transparent}
 .fbk .tg.off,.fbk .tg.past{opacity:.75}
 .fbk .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 .2rem}
