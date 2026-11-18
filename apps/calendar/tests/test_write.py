@@ -215,7 +215,7 @@ def test_owl_and_agent_events_have_a_default_highlight_the_owner_can_override(co
         conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES (?,?,?,0,'2026-11-18T18:00:00Z','2026-11-18T19:00:00Z',?)", (cal, uid, uid, "g-" + uid))
     conn.execute("INSERT INTO event_writes(action, calendar, google_id, after, by_login, source) VALUES ('add', 'Google · Gmail', 'g-a', '{}', 'me', 'owl')")
     marks = {e["summary"]: e["mark"] for e in cbuild.days(conn, LA, 1, now)[0]["events"]}
-    assert marks == {"a": "green", "mine": "", "b": "yellow", "c": ""}  # green only for what the owl added
+    assert marks == {"a": "green", "mine": "", "b": "amber", "c": ""}  # green only for what the owl added
     conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'none')", (cbuild.mark_key({"calendar": "Google · Gmail", "uid": "a", "start_utc": "2026-11-18T18:00:00Z"}),))
     conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'red')", (cbuild.mark_key({"calendar": "Google · From the agent", "uid": "b", "start_utc": "2026-11-18T18:00:00Z"}),))
     marks = {e["summary"]: e["mark"] for e in cbuild.days(conn, LA, 1, now)[0]["events"]}

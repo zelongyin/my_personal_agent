@@ -17,14 +17,14 @@ PAGES_DIR = Path(__file__).with_name("pages")
 
 
 def default_mark(calendar: str, google_id: str = "", owl: set | None = None) -> str:
-    """An event's highlight unless the owner picked one (owner, 2026-11-18): green for what the owl added, yellow
+    """An event's highlight unless the owner picked one (owner, 2026-11-18): green for what the owl added, amber
     for the agent's From the agent calendar, none for the rest (the owner's own events included)."""
     from . import signals
 
     if google_id and owl and google_id in owl:
         return "green"
     contained = "Google · " + str(store.load_cfg().get("contained_calendar") or signals.DEFAULT_CONTAINED)
-    return "yellow" if calendar == contained else ""
+    return "amber" if calendar == contained else ""
 
 
 def owl_made(conn: sqlite3.Connection) -> set[str]:
