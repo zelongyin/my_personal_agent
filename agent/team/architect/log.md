@@ -142,3 +142,9 @@
 **Why:** Construction reported the fix and the wider gap.
 **Open:** Construction reviews job 6's refreshed payload before the owner deploys.
 **Owner said:** nothing new.
+
+## 2026-11-17 · architect — the round #6 fence, checked in its tree
+**Did:** Read fa11c2a on build/6 and ran its tests in data/jobs/6/tree: house and briefing lines reach both chats' models only as user turns inside <data>, after the preamble (core/llm/turns.py), one regression test per chat with an injected instruction; a failed round's line is "Build round #N failed; see Feedback, Construction."; round_said lives in core/signals.py. The furniture check in the tree reads 29 debt, 0 new. A transient uncommitted edit to core/llm/turns.py in the tree was gone a minute later; the branch ends at fa11c2a.
+**Why:** The fix closes a breach of the first hard rule, worth checking beside construction's review.
+**Open:** Construction clears job 6; the owner deploys.
+**Owner said:** nothing new.
