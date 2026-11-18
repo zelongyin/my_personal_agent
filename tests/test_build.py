@@ -27,12 +27,13 @@ def test_hist_counts_items_per_score():
 
 def test_appearance_defaults_and_validation():
     from core.web.filters import appearance
-    assert appearance(None) == {"style": "triage", "accent": "", "size": "m", "density": "regular", "theme": "auto", "icon": "", "font": "", "scene": ""}
+    assert appearance(None) == {"style": "triage", "accent": "", "size": "m", "density": "regular", "theme": "auto", "icon": "", "font": "", "scene": "", "bubble": ""}
     assert appearance({"style": "triage", "accent": "teal", "size": "xl", "theme": "dark"})["style"] == "triage"
     assert appearance({"style": "neon", "accent": "pink", "size": 3})["style"] == "triage"
     assert appearance({"style": "swiss"})["style"] == "swiss"
     assert appearance({"accent": "pink"})["accent"] == ""
     assert appearance({"scene": "gallery-v1"})["scene"] == "gallery-v1" and appearance({"scene": "nope"})["scene"] == ""  # archived scenes stay choosable
+    assert appearance({"bubble": "paper"})["bubble"] == "paper" and appearance({"bubble": "neon"})["bubble"] == ""  # the owl's bubble colour
 
 
 def test_shorttags_fit_beside_the_authors():
