@@ -316,3 +316,9 @@
 **Why:** the round's deploy, and the open items from my round #6 review.
 **Open:** the trial review, when the owner asks.
 **Owner said:** (nothing new)
+
+## 2026-11-17 17:15 · back end ("261114 back end 2"): the trial's numbers, for the owner
+**Did:** Answered which model speaks (the owl: Opus alone since 06:30; the Agent chat under the briefing: Sonnet, its own setting) and summed up the trial from compare.summary and the pairs (logged in the owl's Dev note). No model calls.
+**Why:** owner: "Is opus the only default chat model now? How's the comparison tell us so far?"
+**Open:** the owner picks the owl's model; a near-term calendar item (a call an hour away) that Opus left unsaid could count as urgent.
+**Owner said:** as above.
