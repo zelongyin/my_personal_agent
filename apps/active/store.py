@@ -103,7 +103,7 @@ PREVIEW = "preview"  # model of messages placed by hand to show the chat (a test
 
 def _msg(r: sqlite3.Row) -> dict:
     d = {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
-         "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW}
+         "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"]}
     if "fb_verdict" in r.keys() and (r["fb_verdict"] or r["fb_note"]):  # 0 with no comment = taken back
         d["feedback"] = {"verdict": r["fb_verdict"] or 0, "note": r["fb_note"] or ""}
     if "drafts" in r.keys() and r["drafts"]:

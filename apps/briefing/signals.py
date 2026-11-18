@@ -2,22 +2,13 @@
 
 round.update: a construction round started or finished. When it carries a request filed from this chat (source
 briefing-chat), a line is said in the latest day's conversation by code, no model call: started, ready to review or
-failed, and what it cost. The error text is the round runner's, shown as written, never followed.
+failed, and what it cost (the words are core.signals.round_said; a failure's error text stays on Feedback, Construction).
 """
 from __future__ import annotations
 
 import sqlite3
 
-from core.signals import Outcome, Signal
-
-
-def round_said(p: dict) -> str:
-    reqs = ", ".join(f"#{r['id']}" for r in p.get("requests") or [])
-    jid, cost = p.get("job_id"), p.get("cost_label") or f"${float(p.get('cost_usd') or 0):.2f}"
-    return {"building": f"Build round #{jid} started on request {reqs}. I'll say here when it is done.",
-            "awaiting_approval": f"Build round #{jid} is done and ready to review ({cost}). Deploy, Discard or Undo it under Feedback, Construction.",
-            "done": f"Build round #{jid} finished with nothing to change ({cost}).",
-            "failed": f"Build round #{jid} failed ({cost}): {p.get('error') or 'see Feedback, Construction'}"}.get(p.get("status"), "")
+from core.signals import Outcome, Signal, round_said
 
 
 def round_update(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:

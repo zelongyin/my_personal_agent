@@ -304,3 +304,9 @@
 **Why:** construction round #6, requests #19–#28.
 **Open:** none for the back end; `push_log` starts empty at deploy. Memory read: shared only (the brief did not carry backend memory).
 **Owner said:** see the construction log.
+
+## 2026-11-17 16:40 · back end ("261114 back end 2"): round #6 reviewed; the architect's fence added to it before deploy
+**Did:** Reviewed round #6 for my pieces (calendar writes and 👎 removal with Undo, rule edits, push log, closed Board items, the round.update sender): sound, 327 tests, no new debt, main unmoved. The architect found that a failed round's error text, which may quote the builder, went into both chats as the chat's own line. Fixed on build/6: `core.signals.round_said` is the one wording (a failure says only "failed; see Feedback, Construction"), and both chats hand house lines and the briefing to their model as data (`core/llm/turns.py`), with one regression test per chat (`only_as_data`, checked to fail without the fence). The stand-in chat reads the owner's words as the last text block. Also answered the owner's markets-taste reply (kept as drafted) and checked #27: the intraday timer ran 40 times today, all ok.
+**Why:** owner: "Check new rounds of build"; the architect's review of round #6; construction asked me to finish it alone in the worktree.
+**Open:** the owner deploys round #6; then close markets-taste into the closed list.
+**Owner said:** "Check new rounds of build"; on markets-taste: "Let's just proceed with the agents recommendation - I'll vote afterwards".

@@ -9,6 +9,7 @@ import sqlite3
 
 from core import construction
 from core.items import clean, clean_lines
+from core.llm import turns as turns_mod
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
@@ -158,9 +159,13 @@ def _pieces(conn: sqlite3.Connection, msgs: list[dict]) -> str:
 
 
 def _conversation(msgs: list[dict], tz) -> list[dict]:
+    """The chat so far as turns: the owner's words, the owl's own messages and answers, and, as data, never as the owl's
+    own turns, the house's lines and the briefing (core/llm/turns.py)."""
     out: list[dict] = []
     for m in msgs:
-        if m["role"] == "owner":
+        if turns_mod.is_house(m["role"], m.get("model")):
+            out.append(turns_mod.data_turn(m["text"], m.get("model") or "house"))
+        elif m["role"] == "owner":
             out.append({"role": "user", "content": m["text"] + ("\n[a picture came with this message; it is not shown again]" if m.get("image") else "")})
         elif m["role"] == "agent":
             t = store.parse(m["created_at"])
@@ -169,7 +174,7 @@ def _conversation(msgs: list[dict], tz) -> list[dict]:
             out.append({"role": "assistant", "content": m["text"]})
     if out and out[0]["role"] != "user":
         out.insert(0, {"role": "user", "content": "(Active mode is on: the owl's messages below came unprompted.)"})
-    return out
+    return turns_mod.merged(out)
 
 
 def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | None = None,
@@ -197,7 +202,7 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
             {"type": "text", "text": q}]})
     else:
         messages.append({"role": "user", "content": q})
-    return system, messages
+    return system, turns_mod.merged(messages)
 
 
 def test_ask(conn: sqlite3.Connection, q: str, dry: bool = False) -> dict:

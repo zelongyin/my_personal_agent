@@ -22,6 +22,7 @@ import yaml
 from core import construction
 from core.config import secret, settings
 from core.items import clean, clean_lines
+from core.llm import turns as turns_mod
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
@@ -282,7 +283,7 @@ def latest_day(conn: sqlite3.Connection) -> str | None:
 def turns(conn: sqlite3.Connection, day: str) -> list[dict]:
     """The current conversation of `day` (earlier ones, put away with New, are history)."""
     return [dict(r) for r in conn.execute(
-        "SELECT id, role, text, created_at, image FROM briefing_chat WHERE day = ? AND archived_at IS NULL ORDER BY id", (day,))]
+        "SELECT id, role, text, created_at, image, model FROM briefing_chat WHERE day = ? AND archived_at IS NULL ORDER BY id", (day,))]
 
 
 def new_thread(conn: sqlite3.Connection, day: str) -> int:
@@ -546,20 +547,21 @@ class MockChat:
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
         last = messages[-1]["content"]
-        if mail_rules and isinstance(last, str) and last.lower().startswith("mailrule:"):  # "mailrule: AMO seminar"
-            return Reply("Drafted a mail rule; check it and tap Save.", self.model, 0.001, 10, 5,
-                         mail_rule={"action": "add", "match": last[9:].strip(), "priority": "high", "until": "", "push": True, "note": last})
-        if mail_rules and isinstance(last, str) and last.lower().startswith("unrule:"):  # "unrule: 3"
-            return Reply("Drafted removing it; confirm below.", self.model, 0.001, 10, 5,
-                         mail_rule={"action": "remove", "ref": int(last[7:].strip() or 0)})
-        if isinstance(last, list):  # a picture came with the question
-            q = " ".join(b.get("text", "") for b in last if b.get("type") == "text")
-            if any(b.get("type") == "image" for b in last):
-                if q.lower().startswith("keep"):
-                    return Reply("Kept it in your notes.", self.model, 0.001, 10, 5, note=("screenshot", ""), keep_picture=True)
-                return Reply(f"Mock: I see a picture with “{q}”.", self.model, 0.002, 1500, 5)
+        if isinstance(last, list):  # a picture came with the question, or a house line was merged in before it
+            texts = [b.get("text", "") for b in last if b.get("type") == "text"]
+            q = texts[-1] if texts else ""  # the owner's own words come last
         else:
             q = last
+        if mail_rules and q.lower().startswith("mailrule:"):  # "mailrule: AMO seminar"
+            return Reply("Drafted a mail rule; check it and tap Save.", self.model, 0.001, 10, 5,
+                         mail_rule={"action": "add", "match": q[9:].strip(), "priority": "high", "until": "", "push": True, "note": q})
+        if mail_rules and q.lower().startswith("unrule:"):  # "unrule: 3"
+            return Reply("Drafted removing it; confirm below.", self.model, 0.001, 10, 5,
+                         mail_rule={"action": "remove", "ref": int(q[7:].strip() or 0)})
+        if isinstance(last, list) and any(b.get("type") == "image" for b in last):
+            if q.lower().startswith("keep"):
+                return Reply("Kept it in your notes.", self.model, 0.001, 10, 5, note=("screenshot", ""), keep_picture=True)
+            return Reply(f"Mock: I see a picture with “{q}”.", self.model, 0.002, 1500, 5)
         if q.lower().startswith("event:"):  # "event: 2026-11-20 14:00 Fridge check"
             d, s, title = (q[6:].strip().split(" ", 2) + ["", "", ""])[:3]
             return Reply("Drafted it; confirm below.", self.model, 0.001, 10, 5, event={"action": "add", "ref": 0, "calendar": "Gmail",
@@ -634,7 +636,9 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
               {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": {"type": "ephemeral"}},
               {"type": "text", "text": "<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in APPEARANCE_KEYS)
                + f"\nYour current welcome line: {welcome(conn)}\n</device>"}]
-    messages = [{"role": "user" if t["role"] == "owner" else "assistant",
+    # the house's own lines (model "house") and other models' text reach the model as data, never as its own turns
+    messages = [turns_mod.data_turn(t["text"], t.get("model")) if turns_mod.is_house(t["role"], t.get("model")) else
+                {"role": "user" if t["role"] == "owner" else "assistant",
                  "content": t["text"] + ("\n[a picture came with this message; it is not shown again]" if t.get("image") else "")} for t in hist]
     path = save_image(*image) if image else None
     if image:
@@ -644,6 +648,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
             {"type": "text", "text": q}]})
     else:
         messages.append({"role": "user", "content": q})
+    messages = turns_mod.merged(messages)
     r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn, mail_rules=mail_rules_ready(conn))
     conn.execute("INSERT INTO briefing_chat(day, role, text, image) VALUES (?, 'owner', ?, ?)", (day, q, path))
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",

@@ -105,6 +105,18 @@ KINDS: dict[str, type[BaseModel]] = {
     "briefing.written": BriefingWritten,
     "round.update": RoundUpdate,
 }
+def round_said(p: dict) -> str:
+    """The one line a chat says about a round (both chats use it). Code-written, from the runner's numbers only: a
+    failed round's error text may quote the builder's output, so it stays on Feedback, Construction and never enters a
+    chat, whose lines reach a model that holds tools (architect's review of round #6, 2026-11-17)."""
+    reqs = ", ".join(f"#{int(r['id'])}" for r in p.get("requests") or [] if str(r.get("id", "")).isdigit())
+    jid, cost = int(p.get("job_id") or 0), p.get("cost_label") or f"${float(p.get('cost_usd') or 0):.2f}"
+    return {"building": f"Build round #{jid} started on request {reqs}. I'll say here when it is done.",
+            "awaiting_approval": f"Build round #{jid} is done and ready to review ({cost}). Deploy, Discard or Undo it under Feedback, Construction.",
+            "done": f"Build round #{jid} finished with nothing to change ({cost}).",
+            "failed": f"Build round #{jid} failed; see Feedback, Construction."}.get(p.get("status"), "")
+
+
 # Kinds the frame itself sends, not a piece: the construction round runner (core/jobs/kinds/repo_change) says when a
 # round starts and ends. core/furniture.py counts these as sent. Added in round #6 (2026-11-17), for the architect to review.
 FRAME_SENDS = ("round.update",)

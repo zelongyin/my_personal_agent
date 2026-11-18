@@ -732,3 +732,19 @@ def test_api_no_cap_today_is_said_in_the_chat(client):
     assert j["uncapped"] is True and j["messages"][-1]["text"].startswith("No spending cap for the rest of today")
     j = client.post("/api/active/uncap", json={"on": False}, headers=OWNER).json()
     assert j["uncapped"] is False and j["messages"][-1]["text"] == "Spending caps are back on."
+
+
+def test_house_and_briefing_lines_reach_the_owl_only_as_data(conn):
+    """The house's lines in the owl's chat (a round's progress, a saved rule) and the morning briefing said there, which
+    is another model's text from mail and feeds, reach the owl's model fenced as data, never as its own turns."""
+    from apps.briefing.tests.test_chat import BAD, only_as_data
+
+    on(conn)
+    store.add_message(conn, "owner", "What is on today?")
+    store.add_message(conn, "reply", "A seminar at four.")
+    store.add_message(conn, "house", f"Build round #9 failed; {BAD}")
+    store.add_message(conn, "agent", f"Today's briefing: {BAD}", model="briefing")
+    system, messages = reply.context_for(conn, "What now?", store.cfg())
+    only_as_data(messages)
+    assert messages[-1]["content"][-1] == {"type": "text", "text": "What now?"}
+    assert not any(BAD in b["text"] for b in system)  # nor in the system prompt
