@@ -189,3 +189,6 @@
 - Did: filters.APPEARANCE "bubble" ("" ink, night, forest, plum, paper, glass), base.html data-bubble, app.js OFF in both places, Settings choice. scene.css --ob/--ob-t/--ob-m drive owl bubbles, drafts and lab Board items. Draft buttons are pills. .set-pop always solid; body.set-pops hides every section unless popped; the preview moves into #appearance. The owl may set bubble (chat.py APPEARANCE_KEYS).
 - Lesson: chain git commit after make test with && (twice a failing test got committed).
 - 2026-11-17: 👎 events leave the agenda and join the folded list (Set aside → "You said not for me", with Put back via restore/{write_id}). build.turned_down() reads event_writes delete rows joined to event_feedback -1 that have no restore.
+
+## 2026-11-17 — event highlights; Edit at the top
+- Did: event_marks table and POST /api/calendar/mark. build.mark_key per occurrence; e.mark goes on the li data-mark (tint plus edge) and into box JSON. Dialog #ev-dlg-acts: swatches and Edit. Edit form title is a textarea.grow. The module check also wants routes listed in module.md routes:.
