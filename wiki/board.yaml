@@ -57,5 +57,5 @@ items:
   who: owner
   role: backend
   since: '2026-11-14'
-  note: The trial spent $3.04 in all, a few cents past its $3 because the stop is checked before each call. Settings → Agent
-    shows the comparison.
+  note: 'Report with side-by-side examples: Dev → Notes → Owl trial report. The trial spent $3.04 in all, a few cents past
+    its $3 because the stop is checked before each call.'

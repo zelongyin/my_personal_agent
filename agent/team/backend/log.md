@@ -322,3 +322,9 @@
 **Why:** owner: "Is opus the only default chat model now? How's the comparison tell us so far?"
 **Open:** the owner picks the owl's model; a near-term calendar item (a call an hour away) that Opus left unsaid could count as urgent.
 **Owner said:** as above.
+
+## 2026-11-17 18:00 · back end ("261114 back end 2"): the owl trial report
+**Did:** Wrote "Owl trial report: Opus 5.5 against Sonnet 5.5" (wiki/notes/owl-trial-report.md, Dev → Notes): how the trial ran, who decided what and why (the owner's words quoted), side-by-side messages and answers with times and costs, the numbers, and the recommendation; private names left out. Corrected my earlier claim that Sonnet repeats itself: as the shadow it never saw its own messages, so IonQ was new to it each time; the report reads it as weighing, not repeating. The Board item points at the report.
+**Why:** owner: "summarize this ... and put it up as a report ... so that we know how the decisions are made and why. Prioritize concrete examples/comparison".
+**Open:** the owner picks the owl's model; the near-term-calendar-is-urgent rule waits for their yes.
+**Owner said:** as above.
