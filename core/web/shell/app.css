@@ -546,3 +546,14 @@ form#appearance.set-pop{display:grid;gap:.75rem;padding:.75rem;border-radius:1re
 @media (prefers-reduced-motion:reduce){.set-pop{animation:none}}
 @media (min-width:700px){form#appearance.set-pop{width:min(62rem,calc(100vw - 3rem));grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   form#appearance.set-pop>.set-x{grid-column:2}}
+/* the bubble colour choice in Settings */
+.choices.bub i{display:inline-block;width:1rem;height:1rem;margin-right:.35rem;border-radius:.35rem;background:var(--b);box-shadow:0 0 0 1px var(--line);vertical-align:-.15rem}
+/* pop-outs render solid in every style (owner, 2026-11-17: Swiss's cards have no box of their own) */
+.set-pop{background:var(--card) !important;padding:1rem 1rem 1.1rem !important;border-radius:1rem !important;border:1px solid var(--line) !important}
+form#appearance.set-pop{background:var(--bg) !important;padding:.75rem !important}
+/* the page is the tiles; every section lives only in its pop-out */
+body.set-pops .set-jump,body.set-pops .set-band-h{display:none}
+body.set-pops :is(.set-card,.set-h-out,form#appearance,.set-preview):not(.set-pop):not(.set-pop *){display:none !important}
+body.set-pops form#appearance.set-pop .set-h-out,body.set-pops form#appearance.set-pop .set-preview{display:block !important}
+form#appearance>:is(#s-preview,.set-preview){grid-column:1/-1}
+form#appearance>#s-preview{margin:.4rem 0 0}

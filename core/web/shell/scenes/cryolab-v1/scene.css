@@ -120,17 +120,20 @@ span.c1-obj{cursor:default;pointer-events:none}
   -webkit-backdrop-filter:none;backdrop-filter:none}
 /* the owl's messages in a bubble like the owner's (owner, 2026-11-14): frosted light glass on the dark lab */
 :root.pa-active .c1>section.brief.act .bq-log li.ai{padding:.4rem .7rem .45rem;border-radius:1.05rem;border-bottom-left-radius:.35rem;
-  background:rgba(28,36,41,.82);border:1px solid rgba(255,255,255,.14);color:#f2f3ec;text-shadow:none;  /* less see-through (owner, 2026-11-16) */
+  background:var(--ob);border:1px solid var(--ob-line);color:var(--ob-t);text-shadow:none;  /* less see-through (owner, 2026-11-16) */
   margin-left:2.05rem;max-width:calc(96% - 2.05rem)}
-:root.pa-active .c1>section.brief.act .bq-log li.ai.draft{padding:.45rem .6rem;border:1px solid rgba(255,255,255,.18);border-radius:.6rem;background:rgba(255,255,255,.06)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.draft{padding:.55rem .75rem .6rem;border:1px solid var(--ob-line);border-radius:1rem;background:var(--ob);color:var(--ob-t)}
 :root.pa-active .c1>section.brief.act .bq-log li.me{padding:.4rem .7rem .45rem;background:color-mix(in srgb,var(--accent) 90%,rgba(0,0,0,.1));color:#fff}
-:root.pa-active .c1>section.brief.act .bq-log li :is(a,.bq-dh){color:#ffd58a}
-:root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai) :is(.bq-t,.bq-fbn,.small,.muted,.bq-ds,.bq-dt){color:rgba(244,239,228,.66)}
+:root.pa-active .c1>section.brief.act .bq-log li.me :is(a,.bq-dh){color:#ffd58a}
+:root.pa-active .c1>section.brief.act .bq-log li.ai :is(a,.bq-dh){color:var(--ob-a)}
+:root.pa-active .c1>section.brief.act .bq-log li.me :is(.bq-t,.bq-fbn,.small,.muted){color:rgba(255,255,255,.75)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai :is(.bq-t,.bq-fbn,.small,.muted){color:var(--ob-m)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai :is(.bq-ds,.bq-dt){color:var(--ob-t)}
 /* the owl's avatar beside its messages, once per run (on the last one, like a messaging app) */
 :root.pa-active .c1>section.brief.act .bq-log li.ai::before{display:block;content:"";position:absolute;left:-2.05rem;top:auto;bottom:0;width:1.65rem;height:1.65rem;
   border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}  /* the picture comes from _brief.html's rule: --owl is a page-relative url */
 :root.pa-active .c1>section.brief.act .bq-log li.ai:has(+ li.ai)::before{visibility:hidden}
-:root.pa-active .c1>section.brief.act #brief-msg h2{color:#f4efe4}
+:root.pa-active .c1>section.brief.act #brief-msg h2{color:var(--ob-t)}
 :root.pa-active .c1>section.brief.act .act-bar .act-st,:root.pa-active .c1>section.brief.act .bq-foot,:root.pa-active .c1>section.brief.act .bq-foot a{color:#f4efe4;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 /* the experiment is the chat (owner, 2026-11-14): with the chat on the lab, Home shows the lab alone. Board and Ideas
    live on Dev → Board; the digest has its own tabs */
@@ -180,7 +183,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board h2{margin:.1rem 0 .55rem;color:#fff;font:700 1.05rem/1.25 var(--font)}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list){gap:.45rem}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{padding:.5rem .7rem;border:1px solid rgba(255,255,255,.16);border-radius:1rem;border-bottom-left-radius:.35rem;
-  background:rgba(28,36,41,.82);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
+  background:var(--ob);color:var(--ob-t);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
 :root.pa-active .c1>.c1-board section.board :is(.since,.note,.bi-on,.reply,.bi-hint,.bi-msg,.empty,.muted,.small){color:rgba(244,239,228,.7)}
 :root.pa-active .c1>.c1-board section.board :is(.bi-title,.bi-text){color:#f2f3ec}
 :root.pa-active .c1>.c1-board section.board .bi-title::after{border-color:rgba(244,239,228,.7)}
@@ -209,3 +212,20 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>section.brief.act .bq-form .toggle{min-height:2.25rem;padding:0 1.05rem;border:0;border-radius:999px;background:var(--accent);color:var(--on-acc);font-weight:600;text-decoration:none}
 :root.pa-active.has-me-av .c1>section.brief.act .bq-log li.me{margin-right:2.05rem;max-width:calc(80% - 2.05rem)}
 :root.pa-active.has-me-av .c1>section.brief.act .bq-log li.me::before{right:-2.05rem;width:1.65rem;height:1.65rem;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
+
+/* the owl's bubble colour (Settings → Colour and light → Owl's bubbles; data-bubble on <html>), owner 2026-11-17:
+   ink by default, a deep blue that stands apart from the darkened lab; paper is light with dark text */
+:root.pa-active .c1{--ob:rgba(27,46,82,.9);--ob-t:#f2f3ec;--ob-m:rgba(242,243,236,.7);--ob-line:rgba(255,255,255,.16);--ob-a:#ffd58a}
+:root.pa-active[data-bubble=night] .c1{--ob:rgba(28,36,41,.86)}
+:root.pa-active[data-bubble=forest] .c1{--ob:rgba(24,64,47,.9)}
+:root.pa-active[data-bubble=plum] .c1{--ob:rgba(66,35,72,.9)}
+:root.pa-active[data-bubble=glass] .c1{--ob:rgba(255,255,255,.14)}
+:root.pa-active[data-bubble=paper] .c1{--ob:rgba(248,244,234,.96);--ob-t:#1d1b18;--ob-m:rgba(29,27,24,.6);--ob-line:rgba(0,0,0,.08);--ob-a:#8a3d10}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.draft .bq-dh{color:var(--ob-a)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.draft .ba{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.45rem}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.draft .ba button{min-height:2.2rem;padding:0 1rem;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#1d1b18;
+  font:600 .875rem/1 var(--ui);text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+:root.pa-active .c1>section.brief.act .bq-log li.ai.draft .ba button:first-child{background:var(--accent);color:var(--on-acc)}
+:root.pa-active[data-bubble=paper] .c1>section.brief.act .bq-log li.ai.draft .ba button:not(:first-child){background:rgba(0,0,0,.07)}
+:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li :is(.bi-title,.bi-text,.bi-rt){color:var(--ob-t)}
+:root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li :is(.since,.note,.bi-on,.reply,.bi-hint,.bi-msg,.muted,.small){color:var(--ob-m)}

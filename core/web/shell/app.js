@@ -353,7 +353,7 @@ window.paRich = function (text) {
 // current() reads it, change({key: value}) applies and keeps it, change({reset: true}) restores the site's default.
 window.paAppearance = (function () {
   const KEY = "pa.appearance", d = document.documentElement;
-  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "", font: "", scene: "" };
+  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "", font: "", scene: "", bubble: "" };
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   function current() {
     const a = Object.assign({ style: d.dataset.style }, OFF);
@@ -388,7 +388,7 @@ window.paAppearance = (function () {
 (function () {
   const form = document.getElementById("appearance"); if (!form) return;
   const KEY = "pa.appearance", d = document.documentElement, st = document.getElementById("ap-status");
-  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "", font: "", scene: "" };
+  const OFF = { accent: "", size: "m", density: "regular", theme: "auto", icon: "", font: "", scene: "", bubble: "" };
   const OWN = { triage: "#94500c", contents: "#1f4e9e", classic: "#7c3aed", instrument: "#7a5a00", swiss: "#d50000", focus: "#2f6b58", "pixel-tech": "#a4481a" };
   const def = JSON.parse(form.dataset.default || "{}");
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };

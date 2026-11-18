@@ -65,6 +65,16 @@
       <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
     </div>
   </fieldset>
+  <fieldset><legend>Owl's bubbles <span class="small muted">in the chat on the lab</span></legend>
+    <div class="choices bub">
+      <label><input type="radio" name="bubble" value=""><span><i style="--b:#1f3352"></i>Ink</span></label>
+      <label><input type="radio" name="bubble" value="night"><span><i style="--b:#1c2429"></i>Night</span></label>
+      <label><input type="radio" name="bubble" value="forest"><span><i style="--b:#1a3d2e"></i>Forest</span></label>
+      <label><input type="radio" name="bubble" value="plum"><span><i style="--b:#3e2342"></i>Plum</span></label>
+      <label><input type="radio" name="bubble" value="paper"><span><i style="--b:#f6f1e4"></i>Paper</span></label>
+      <label><input type="radio" name="bubble" value="glass"><span><i style="--b:rgba(140,150,160,.35)"></i>Glass</span></label>
+    </div>
+  </fieldset>
   </section>
   <section class="set-card" id="s-home"><h2 class="set-h">Home</h2>
   <fieldset><legend>Home scene</legend>
@@ -557,6 +567,10 @@
 (function () {
   var g = document.getElementById("set-glance"), jump = document.getElementById("set-jump");
   if (!g) return;
+  // the page is the tiles; each section opens in its pop-out (owner, 2026-11-17). The preview joins the Appearance box.
+  document.body.classList.add("set-pops");
+  var pv = document.getElementById("s-preview"), apf = document.getElementById("appearance");
+  if (pv && apf) { var art = pv.nextElementSibling; apf.appendChild(pv); if (art && art.matches(".card")) { art.classList.add("set-preview"); apf.appendChild(art); } }
   function $(s) { return document.querySelector(s); }
   function txt(s) { var e = $(s); return e ? e.textContent.trim() : ""; }
   function lab(name) { var i = $('input[name="' + name + '"]:checked'); var l = i && i.closest("label"); return l ? l.textContent.trim().replace(/\s+/g, " ") : ""; }
