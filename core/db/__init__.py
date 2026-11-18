@@ -31,6 +31,7 @@ MIGRATIONS = [
     ("briefings", "data", "TEXT"),
     ("briefing_chat", "archived_at", "TEXT"),
     ("briefing_chat", "image", "TEXT"),
+    ("event_writes", "source", "TEXT"),
     ("events", "priority", "INTEGER"),
     ("events", "reason", "TEXT"),
     ("mail", "event", "TEXT"),  # the triage's event proposal (JSON), see apps/mailbox/triage.py MailEvent

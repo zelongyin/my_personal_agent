@@ -105,7 +105,7 @@ def _body(d: dict, tz: ZoneInfo) -> dict:
     return body
 
 
-def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
+def apply(conn: sqlite3.Connection, draft: dict, login: str = "", source: str = "") -> dict:
     """Write a confirmed draft to Google and to the local table, and record it in event_writes.
     Returns {action, calendar, title, date, start, end, all_day, id}."""
     tz = ZoneInfo(settings().tz)
@@ -144,10 +144,10 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "") -> dict:
             client.close()
     _local(conn, d, res, tz)
     out = {k: d.get(k, "") for k in ("action", "calendar", "title", "date", "end_date", "start", "end", "all_day")} | {"id": res.get("id", "")}
-    conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login) VALUES (?,?,?,?,?,?)",
+    conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after, by_login, source) VALUES (?,?,?,?,?,?,?)",
                  (d["action"], PREFIX + d["calendar"], res.get("id", ""),
                   json.dumps({k: before.get(k) for k in ("summary", "location", "description", "all_day", "start_utc", "end_utc")}, ensure_ascii=False) if before else None,
-                  json.dumps(out, ensure_ascii=False), login or None))
+                  json.dumps(out, ensure_ascii=False), login or None, source or ("mailbox" if login == "mailbox" else None)))
     conn.commit()
     return out
 

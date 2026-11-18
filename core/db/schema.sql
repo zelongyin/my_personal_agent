@@ -332,7 +332,8 @@ CREATE TABLE IF NOT EXISTS event_writes (
   before     TEXT,                              -- JSON of the local row before an edit
   after      TEXT NOT NULL,                     -- JSON of what was written
   by_login   TEXT,
-  at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  source     TEXT                               -- who drafted it: owl (the chat, confirmed by the owner), page (the Calendar page), mailbox
 );
 
 -- Small state the house keeps between runs (e.g. when the construction reminder last fired).

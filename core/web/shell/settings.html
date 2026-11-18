@@ -600,7 +600,7 @@
   // a tap on a tile or a chip opens that section in a box over the page (owner, 2026-11-16). The section itself is
   // lifted, not copied, so its switches and forms work as on the page; Look and Home open the Appearance box at
   // their place. ×, Esc, a tap outside, or the phone's Back closes it.
-  var POP = { "s-look": "appearance", "s-home": "appearance" }, open = null, from = null;
+  var POP = { "s-look": "appearance" }, open = null, from = null;  // Look opens Look, Reading, Colour and the preview; Home opens on its own (owner, 2026-11-18)
   var back = document.createElement("div"); back.className = "set-backdrop"; document.body.appendChild(back);
   function shut(fromHistory) {
     if (!open) return;

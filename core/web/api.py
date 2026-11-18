@@ -777,7 +777,7 @@ def calendar_event(m: EventIn, login: str = Depends(owner_login), c=Depends(conn
     from apps.calendar import write as cwrite
 
     try:
-        out = cwrite.apply(c, m.model_dump(), login=login)
+        out = cwrite.apply(c, m.model_dump(), login=login, source="owl")  # a draft the owl made, confirmed by the owner
     except cwrite.WriteError as e:
         raise HTTPException(422, str(e)) from e
     try:

@@ -553,7 +553,9 @@ form#appearance.set-pop{display:grid;gap:.75rem;padding:.75rem;border-radius:1re
 form#appearance.set-pop{background:var(--bg) !important;padding:.75rem !important}
 /* the page is the tiles; every section lives only in its pop-out */
 body.set-pops .set-jump,body.set-pops .set-band-h{display:none}
-body.set-pops :is(.set-card,.set-h-out,form#appearance,.set-preview):not(.set-pop):not(.set-pop *){display:none !important}
+body.set-pops :is(.set-card,.set-h-out,.set-preview):not(.set-pop):not(.set-pop *){display:none !important}
+body.set-pops form#appearance:not(.set-pop):not(:has(.set-pop)){display:none !important}
+form#appearance.set-pop>#s-home{display:none !important}  /* Home has its own box */
 body.set-pops form#appearance.set-pop .set-h-out,body.set-pops form#appearance.set-pop .set-preview{display:block !important}
 form#appearance>:is(#s-preview,.set-preview){grid-column:1/-1}
 form#appearance>#s-preview{margin:.4rem 0 0}

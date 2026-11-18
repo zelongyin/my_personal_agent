@@ -59,7 +59,7 @@ def calendar_writable(login: str = Depends(owner_login)):
 def calendar_page_event(m: PageEventIn, login: str = Depends(owner_login), c=Depends(conn)):
     """Add, change or delete an event from the Calendar page (the owner typed it; no chat involved)."""
     try:
-        out = write.apply(c, m.model_dump(), login=login)
+        out = write.apply(c, m.model_dump(), login=login, source="page")
     except write.WriteError as e:
         raise HTTPException(422, str(e)) from e
     _rebuild(c)

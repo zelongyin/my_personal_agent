@@ -16,13 +16,23 @@ from . import store
 PAGES_DIR = Path(__file__).with_name("pages")
 
 
-def default_mark(calendar: str) -> str:
-    """A calendar's own highlight, used unless the owner picked one for the event (owner, 2026-11-18): green for the
-    owner's own Google calendar (what they and the owl add), yellow for the agent's From the agent calendar."""
+def default_mark(calendar: str, google_id: str = "", owl: set | None = None) -> str:
+    """An event's highlight unless the owner picked one (owner, 2026-11-18): green for what the owl added, yellow
+    for the agent's From the agent calendar, none for the rest (the owner's own events included)."""
     from . import signals
 
+    if google_id and owl and google_id in owl:
+        return "green"
     contained = "Google · " + str(store.load_cfg().get("contained_calendar") or signals.DEFAULT_CONTAINED)
-    return {"Google · Gmail": "green", contained: "yellow"}.get(calendar, "")
+    return "yellow" if calendar == contained else ""
+
+
+def owl_made(conn: sqlite3.Connection) -> set[str]:
+    """Google ids of the events the owl drafted and the owner confirmed (event_writes source owl)."""
+    try:
+        return {r[0] for r in conn.execute("SELECT google_id FROM event_writes WHERE source = 'owl' AND action = 'add' AND google_id <> ''")}
+    except sqlite3.OperationalError:
+        return set()
 
 
 def mark_key(r: dict) -> str:
@@ -66,6 +76,7 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
         marks = {r[0]: r[1] for r in conn.execute("SELECT key, color FROM event_marks")}
     except sqlite3.OperationalError:
         marks = {}
+    owl = owl_made(conn)
     try:  # events the mail pipeline added: the message they came from (its text is mailbody/<item_id>.txt)
         from_mail = {r["google_id"]: {"id": r["item_id"], "from": r["sender"] or "", "subject": r["title"] or "", "at": r["published_at"] or ""}
                      for r in conn.execute("SELECT me.google_id, me.item_id, coalesce(m.from_name, m.from_addr) AS sender, i.title, i.published_at"
@@ -87,7 +98,7 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
             e["mail_id"] = mail["id"] if mail else None
             e["mark_key"] = mark_key(r)
             own = marks.get(e["mark_key"], "")
-            e["mark"] = "" if own == "none" else (own or default_mark(r["calendar"]))
+            e["mark"] = "" if own == "none" else (own or default_mark(r["calendar"], r.get("href") or "", owl))
             e["box"] = {  # what the event's box shows (work_calendar.html), as one JSON blob
                 "gid": r.get("href") or "", "mark_key": e["mark_key"], "mark": e["mark"], "title": r.get("summary") or "(untitled)", "cal": r["calendar"].split(" · ", 1)[-1],
                 "where": r.get("location") or "", "desc": plain(r.get("description"))[:4000],
