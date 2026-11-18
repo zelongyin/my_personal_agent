@@ -69,7 +69,7 @@ NOTE_TOOL = {
     },
     "strict": True,
 }
-APPEARANCE_KEYS = ("style", "accent", "size", "density", "theme", "icon", "font", "scene")
+APPEARANCE_KEYS = ("style", "accent", "size", "density", "theme", "icon", "font", "scene", "bubble")
 
 
 def _appearance():
@@ -84,7 +84,7 @@ SETTINGS_TOOL = {
                    "change; leave the others as an empty string. Allowed values: " +
                    "; ".join(f"{k}: {', '.join(repr(v) for v in _appearance()[k])}" for k in APPEARANCE_KEYS) +
                    ". (accent '' is the style's own colour; icon '' matches the style; font '' is the style's own face; "
-                   "scene '' is the current Home scene, 'off' none, 'gallery-v1' the archived Gallery wall.)",
+                   "scene '' is the current Home scene, 'off' none, 'gallery-v1' the archived Gallery wall; bubble is the colour of your own chat bubbles on the lab, '' ink (deep blue), or night, forest, plum, paper (light), glass.)",
     "input_schema": {
         "type": "object",
         "properties": {**{k: {"type": "string", "description": f"New {k}, or empty to leave it."} for k in APPEARANCE_KEYS},
