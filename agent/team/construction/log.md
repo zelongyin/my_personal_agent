@@ -108,3 +108,9 @@
 **Why:** requests #19–#28.
 **Open:** #25 (slow open on the phone) not changed: sw.js waits up to 2.5 s for the network before the cached page, per file; worth measuring on the phone before touching. #27: the intraday timer is in ops/ (every 10 min 06:30–13:00 weekdays) and the run rebuilds the Markets page only while the market is open; I could not read the live runs table from the round. Architect should review `FRAME_SENDS` in core/signals.py (the frame now sends one kind). Memory read: shared + construction (brief); none stale except "owl off-limits until trial ends" (ended 11-17 06:30).
 **Owner said:** "Yes I'd like a new tool so that you can send direct message too that the constructions build immediately."
+
+## 2026-11-17 · construction (Remote Control session) — round #6 review
+**Did:** Reviewed the back end's fence (fa11c2a): both regression tests pass and fail with the fence off. Added one guard: a fenced line's own <data> or </data> tags are defused (`core/llm/turns._defused`), so a line cannot close the fence early; test in tests/test_signals.py. 331 tests, lint clean, debt 29 with 0 new.
+**Why:** The architect's review of round #6: house lines and the briefing must reach a tool-holding model only as data.
+**Open:** Owner deploys from Feedback, Rounds.
+**Owner said:** nothing new.

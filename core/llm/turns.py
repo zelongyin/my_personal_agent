@@ -16,9 +16,16 @@ def is_house(role: str, model: str | None) -> bool:
     return role == "house" or (role != "owner" and (model or "") in HOUSE_MODELS)
 
 
+def _defused(text: str) -> str:
+    """The line's own <data> or </data> tags made harmless, so a line cannot close the fence early and put the rest of
+    itself outside it (case and spaces ignored: "</ DATA >" too)."""
+    import re
+    return re.sub(r"<\s*(/?)\s*data\s*>", lambda m: f"[{m.group(1)}data]", str(text), flags=re.IGNORECASE)
+
+
 def data_turn(text: str, model: str | None = "house") -> dict:
     label = LABELS.get(model or "house", LABELS["house"])
-    return {"role": "user", "content": f"{PREAMBLE}\n<data>\n({label}) {text}\n</data>"}
+    return {"role": "user", "content": f"{PREAMBLE}\n<data>\n({label}) {_defused(text)}\n</data>"}
 
 
 def _blocks(content) -> list[dict]:
