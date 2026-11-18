@@ -136,3 +136,9 @@
 **Why:** The back end said the builder asked for the architect's review of the exception.
 **Open:** The owner's deploy of round #6; the fix to the two listeners; fencing house lines in both chats.
 **Owner said:** nothing new.
+
+## 2026-11-17 · architect — the chat fencing, widened
+**Did:** Agreed with construction's widening of the round #6 fix: the owl's briefing messages (model 'briefing', via briefing.written) carry model-written text from mail and feeds and reached the owl's model as assistant turns, which breaks the first hard rule. The back end fences them with the house lines in job 6's tree; round_said moved to core/signals.py. Corrected my standard line: fencing is the control, so a chat line may carry another model's text if the chat hands it over as data. Asked for a regression test.
+**Why:** Construction reported the fix and the wider gap.
+**Open:** Construction reviews job 6's refreshed payload before the owner deploys.
+**Owner said:** nothing new.

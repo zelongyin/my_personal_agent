@@ -140,7 +140,7 @@ A piece starts another by sending a signal, never by calling its code.
 
 ### Where content came from
 
-Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's. A line a piece writes into a chat by code is not the owner's words either: a chat whose model holds tools reads such lines as data, never as its own earlier turns, and a line carries no text another model wrote.
+Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's. A line a piece writes into a chat by code is not the owner's words either, and it may carry text another model wrote, such as the morning briefing: a chat whose model holds tools hands such lines to its model fenced as data, never as its own earlier turns.
 
 Each arrow runs in one of two modes:
 
