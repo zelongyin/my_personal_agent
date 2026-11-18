@@ -9,6 +9,9 @@
 .cal-low li .t{color:var(--fg)}
 .cal-low li .why{display:block;font-size:.8125rem;font-style:italic}
 .cal-low li .d{font:500 .8125rem/1.4 var(--ui);white-space:nowrap}
+.cal-low .cal-lh{margin:.6rem 0 .35rem;font:600 .75rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.cal-low li.nope{grid-template-columns:5.4rem 1fr auto;align-items:center}
+.cal-low .put-back{min-height:2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);font:600 .8125rem/1 var(--ui);cursor:pointer;white-space:nowrap}
 .ag{margin:0;border:1px solid var(--line);border-radius:.8rem;background:var(--card);overflow:hidden}
 .ag-dh{display:flex;align-items:baseline;gap:.5rem;margin:0;padding:.4rem .8rem .3rem;background:color-mix(in oklab,var(--fg) 5%,var(--card));border-top:1px solid var(--line);font:700 .8125rem/1.3 var(--ui);letter-spacing:.02em;scroll-margin-top:1rem}
 .ag>.ag-dh:first-child{border-top:0}
@@ -153,15 +156,17 @@
   </div>
   <p class="small muted">Tap a day to see it in the list. Days beyond the next {{ ahead }} aren’t fetched yet.</p>
 </div>
-{% if low %}
-<details class="cal-low" id="cal-low">
-  <summary>Set aside by your calendar policy ({{ low|length }})</summary>
+<details class="cal-low" id="cal-low"{% if not (low or nope) %} hidden{% endif %}>
+  <summary>Set aside (<span id="cal-low-n">{{ low|length + nope|length }}</span>)</summary>
+  <h3 class="cal-lh" id="cal-nope-h"{% if not nope %} hidden{% endif %}>You said not for me</h3>
+  <ol id="cal-nope">{% for e in nope %}<li class="nope" data-write="{{ e.write_id }}"><span class="d">{{ e.date }}<br>{{ e.when }}</span><span><span class="t">{{ e.summary }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}<span class="why">Taken off your calendar.</span></span><button type="button" class="put-back">Put back</button></li>
+  {% endfor %}</ol>
+  {% if low %}<h3 class="cal-lh">By your calendar policy</h3>
   <ol>
   {% for e in low %}<li><span class="d">{{ e.date }}<br>{{ e.when }}</span><span><span class="t">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.reason %}<span class="why">{{ e.reason }}</span>{% endif %}</span></li>
   {% endfor %}
-  </ol>
+  </ol>{% endif %}
 </details>
-{% endif %}
 <aside class="cal-soon"><h2>About this page</h2>Events are read from your calendars every 15 minutes; to add or move one on your own Google calendars, ask the owl on Home. Your to-do list has its own page in this tab.</aside>
 <p class="stats">{% if calendars %}From {% for c in calendars %}{{ cal(c) }}{{ ', ' if not loop.last }}{% endfor %}. {% endif %}{{ n_events }} events over {{ ahead + 1 }} days{% if low %}, {{ low|length }} set aside{% endif %}.{% if policy %} Ranked by <code>config/calendar-policy.md</code>; events below {{ threshold }} fold.{% endif %}{% if last_run %} Last sync {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %}</p>
 <script>
@@ -213,13 +218,25 @@
           if(j.verdict===-1 && !li.classList.contains("removed")) remove(); })
         .catch(function(){ msg.textContent="Not saved: no connection to the house."; });
     }
+    function setAside(li, wid){
+      var low = document.getElementById("cal-low"), ol = document.getElementById("cal-nope"), n = document.getElementById("cal-low-n");
+      var ev = {}; try { ev = JSON.parse(li.dataset.ev || "{}"); } catch (e) {}
+      var dh = li.closest("ol") && li.closest("ol").previousElementSibling, dlab = ev.day || "";
+      if (dh && dh.matches(".ag-dh")) { var first = (dh.firstChild && dh.firstChild.textContent || "").trim(), dt = dh.querySelector(".date"); dlab = /^(Today|Tomorrow)$/.test(first) ? first : (dt ? dt.textContent : first); }
+      var item = document.createElement("li"); item.className = "nope"; item.dataset.write = wid;
+      item.innerHTML = '<span class="d"></span><span><span class="t"></span><span class="why">Taken off your calendar.</span></span><button type="button" class="put-back">Put back</button>';
+      var dd = item.querySelector(".d"); dd.appendChild(document.createTextNode(dlab)); dd.appendChild(document.createElement("br")); dd.appendChild(document.createTextNode((ev.when || "").split("–")[0])); item.querySelector(".t").textContent = ev.title || li.querySelector(".title").textContent;
+      ol.insertBefore(item, ol.firstChild); low.hidden = false; document.getElementById("cal-nope-h").hidden = false;
+      n.textContent = String(+n.textContent + 1);
+      var list = li.parentElement; li.remove();
+      if (list && !list.querySelector(".cal-ev")) { var e = document.createElement("p"); e.className = "cal-empty"; e.textContent = "Nothing scheduled."; list.replaceWith(e); }
+    }
     function remove(){  // a 👎 takes the event off From the agent at once; Undo puts it back
       post("calendar/event/remove",{google_id:gid}).then(function(j){
-        li.classList.add("removed"); msg.innerHTML='<span class="undo-msg">Removed from your calendar. This teaches the mail pipeline what not to add.<button type="button">Undo</button></span>';
-        msg.querySelector("button").addEventListener("click", function(){
-          post("calendar/event/restore/"+j.write_id,{}).then(function(){ msg.textContent="Put back. Reloading…"; setTimeout(function(){ location.reload(); }, 800); })
-            .catch(function(e){ msg.textContent="Not put back: "+e.message; });
-        });
+        // out of the agenda at once, into the folded list where it can be reviewed and put back (owner, 2026-11-17)
+        setAside(li, j.write_id);
+        msg.innerHTML='<span class="undo-msg">Taken off your calendar and moved to Set aside, at the bottom of the list. This teaches the mail pipeline what not to add.<button type="button">Undo</button></span>';
+        msg.querySelector("button").addEventListener("click", function(){ putBack(j.write_id, msg); });
       }).catch(function(e){ msg.textContent="Saved, but not removed: "+e.message; });
     }
     sec.addEventListener("click", function(e){ var b=e.target.closest("button[data-v]"); if(!b) return; var v=+b.dataset.v; save(f.verdict===v?0:v, inp.value.trim()); });
@@ -285,6 +302,17 @@
     li.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(li); } });
   });
   document.getElementById("ev-dlg-x").addEventListener("click", function(){ dlg.close(); });
+  function putBack(wid, msgEl){
+    fetch(api+"calendar/event/restore/"+wid,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.detail||r.status); return j; }); })
+      .then(function(){ if(msgEl) msgEl.textContent="Put back. Reloading…"; setTimeout(function(){ location.reload(); }, 700); })
+      .catch(function(e){ if(msgEl) msgEl.textContent="Not put back: "+e.message; else alert("Not put back: "+e.message); });
+  }
+  window.paPutBack = putBack;
+  document.getElementById("cal-low").addEventListener("click", function(e){
+    var b = e.target.closest(".put-back"); if(!b) return;
+    b.disabled = true; b.textContent = "Putting back…"; putBack(b.closest("li").dataset.write, null);
+  });
   dlg.addEventListener("click", function(e){ if(e.target===dlg) dlg.close(); });
   fetch(api+"calendar/feedback",{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; })
     .then(function(j){ fbs=j||{}; document.querySelectorAll(".ag .cal-ev[data-mail]").forEach(paintMark); }).catch(function(){});

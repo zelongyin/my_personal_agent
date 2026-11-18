@@ -178,3 +178,18 @@ def test_thumbs_down_removes_a_contained_event_and_undo_puts_it_back(conn):
     assert not conn.execute("SELECT 1 FROM event_feedback").fetchone()  # the 👎 is lifted; there was no note to keep
     with pytest.raises(write.WriteError):
         write.restore(conn, out["write_id"])
+
+
+def test_turned_down_events_wait_in_the_folded_list_until_put_back(conn):
+    import json
+
+    from apps.calendar import build as cbuild
+    now = dt.datetime(2026, 11, 17, 9, 0, tzinfo=LA)
+    before = {"summary": "Bargaining rally", "location": None, "all_day": 0, "start_utc": "2026-11-18T20:00:00Z", "end_utc": "2026-11-18T21:00:00Z"}
+    conn.execute("INSERT INTO event_feedback(google_id, calendar, summary, verdict) VALUES ('g9', 'Google · From the agent', 'Bargaining rally', -1)")
+    wid = conn.execute("INSERT INTO event_writes(action, calendar, google_id, before, after) VALUES ('delete', 'Google · From the agent', 'g9', ?, '{}')",
+                       (json.dumps(before),)).lastrowid
+    got = cbuild.turned_down(conn, LA, 14, now)
+    assert [(e["summary"], e["date"], e["when"], e["write_id"]) for e in got] == [("Bargaining rally", "Tomorrow", "12:00", wid)]
+    conn.execute("INSERT INTO event_writes(action, calendar, google_id, after) VALUES ('restore', 'Google · From the agent', ?, '{}')", (str(wid),))
+    assert cbuild.turned_down(conn, LA, 14, now) == []

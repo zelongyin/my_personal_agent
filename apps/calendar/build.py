@@ -92,6 +92,38 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
     return out
 
 
+def turned_down(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | None = None) -> list[dict]:
+    """Events the owner turned down with a 👎 (taken off the calendar, write.remove_contained) that are not put back
+    and not yet past, for the folded list's "You said not for me" with Put back (owner, 2026-11-17)."""
+    import json as _json
+
+    now = now or dt.datetime.now(tz)
+    today = now.date()
+    out = []
+    try:
+        rows = conn.execute("SELECT w.id, w.calendar, w.before FROM event_writes w JOIN event_feedback f ON f.google_id = w.google_id AND f.verdict = -1"
+                            " WHERE w.action = 'delete' AND w.before IS NOT NULL"
+                            " AND NOT EXISTS (SELECT 1 FROM event_writes r WHERE r.action = 'restore' AND r.google_id = CAST(w.id AS TEXT))"
+                            " ORDER BY w.id DESC").fetchall()
+    except sqlite3.OperationalError:
+        return []
+    for r in rows:
+        try:
+            b = _json.loads(r["before"])
+            if b.get("all_day"):
+                d, when = dt.date.fromisoformat(b["start_utc"][:10]), "all day"
+            else:
+                start = dt.datetime.fromisoformat(b["start_utc"].replace("Z", "+00:00")).astimezone(tz)
+                d, when = start.date(), start.strftime("%H:%M")
+        except (TypeError, ValueError, KeyError):
+            continue
+        if not today - dt.timedelta(days=1) <= d <= today + dt.timedelta(days=ahead):
+            continue
+        out.append({"write_id": r["id"], "summary": b.get("summary") or "(untitled)", "calendar": r["calendar"], "when": when, "day": d,
+                    "date": "Today" if d == today else "Tomorrow" if d == today + dt.timedelta(days=1) else d.strftime("%a %b %-d")})
+    return sorted(out, key=lambda e: (e["day"], e["when"]))
+
+
 def low(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, threshold: int, now: dt.datetime | None = None) -> list[dict]:
     """Events the policy set aside (priority below `threshold`), one entry per occurrence, in date order."""
     now = now or dt.datetime.now(tz)
@@ -194,9 +226,10 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     thr = int(cfg.get("low_threshold", 5))
     ds = days(conn, tz, ahead, now, thr)
     aside = low(conn, tz, ahead, thr, now)
+    nope = turned_down(conn, tz, ahead, now)
     ctx = {
         "days": ds, "n_events": sum(len(d["events"]) for d in ds), "calendars": store.calendars_seen(conn), "ahead": ahead,
-        "low": aside, "threshold": thr, "policy": bool(policy_module.policy_text()),
+        "low": aside, "nope": nope, "threshold": thr, "policy": bool(policy_module.policy_text()),
         "public": False, "tab": "work", "root": "", "archived": False, "sections": None, "day": None,
         "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M"),
         "last_run": dict(last_run) if last_run else None, "configured": bool(s.paths) and True,
