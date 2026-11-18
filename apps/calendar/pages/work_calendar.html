@@ -9,6 +9,17 @@
 .cal-low li .t{color:var(--fg)}
 .cal-low li .why{display:block;font-size:.8125rem;font-style:italic}
 .cal-low li .d{font:500 .8125rem/1.4 var(--ui);white-space:nowrap}
+.cal-ev[data-mark]{--mk:var(--accent);background:color-mix(in oklab,var(--mk) 22%,var(--card));box-shadow:inset 5px 0 0 var(--mk)}
+.cal-ev[data-mark=red],.mk[data-c=red]{--mk:#d33b2c}.cal-ev[data-mark=amber],.mk[data-c=amber]{--mk:#d99a06}.cal-ev[data-mark=green],.mk[data-c=green]{--mk:#2f9e5a}
+.cal-ev[data-mark=blue],.mk[data-c=blue]{--mk:#2f6fd6}.cal-ev[data-mark=violet],.mk[data-c=violet]{--mk:#8a4fd8}
+.ev-dlg .hd-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.65rem}
+.ev-dlg .hd-acts:empty{display:none}
+.ev-dlg .marks{display:flex;align-items:center;gap:.35rem}
+.ev-dlg .marks .lab{margin-right:.15rem;color:var(--muted);font:600 .75rem/1 var(--ui)}
+.ev-dlg .mk{width:1.6rem;height:1.6rem;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--mk,transparent);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.ev-dlg .mk[data-c=""]{background:linear-gradient(135deg,transparent 45%,var(--muted) 45% 55%,transparent 55%),var(--card)}
+.ev-dlg .mk[aria-pressed=true]{box-shadow:0 0 0 2px var(--fg)}
+.ev-dlg .ev-form textarea{width:100%;min-height:2.3rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:16px/1.35 var(--ui)}
 .cal-low .cal-lh{margin:.6rem 0 .35rem;font:600 .75rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .cal-low li.nope{grid-template-columns:5.4rem 1fr auto;align-items:center}
 .cal-low .put-back{min-height:2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);font:600 .8125rem/1 var(--ui);cursor:pointer;white-space:nowrap}
@@ -128,7 +139,7 @@
     <h2 class="ag-dh{{ ' today' if loop.index0 == 0 }}" id="d{{ d.day }}">{{ d.label }} <span class="date">{{ d.date }}</span></h2>
     {% if d.events %}<ol>
     {% for e in d.events %}
-      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}" tabindex="0" role="button" aria-haspopup="dialog" data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %} data-ev='{{ dict(e.box, day=(d.label ~ ", " ~ d.date) if d.label in ("Today", "Tomorrow") else d.date, when=e.when)|tojson }}'>
+      <li class="cal-ev{{ ' past' if e.past }}{{ ' now' if e.now }}"{% if e.mark %} data-mark="{{ e.mark }}"{% endif %} tabindex="0" role="button" aria-haspopup="dialog" data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %} data-ev='{{ dict(e.box, day=(d.label ~ ", " ~ d.date) if d.label in ("Today", "Tomorrow") else d.date, when=e.when)|tojson }}'>
         <span class="when">{{ e.when }}</span>
         <span class="what"><span class="title">{{ e.summary or '(untitled)' }}</span>{% if calendars|length > 1 %} <span class="kind" title="{{ e.calendar }}">{{ cal(e.calendar) }}</span>{% endif %}{% if e.location %}<br><span class="where">{{ e.location }}</span>{% endif %}</span>
       </li>
@@ -189,7 +200,7 @@
   if (saved === "days" || saved === "month") show(saved);
 })();
 </script>
-<dialog class="ev-dlg" id="ev-dlg" aria-labelledby="ev-dlg-title"><div class="hd"><div><h2 id="ev-dlg-title"></h2><ul class="facts" id="ev-dlg-facts"></ul></div><button type="button" class="x" id="ev-dlg-x" aria-label="Close">×</button></div><div class="bd" id="ev-dlg-bd"></div></dialog>
+<dialog class="ev-dlg" id="ev-dlg" aria-labelledby="ev-dlg-title"><div class="hd"><div><h2 id="ev-dlg-title"></h2><ul class="facts" id="ev-dlg-facts"></ul><div class="hd-acts" id="ev-dlg-acts"></div></div><button type="button" class="x" id="ev-dlg-x" aria-label="Close">×</button></div><div class="bd" id="ev-dlg-bd"></div></dialog>
 <script>
 (function(){  // tap an event in the List: a box with its facts, description, the mail it came from, and a verdict on mail events
   var root=document.body.dataset.root||"", api=root+"api/", dlg=document.getElementById("ev-dlg"), bd=document.getElementById("ev-dlg-bd"), facts=document.getElementById("ev-dlg-facts"), fbs={};
@@ -267,9 +278,28 @@
       if(ev.gid) bd.appendChild(feedback(li, ev.gid));
     }
     if(!bd.children.length){ var n=document.createElement("p"); n.className="none"; n.textContent="No details on this event."; bd.appendChild(n); }
-    if(ev.edit && !li.classList.contains("removed")){ var eb=document.createElement("button"); eb.type="button"; eb.className="ev-edit"; eb.textContent="Edit";
-      eb.addEventListener("click", function(){ form(ev); }); var es=document.createElement("div"); es.className="sec"; es.appendChild(eb); bd.appendChild(es); }
+    acts(li, ev);
     dlg.showModal(); bd.scrollTop=0;
+  }
+  // the top of the box (owner, 2026-11-17): a highlight for events that need you, on any calendar, and Edit where it can be changed
+  var COLORS = [["", "None"], ["red", "Red"], ["amber", "Amber"], ["green", "Green"], ["blue", "Blue"], ["violet", "Violet"]];
+  function acts(li, ev){
+    var box = document.getElementById("ev-dlg-acts"); box.innerHTML = "";
+    if(ev.mark_key){
+      var sw = document.createElement("div"); sw.className = "marks"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Highlight");
+      sw.innerHTML = '<span class="lab">Highlight</span>' + COLORS.map(function(c){ return '<button type="button" class="mk" data-c="' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + String((li.dataset.mark || "") === c[0]) + '"></button>'; }).join("");
+      sw.addEventListener("click", function(e){
+        var b = e.target.closest("button[data-c]"); if(!b) return; var c = b.dataset.c;
+        post("calendar/mark", {key: ev.mark_key, color: c, summary: ev.title || ""}).then(function(){
+          if(c) li.dataset.mark = c; else delete li.dataset.mark;
+          try { var j = JSON.parse(li.dataset.ev); j.mark = c; li.dataset.ev = JSON.stringify(j); } catch(x) {}
+          sw.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x.dataset.c === c)); });
+        }).catch(function(x){ alert("Not saved: " + x.message); });
+      });
+      box.appendChild(sw);
+    }
+    if(ev.edit && !li.classList.contains("removed")){ var eb=document.createElement("button"); eb.type="button"; eb.className="ev-edit"; eb.textContent="Edit";
+      eb.addEventListener("click", function(){ form(ev); }); box.appendChild(eb); }
   }
   function post(path, body){
     return fetch(api+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
@@ -277,8 +307,8 @@
   }
   function form(ev){  // Add (ev null) or Edit: written to your own Google calendar at Save, and shown here at once
     var e=ev&&ev.edit, today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-    document.getElementById("ev-dlg-title").textContent=e?"Edit event":"Add event"; facts.innerHTML=""; bd.dataset.for="";
-    bd.innerHTML='<form class="ev-form sec"><label>Title<input name="title" maxlength="200" required></label>'+
+    document.getElementById("ev-dlg-title").textContent=e?"Edit event":"Add event"; facts.innerHTML=""; document.getElementById("ev-dlg-acts").innerHTML=""; bd.dataset.for="";
+    bd.innerHTML='<form class="ev-form sec"><label>Title<textarea name="title" class="grow" rows="1" maxlength="200" required></textarea></label>'+
       (e?'':'<label>Calendar<select name="calendar"><option>Gmail</option></select></label>')+
       '<div class="row"><label>Date<input type="date" name="date" required></label><label>Start<input type="time" name="start"></label><label>End<input type="time" name="end"></label></div>'+
       '<label class="chk"><input type="checkbox" name="all_day"> All day</label><label>Place<input name="location" maxlength="200"></label>'+

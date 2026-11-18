@@ -86,3 +86,25 @@ def calendar_event_restore(write_id: int, login: str = Depends(owner_login), c=D
         raise HTTPException(422, str(e)) from e
     _rebuild(c)
     return out
+
+
+MARK_COLORS = ("red", "amber", "green", "blue", "violet")
+
+
+class MarkIn(BaseModel):
+    key: str = Field(min_length=3, max_length=600)
+    color: str = Field(default="", pattern="^(|red|amber|green|blue|violet)$")
+    summary: str = Field(default="", max_length=200)
+
+
+@router.post("/api/calendar/mark")
+def calendar_mark(m: MarkIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's highlight on one event (a colour, or "" to clear), shown on the Calendar page; kept in the house."""
+    if m.color:
+        c.execute("INSERT INTO event_marks(key, color, summary) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET color = excluded.color,"
+                  " summary = excluded.summary, at = strftime('%Y-%m-%dT%H:%M:%fZ','now')", (m.key, m.color, m.summary or None))
+    else:
+        c.execute("DELETE FROM event_marks WHERE key = ?", (m.key,))
+    c.commit()
+    _rebuild(c)
+    return {"ok": True, "key": m.key, "color": m.color}

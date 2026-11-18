@@ -193,3 +193,16 @@ def test_turned_down_events_wait_in_the_folded_list_until_put_back(conn):
     assert [(e["summary"], e["date"], e["when"], e["write_id"]) for e in got] == [("Bargaining rally", "Tomorrow", "12:00", wid)]
     conn.execute("INSERT INTO event_writes(action, calendar, google_id, after) VALUES ('restore', 'Google · From the agent', ?, '{}')", (str(wid),))
     assert cbuild.turned_down(conn, LA, 14, now) == []
+
+
+def test_a_highlight_follows_its_event_occurrence_across_syncs(conn):
+    from apps.calendar import build as cbuild
+    now = dt.datetime(2026, 11, 17, 8, 0, tzinfo=LA)
+    row = ("Stanford · Work", "u1", "Reply to Uli", 0, "2026-11-17T18:00:00Z", "2026-11-17T19:00:00Z")
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES (?,?,?,?,?,?)", row)
+    key = cbuild.mark_key({"calendar": row[0], "uid": row[1], "start_utc": row[4]})
+    conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'red')", (key,))
+    conn.execute("DELETE FROM events")  # a fresh sync: the row comes back with a new id
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES (?,?,?,?,?,?)", row)
+    ev = cbuild.days(conn, LA, 2, now)[0]["events"][0]
+    assert ev["mark"] == "red" and ev["box"]["mark"] == "red" and ev["box"]["mark_key"] == key

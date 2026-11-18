@@ -16,6 +16,11 @@ from . import store
 PAGES_DIR = Path(__file__).with_name("pages")
 
 
+def mark_key(r: dict) -> str:
+    """One occurrence of an event, stable across syncs (the events row id is not): its calendar, uid and start."""
+    return f"{r.get('calendar') or ''}|{r.get('uid') or ''}|{r.get('start_utc') or ''}"
+
+
 def plain(html_or_text: str | None) -> str:
     """An event description as readable text: Google sends HTML (<br>, <p>, <a>, lists), Exchange plain text. Line
     breaks are kept and tags dropped; links stay as their URLs, so the box can make them tappable."""
@@ -48,6 +53,10 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
     now = now or dt.datetime.now(tz)
     today = now.date()
     rows = store.listing(conn, today, today + dt.timedelta(days=ahead), tz)
+    try:  # the owner's highlights (event_marks), by occurrence
+        marks = {r[0]: r[1] for r in conn.execute("SELECT key, color FROM event_marks")}
+    except sqlite3.OperationalError:
+        marks = {}
     try:  # events the mail pipeline added: the message they came from (its text is mailbody/<item_id>.txt)
         from_mail = {r["google_id"]: {"id": r["item_id"], "from": r["sender"] or "", "subject": r["title"] or "", "at": r["published_at"] or ""}
                      for r in conn.execute("SELECT me.google_id, me.item_id, coalesce(m.from_name, m.from_addr) AS sender, i.title, i.published_at"
@@ -67,8 +76,10 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
             e = dict(r)
             mail = from_mail.get(r.get("href") or "")
             e["mail_id"] = mail["id"] if mail else None
+            e["mark_key"] = mark_key(r)
+            e["mark"] = marks.get(e["mark_key"], "")
             e["box"] = {  # what the event's box shows (work_calendar.html), as one JSON blob
-                "gid": r.get("href") or "", "title": r.get("summary") or "(untitled)", "cal": r["calendar"].split(" · ", 1)[-1],
+                "gid": r.get("href") or "", "mark_key": e["mark_key"], "mark": e["mark"], "title": r.get("summary") or "(untitled)", "cal": r["calendar"].split(" · ", 1)[-1],
                 "where": r.get("location") or "", "desc": plain(r.get("description"))[:4000],
                 "mail": {**mail, "when": _mail_when(mail["at"], tz)} if mail else None,
             }

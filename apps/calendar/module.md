@@ -16,7 +16,7 @@ goal:
   tools: none
   output: a priority and a reason per event, checked
 record:
-  owns: [events, event_scores, event_writes, calendar_notices, event_feedback]
+  owns: [events, event_scores, event_writes, calendar_notices, event_feedback, event_marks]
   reads: [config/calendar-policy.md, mail_events, mail, items]
   frame: [runs]
 acts:
@@ -29,6 +29,7 @@ routes:
   - POST /api/calendar/page/event
   - POST /api/calendar/event/remove
   - POST /api/calendar/event/restore/{write_id}
+  - POST /api/calendar/mark
 emits: {}
 listens:
   event.found: {mode: contained, daily_cap: 30, does: "skips past and known events, writes the rest to From the agent (signals.py)"}

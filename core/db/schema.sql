@@ -303,6 +303,15 @@ CREATE TABLE IF NOT EXISTS event_scores (
 CREATE INDEX IF NOT EXISTS event_scores_key ON event_scores(calendar, uid, policy_hash);
 
 -- Every change the house made to the owner's calendars (apps/calendar/write.py): the record of its outward actions.
+-- The owner's highlight on one event occurrence, shown on the Calendar page (owner, 2026-11-17: "highlight events that
+-- require actions"). Kept here, not at Google, so it works on read-only calendars and survives every sync.
+CREATE TABLE IF NOT EXISTS event_marks (
+  key        TEXT PRIMARY KEY,                  -- calendar|uid|start_utc (build.mark_key)
+  color      TEXT NOT NULL,                     -- red | amber | green | blue | violet
+  summary    TEXT,
+  at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 -- The owner's verdict on an event the mail pipeline put on the calendar (From the agent): was it worth adding?
 -- One current row per event, collected as preference data for the mailbox's event finder (apps/mailbox/events.py).
 CREATE TABLE IF NOT EXISTS event_feedback (
