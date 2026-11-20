@@ -114,3 +114,9 @@
 **Why:** The architect's review of round #6: house lines and the briefing must reach a tool-holding model only as data.
 **Open:** Owner deploys from Feedback, Rounds.
 **Owner said:** nothing new.
+
+## 2026-11-20 · construction (Remote Control session) — the Agent chat remembers its own saves
+**Did:** `869eb2e`: `apps/briefing/chat.done_lines` (the owl's words, apps/active/reply.done_lines, f90ce94) writes a model='house' row after each note saved, welcome set or look change in `ask()`; the next answer reads it as fenced data. briefing.js draws model='house' rows as small notes, not owl bubbles (round #6's round lines too). Test added.
+**Why:** The architect found the owl denying a save it had just made; the back end fixed the owl and flagged the same gap here.
+**Open:** None.
+**Owner said:** nothing new.
