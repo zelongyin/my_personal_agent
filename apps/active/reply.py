@@ -291,6 +291,8 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     if r.welcome is not None:
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)
+    for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):
+        store.add_message(conn, "house", line)  # the next answer sees what this one did (as data, core/llm/turns.py)
     drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
               "event_draft": bchat.event_draft(r.event, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}
     if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
@@ -317,6 +319,24 @@ def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str
             said = f"Filed as request #{filed}, but no round started ({e}); start one from Feedback, Construction."
     store.add_message(conn, "house", said)
     return {**store.state(conn), "request_filed": filed, "round": job}
+
+
+def done_lines(r, saved: int | None, kept_picture: bool = False) -> list[str]:
+    """One house line for each thing an answer did at once, so the chat holds a trace of it. Without them the next answer
+    had no record that a save happened: on 2026-11-20 at 10:04 the owl saved notes 3 and 4 and at 10:05 told the owner
+    nothing had been saved (architect's report). Calendar writes and mail rules get theirs on the owner's tap."""
+    out = []
+    if saved:
+        text, url = r.note
+        what = "the picture" if kept_picture else "a link" if url else "a note"
+        words = " ".join(str(text or "").split())[:200]
+        out.append(f"Saved {what} to the owner's notes (note #{saved})" + (f": “{words}”" if words else "") + (f" {url}" if url else "") + ".")
+    if r.settings:
+        out.append("Asked this device to change its look: " + ", ".join(f"{k} {v}" for k, v in r.settings.items()) + ".")
+    if r.welcome is not None:
+        w = " ".join(str(r.welcome).split())[:200]
+        out.append(f"Set the welcome line: “{w}”." if w else "Put the default welcome line back.")
+    return out
 
 
 def note_event(conn: sqlite3.Connection, out: dict) -> int | None:

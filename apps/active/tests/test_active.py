@@ -748,3 +748,21 @@ def test_house_and_briefing_lines_reach_the_owl_only_as_data(conn):
     only_as_data(messages)
     assert messages[-1]["content"][-1] == {"type": "text", "text": "What now?"}
     assert not any(BAD in b["text"] for b in system)  # nor in the system prompt
+
+
+def test_what_an_answer_did_is_in_the_chat_for_the_next_one(conn):
+    """A save, a new welcome line or a change of look leaves a house line, so the next answer knows it happened (on
+    2026-11-20 the owl saved two notes and a minute later said no save had gone through)."""
+    on(conn)
+    out = reply.say(conn, "note: the KJL1 slot moved to Monday 3-6", dry=True)
+    sid = out["note_saved"]
+    assert sid and conn.execute("SELECT text FROM notes WHERE id = ?", (sid,)).fetchone()["text"] == "the KJL1 slot moved to Monday 3-6"
+    lines = [m["text"] for m in store.thread(conn) if m["role"] == "house"]
+    assert lines[-1] == f"Saved a note to the owner's notes (note #{sid}): “the KJL1 slot moved to Monday 3-6”."
+    reply.say(conn, "welcome: Hoo, back again", dry=True)
+    reply.say(conn, "style: pixel-tech", dry=True)
+    lines = [m["text"] for m in store.thread(conn) if m["role"] == "house"]
+    assert "Set the welcome line: “Hoo, back again”." in lines and any(ln.startswith("Asked this device to change its look: style") for ln in lines)
+    _, messages = reply.context_for(conn, "Did that save?", store.cfg())
+    data = [b["text"] for m in messages if m["role"] == "user" for b in (m["content"] if isinstance(m["content"], list) else [{"text": m["content"]}])]
+    assert any(f"note #{sid}" in t and "<data>" in t for t in data)  # the next answer reads it, fenced as data

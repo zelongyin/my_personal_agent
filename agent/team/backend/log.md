@@ -334,3 +334,9 @@
 **Why:** owner: "Make the notes sorted in time order, new first (give a pinned option that appears first)"; "The board idea section is not properly updated after the build round."
 **Open:** construction's three built ideas sit under Done; they may remove them from wiki/suggestions.yaml.
 **Owner said:** as above.
+
+## 2026-11-20 10:40 · back end ("261114 back end 2"): the owl now leaves a trace of what it did
+**Did:** `apps/active/reply.done_lines`: after an answer, a house line for each thing it did at once (a note or picture saved, with its note number and words; a change of look; a new or default welcome line), like note_event for calendar writes, so the next answer sees it (as fenced data). Test: save, welcome and look leave lines, and the next question's context carries the note number inside <data>. 341 tests; pa-api restarted.
+**Why:** the architect's report: on 11-20 at 10:04 the owl saved notes 3 and 4 and at 10:05 told the owner no save had gone through (active_calls 183).
+**Open:** the Agent chat (apps/briefing/chat.ask, construction's) saves notes the same way without a line; told construction.
+**Owner said:** (nothing new)
