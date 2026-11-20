@@ -4,3 +4,21 @@
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
 items:
+- id: owl-reads-house
+  title: The owl reads the whole house
+  text: Give the owl's answers one search across the whole house (mail in full, the calendar past and future, notes, briefings,
+    the wiki and diary, module files, the to-do list, prices and its own chat) and a way to open any hit in full, plus a chat
+    line for every save it makes so it can see its own actions. The plan is step 1 of Dev, Notes, The owl's reading; the answers'
+    daily cap of $0.30 then covers five or six answers, so name a new cap with your yes.
+  who: architect
+  since: '2026-11-20'
+  status: open
+- id: owl-asks-web
+  title: The owl asks the web
+  text: Let the owl's answers ask the web through a separate reader that holds only Anthropic's web search and fetch and sees
+    none of your data; code cleans each question, every question is logged with its cost, and the sources show as links under
+    the answer. The plan is step 2 of Dev, Notes, The owl's reading; a yes also approves the new wording of the first hard
+    rule written there, and a web question costs roughly 10 to 15 cents on Opus.
+  who: architect
+  since: '2026-11-20'
+  status: open

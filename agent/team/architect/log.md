@@ -148,3 +148,9 @@
 **Why:** The fix closes a breach of the first hard rule, worth checking beside construction's review.
 **Open:** Construction clears job 6; the owner deploys.
 **Owner said:** nothing new.
+
+## 2026-11-20 · architect — the owl's reading
+**Did:** Summarized the owl's two prompts and what each sees for the owner. Looks get one line per new thing and no tools. Answers get a fixed context plus six read tools: archive search, calendar from today, mail rules, the owner's words, build queue, team memory. In the week to 11-20, 26 answers cost $1.02, with 5 lookups. Mail is already in items_fts, but search_items says papers and news. Active mode drops the Board and Ideas. Found that the owl cannot see its own saves: it told the owner that notes 3 and 4 were never saved. Back end told live. Wrote the plan, wiki/notes/owl-reading.md (Dev, Notes). Step 1 is one house search plus open, three hits handed over before the first call, and a house line per save. Step 2 is a separate web reader with only web search and fetch and none of the owner's data, with a cleaned, capped and logged question; it rewords the first hard rule. Posted both as Ideas (owl-reads-house, owl-asks-web), with one sentence in the standard's plan.
+**Why:** The owner wants to talk with the owl more and asked for a search or browse tool that finds the right context as often as possible.
+**Open:** The owner's yes on each Idea, with a new daily cap for answers ($0.30 covers five or six). Request #29 (several steps per answer) fits step 1's round. Web search is on unless an admin turned it off in the Console. Step 4 can follow; the new tools go in apps/active.
+**Owner said:** "I'd like to give the owl more reading access as I might need to speak with it more often to know things. Can you summarize the owls current prompt and how it gets information. I wish that it can use a search or browse tool to return answers with the right context as often as possible. Can you advise on that?"
