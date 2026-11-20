@@ -154,3 +154,9 @@
 **Why:** The owner wants to talk with the owl more and asked for a search or browse tool that finds the right context as often as possible.
 **Open:** The owner's yes on each Idea, with a new daily cap for answers ($0.30 covers five or six). Request #29 (several steps per answer) fits step 1's round. Web search is on unless an admin turned it off in the Console. Step 4 can follow; the new tools go in apps/active.
 **Owner said:** "I'd like to give the owl more reading access as I might need to speak with it more often to know things. Can you summarize the owls current prompt and how it gets information. I wish that it can use a search or browse tool to return answers with the right context as often as possible. Can you advise on that?"
+
+## 2026-11-20 · architect — the save lines, fixed live
+**Did:** Checked the back end's f90ce94. reply.done_lines writes a house line for a saved note or picture, a change of look and a welcome line, and its test passes. Took that part out of Idea owl-reads-house, which was still open, and marked it done in wiki/notes/owl-reading.md.
+**Why:** The back end fixed it live after my report, so a yes should not ask the round to build it again.
+**Open:** The owner's yes on both Ideas.
+**Owner said:** nothing new.

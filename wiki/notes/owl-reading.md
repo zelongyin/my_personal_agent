@@ -9,7 +9,7 @@
 - **It has six read tools for anything more.** They are the archive search (titles and the first 240 characters), the calendar from today on, the mail rules, your own past words, the build queue and the team's memory notes. It makes up to four model calls per answer, with one tool at a time.
 - **It rarely looks.** In the week to November 20 it answered 26 questions for $1.02 and looked something up 5 times.
 - **Most of the house is out of its reach.** It cannot open a mail, and the archive search holds all 527 mails, but its description says papers and news, so the owl does not search them. It cannot see past events, event details, notes, the wiki, the diary, module files, past briefings, the to-do list, prices, or its own chat older than eight messages. Active mode also drops the Board and Ideas, which the plain Agent card sees.
-- **It cannot see its own actions.** A saved note leaves no line in the chat. On November 20 it saved your note twice (notes 3 and 4), then told you no save had gone through.
+- **It could not see its own actions.** A saved note left no line in the chat. On November 20 it saved your note twice (notes 3 and 4), then told you no save had gone through. The back end fixed that the same morning (f90ce94).
 
 ## Step 1: one search across the house
 
@@ -39,7 +39,7 @@ It is cheap and private, and it adds no new way out of the house.
 
 **Context before the first call.** The house runs `search_house` on your own words and hands the owl the best three hits above a relevance floor. It then starts with the right context even when it would not think to look. That is about 800 tokens, a fraction of a cent.
 
-**Its own actions in the chat.** Every save and change the owl makes writes a house line, as a calendar write does today. Examples are "Kept in your notes (note 4): ..." and "Changed the look: ...".
+**Its own actions in the chat.** Done on November 20 by the back end (f90ce94). Every save and change the owl makes now writes a house line, as a calendar write does, and the next answer reads it as data.
 
 **More steps per answer.** Two read calls may run at once, and an answer may take six model calls. Request #29 (several drafts in one answer) touches the same loop and fits the same round.
 
