@@ -100,7 +100,8 @@
   function renderChat(j) {
     Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });  // the owl's welcome and the briefing stay first
     var wel = document.getElementById("brief-welcome"); if (wel && j.welcome) wel.textContent = j.welcome;
-    (j.turns || []).forEach(function (t) { bubble(t.role === "owner" ? "me" : "ai", t.image && t.text === "(a picture)" ? "" : t.text, t.image ? root + t.image : null); });
+    (j.turns || []).forEach(function (t) {  // a line the house wrote (a save, a round's progress) is a small note, not the owl's bubble
+      bubble(t.role === "owner" ? "me" : t.model === "house" ? "note" : "ai", t.image && t.text === "(a picture)" ? "" : t.text, t.image ? root + t.image : null); });
     foot(j); signal(j);
   }
   function loadChat() {

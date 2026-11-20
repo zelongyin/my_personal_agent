@@ -667,6 +667,9 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     if r.welcome is not None:
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)  # "" restores the default
+    for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):  # a trace of each, for the next answer
+        conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (day, line))
+    conn.commit()
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
             "note_saved": saved, "settings": r.settings, "event_draft": event_draft(r.event, conn),
             "mail_rule_draft": mail_rule_draft(r.mail_rule, conn)}
@@ -759,6 +762,25 @@ def mail_rule_draft(d: dict | None, conn: sqlite3.Connection | None = None) -> d
         last = today + _dt.timedelta(days=MAIL_RULE_MAX_DAYS)
     return {"action": "add", "match": match, "priority": level, "until": last.isoformat(), "push": bool(d.get("push")),
             "note": clean(str(d.get("note") or ""))[:300], "source": "owl", "capped": capped, "default_until": not until}
+
+
+def done_lines(r: Reply, saved: int | None, kept_picture: bool = False) -> list[str]:
+    """One house line for each thing an answer did at once, so the chat holds a trace of it for the next answer (which
+    reads these as data, core/llm/turns.py). Without them a later answer had no record that a save happened: the owl
+    said nothing was saved a minute after saving notes 3 and 4 (2026-11-20, architect's report). The same words as the
+    owl's own (apps/active/reply.done_lines). Calendar writes and mail rules get theirs on the owner's tap."""
+    out = []
+    if saved:
+        text, url = r.note
+        what = "the picture" if kept_picture else "a link" if url else "a note"
+        words = " ".join(str(text or "").split())[:200]
+        out.append(f"Saved {what} to the owner's notes (note #{saved})" + (f": “{words}”" if words else "") + (f" {url}" if url else "") + ".")
+    if r.settings:
+        out.append("Asked this device to change its look: " + ", ".join(f"{k} {v}" for k, v in r.settings.items()) + ".")
+    if r.welcome is not None:
+        w = " ".join(str(r.welcome).split())[:200]
+        out.append(f"Set the welcome line: “{w}”." if w else "Put the default welcome line back.")
+    return out
 
 
 def event_draft(ev: dict | None, conn: sqlite3.Connection | None = None) -> dict | None:

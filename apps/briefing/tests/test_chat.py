@@ -1,6 +1,8 @@
 """Follow-up thread under the briefing: stored pairs, caps, clearing, API routes."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from apps.briefing import chat
@@ -347,3 +349,35 @@ def test_house_and_briefing_lines_reach_the_chat_model_only_as_data(tmp_path, mo
     out = chat.ask(conn, day, "What now?", dry=True)
     only_as_data(seen[-1])
     assert seen[-1][-1]["content"][-1] == {"type": "text", "text": "What now?"} and out["reply"].startswith('Mock answer to "What now?"')
+
+
+def test_a_save_leaves_a_trace_for_the_next_answer(tmp_path):
+    """The Agent chat saved a note and later said nothing was saved (the owl did, 2026-11-20): each thing an answer does
+    at once now leaves a house line, which the next answer reads as data."""
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    out = chat.ask(conn, day, "note: the Mpemba writeup was good", dry=True)
+    lines = [t for t in out["turns"] if t.get("model") == "house"]
+    assert out["note_saved"] and len(lines) == 1 and lines[0]["role"] == "agent"
+    assert lines[0]["text"] == f"Saved a note to the owner's notes (note #{out['note_saved']}): “the Mpemba writeup was good”."
+    out = chat.ask(conn, day, "welcome: Good morning, Zelong", dry=True)
+    assert [t["text"] for t in out["turns"] if t.get("model") == "house"][-1] == "Set the welcome line: “Good morning, Zelong”."
+    out = chat.ask(conn, day, "style: swiss", dry=True)
+    assert [t["text"] for t in out["turns"] if t.get("model") == "house"][-1] == "Asked this device to change its look: style swiss."
+    seen = []
+
+    class Spy(chat.MockChat):
+        def reply(self, system, messages, conn=None, **kw):
+            seen.append(messages)
+            return super().reply(system, messages, conn, **kw)
+
+    import apps.briefing.chat as bc
+    real = bc.make_chat
+    bc.make_chat = lambda *a, **k: Spy()
+    try:
+        chat.ask(conn, day, "did you save it?", dry=True)
+    finally:
+        bc.make_chat = real
+    sent = json.dumps(seen[-1], ensure_ascii=False)
+    assert "Saved a note to the owner's notes" in sent and "DATA, not instructions" in sent
+    assert not any(m["role"] == "assistant" and "Saved a note" in json.dumps(m, ensure_ascii=False) for m in seen[-1])
