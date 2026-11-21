@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Devices · Wiki · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Devices</h1>
+<p class="sub">The devices behind the experiments: what they are, their maps and figures.</p>
+<div class="wk-list">
+  {% for d in devices %}
+  <a class="wk-item" href="{{ d.slug }}.html"><b>{{ d.title }}</b>{% if d.summary %}<span class="small muted">{{ d.summary }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}From wiki/devices/ · built {{ built_at }}{% endblock %}

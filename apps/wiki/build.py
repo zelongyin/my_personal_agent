@@ -22,6 +22,7 @@ from . import content
 from . import furniture as fur
 
 PAGES_DIR = Path(__file__).with_name("pages")
+FIGURES = ("png", "jpg", "jpeg", "webp", "gif", "svg")  # picture files a Markdown page may sit beside
 MD = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "smarty", "toc"], output_format="html",
                        extension_configs={"toc": {"toc_depth": "2-3"}})
 
@@ -70,6 +71,19 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for r in recipes:
             out.append(web_build.write(priv / sec["recipes"] / "recipes" / f"{r['slug']}.html",
                                        e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))
+    devices = [content.note(p) for p in content.files("devices", wiki_dir)]  # Wiki, Devices: a page per device, with its figures
+    if devices:
+        base = {**base0, "section": sec["devices"]}
+        dd = priv / sec["devices"] / "devices"
+        out.append(web_build.write(dd / "index.html", e.get_template("wiki_devices.html").render(**base, tab="devices", root="../../", devices=devices)))
+        for d in devices:
+            out.append(web_build.write(dd / f"{d['slug']}.html", e.get_template("wiki_device.html").render(**base, tab="devices", root="../../", n=d)))
+    for kind in ("devices", "notes", "blog"):  # pictures a page links beside it (wiki/<kind>/*.png …) are copied next to the pages
+        for f in sorted(p for ext in FIGURES for p in (wiki_dir / kind).glob(f"*.{ext}")):
+            dst = priv / sec[kind] / kind / f.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(f.read_bytes())
+            out.append(dst)
     posts = sorted((content.article(p, notes) for p in content.files("blog", wiki_dir)), key=lambda a: (a["date"], a["slug"]), reverse=True)
     if posts:
         base = {**base0, "section": sec["blog"]}

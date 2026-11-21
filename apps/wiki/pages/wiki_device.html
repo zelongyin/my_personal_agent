@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ n.title }} · Devices · {{ agent_name }}{% endblock %}
+{% block body %}
+{% with href = "index.html", label = "Devices" %}{% include "_back.html" %}{% endwith %}
+<h1>{{ n.title }}</h1>
+<div class="prose">{{ n.markdown|md|safe }}</div>
+{% endblock %}
+{% block footer %}wiki/devices/{{ n.slug }}.md · built {{ built_at }}{% endblock %}

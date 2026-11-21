@@ -16,7 +16,8 @@ WIKI_DIR = ROOT / "wiki"
 # (folder, tab label, file glob, section) — a tab exists once its folder holds a matching file; order = tab order.
 # Sections are the bottom bar's buttons: "wiki" holds knowledge documents (recipes, more later); "dev" holds the house's own
 # writing and records (blog, notes, diary, history, team). The database-backed History and the Team directory are in dev too.
-KINDS = (("recipes", "Recipes", "*.yaml", "wiki"), ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
+KINDS = (("recipes", "Recipes", "*.yaml", "wiki"), ("devices", "Devices", "*.md", "wiki"),  # devices: one Markdown page per device
+         ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
          ("diary", "Diary", "*.md", "dev"))  # diary: apps/diary writes <day>.md
 SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev", "furniture": "dev"}
 SECTIONS = {"wiki": "Wiki", "dev": "Dev"}

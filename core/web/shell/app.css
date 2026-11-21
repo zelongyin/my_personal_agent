@@ -300,7 +300,11 @@ body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom)
 .prose pre{overflow-x:auto;padding:.75rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);font-size:.8125rem}
 .prose code{font-size:.9em}
 .prose table{border-collapse:collapse;font-size:.875rem}.prose th,.prose td{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left}
-.prose img{border-radius:.5rem}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
+.prose img{border-radius:.5rem}
+/* a figure in a wiki page (Devices): white backdrop so a paper's figure reads in dark mode too; the picture opens full size */
+.prose .fig{margin:1rem 0 1.25rem}.prose .fig a{display:block;padding:.6rem;border-radius:.6rem;background:#fff;line-height:0}
+.prose .fig img{display:block;width:100%;height:auto;margin-inline:auto;border-radius:0}
+.prose .fig figcaption{margin-top:.55rem;font-size:.8125rem;line-height:1.45;color:var(--muted)}.prose blockquote{margin:1rem 0;padding-left:.9rem;border-left:3px solid var(--line);color:var(--muted)}
 /* wiki › Team: a directory of the agents (agent/team/). Member cards with a tinted avatar (--h is the member's hue),
    a feed of the latest handoffs, and per member a header with a sub-nav over Overview / Memory / Handoffs / Notes. */
 .tm-av{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;font:700 1.125rem/1 var(--ui);

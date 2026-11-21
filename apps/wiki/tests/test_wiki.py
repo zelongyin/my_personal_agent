@@ -8,7 +8,7 @@ from core.web import build as web_build
 
 def built(out, priv):
     """Site-relative names of the pages a build wrote, without the redirect stubs left at the old wiki/<kind>/ paths."""
-    return {str(p.relative_to(priv)) for p in out if "http-equiv" not in p.read_text()}
+    return {str(p.relative_to(priv)) for p in out if p.suffix == ".html" and "http-equiv" not in p.read_text()}
 
 
 def test_live_wiki_builds_recipe_pages(tmp_path):
@@ -173,3 +173,19 @@ def test_subpages_have_a_back_link_one_level_up(tmp_path):
     recipe = (priv / "wiki" / "recipes" / "oxgen-etch.html").read_text()
     assert 'class="back" href="index.html"' in recipe and "</svg>Recipes</a>" in recipe
     assert 'class="back"' not in (priv / "wiki" / "recipes" / "index.html").read_text()  # a tab's own page has nothing above it
+
+
+def test_devices_pages_with_their_figures(tmp_path):
+    wiki = tmp_path / "wiki"
+    (wiki / "devices").mkdir(parents=True)
+    (wiki / "devices" / "ats.md").write_text("# ATS\n\nThe asymmetrically threaded SQUID.\n\n<figure class=\"fig\"><img src=\"map.png\" alt=\"m\"></figure>\n")
+    (wiki / "devices" / "map.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+    assert [(t["key"], t["section"]) for t in content.tabs(wiki, tmp_path / "noteam") if t["section"] == "wiki"] == [("devices", "wiki")]
+    out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=tmp_path / "noteam")
+    priv = tmp_path / "site" / "private"
+    assert {"wiki/devices/index.html", "wiki/devices/ats.html"} <= built(out, priv)
+    assert (priv / "wiki" / "devices" / "map.png").read_bytes().startswith(b"\x89PNG")  # the figure sits beside its page
+    page = (priv / "wiki" / "devices" / "ats.html").read_text()
+    assert 'class="on">Devices' in page and "<h1>ATS</h1>" in page and 'src="map.png"' in page and 'class="back" href="index.html"' in page
+    assert 'data-section="wiki" aria-current="page"' in page
+    assert "The asymmetrically threaded SQUID." in (priv / "wiki" / "devices" / "index.html").read_text()
