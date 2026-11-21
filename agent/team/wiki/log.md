@@ -67,3 +67,10 @@
 **Why:** the owner: "Can you add these to the recipe as ox-gen chamber clean", and their replies on recipe-check.
 **Open:** nothing. apps/wiki/module.md unchanged: adding recipes changes no piece behaviour.
 **Owner said:** "it is (from slab) in the title. and you can leave the pump out part out - that's system default."; "Closing this".
+
+## 2026-11-20 · wiki (Remote Control session pa-c7)
+**Read at start:** wiki/memory.md, the last handoffs, wiki/inbox.md (empty), the notes build block and template.
+**Did:** Wiki gains a Devices tab (`c1cef2e`): kind `devices` (section wiki, `wiki/devices/<slug>.md`, rendered like a note through `wiki_devices.html` / `wiki_device.html` with a back link); pictures beside a page (`FIGURES` in build.py: png, jpg, jpeg, webp, gif, svg) are copied next to the built pages for Devices, Notes and Blog. `.prose .fig` in app.css gives a figure a white backdrop and a tap-to-full-size link; Pixel-tech puts the entanglement logo on Devices. First page: ATS, with the owner's Fig. S4 flux map (`wiki/devices/ats-flux-map.png`), a two-line intro and a reading of the map. module.md shows and flow list Devices; README has the row.
+**Why:** the owner: "add a new ATS page in wiki (call it a device tab maybe) and put this ATS figure in it."
+**Open:** the paper behind Fig. S4 is not recorded; the page asks the owner to name it.
+**Owner said:** call it a device tab.
