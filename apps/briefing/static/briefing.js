@@ -370,6 +370,7 @@
       if (m.role === "agent") { var t = document.createElement("span"); t.className = "bq-t"; t.textContent = hm(m.created_at); li.appendChild(t); }
       if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }
       li._fb = m.feedback || null; badge(li, li._fb);
+      if (m.role === "agent") clearedMark(li, !!m.cleared);
     }
     li._text = m.text; li._role = m.role; li._at = m.created_at;
     li.dataset.id = m.id;
@@ -381,6 +382,11 @@
     if (!fb || (!fb.verdict && !fb.note)) { delete li.dataset.fbi; return; }
     li.dataset.fbi = fb.verdict > 0 ? "👍" : fb.verdict < 0 ? "👎" : "💬";
     if (fb.note) { var n = document.createElement("span"); n.className = "bq-fbn"; n.textContent = "Your note: " + fb.note; li.appendChild(n); }
+  }
+  function clearedMark(li, on) {   // "Cleared" under an owl message whose topic the owner cleared (api/active/cleared)
+    li._cleared = on;
+    li.querySelectorAll(".bq-clr").forEach(function (x) { x.remove(); });
+    if (on) { var n = document.createElement("span"); n.className = "bq-fbn bq-clr"; n.textContent = "✓ Cleared: quiet on this unless it changes"; li.appendChild(n); }
   }
   function share(text, title) {   // the phone's share sheet; copied when the browser has none
     if (navigator.share) { navigator.share({ title: title || "From the owl", text: text }).catch(function () {}); return; }
@@ -394,7 +400,8 @@
     row.className = "fb-row";
     row.innerHTML = '<button type="button" data-v="1" aria-label="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful">👎</button>' +
       '<textarea class="grow" rows="1" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
-      '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>';
+      '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>' +
+      (li._role === "agent" ? '<button type="button" data-v="clear">' + (li._cleared ? "Not cleared" : "✓ Cleared") + '</button>' : "");
     var inp = row.querySelector("textarea");
     inp.value = fb.note || "";
     row.querySelectorAll("button[data-v]").forEach(function (b) { if (b.dataset.v === String(fb.verdict)) b.setAttribute("aria-pressed", "true"); });
@@ -411,6 +418,14 @@
       if (!b) return;
       e.stopPropagation();
       if (b.dataset.v === "share") { share(li._text); return; }
+      if (b.dataset.v === "clear") {   // the owner: this is cleared, stop bringing it up unless something really changes
+        fetch(api + "active/cleared", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message_id: Number(li.dataset.mid), on: !li._cleared }) })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (j) { row.remove(); renderActive(j); })
+          .catch(function () { cnote.textContent = "Couldn’t mark that cleared."; });
+        return;
+      }
       if (b.dataset.v === "note") { send(fb.verdict || 0); return; }
       var v = Number(b.dataset.v);
       send(fb.verdict === v ? 0 : v);   // the same thumb again takes it back

@@ -766,3 +766,82 @@ def test_what_an_answer_did_is_in_the_chat_for_the_next_one(conn):
     _, messages = reply.context_for(conn, "Did that save?", store.cfg())
     data = [b["text"] for m in messages if m["role"] == "user" for b in (m["content"] if isinstance(m["content"], list) else [{"text": m["content"]}])]
     assert any(f"note #{sid}" in t and "<data>" in t for t in data)  # the next answer reads it, fenced as data
+
+
+def _alert(conn, n: int, title: str, summary: str, at: dt.datetime) -> None:
+    conn.execute("INSERT INTO items(app, source, external_id, url, title, content_hash, published_at) VALUES ('mailbox','gmail',?,?,?,?,?)",
+                 (f"<a{n}>", f"ua{n}", title, f"mail:1:{n}", _iso(at)))
+    iid = conn.execute("SELECT max(id) FROM items").fetchone()[0]
+    conn.execute("INSERT INTO mail(item_id, account, folder, uidvalidity, uid, from_name, priority, kind, summary)"
+                 " VALUES (?,'me','INBOX',1,?,'NEMO',9,'work',?)", (iid, n, summary))
+    conn.commit()
+
+
+class Picks:
+    """Answers like the owl about the page line holding `title`, citing it by its ref."""
+    model = "scripted"
+
+    def __init__(self, title, **out):
+        self.title, self.out, self.seen = title, out, []
+
+    def think(self, system, user):
+        self.seen.append(user)
+        ref = next(ln.split(" ", 1)[0] for ln in user.split("<new>", 1)[1].splitlines() if self.title in ln)
+        base = {"say": "", "topic": "oxgen-fault", "title": "Ox-gen fault", "refs": [ref], "changed": "",
+                "look": [], "next": "done", "minutes": 0, "left": []}
+        return think.Call(text=json.dumps({**base, **self.out}), model=self.model, tokens_in=100, tokens_out=20, cost_usd=0.01)
+
+
+def test_a_cleared_alert_stays_quiet_until_it_really_changes(conn, monkeypatch):
+    """Request #30, the owner's three checks: clear an unprompted fault message; the same alert again is quiet; a changed
+    alert is raised again and said to be new."""
+    on(conn)
+    conn.execute("DELETE FROM mail")  # only the alerts on the page
+    conn.execute("DELETE FROM events")
+    conn.commit()
+    _alert(conn, 10, "Ox-gen temperature fault", "Chamber temperature fault before your 2:00 reservation.", NOW - dt.timedelta(minutes=30))
+    out = loop.tick(conn, NOW, thinker=Picks("Ox-gen temperature fault", say="NEMO flags an Ox-gen temperature fault before your 2 am slot."))
+    assert out["outcome"] == "said"
+    # 1. the owner marks it cleared (the button's route; the chat's [cleared: …] is below)
+    assert store.clear(conn, out["message_id"])["topic"] == "oxgen-fault"
+    assert store.thread(conn)[0]["cleared"] is True
+    # 2. the same alert again, weeks later (past the repeat window): quiet, even when the owl calls it a change
+    later = NOW + dt.timedelta(days=20)
+    monkeypatch.setattr(store, "utcnow", lambda: later)
+    _alert(conn, 11, "Ox-gen temperature fault", "Chamber temperature fault before your 2:00 reservation.", later - dt.timedelta(minutes=5))
+    loop._state.update(last_run=None, last_clock=None)
+    t = Picks("Ox-gen temperature fault", say="Ox-gen temperature fault again.", changed="sent again")
+    assert loop.tick(conn, later, thinker=t, force=True)["outcome"] == "cleared"
+    assert "<cleared>" in t.seen[0] and "oxgen-fault" in t.seen[0]
+    assert store.cleared_topic(conn, "oxgen-fault")
+    # 3. a changed alert: raised, said to be new, and no longer cleared
+    _alert(conn, 12, "Ox-gen chiller offline", "Chiller offline; the tool is down until Monday.", later + dt.timedelta(minutes=1))
+    loop._state.update(last_run=None, last_clock=None)
+    monkeypatch.setattr(store, "utcnow", lambda: later + dt.timedelta(minutes=5))
+    t = Picks("Ox-gen chiller offline", say="Ox-gen is down until Monday: the chiller is offline.", changed="a new fault: chiller offline")
+    out = loop.tick(conn, later + dt.timedelta(minutes=5), thinker=t, force=True)
+    assert out["outcome"] == "said" and out["say"].startswith("New since you cleared it:")
+    assert store.cleared(conn) == []
+    # the chat: "that's cleared" makes the owl write [cleared: …], and the topic is cleared again
+    class Clears(bchat.MockChat):
+        def reply(self, system, messages, conn=None, **kw):
+            return bchat.Reply("[cleared: oxgen-fault] Noted, I'll leave it unless it changes.", "mock", 0.001, 10, 5)
+
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: Clears())
+    r = reply.say(conn, "the ox-gen fault is cleared")
+    assert r["reply"].startswith("Noted") and store.cleared_topic(conn, "oxgen-fault")["source"] == "chat"
+    assert any("Marked cleared" in m["text"] for m in store.thread(conn) if m["role"] == "house")
+
+
+def test_api_marks_an_owl_message_cleared_and_back(client):
+    client.post("/api/active/mode", json={"enabled": True}, headers=OWNER)
+    c = db.connect()
+    mid = store.add_message(c, "agent", "Ox-gen temperature fault.", topic="oxgen-fault")
+    store.remember_topic(c, "oxgen-fault", "Ox-gen fault", "Ox-gen temperature fault.", [])
+    assert client.post("/api/active/cleared", json={"message_id": mid}).status_code == 403
+    j = client.post("/api/active/cleared", json={"message_id": mid}, headers=OWNER).json()
+    assert next(m for m in j["messages"] if m["id"] == mid)["cleared"] is True and "cleared" in j["messages"][-1]["text"]
+    j = client.post("/api/active/cleared", json={"message_id": mid, "on": False}, headers=OWNER).json()
+    assert "cleared" not in next(m for m in j["messages"] if m["id"] == mid)
+    owner_said = store.add_message(c, "owner", "hi")
+    assert client.post("/api/active/cleared", json={"message_id": owner_said}, headers=OWNER).status_code == 404

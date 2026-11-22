@@ -104,6 +104,8 @@ PREVIEW = "preview"  # model of messages placed by hand to show the chat (a test
 def _msg(r: sqlite3.Row) -> dict:
     d = {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
          "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"]}
+    if "cleared" in r.keys() and r["cleared"]:  # its topic is marked cleared (request #30)
+        d["cleared"] = True
     if "fb_verdict" in r.keys() and (r["fb_verdict"] or r["fb_note"]):  # 0 with no comment = taken back
         d["feedback"] = {"verdict": r["fb_verdict"] or 0, "note": r["fb_note"] or ""}
     if "drafts" in r.keys() and r["drafts"]:
@@ -144,7 +146,8 @@ def resolve_draft(conn: sqlite3.Connection, mid: int, kind: str) -> bool:
 
 CURRENT_RATING = ("SELECT r.message_id, r.verdict, r.note FROM active_ratings r"
                   " WHERE r.id = (SELECT MAX(id) FROM active_ratings WHERE message_id = r.message_id)")
-MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note FROM active_messages m"
+MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note, (m.role = 'agent' AND EXISTS (SELECT 1 FROM active_cleared c"
+           " WHERE c.topic = m.topic AND c.lifted_at IS NULL)) AS cleared FROM active_messages m"
            f" LEFT JOIN ({CURRENT_RATING}) f ON f.message_id = m.id")
 
 
@@ -345,6 +348,64 @@ def remember_topic(conn: sqlite3.Connection, key: str, title: str, gist: str, re
                  " ON CONFLICT(key) DO UPDATE SET title = excluded.title, gist = excluded.gist, refs = excluded.refs,"
                  " n = active_topics.n + 1, last_at = excluded.last_at", (key, title, gist, json.dumps(refs), now, now))
     conn.commit()
+
+
+# ---- cleared topics (request #30): the owner says "this is cleared", and the owl stays quiet on it until it changes ----
+
+WHEN = re.compile(r"\b(?:mon|tue|wed|thu|fri|sat|sun)\w* \d{1,2}:\d{2}\b|\s+", re.I)  # when an alert arrived is not what it says
+
+
+def alert_text(line: str) -> str:
+    """A source line without the time it came in: the same alert sent again reads the same."""
+    return WHEN.sub(" ", str(line or "")).strip().lower()
+
+
+def cleared(conn: sqlite3.Connection) -> list[dict]:
+    """The topics cleared and not lifted, newest first, with the lines of the items they rested on."""
+    out = []
+    for r in conn.execute("SELECT * FROM active_cleared WHERE lifted_at IS NULL ORDER BY id DESC LIMIT 40"):
+        d = dict(r)
+        d["lines"] = json.loads(d["lines"] or "[]")
+        out.append(d)
+    return out
+
+
+def cleared_topic(conn: sqlite3.Connection, key: str) -> dict | None:
+    return next((c for c in cleared(conn) if c["topic"] == key), None)
+
+
+def clear(conn: sqlite3.Connection, mid: int | None = None, *, topic: str = "", source: str = "button") -> dict | None:
+    """Mark the topic of the owl's message `mid` (or the topic `topic`) cleared. Keeps the lines of the items the owl
+    rested on, so the same alert arriving again is recognised. None when there is no such topic."""
+    if mid:
+        m = conn.execute("SELECT id, topic, text, refs FROM active_messages WHERE id = ? AND role = 'agent'", (mid,)).fetchone()
+        if m is None or not m["topic"]:
+            return None
+        topic, gist, keys = m["topic"], m["text"], json.loads(m["refs"] or "[]")
+    else:
+        t = conn.execute("SELECT key, gist, refs FROM active_topics WHERE key = ?", (topic,)).fetchone()
+        if t is None:
+            return None
+        gist, keys = t["gist"], json.loads(t["refs"] or "[]")
+        m = conn.execute("SELECT id FROM active_messages WHERE role = 'agent' AND topic = ? ORDER BY id DESC LIMIT 1", (topic,)).fetchone()
+        mid = m["id"] if m else None
+    have = cleared_topic(conn, topic)
+    if have:
+        return have
+    title = (conn.execute("SELECT title FROM active_topics WHERE key = ?", (topic,)).fetchone() or [topic])[0]
+    lines = [r["line"] for k in keys for r in conn.execute("SELECT line FROM active_seen WHERE key = ?", (k,)) if r["line"]]
+    conn.execute("INSERT INTO active_cleared(topic, title, gist, lines, message_id, source) VALUES (?,?,?,?,?,?)",
+                 (topic, title, gist, json.dumps(lines, ensure_ascii=False), mid, source))
+    conn.commit()
+    return cleared_topic(conn, topic)
+
+
+def lift(conn: sqlite3.Connection, topic: str, by: str = "owner") -> bool:
+    """The topic is no longer cleared: the owner took it back, or the owl raised a real change ("change: …")."""
+    n = conn.execute("UPDATE active_cleared SET lifted_at = ?, lifted_by = ? WHERE topic = ? AND lifted_at IS NULL",
+                     (iso(utcnow()), by[:300], topic)).rowcount
+    conn.commit()
+    return n > 0
 
 
 def pieces_since(conn: sqlite3.Connection, since: dt.datetime) -> int:

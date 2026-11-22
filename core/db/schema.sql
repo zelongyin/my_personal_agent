@@ -462,6 +462,18 @@ CREATE TABLE IF NOT EXISTS active_ratings (           -- every rating the owner 
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS active_ratings_msg ON active_ratings (message_id, id);
+CREATE TABLE IF NOT EXISTS active_cleared (           -- topics the owner marked cleared: the owl stays quiet on them until something really changes
+  id          INTEGER PRIMARY KEY,
+  topic       TEXT NOT NULL,                 -- active_topics.key
+  title       TEXT,
+  gist        TEXT,                          -- what the owl had said when it was cleared
+  lines       TEXT NOT NULL DEFAULT '[]',    -- JSON: the lines of the items it rested on, so the same alert again is known
+  message_id  INTEGER,                       -- the owl's message the owner cleared
+  source      TEXT NOT NULL DEFAULT 'button', -- button | chat
+  cleared_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  lifted_at   TEXT,                          -- the owner took it back, or the owl raised a real change
+  lifted_by   TEXT                           -- owner | change: <what changed>
+);
 CREATE TABLE IF NOT EXISTS active_distills (          -- each automatic memory update: what it read and changed, and whether it was undone
   id          INTEGER PRIMARY KEY,
   model       TEXT,

@@ -191,6 +191,12 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
     cov = store.covered(conn, int(mem.get("topic_days", 14)), int(mem.get("topics", 24)))
     parts.append("<covered>\n" + ("\n".join(f"- {t['key']} · {t['title']} ({_when(t['last_at'], tz)})" for t in cov)
                                   or "nothing yet") + "\n</covered>")
+    gone = store.cleared(conn) if conn is not None else []
+    if gone:  # the owner's "this is cleared": stay quiet on these unless the new data shows a real change
+        parts.append("<cleared>\nThe owner marked these cleared. Do not raise them again, under any topic key, unless something "
+                     "really changed (a new fault, a new status, a new date); then use the same key, fill `changed`, and say it is new.\n"
+                     + "\n".join(f"- {x['topic']} · {x['title'] or x['topic']} (cleared {_when(x['cleared_at'], tz)}): {(x['gist'] or '')[:120]}"
+                                 for x in gone[:12]) + "\n</cleared>")
     open_items = [it for it in u["items"] if not it.get("cited")]
     shown = [it for it in open_items if not it.get("minor")][: int(pk.get("max_lines", 16))]
     rest = [it for it in open_items if it not in shown]
@@ -307,13 +313,35 @@ def trim(say: str, max_words: int) -> str | None:
     return two if len(two.split()) <= max_words + 5 else None
 
 
-def judge(conn, t: Thought, shown_refs: set[str], c: dict) -> tuple[str, str]:
-    """('said' | 'quiet' | 'repeat' | 'invalid', reason) for a parsed thought, before anything is written."""
+CLEARED_NEW = "new since the owner cleared "  # judge's reason when a cleared topic really changed; step() lifts it
+
+
+def cleared_hit(conn, t: Thought, thr: float) -> dict | None:
+    """The cleared topic this thought is about: the same key, or words close to what was said when it was cleared."""
+    if conn is None:
+        return None
+    return next((x for x in store.cleared(conn) if x["topic"] == t.topic or store.overlap(t.say, x["gist"] or "") >= thr), None)
+
+
+def judge(conn, t: Thought, shown_refs: set[str], c: dict, lines: dict[str, str] | None = None) -> tuple[str, str]:
+    """('said' | 'quiet' | 'repeat' | 'cleared' | 'invalid', reason) for a parsed thought, before anything is written.
+    `lines`: ref → the source line, so an alert the owner cleared is known when it comes again word for word."""
     if not t.say:
         return "quiet", ""
     if not t.topic:
         return "invalid", "a message without a topic"
     mem = store.sub(c, "memory")
+    hit = cleared_hit(conn, t, float(mem.get("similar", 0.6)))
+    if hit:  # the owner said it is cleared: quiet unless something really changed (a new fault, status or date)
+        cited = [store.alert_text((lines or {}).get(r, "")) for r in t.refs]
+        old = {store.alert_text(x) for x in hit["lines"]}
+        if not t.changed:
+            return "cleared", f"the owner cleared {hit['topic']} and nothing changed"
+        if cited and all(x in old for x in cited):
+            return "cleared", f"the same alert the owner cleared ({hit['topic']}), sent again"
+        if not set(t.refs) & shown_refs:
+            return "invalid", "the message cites nothing this step showed"
+        return "said", CLEARED_NEW + hit["topic"]
     prev = store.topic(conn, t.topic)
     if prev and not t.changed:
         last = store.parse(prev["last_at"])
@@ -350,7 +378,9 @@ def _read(conn, call: Call, u: dict, shown: list[dict], c: dict) -> tuple[Though
     if say is None:
         return t, "invalid", "too long even cut to two sentences"
     t.say = say
-    outcome, why = judge(conn, t, {x["ref"] for x in shown}, c)
+    outcome, why = judge(conn, t, {x["ref"] for x in shown}, c, {it["ref"]: it.get("line", "") for it in u["items"]})
+    if outcome == "said" and why.startswith(CLEARED_NEW) and "new" not in t.say.lower():
+        t.say = "New since you cleared it: " + t.say[:1].lower() + t.say[1:]  # the owner asked to be told it is new
     return t, outcome, why
 
 
@@ -412,6 +442,8 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
         keys = [refs[r]["key"] for r in t.refs]
         mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=u["id"], model=call.model,
                                 tokens_in=call.tokens_in, tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+        if why.startswith(CLEARED_NEW):  # raised again for a real change: no longer cleared, until the owner says so again
+            store.lift(conn, why[len(CLEARED_NEW):], by=f"change: {t.changed}")
         store.remember_topic(conn, t.topic, t.title or t.topic, t.say, keys)
         u["pieces"] = u.get("pieces", 0) + 1
         for it in u["items"]:

@@ -14,7 +14,7 @@ goal:
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
-  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs]
+  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs, active_cleared]
   reads: [mail, events, briefings]
   frame: [items, scores, runs, notes]
   costs: active_calls     # its own cost table: every model call with tokens and dollars
@@ -28,13 +28,14 @@ shows: [Home, the chat on the scene, Settings, Agent]
 routes:
   - POST /api/active/drafts/{message_id}/{kind}
   - POST /api/active/uncap
+  - POST /api/active/cleared
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
   - signal: "Also hears the morning briefing, and says it in the chat"
   - code: "Collects one line per new thing: mail, events, to-dos, the digest's picks, big market moves"
   - model: "Picks at most three things worth saying, in a few words, with no tools"
-  - code: "Drops repeats and topics already raised, keeps quiet at night, and stops at 8 a day"
+  - code: "Drops repeats, topics already raised and topics you marked cleared (unless they really changed), keeps quiet at night, and stops at 8 a day"
   - save: "Posts what is left to the chat on Home"
   - wait: "Your rating or your reply"
   - model: "Every 15 ratings, folds them into its memory notes, which you can undo"
