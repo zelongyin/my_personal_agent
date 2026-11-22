@@ -74,3 +74,9 @@
 **Why:** the owner: "add a new ATS page in wiki (call it a device tab maybe) and put this ATS figure in it."
 **Open:** the paper behind Fig. S4 is not recorded; the page asks the owner to name it.
 **Owner said:** call it a device tab.
+
+## 2026-11-22 · wiki (construction round #7)
+**Did:** `98e1692` each recipe page ends with "Edit and versions": the file in a box, Save (checked, written, committed alone in git), and the file's versions with Bring back (a new commit with the old text). `apps/wiki/edit.py`, three routes in apps/wiki/routes.py, module.md routes and flow. New note `wiki/notes/slack.md` for request #31.
+**Why:** requests #33 ("Give me a way to edit recipes in wiki. Use version control so I can roll back.") and #31.
+**Open:** a save commits to main from pa-api, like Dev, Changes' Undo; it shows in Changes with Undo too. Memory read: wiki memory (brief); nothing stale.
+**Owner said:** as quoted above.

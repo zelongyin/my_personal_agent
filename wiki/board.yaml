@@ -59,3 +59,11 @@ items:
   since: '2026-11-14'
   note: 'Report with side-by-side examples: Dev → Notes → Owl trial report. The trial spent $3.04 in all, a few cents past
     its $3 because the stop is checked before each call.'
+- id: slack-which-workspace
+  title: 'Slack: which workspace?'
+  text: 'The Slack report is up (Dev, Notes, How the agent could work with Slack): say which workspace and channels you
+    mean, and whether you may install an app there, and a read-only Slack piece can be built.'
+  who: owner
+  role: backend
+  since: '2026-11-22'
+  note: 'Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.'

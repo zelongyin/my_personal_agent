@@ -120,3 +120,9 @@
 **Why:** The architect found the owl denying a save it had just made; the back end fixed the owl and flagged the same gap here.
 **Open:** None.
 **Owner said:** nothing new.
+
+## 2026-11-22 · construction (build round #7)
+**Did:** `ccc32ec` apps/briefing/chat.py: the tool loop keeps action calls from every round and answers propose_event with its place in line, so one answer drafts up to five events, a card each (`event_drafts`); EVENT_TOOL says to call it once per event and that a multi-day event is one call with end_date. Also `1b2cf9e` (cleared topics, back end's paths), `060e8bc` (chat times), `98e1692` (recipe editing, wiki), the Slack note.
+**Why:** requests #29, #30, #31, #33, #34.
+**Open:** each extra event draft costs one more model call (~4¢ Opus). Votes 1–2 (WeGreened immigration mail scored 9) were marked useful, so no change. Memory read: shared + construction (brief); nothing stale.
+**Owner said:** "Allow the owl to do multiple steps (like create two calendar events)".

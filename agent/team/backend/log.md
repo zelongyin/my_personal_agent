@@ -340,3 +340,9 @@
 **Why:** the architect's report: on 11-20 at 10:04 the owl saved notes 3 and 4 and at 10:05 told the owner no save had gone through (active_calls 183).
 **Open:** the Agent chat (apps/briefing/chat.ask, construction's) saves notes the same way without a line; told construction.
 **Owner said:** (nothing new)
+
+## 2026-11-22 · construction (build round #7), touching back-end paths
+**Did:** `ccc32ec` Calendar page form gets Last day (end_date, filled on Edit from the event's last day); the owl may draft several events in one answer (draft kinds event_draft_2 … in apps/active/store.py; reply.py uses `bchat.event_drafts`); the write tests pin their day. `1b2cf9e` "this is cleared": table `active_cleared`, route POST /api/active/cleared, a Cleared button in the message's rating row, `[cleared:]`/`[uncleared:]` in the chat, a `cleared` outcome in think.judge, a <cleared> block in the look's data. `060e8bc` times and Today/Yesterday lines in both chats. Slack report in wiki/notes/slack.md; Board `slack-which-workspace`.
+**Why:** requests #29, #30, #31, #34.
+**Open:** after deploy, restart pa-api (new route, schema table). The owner's own check of #30 on the phone: tap an unprompted message → ✓ Cleared. Clearing matches by topic key or close words, so an alert worded differently under a new key may still be raised; the prompt asks the model to reuse the key. Memory read: shared + backend (brief); "After the trial" line was stale and is replaced.
+**Owner said:** "Allow events start and end date at different dates. Allow the owl to do multiple steps (like create two calendar events)"; the cleared summary in request #30.
