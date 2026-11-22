@@ -310,17 +310,18 @@
     document.getElementById("ev-dlg-title").textContent=e?"Edit event":"Add event"; facts.innerHTML=""; document.getElementById("ev-dlg-acts").innerHTML=""; bd.dataset.for="";
     bd.innerHTML='<form class="ev-form sec"><label>Title<textarea name="title" class="grow" rows="1" maxlength="200" required></textarea></label>'+
       (e?'':'<label>Calendar<select name="calendar"><option>Gmail</option></select></label>')+
-      '<div class="row"><label>Date<input type="date" name="date" required></label><label>Start<input type="time" name="start"></label><label>End<input type="time" name="end"></label></div>'+
+      '<div class="row"><label>Date<input type="date" name="date" required></label><label>Last day<input type="date" name="end_date"></label></div><div class="row"><label>Start<input type="time" name="start"></label><label>End<input type="time" name="end"></label></div>'+
       '<label class="chk"><input type="checkbox" name="all_day"> All day</label><label>Place<input name="location" maxlength="200"></label>'+
       '<div class="acts"><button type="submit" class="go">Save</button>'+(e?'<button type="button" class="del">Delete</button>':'')+'</div><small></small></form>';
     var f=bd.querySelector("form"), msg=f.querySelector("small");
-    f.elements.title.value=ev?(ev.title||""):""; f.date.value=e?e.date:today; f.start.value=e?e.start:""; f.end.value=e?e.end:""; f.all_day.checked=e?e.all_day:false; f.location.value=e?(e.where||""):"";
+    f.elements.title.value=ev?(ev.title||""):""; f.date.value=e?e.date:today; f.end_date.value=e?(e.end_date||""):""; f.start.value=e?e.start:""; f.end.value=e?e.end:""; f.all_day.checked=e?e.all_day:false; f.location.value=e?(e.where||""):"";
     if(!e) fetch(api+"calendar/writable",{cache:"no-store"}).then(function(r){ return r.ok?r.json():{calendars:[]}; }).then(function(j){
       if((j.calendars||[]).length) f.calendar.innerHTML=j.calendars.map(function(c){ return "<option>"+esc(c)+"</option>"; }).join(""); }).catch(function(){});
     function send(body, done){ msg.textContent="Saving…"; post("calendar/page/event", body).then(function(){ msg.textContent=done+" Reloading…"; setTimeout(function(){ location.reload(); }, 700); })
       .catch(function(x){ msg.textContent="Not saved: "+x.message; }); }
     f.addEventListener("submit", function(x){ x.preventDefault();
       send({action:e?"edit":"add", ref:e?e.ref:0, calendar:e?"":f.calendar.value, title:f.elements.title.value.trim(), date:f.date.value,
+            end_date:(f.end_date.value&&f.end_date.value>f.date.value)?f.end_date.value:"",
             start:f.all_day.checked?"":f.start.value, end:f.all_day.checked?"":f.end.value, all_day:f.all_day.checked, location:f.location.value.trim()}, "Saved.");
     });
     var del=f.querySelector(".del"); if(del) del.addEventListener("click", function(){ if(confirm("Delete this event from your calendar?")) send({action:"delete", ref:e.ref, date:e.date}, "Deleted."); });

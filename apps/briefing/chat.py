@@ -154,7 +154,9 @@ EVENT_TOOL = {
     "name": "propose_event",
     "description": "Draft adding an event to the owner's calendar, changing one, or deleting one, when they ask. Nothing is "
                    "written until they confirm the draft with a button. Times are local, 24-hour HH:MM. A delete needs only "
-                   "the ref (leave the other fields empty).",
+                   "the ref (leave the other fields empty). For several events (two seminars, a trip out and back), call it "
+                   "once per event, one after another (up to five); each gets its own card. An event that starts on one day "
+                   "and ends on another is one call with end_date.",
     "input_schema": {
         "type": "object",
         "properties": {
@@ -366,6 +368,10 @@ class Reply:
     keep_picture: bool = False  # save_note asked to keep this turn's picture
     thought: str = ""  # a readable summary of the model's reasoning (thinking display "summarized"), for review
     mail_rule: dict | None = None  # a drafted mail rule ({"action": "add", …} or {"action": "remove", "ref": n}), saved only on a tap
+    events: list | None = None  # every calendar draft of the answer, `event` first; None = just `event`
+
+    def all_events(self) -> list[dict]:
+        return list(self.events) if self.events else ([self.event] if self.event else [])
 
 
 def valid_settings(inp: dict) -> dict | None:
@@ -387,10 +393,16 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
     return r["text"], r["request"], r["note"]
 
 
-def _parse_all(resp) -> dict:
+MAX_EVENTS = 5  # calendar drafts one answer may offer ("add these two seminars"), each confirmed on its own card
+
+
+def _parse_all(resp, acts: list | None = None) -> dict:
+    """What one answer said and drafted. `acts`: the action tool calls of every round of the answer (several calendar
+    drafts may come in one call or across calls); the last response's own calls when not given."""
     texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None,
-                             "mail_rule": None, "keep_picture": False}, None
-    for b in resp.content:
+                             "events": [], "mail_rule": None, "keep_picture": False}, None
+    blocks = list(resp.content) if acts is None else [b for b in resp.content if getattr(b, "type", "") == "text"] + list(acts)
+    for b in blocks:
         t = getattr(b, "type", "")
         if t == "text":
             texts.append(b.text)
@@ -410,14 +422,18 @@ def _parse_all(resp) -> dict:
             elif b.name == WELCOME_TOOL["name"]:
                 out["welcome"] = clean(str(inp.get("text", "")))[:300]
             elif b.name == EVENT_TOOL["name"]:
-                out["event"] = {k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")}
+                if len(out["events"]) < MAX_EVENTS:
+                    out["events"].append({k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")})
+                out["event"] = out["events"][0]
             elif b.name == MAIL_RULE_TOOL["name"]:
                 out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
             elif b.name == MAIL_EDIT_TOOL["name"]:
                 out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
             elif b.name == MAIL_UNRULE_TOOL["name"]:
                 out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
-    if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture")) or out["keep_picture"]) and reply:
+    acted_last = any(getattr(b, "type", "") == "tool_use" and b.name not in READ_TOOLS for b in resp.content)
+    if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture", "events")) or out["keep_picture"]) and reply \
+            and (acted_last or not texts):  # an answer written after its drafts (a later round) is kept as it is
         texts = [reply]  # the action's own sentence; text written beside the call usually says the same again
     out["text"] = clean(" ".join(texts))
     return out
@@ -510,7 +526,7 @@ class ClaudeChat:
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
         `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
-        msgs, cost, tin, tout, thought = list(messages), 0.0, 0, 0, []
+        msgs, cost, tin, tout, thought, acts = list(messages), 0.0, 0, 0, [], []
         tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL, FEEDBACK_TOOL]
         if mail_rules:
             tools += list(MAIL_TOOLS)
@@ -529,16 +545,24 @@ class ClaudeChat:
                 thought.append("[looked up: " + ", ".join(used) + "]")
             if resp.stop_reason == "refusal":
                 break
-            reads = [b for b in resp.content if getattr(b, "type", "") == "tool_use" and b.name in READ_TOOLS]
-            if not reads:
+            calls = [b for b in resp.content if getattr(b, "type", "") == "tool_use"]
+            acts += [b for b in calls if b.name not in READ_TOOLS]
+            reads = [b for b in calls if b.name in READ_TOOLS]
+            drafting = any(b.name == EVENT_TOOL["name"] for b in calls) and len([a for a in acts if a.name == EVENT_TOOL["name"]]) < MAX_EVENTS
+            if not reads and not drafting:
                 break
+            # a read is answered with what it found; a calendar draft with its place in line, so the owl may go on to
+            # the next one (the owner asked for two events) and then answer. Nothing is written before the owner's tap.
             msgs.append({"role": "assistant", "content": resp.content})
-            msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "content": run_read(conn, b.name, b.input if isinstance(b.input, dict) else {})} for b in reads]})
-        p = _parse_all(resp)
+            msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "content":
+                         run_read(conn, b.name, b.input if isinstance(b.input, dict) else {}) if b.name in READ_TOOLS else
+                         f"Drafted (card {sum(1 for a in acts[:acts.index(b) + 1] if a.name == b.name)}); the owner confirms it with its button. "
+                         "Draft the next event if they asked for more, otherwise answer in one or two sentences."} for b in calls]})
+        p = _parse_all(resp, acts)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
         return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
-                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"])
+                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"])
 
 
 class MockChat:
@@ -562,6 +586,13 @@ class MockChat:
             if q.lower().startswith("keep"):
                 return Reply("Kept it in your notes.", self.model, 0.001, 10, 5, note=("screenshot", ""), keep_picture=True)
             return Reply(f"Mock: I see a picture with “{q}”.", self.model, 0.002, 1500, 5)
+        if q.lower().startswith("events:"):  # "events: 2026-11-20 14:00 Fridge check; 2026-11-21 09:00 Cooldown"
+            evs = []
+            for part in q[7:].split(";"):
+                d, s, title = (part.strip().split(" ", 2) + ["", "", ""])[:3]
+                evs.append({"action": "add", "ref": 0, "calendar": "Gmail", "title": title, "date": d, "start": s, "end": "",
+                            "end_date": "", "all_day": False, "location": ""})
+            return Reply(f"Drafted {len(evs)} events; confirm each below.", self.model, 0.001, 10, 5, event=evs[0], events=evs)
         if q.lower().startswith("event:"):  # "event: 2026-11-20 14:00 Fridge check"
             d, s, title = (q[6:].strip().split(" ", 2) + ["", "", ""])[:3]
             return Reply("Drafted it; confirm below.", self.model, 0.001, 10, 5, event={"action": "add", "ref": 0, "calendar": "Gmail",
@@ -671,8 +702,15 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (day, line))
     conn.commit()
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
-            "note_saved": saved, "settings": r.settings, "event_draft": event_draft(r.event, conn),
+            "note_saved": saved, "settings": r.settings, **event_drafts(r, conn),
             "mail_rule_draft": mail_rule_draft(r.mail_rule, conn)}
+
+
+def event_drafts(r: Reply, conn: sqlite3.Connection | None = None) -> dict:
+    """The answer's calendar drafts, checked, by draft kind: `event_draft` for the first, `event_draft_2` … for the
+    rest (the owner asked for two events at once), each confirmed on its own card."""
+    evs = [event_draft(e, conn) for e in r.all_events()]
+    return {"event_draft": evs[0] if evs else None} | {f"event_draft_{i}": d for i, d in enumerate(evs[1:], start=2)}
 
 
 # ---- mail rules: read the mailbox's table, draft for the owner's tap (the mailbox's routes write) --------------------

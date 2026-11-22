@@ -108,6 +108,8 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
                 e["box"]["edit"] = {"ref": r["id"], "all_day": bool(r["all_day"]), "date": r["start"].isoformat()[:10],
                                     "start": "" if r["all_day"] else r["start"].strftime("%H:%M"),
                                     "end": "" if r["all_day"] else r["end"].strftime("%H:%M"), "where": r.get("location") or ""}
+                last = (r["days"][-1] if r["all_day"] and r.get("days") else r["end"]).isoformat()[:10]  # the form's Last day
+                e["box"]["edit"]["end_date"] = last if last > e["box"]["edit"]["date"] else ""
             if r["all_day"]:
                 e["when"] = "all day" if len(r["days"]) == 1 else f"all day, day {r['days'].index(d) + 1} of {len(r['days'])}"
                 e["past"] = d < today

@@ -188,6 +188,47 @@ def test_owl_drafts_calendar_events_for_confirmation(tmp_path):
     assert "no events" in chat.run_read(conn, "list_events", {"days": 7})
 
 
+def test_one_answer_drafts_several_events_each_on_its_own_card(tmp_path):
+    """Request #29: "create two calendar events" in one go: a card per event, nothing written before a tap."""
+    import datetime as dt
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    a, b = ((dt.date.today() + dt.timedelta(days=n)).isoformat() for n in (2, 3))
+    out = chat.ask(conn, day, f"events: {a} 14:00 Seminar; {b} 09:30 Cooldown", dry=True)
+    assert out["event_draft"]["title"] == "Seminar" and out["event_draft_2"]["title"] == "Cooldown"
+    assert out["event_draft_2"]["date"] == b and out["event_draft_2"]["end"] == "10:30"
+    assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
+
+
+def test_the_model_may_draft_one_event_after_another_then_answer():
+    """The real client: a propose_event call is answered with its place in line, so the model drafts the next one and
+    then answers; both drafts come back, with the final words."""
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    def ev(i, title):
+        return B(type="tool_use", id=f"t{i}", name="propose_event", input={"action": "add", "ref": 0, "calendar": "Gmail", "title": title,
+                 "date": "2026-12-01", "end_date": "", "start": "10:00", "end": "", "all_day": False, "location": "", "reply": "Drafted."})
+
+    usage = B(input_tokens=10, output_tokens=5, cache_creation_input_tokens=0)
+    script = [B(content=[ev(1, "A")], stop_reason="tool_use", usage=usage), B(content=[ev(2, "B")], stop_reason="tool_use", usage=usage),
+              B(content=[B(type="text", text="Two events drafted; confirm each below.")], stop_reason="end_turn", usage=usage)]
+    sent = []
+
+    class Msgs:
+        def create(self, **kw):
+            sent.append(kw["messages"])
+            return script[len(sent) - 1]
+
+    c = chat.ClaudeChat.__new__(chat.ClaudeChat)
+    c.model, c.effort, c.prices, c.client = "m", "low", {}, B(messages=Msgs())
+    r = c.reply([{"type": "text", "text": "s"}], [{"role": "user", "content": "add A and B"}])
+    assert [e["title"] for e in r.all_events()] == ["A", "B"] and r.event["title"] == "A"
+    assert r.text == "Two events drafted; confirm each below." and len(sent) == 3
+    assert "card 2" in sent[2][-1]["content"][0]["content"]
+
+
 def test_a_confirmed_event_is_noted_in_the_thread_with_its_ref(tmp_path):
     conn = _ready(tmp_path)
     day = chat.latest_day(conn)

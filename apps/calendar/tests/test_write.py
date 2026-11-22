@@ -31,6 +31,8 @@ def conn(tmp_path, monkeypatch):
     c = db.connect(tmp_path / "t.sqlite")
     db.init(c)
     write.CLIENT = FakeGoogle()
+    check = write.check  # the dates below were written in mid-November 2026: apply() checks them against that day, not the clock
+    monkeypatch.setattr(write, "check", lambda d, tz, today=None: check(d, tz, today or dt.date(2026, 11, 14)))
     yield c
     write.CLIENT = None
 
@@ -115,12 +117,16 @@ def test_an_event_over_several_days_is_one_event(conn):
     with pytest.raises(write.WriteError):
         write.check({"action": "add", "title": "W", "date": "2026-11-19", "end_date": "2026-11-18", "all_day": True}, LA, dt.date(2026, 11, 12))
     assert write.check({"action": "add", "title": "W", "date": "2026-11-19", "end_date": "2026-11-19", "all_day": True}, LA, dt.date(2026, 11, 12))["end_date"] == ""
-    out = write.apply(conn, {"action": "add", "title": "Workshop", "date": "2026-11-19", "end_date": "2026-11-20", "all_day": True})
+    d0, d1, d2 = ((dt.date.today() + dt.timedelta(days=n)).isoformat() for n in (7, 8, 9))  # apply() checks against today
+    out = write.apply(conn, {"action": "add", "title": "Workshop", "date": d0, "end_date": d1, "all_day": True})
     body = write.CLIENT.calls[-1][2]
-    assert body["start"] == {"date": "2026-11-19"} and body["end"] == {"date": "2026-11-21"} and out["end_date"] == "2026-11-20"
-    assert conn.execute("SELECT end_utc FROM events WHERE summary = 'Workshop'").fetchone()[0] == "2026-11-21"
-    write.apply(conn, {"action": "add", "title": "Trip", "date": "2026-11-19", "end_date": "2026-11-21", "start": "18:00", "end": "09:00"})
-    assert write.CLIENT.calls[-1][2]["end"]["dateTime"] == "2026-11-21T09:00:00"
+    assert body["start"] == {"date": d0} and body["end"] == {"date": d2} and out["end_date"] == d1
+    assert conn.execute("SELECT end_utc FROM events WHERE summary = 'Workshop'").fetchone()[0] == d2
+    write.apply(conn, {"action": "add", "title": "Trip", "date": d0, "end_date": d2, "start": "18:00", "end": "09:00"})
+    assert write.CLIENT.calls[-1][2]["end"]["dateTime"] == f"{d2}T09:00:00"
+    # the Calendar page's form (request #29): a timed event from one day to another, through the page route's shape
+    out = write.apply(conn, {"action": "add", "title": "Run", "date": d0, "end_date": d1, "start": "22:00", "end": "02:00"}, source="page")
+    assert out["end_date"] == d1 and write.CLIENT.calls[-1][2]["start"]["dateTime"] == f"{d0}T22:00:00"
 
 
 def test_events_the_owner_made_are_never_set_aside(conn):

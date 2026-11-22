@@ -294,7 +294,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):
         store.add_message(conn, "house", line)  # the next answer sees what this one did (as data, core/llm/turns.py)
     drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
-              "event_draft": bchat.event_draft(r.event, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}
+              **bchat.event_drafts(r, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}
     if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
         store.set_drafts(conn, out["message_id"], drafts)
     return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}

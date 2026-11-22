@@ -128,7 +128,7 @@
           var wel = document.getElementById("brief-welcome"); if (wel && x.j.welcome) wel.textContent = x.j.welcome;  // the owl may have changed its welcome
           if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
-          if (x.j.event_draft) eventCard(x.j.event_draft);  // a calendar change to confirm
+          eventKinds(x.j).forEach(function (k) { eventCard(x.j[k], null, k); });  // calendar changes to confirm, a card each
           if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);  // a mail rule to confirm
         }
         else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
@@ -141,11 +141,14 @@
   function pendingCards(m) {
     var d = m.drafts; if (!d) return;
     if (d.draft) draftCard(d.draft, m.id);
-    if (d.event_draft) eventCard(d.event_draft, m.id);
+    eventKinds(d).forEach(function (k) { eventCard(d[k], m.id, k); });
     if (d.mail_rule_draft) mailRuleCard(d.mail_rule_draft, m.id);
   }
+  // one answer may draft several events: event_draft, event_draft_2 … (apps/briefing/chat.event_drafts)
+  function eventKinds(o) { return Object.keys(o || {}).filter(function (k) { return /^event_draft(_\d)?$/.test(k) && o[k]; }).sort(); }
   // a calendar change the owl drafted: written to the owner's Google calendar only when they tap the button
-  function eventCard(d, mid) {
+  function eventCard(d, mid, kind) {
+    kind = kind || "event_draft";
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that: " + d.error; logEl.appendChild(li); return; }
     function fmt(s) { return new Date(s + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
@@ -164,12 +167,12 @@
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing written.</span>'; draftDone(mid, "event_draft"); return; }
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing written.</span>'; draftDone(mid, kind); return; }
       fetch(api + "calendar/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
-          draftDone(mid, "event_draft");
+          draftDone(mid, kind);
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })
         .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
@@ -490,7 +493,7 @@
         if (!x.ok) { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); return; }
         renderActive(x.j);
         if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
-        if (x.j.event_draft && x.j.event_draft.error) eventCard(x.j.event_draft);  // the kept drafts came with the messages
+        eventKinds(x.j).forEach(function (k) { if (x.j[k].error) eventCard(x.j[k]); });  // the kept drafts came with the messages
         if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
         scrollEnd();
       })
