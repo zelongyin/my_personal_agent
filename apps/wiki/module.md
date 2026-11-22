@@ -6,7 +6,7 @@ status: standard
 trigger:
   build: [every site build]
   signals: [page.written]
-  owner: [a pin on a note in Dev, Notes]
+  owner: [a pin on a note in Dev, Notes, an edit of a recipe on its page]
 sources:
   wiki files: {origin: house, access: "wiki/, written by the owner and the agents"}
   team memory: {origin: house, access: "agent/team/"}
@@ -24,6 +24,9 @@ listens:
 shows: [Wiki, Recipes, Devices, Dev, Furniture, Blog, Notes, Diary, History, Team]
 routes:
   - POST /api/wiki/notes/{slug}/pin
+  - GET /api/wiki/recipes/{slug}
+  - POST /api/wiki/recipes/{slug}
+  - POST /api/wiki/recipes/{slug}/restore
 budget: {run_cost_cap_usd: 0}
 flow:
   - wait: "On every site build, and when another piece says a page was written"
@@ -31,6 +34,8 @@ flow:
   - show: "Builds Wiki (Recipes, Devices) and the Dev tabs: Furniture, Changes, Blog, Notes, Diary, History, Team"
   - wait: "Your pin on a note: Notes lists pinned ones first, then newest first"
   - save: "Keeps the pins in the house's key-value store and rebuilds the pages"
+  - wait: "Your edit of a recipe on its page, or Bring back on one of its versions"
+  - save: "Checks it reads as a recipe, writes the file and keeps it as a version in git (that file only), then rebuilds"
 ---
 
 ## What it is for

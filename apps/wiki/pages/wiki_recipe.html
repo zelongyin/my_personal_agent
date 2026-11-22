@@ -54,6 +54,23 @@
 {% endfor %}
 {% endif %}
 {% if r.notes %}<h2 class="rx-h2">Notes</h2><div class="prose">{{ r.notes|md|safe }}</div>{% endif %}
+<details class="rx-edit" id="rx-edit" data-slug="{{ r.slug }}">
+  <summary class="rx-h2">Edit and versions</summary>
+  <p class="small muted">The recipe's file, in the format of wiki/README.md. Save keeps the old one as a version; any version can come back.</p>
+  <textarea id="rx-src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Recipe file" rows="18"></textarea>
+  <div class="rx-acts"><button type="button" id="rx-save" class="go">Save</button><small id="rx-st" class="muted"></small></div>
+  <h3>Versions</h3>
+  <ol id="rx-vers" class="rx-vers"></ol>
+</details>
+<style>
+.rx-edit{margin:1.5rem 0 0}.rx-edit summary{cursor:pointer}
+.rx-edit textarea{box-sizing:border-box;width:100%;min-height:18rem;padding:.6rem;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2}
+.rx-acts{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0}
+.rx-acts button,.rx-vers button{min-height:2.2rem;padding:0 1rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
+.rx-acts button.go{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
+.rx-vers{list-style:none;margin:0;padding:0}.rx-vers li{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.45rem 0;border-top:1px solid var(--line)}
+.rx-vers li span{min-width:0;overflow-wrap:anywhere}.rx-vers li button{min-height:1.9rem;flex:none}
+</style>
 {% endblock %}
 {% block footer %}wiki/recipes/{{ r.slug }}.yaml · built {{ built_at }}{% endblock %}
 {% block scripts %}<script>
@@ -61,4 +78,23 @@
 function set(v){rx.dataset.view=v;rx.querySelectorAll(".rx-view button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.view===v))})}
 try{var v=localStorage.getItem(K);if(v==="grid"||v==="steps")set(v)}catch(e){}
 rx.querySelector(".rx-view").addEventListener("click",function(e){var b=e.target.closest("button[data-view]");if(!b)return;set(b.dataset.view);try{localStorage.setItem(K,b.dataset.view)}catch(x){}})})();
+// Edit and versions (request #33): GET/POST api/wiki/recipes/<slug>, POST …/restore; each save is a version in git
+(function(){var box=document.getElementById("rx-edit");if(!box)return;
+var api=(document.body.dataset.root||"")+"api/wiki/recipes/"+encodeURIComponent(box.dataset.slug),src=document.getElementById("rx-src"),
+st=document.getElementById("rx-st"),vers=document.getElementById("rx-vers"),base="",loaded=false;
+function day(s){var d=new Date(s);return isNaN(d)?s:d.toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+function call(path,body){return fetch(api+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"})
+  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.detail||("error "+r.status));return j})})}
+function show(j){if(j.text!==undefined)src.value=j.text;base=j.digest||base;vers.innerHTML="";
+  (j.versions||[]).forEach(function(v,i){var li=document.createElement("li"),s=document.createElement("span");s.textContent=day(v.at)+" · "+v.subject;li.appendChild(s);
+    if(i>0){var b=document.createElement("button");b.type="button";b.textContent="Bring back";b.dataset.sha=v.sha;li.appendChild(b)}else{var n=document.createElement("small");n.className="muted";n.textContent="now";li.appendChild(n)}
+    vers.appendChild(li)})}
+function load(){st.textContent="Loading…";call("").then(function(j){show(j);loaded=true;st.textContent=""}).catch(function(x){st.textContent="Not loaded: "+x.message})}
+box.addEventListener("toggle",function(){if(box.open&&!loaded)load()});
+document.getElementById("rx-save").addEventListener("click",function(){if(!loaded)return;st.textContent="Saving…";
+  call("",{text:src.value,base:base}).then(function(j){show(j);st.textContent=j.changed?"Saved as a new version. The page redraws in a moment; reload to see it.":"No change to save."})
+  .catch(function(x){st.textContent="Not saved: "+x.message})});
+vers.addEventListener("click",function(e){var b=e.target.closest("button[data-sha]");if(!b||!confirm("Bring this version back? The current one stays in the list."))return;
+  st.textContent="Bringing it back…";call("/restore",{sha:b.dataset.sha}).then(function(){return call("")}).then(function(j){show(j);st.textContent="Brought back as a new version. Reload the page to see it."})
+  .catch(function(x){st.textContent="Not brought back: "+x.message})})})();
 </script>{% endblock %}
