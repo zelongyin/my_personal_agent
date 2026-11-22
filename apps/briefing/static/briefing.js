@@ -83,6 +83,31 @@
     if (img) { var im = document.createElement("img"); im.className = "bq-shot"; im.alt = "Your picture"; im.src = img; li.insertBefore(im, li.firstChild); }
     logEl.appendChild(li); return li;
   }
+  // When each message was said (request #34): a "Today" / "Yesterday" / "Fri, Nov 20" line where the day changes, and
+  // the time on each message.
+  var lastDay = null;
+  function dayKey(d) { return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+  function dayLabel(d) {
+    var t = new Date(), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
+    if (dayKey(d) === dayKey(t)) return "Today";
+    if (dayKey(d) === dayKey(y)) return "Yesterday";
+    return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" });
+  }
+  function dayRule(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d) || (dayKey(d) === lastDay && logEl.querySelector("li.bq-day"))) return;  // a redraw took the lines away: start again
+    lastDay = dayKey(d);
+    var li = document.createElement("li"); li.className = "bq-day"; li.setAttribute("role", "separator");
+    li.textContent = dayLabel(d); logEl.appendChild(li);
+  }
+  function stamp(li, iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d) || li.querySelector(".bq-t")) return;
+    var t = document.createElement("span"); t.className = "bq-t";
+    t.textContent = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    t.title = dayLabel(d) + ", " + t.textContent; li.appendChild(t);
+  }
+  function bubbleAt(cls, text, img, iso) { dayRule(iso); var li = bubble(cls, text, img); if (cls !== "note") stamp(li, iso); return li; }
   function foot(j) {
     var parts = [];
     parts.push('<a href="#" data-act="history">History</a>');
@@ -100,8 +125,9 @@
   function renderChat(j) {
     Array.prototype.slice.call(logEl.children).forEach(function (li) { if (li.id !== "brief-msg" && li.id !== "brief-welcome") li.remove(); });  // the owl's welcome and the briefing stay first
     var wel = document.getElementById("brief-welcome"); if (wel && j.welcome) wel.textContent = j.welcome;
+    lastDay = null;
     (j.turns || []).forEach(function (t) {  // a line the house wrote (a save, a round's progress) is a small note, not the owl's bubble
-      bubble(t.role === "owner" ? "me" : t.model === "house" ? "note" : "ai", t.image && t.text === "(a picture)" ? "" : t.text, t.image ? root + t.image : null); });
+      bubbleAt(t.role === "owner" ? "me" : t.model === "house" ? "note" : "ai", t.image && t.text === "(a picture)" ? "" : t.text, t.image ? root + t.image : null, t.created_at); });
     foot(j); signal(j);
   }
   function loadChat() {
@@ -115,7 +141,7 @@
     var q = qEl.value.trim(), img = shot;
     if ((!q && !img) || sendBtn.disabled || (!brief && !active)) return;
     stop();
-    bubble("me", q, img);
+    bubbleAt("me", q, img);  // now
     var w = bubble("ai wait", img ? "Looking…" : "Thinking…");
     qEl.value = ""; if (window.paFit) window.paFit(qEl); sendBtn.disabled = true; attach(null);
     w.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -124,7 +150,7 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (x.ok) {
-          w.className = "ai"; w.textContent = x.j.reply; foot(x.j); signal(x.j);
+          w.className = "ai"; w.textContent = x.j.reply; stamp(w); foot(x.j); signal(x.j);
           var wel = document.getElementById("brief-welcome"); if (wel && x.j.welcome) wel.textContent = x.j.welcome;  // the owl may have changed its welcome
           if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);  // or this device's look
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
@@ -324,7 +350,6 @@
   // Agent card: the card sits on the lab (see _brief.html), the welcome hides, and follow-ups go to api/active/say.
   var active = document.documentElement.classList.contains("pa-active"), lastId = 0, slot = document.getElementById("brief-home");
   var bar = document.getElementById("act-st"), owl = null, poller = null;
-  function hm(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
   var eye = document.getElementById("act-eye");
   function place(on) {   // onto the lab when it is shown, back to the card slot otherwise (the show/hide button goes along)
     var sc = document.querySelector(".c1");
@@ -361,13 +386,12 @@
   function activeBubble(m, fresh, past) {
     var li;
     if (m.role === "owner") {
-      li = bubble("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null);
+      li = bubbleAt("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null, m.created_at);
       if (m.reaction) li.dataset.react = m.reaction;
     } else if (m.role === "house") {   // a system line (memory noted, trial notices): small text, no bubble
-      li = bubble("note", m.text);
+      li = bubbleAt("note", m.text, null, m.created_at);
     } else {
-      li = bubble("ai", m.text);
-      if (m.role === "agent") { var t = document.createElement("span"); t.className = "bq-t"; t.textContent = hm(m.created_at); li.appendChild(t); }
+      li = bubbleAt("ai", m.text, null, m.created_at);
       if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }
       li._fb = m.feedback || null; badge(li, li._fb);
       if (m.role === "agent") clearedMark(li, !!m.cleared);

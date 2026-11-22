@@ -71,7 +71,12 @@
   .brief .bq-foot a{color:inherit}
   /* Active mode (beta, apps/active): the chat moves onto the Home scene, see-through, the owl's short pieces stacked from
      the bottom. Everything here is scoped to .brief.act, so with the mode off the card above is exactly as before. */
-  .brief .act-bar,.brief .bq-t{display:none}
+  .brief .act-bar{display:none}
+  /* when each message was said (request #34): its time, and a Today / Yesterday / date line where the day changes */
+  .brief .bq-t{display:inline;margin-left:.4rem;font:500 .6875rem/1 var(--ui);color:var(--muted);white-space:nowrap}
+  .brief .bq-log li.bq-day,.brief.act .bq-log li.bq-day{align-self:center;max-width:none;margin:.2rem auto;padding:0 .5rem;border:0;border-radius:0;
+    background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:600 .6875rem/1.4 var(--ui);color:var(--muted);text-align:center}
+  .brief .bq-log li.bq-day::before,.brief .bq-log li.bq-day::after{display:none}
   .c1>.brief.act{position:absolute;z-index:5;inset:6% 0 0 0;margin:0;padding:0 .55rem .5rem;border:0;border-radius:0;background:none;
     display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
   .brief.act{background:none;border-color:transparent;padding:0}

@@ -80,3 +80,17 @@ def test_dry_run_writes_and_publishes(tmp_path):
     assert c.execute("SELECT COUNT(*) FROM runs WHERE app='briefing'").fetchone()[0] == 1
     assert brun.main(["--dry", "--force", "--db", str(dbp), "--site", str(site)]) == 0
     assert c.execute("SELECT COUNT(*) FROM runs WHERE app='briefing'").fetchone()[0] == 2
+
+
+def test_the_chat_script_parses():
+    """briefing.js runs the whole Home chat: a syntax slip there blanks it, so node checks it where node is installed."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    js = Path(__file__).resolve().parents[1] / "static" / "briefing.js"
+    r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
