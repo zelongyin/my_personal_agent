@@ -346,3 +346,9 @@
 **Why:** requests #29, #30, #31, #34.
 **Open:** after deploy, restart pa-api (new route, schema table). The owner's own check of #30 on the phone: tap an unprompted message → ✓ Cleared. Clearing matches by topic key or close words, so an alert worded differently under a new key may still be raised; the prompt asks the model to reuse the key. Memory read: shared + backend (brief); "After the trial" line was stale and is replaced.
 **Owner said:** "Allow events start and end date at different dates. Allow the owl to do multiple steps (like create two calendar events)"; the cleared summary in request #30.
+
+## 2026-11-23 00:20 · back end ("261114 back end 2"): reminders the owl can book
+**Did:** `apps/active/reminders.py` and table `active_reminders` (the owl owns it): book (local time, future, within a year, text ≤ 200, at most 50 waiting), remove (kept on record), and `send_due`, called on every wake of the owl's loop (30 s), mode on or off, quiet hours included: claimed first so it goes once, then a push "⏰ Reminder" and a house line in the owl's chat (a late one says when it was due; a failed push still leaves the line). Routes GET/POST/DELETE /api/active/reminders (POST and DELETE leave a house line so the next answer knows). Settings, Notifications lists the ones waiting with Remove. 355 tests; pa-api restarted.
+**Why:** owner: "Owl able to book a notification at certain time".
+**Open:** the chat tool and card (set_reminder, list, remove) are construction's, in apps/briefing/chat.py and briefing.js; contract sent. No live push was sent to test it, to spare the owner's phone.
+**Owner said:** as above.

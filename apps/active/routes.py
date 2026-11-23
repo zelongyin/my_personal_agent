@@ -3,11 +3,11 @@ core/web/api.py, listed as debt; new ones go here."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.web.deps import conn, owner_login
 
-from . import store
+from . import reminders, store
 
 router = APIRouter()
 
@@ -53,3 +53,37 @@ def uncap(m: UncapIn, login: str = Depends(owner_login), c=Depends(conn)):
         store.add_message(c, "house", "No spending cap for the rest of today, at your request; the caps return at midnight."
                           if m.on else "Spending caps are back on.")
     return store.state(c)
+
+
+# ---- reminders the owner books (reminders.py): drafted by the owl, booked on the owner's tap, sent by the loop ----------
+
+class ReminderIn(BaseModel):
+    at: str = Field(min_length=10, max_length=25)  # local time, YYYY-MM-DDTHH:MM
+    text: str = Field(min_length=1, max_length=500)
+    source: str = Field(default="app", pattern="^(owl|chat|app)$")
+
+
+@router.get("/api/active/reminders")
+def reminders_list(login: str = Depends(owner_login), c=Depends(conn)):
+    """Reminders waiting, soonest first, and those sent in the last week."""
+    return {"reminders": reminders.upcoming(c), "recent": reminders.recent(c)}
+
+
+@router.post("/api/active/reminders")
+def reminder_add(m: ReminderIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Book a reminder (the owl's card on the owner's Save, or the app). Said in the owl's chat, so its next answer knows."""
+    try:
+        r = reminders.add(c, m.at, m.text, m.source)
+    except reminders.ReminderError as e:
+        raise HTTPException(422, str(e)) from e
+    store.add_message(c, "house", f"Booked a reminder for {r['when']}: {r['text']} (reminder #{r['id']}).")
+    return r
+
+
+@router.delete("/api/active/reminders/{rid}")
+def reminder_remove(rid: int, login: str = Depends(owner_login), c=Depends(conn)):
+    row = c.execute("SELECT at, text FROM active_reminders WHERE id = ?", (rid,)).fetchone()
+    if row is None or not reminders.remove(c, rid):
+        raise HTTPException(404, "no such waiting reminder")
+    store.add_message(c, "house", f"Took off the reminder for {reminders.when_words(row['at'])}: {row['text']} (reminder #{rid}).")
+    return {"ok": True}

@@ -187,9 +187,35 @@
   <h2 class="set-h">Notifications</h2>
   <ul class="sch"><li class="sch-it" id="nt-it"><label class="sch-sw"><input type="checkbox" id="nt-on" aria-label="Notifications on this device"><span></span></label>
     <div class="sch-b"><div class="sch-t"><b>On this device</b></div>
-    <p class="sch-what">Pushes to this installed app, only for what can't wait: important mail (priority 8 or more), tomorrow's first event in the evening, and the owl's trial notices.</p>
+    <p class="sch-what">Pushes to this installed app, only for what can't wait: important mail (priority 8 or more), tomorrow's first event in the evening, reminders you book through the owl, and the owl's trial notices.</p>
     <p class="sch-what" id="nt-note"></p></div></li></ul>
   <div class="am-acts"><button type="button" id="nt-test" hidden>Send a test</button><span class="small muted" id="nt-devs"></span></div>
+  <details id="nt-rem"><summary class="small">Reminders waiting <span id="nt-rem-n"></span></summary><ul class="small" id="nt-rem-list" style="margin:.4rem 0 0;padding-left:1.1rem"></ul></details>
+  <script>
+  (function () {  // reminders booked through the owl (api/active/reminders): soonest first, each with Remove
+    var d = document.getElementById("nt-rem"), ul = document.getElementById("nt-rem-list"), n = document.getElementById("nt-rem-n"), api = (document.body.dataset.root || "") + "api/";
+    function load() {
+      fetch(api + "active/reminders", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { reminders: [] }; }).then(function (j) {
+        var rs = j.reminders || [];
+        n.textContent = rs.length ? "(" + rs.length + ")" : "";
+        ul.textContent = "";
+        rs.forEach(function (it) {
+          var li = document.createElement("li"), b = document.createElement("button");
+          li.textContent = it.when + " · " + it.text + " ";
+          b.type = "button"; b.className = "lnk"; b.textContent = "Remove"; b.setAttribute("aria-label", "Remove the reminder for " + it.when);
+          b.addEventListener("click", function () {
+            b.disabled = true;
+            fetch(api + "active/reminders/" + it.id, { method: "DELETE" }).then(function (r) { if (!r.ok) throw new Error(r.status); load(); })
+              .catch(function () { b.disabled = false; b.textContent = "Couldn’t remove"; });
+          });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        if (!rs.length) ul.innerHTML = "<li>None. Ask the owl, for example “remind me at 3 pm to check the EBPG”.</li>";
+      }).catch(function () { ul.innerHTML = "<li>Could not load.</li>"; });
+    }
+    load(); d.addEventListener("toggle", function () { if (d.open) load(); });
+  })();
+  </script>
   <details id="nt-past"><summary class="small">Past notifications</summary><ul class="small" id="nt-past-list" style="margin:.4rem 0 0;padding-left:1.1rem"></ul></details>
   <script>
   (function () {  // every push the house sent (api/push/log), loaded when opened

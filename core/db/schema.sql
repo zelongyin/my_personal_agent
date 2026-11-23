@@ -544,3 +544,16 @@ CREATE TABLE IF NOT EXISTS signal_outcomes (
   at          TEXT NOT NULL,
   PRIMARY KEY (signal_id, piece)
 );
+CREATE TABLE IF NOT EXISTS active_reminders (         -- reminders the owner booked through the owl (apps/active/reminders.py)
+  id          INTEGER PRIMARY KEY,
+  at          TEXT NOT NULL,                 -- when to send it, UTC (YYYY-MM-DDTHH:MM:SSZ)
+  text        TEXT NOT NULL,                 -- what to say, in the owner's words
+  source      TEXT NOT NULL DEFAULT 'owl',   -- owl | chat | app: where the owner booked it (always with their tap)
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  sent_at     TEXT,                          -- when the loop sent it (claimed before the push, so it is sent once)
+  delivered   INTEGER NOT NULL DEFAULT 0,    -- devices the push reached
+  failed      INTEGER NOT NULL DEFAULT 0,
+  message_id  INTEGER,                       -- the line it became in the owl's chat
+  removed_at  TEXT                           -- taken off before its time; kept for the record
+);
+CREATE INDEX IF NOT EXISTS active_reminders_due ON active_reminders (sent_at, removed_at, at);

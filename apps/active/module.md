@@ -14,12 +14,13 @@ goal:
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
-  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs, active_cleared]
+  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs, active_cleared, active_reminders]
   reads: [mail, events, briefings]
   frame: [items, scores, runs, notes]
   costs: active_calls     # its own cost table: every model call with tokens and dollars
 acts:
   - answer through the Agent chat's tools: {gate: tap, ledger: "event_writes, mail_rules and the build inbox"}
+  - push a reminder at the time the owner booked it: {gate: tap, ledger: active_reminders}
 emits: {}
 listens:
   briefing.written: {mode: contained, daily_cap: 3, does: "says today's briefing in the chat when active mode is on (signals.py)"}
@@ -29,6 +30,9 @@ routes:
   - POST /api/active/drafts/{message_id}/{kind}
   - POST /api/active/uncap
   - POST /api/active/cleared
+  - GET /api/active/reminders
+  - POST /api/active/reminders
+  - DELETE /api/active/reminders/{rid}
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
@@ -39,11 +43,15 @@ flow:
   - save: "Posts what is left to the chat on Home"
   - wait: "Your rating or your reply"
   - model: "Every 15 ratings, folds them into its memory notes, which you can undo"
+  - wait: "A reminder you booked with a tap on its card"
+  - tell: "At its time, a push to your phone and a line in the chat, mode on or off"
 ---
 
 ## What it is for
 
 The owl volunteers short pieces about new mail, events, to-dos, the digest's picks and big market moves, at most eight a day and never in quiet hours. Off by default; Settings, Agent switches it on.
+
+It also keeps the reminders you book through it ("remind me at 3 pm to check the EBPG"): the chat drafts one, your Save books it (`reminders.py`), and at its time the loop sends a push to your phone and a line in the chat, whether or not the mode is on, quiet hours included, once. Settings, Notifications lists the ones waiting.
 
 ## How it decides
 

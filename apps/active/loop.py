@@ -16,7 +16,7 @@ import time
 
 from core.config import ROOT
 
-from . import compare, distill, sources, store, think
+from . import compare, distill, reminders, sources, store, think
 from . import reply as _reply  # noqa: F401  (loaded with the loop at API start, so a running API never mixes old and new code)
 
 LOCK = ROOT / "data" / "active.lock"
@@ -163,6 +163,7 @@ def _main(log=print) -> None:
             return cache[key]
         try:
             compare.ended(conn, c, log=log)  # one push when a trial's period is over, whether or not the mode is on
+            reminders.send_due(conn, log=log)  # reminders the owner booked go at their time, mode on or off
             if store.is_on(conn):
                 distill.maybe(conn, c, log=log)  # enough ratings waiting: fold them into the memory (one call)
                 out = tick(conn, c=c, provider=provider)
