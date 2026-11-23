@@ -352,3 +352,9 @@
 **Why:** owner: "Owl able to book a notification at certain time".
 **Open:** the chat tool and card (set_reminder, list, remove) are construction's, in apps/briefing/chat.py and briefing.js; contract sent. No live push was sent to test it, to spare the owner's phone.
 **Owner said:** as above.
+
+## 2026-11-23 · back end ("261114 back end 2"): reminders complete end to end
+**Did:** Checked construction's defbbe0 (set_reminder with a local time or in_minutes, list_reminders, remove_reminder in both chats; the card Saves to /api/active/reminders): 358 tests, no new debt, the new chat route is owner-only.
+**Why:** the owner's ask of 11-23, now usable from either chat.
+**Open:** the first real reminder is the live test of the push.
+**Owner said:** (nothing new)
