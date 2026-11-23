@@ -240,7 +240,7 @@ def test_ask(conn: sqlite3.Connection, q: str, dry: bool = False) -> dict:
     system, messages = context_for(conn, q, c)
     out = {"system_chars": sum(len(b["text"]) for b in system)}
     for m in [model] + ([other] if other else []):
-        r = bchat.make_chat(dry, m, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn))
+        r = bchat.make_chat(dry, m, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn), reminders=bchat.reminders_ready(conn))
         cid = store.record_call(conn, "test", "reply", model=r.model, note=f"test question ({'speaker' if m == model else 'kept aside'})",
                                 said=r.text, prompt=q, answer=r.text, thought=r.thought, tokens_in=r.tokens_in, tokens_out=r.tokens_out,
                                 cost_usd=r.cost_usd, pair_id=out.get("live", {}).get("id"))
@@ -279,7 +279,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     system, messages = context_for(conn, q, c, appearance=appearance, image=image)
     path = bchat.save_image(*image) if image else None
     try:
-        r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn))
+        r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn), reminders=bchat.reminders_ready(conn))
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
     mid = store.add_message(conn, "owner", q, image=path)
@@ -290,7 +290,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     if emoji:  # the owl's feeling about their message, shown on it
         store.set_reaction(conn, mid, emoji)
         out["reaction"] = {"id": mid, "emoji": emoji}
-    if not text and not (r.request or r.event or r.mail_rule or r.note or r.settings):
+    if not text and not (r.request or r.event or r.mail_rule or r.reminder or r.note or r.settings):
         lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose only to react", said=r.text.strip(), prompt=q,
                                 answer=r.text, thought=r.thought, **meter)
     else:
@@ -318,7 +318,8 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):
         store.add_message(conn, "house", line)  # the next answer sees what this one did (as data, core/llm/turns.py)
     drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
-              **bchat.event_drafts(r, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn)}
+              **bchat.event_drafts(r, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn),
+              "reminder_draft": bchat.reminder_draft(r.reminder, conn)}
     if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
         store.set_drafts(conn, out["message_id"], drafts)
     return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}

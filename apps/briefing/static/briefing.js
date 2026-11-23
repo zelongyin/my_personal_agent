@@ -156,6 +156,7 @@
           if (x.j.draft) draftCard(x.j.draft);  // a build request to confirm
           eventKinds(x.j).forEach(function (k) { eventCard(x.j[k], null, k); });  // calendar changes to confirm, a card each
           if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);  // a mail rule to confirm
+          if (x.j.reminder_draft) reminderCard(x.j.reminder_draft);  // a reminder to book
         }
         else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
       })
@@ -169,6 +170,7 @@
     if (d.draft) draftCard(d.draft, m.id);
     eventKinds(d).forEach(function (k) { eventCard(d[k], m.id, k); });
     if (d.mail_rule_draft) mailRuleCard(d.mail_rule_draft, m.id);
+    if (d.reminder_draft) reminderCard(d.reminder_draft, m.id);
   }
   // one answer may draft several events: event_draft, event_draft_2 … (apps/briefing/chat.event_drafts)
   function eventKinds(o) { return Object.keys(o || {}).filter(function (k) { return /^event_draft(_\d)?$/.test(k) && o[k]; }).sort(); }
@@ -207,6 +209,40 @@
   }
   // a mail rule the owl drafted: saved by the mailbox (POST api/mail/rules) only when the owner taps Save; a removal
   // likewise waits for Remove (DELETE api/mail/rules/<id>)
+  // a reminder the owl drafted: booked by the reminders piece (POST api/active/reminders) only when the owner taps Save,
+  // taken off (DELETE) only on Remove. In the Agent chat the house line is written on the tap (api/brief/chat/reminder-noted);
+  // the owl's chat gets its line from the reminders route itself.
+  function reminderCard(d, mid) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that reminder: " + d.error; logEl.appendChild(li); return; }
+    var add = d.action !== "remove", L = add ? ["Reminder", "Save", "Not now", "Booked"] : ["Take off a reminder", "Remove", "Keep it", "Taken off"];
+    li.innerHTML = '<b class="bq-dh">' + L[0] + '</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + L[1] + '</button>' +
+      '<button type="button" class="toggle" data-act="drop">' + L[2] + '</button></div>';
+    li.querySelector(".bq-ds").textContent = (add ? "Remind you " : "#" + d.ref + ", ") + d.when + ": " + d.text;
+    li.querySelector(".bq-dt").textContent = add ? "A notification on your phone at that time, once." : "It would not be sent.";
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing booked.</span>'; draftDone(mid, "reminder_draft"); return; }
+      var req = add ? fetch(api + "active/reminders", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ at: d.at, text: d.text, source: active ? "owl" : "chat" }) })
+        : fetch(api + "active/reminders/" + d.ref, { method: "DELETE" });
+      req.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
+          draftDone(mid, "reminder_draft");
+          var id = add ? x.j.id : d.ref;
+          if (!active && id) fetch(api + "brief/chat/reminder-noted", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, removed: !add }) }).catch(function () {});
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (add ? " for " + (x.j.when || d.when) : "") + ". It is listed under Settings, Notifications.</span>";
+        })
+        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = (add ? "Not booked: " : "Not taken off: ") + err.message; });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   function mailRuleCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that rule: " + d.error; logEl.appendChild(li); return; }
@@ -534,6 +570,7 @@
         if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
         eventKinds(x.j).forEach(function (k) { if (x.j[k].error) eventCard(x.j[k]); });  // the kept drafts came with the messages
         if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
+        if (x.j.reminder_draft && x.j.reminder_draft.error) reminderCard(x.j.reminder_draft);
         scrollEnd();
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })

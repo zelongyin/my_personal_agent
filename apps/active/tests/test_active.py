@@ -845,3 +845,15 @@ def test_api_marks_an_owl_message_cleared_and_back(client):
     assert "cleared" not in next(m for m in j["messages"] if m["id"] == mid)
     owner_said = store.add_message(c, "owner", "hi")
     assert client.post("/api/active/cleared", json={"message_id": owner_said}, headers=OWNER).status_code == 404
+
+
+def test_the_owl_drafts_a_reminder_and_keeps_it_until_a_tap(conn, monkeypatch):
+    from core.db import kv_set
+    kv_set(conn, "active.enabled", "1")
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    out = reply.say(conn, "remind: 45 check the EBPG", dry=True)
+    d = out["reminder_draft"]
+    assert d["action"] == "add" and d["text"] == "check the EBPG" and out["reply"].startswith("Drafted a reminder")
+    m = next(x for x in store.state(conn)["messages"] if x["id"] == out["message_id"])
+    assert m["drafts"]["reminder_draft"]["text"] == "check the EBPG"  # shown again until Save or Not now
+    assert store.resolve_draft(conn, out["message_id"], "reminder_draft")

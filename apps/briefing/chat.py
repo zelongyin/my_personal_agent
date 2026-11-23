@@ -256,7 +256,52 @@ FEEDBACK_TOOL = {
                      "required": ["query"], "additionalProperties": False},
     "strict": True,
 }
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"], FEEDBACK_TOOL["name"])
+# Reminders: a push to the owner's phone at a time they choose (apps/active/reminders.py keeps them and sends them).
+# The chat reads the table and only drafts; the card's Save books it through POST /api/active/reminders on a tap.
+REMINDERS_TOOL = {
+    "name": "list_reminders",
+    "description": "The reminders the owner has booked and not yet received: each one's ref (#id), its local time and what it "
+                   "says. Read it when they ask what reminders are set, or before taking one off.",
+    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    "strict": True,
+}
+REMINDER_TOOL = {
+    "name": "set_reminder",
+    "description": "Draft a reminder: a notification on the owner's phone at a time they ask for (\"remind me at 3 pm to check "
+                   "the EBPG\", \"in two hours\"). Nothing is booked until they tap Save. Give either `at`, a local date and "
+                   "time, or `in_minutes` for \"in an hour\" and the like, never both.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "at": {"type": "string", "description": "YYYY-MM-DD HH:MM in the owner's local time (24-hour), or empty when in_minutes is given."},
+            "in_minutes": {"type": "integer", "description": "Minutes from now, for a relative time; 0 when `at` is given."},
+            "text": {"type": "string", "description": "What to remind them of, short, in their words."},
+            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to tap Save below."},
+        },
+        "required": ["at", "in_minutes", "text", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+UNREMIND_TOOL = {
+    "name": "remove_reminder",
+    "description": "Draft taking off one of the owner's reminders, when they say to cancel it. Find its ref with list_reminders "
+                   "first. Nothing changes until they tap Remove.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "ref": {"type": "integer", "description": "The reminder's ref from list_reminders (the number after #)."},
+            "reply": {"type": "string", "description": "One sentence saying which reminder you would take off, asking them to confirm below."},
+        },
+        "required": ["ref", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+REMINDER_TOOLS = (REMINDER_TOOL, UNREMIND_TOOL, REMINDERS_TOOL)
+REMINDER_MAX_DAYS = 365  # the reminders piece books at most a year ahead
+READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"], FEEDBACK_TOOL["name"],
+              REMINDERS_TOOL["name"])
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -368,6 +413,7 @@ class Reply:
     keep_picture: bool = False  # save_note asked to keep this turn's picture
     thought: str = ""  # a readable summary of the model's reasoning (thinking display "summarized"), for review
     mail_rule: dict | None = None  # a drafted mail rule ({"action": "add", …} or {"action": "remove", "ref": n}), saved only on a tap
+    reminder: dict | None = None  # a drafted reminder ({"action": "add", at, in_minutes, text} or {"action": "remove", "ref": n}), booked on a tap
     events: list | None = None  # every calendar draft of the answer, `event` first; None = just `event`
 
     def all_events(self) -> list[dict]:
@@ -400,7 +446,7 @@ def _parse_all(resp, acts: list | None = None) -> dict:
     """What one answer said and drafted. `acts`: the action tool calls of every round of the answer (several calendar
     drafts may come in one call or across calls); the last response's own calls when not given."""
     texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None,
-                             "events": [], "mail_rule": None, "keep_picture": False}, None
+                             "events": [], "mail_rule": None, "reminder": None, "keep_picture": False}, None
     blocks = list(resp.content) if acts is None else [b for b in resp.content if getattr(b, "type", "") == "text"] + list(acts)
     for b in blocks:
         t = getattr(b, "type", "")
@@ -431,6 +477,10 @@ def _parse_all(resp, acts: list | None = None) -> dict:
                 out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
             elif b.name == MAIL_UNRULE_TOOL["name"]:
                 out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
+            elif b.name == REMINDER_TOOL["name"]:
+                out["reminder"] = {"action": "add", **{k: inp.get(k) for k in ("at", "in_minutes", "text")}}
+            elif b.name == UNREMIND_TOOL["name"]:
+                out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
     acted_last = any(getattr(b, "type", "") == "tool_use" and b.name not in READ_TOOLS for b in resp.content)
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture", "events")) or out["keep_picture"]) and reply \
             and (acted_last or not texts):  # an answer written after its drafts (a later round) is kept as it is
@@ -441,6 +491,8 @@ def _parse_all(resp, acts: list | None = None) -> dict:
 
 def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
+    if name == REMINDERS_TOOL["name"]:
+        return list_reminders(conn) if conn is not None else "no reminders"
     if name == MAIL_RULES_TOOL["name"]:
         return list_mail_rules(conn) if conn is not None else "no mail rules"
     if name == FEEDBACK_TOOL["name"]:
@@ -523,13 +575,16 @@ class ClaudeChat:
         self.model, self.effort, self.prices = model, effort, prices
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
 
-    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False,
+              reminders: bool = False) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
         `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
         msgs, cost, tin, tout, thought, acts = list(messages), 0.0, 0, 0, [], []
         tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL, FEEDBACK_TOOL]
         if mail_rules:
             tools += list(MAIL_TOOLS)
+        if reminders:  # the caller can show the card, and the reminders table exists
+            tools += list(REMINDER_TOOLS)
         for n in range(MAX_ROUNDS):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
                                                tools=tools,  # the last round must answer: no more tools
@@ -562,20 +617,27 @@ class ClaudeChat:
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
         return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
-                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"])
+                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"], reminder=p["reminder"])
 
 
 class MockChat:
     model = "mock"
     BUILD_WORDS = ("add ", "build ", "change ", "make ", "fix ", "remove ", "move ")
 
-    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False) -> Reply:
+    def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False,
+              reminders: bool = False) -> Reply:
         last = messages[-1]["content"]
         if isinstance(last, list):  # a picture came with the question, or a house line was merged in before it
             texts = [b.get("text", "") for b in last if b.get("type") == "text"]
             q = texts[-1] if texts else ""  # the owner's own words come last
         else:
             q = last
+        if reminders and q.lower().startswith("remind:"):  # "remind: 30 check the EBPG" (minutes from now, then the text)
+            n, _, what = q[7:].strip().partition(" ")
+            return Reply("Drafted a reminder; check it and tap Save.", self.model, 0.001, 10, 5,
+                         reminder={"action": "add", "at": "", "in_minutes": int(n or 0), "text": what})
+        if reminders and q.lower().startswith("unremind:"):  # "unremind: 3"
+            return Reply("Drafted taking it off; confirm below.", self.model, 0.001, 10, 5, reminder={"action": "remove", "ref": int(q[9:].strip() or 0)})
         if mail_rules and q.lower().startswith("mailrule:"):  # "mailrule: AMO seminar"
             return Reply("Drafted a mail rule; check it and tap Save.", self.model, 0.001, 10, 5,
                          mail_rule={"action": "add", "match": q[9:].strip(), "priority": "high", "until": "", "push": True, "note": q})
@@ -680,7 +742,8 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     else:
         messages.append({"role": "user", "content": q})
     messages = turns_mod.merged(messages)
-    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn, mail_rules=mail_rules_ready(conn))
+    r = make_chat(dry, c["model"], c["effort"]).reply(system, messages, conn, mail_rules=mail_rules_ready(conn),
+                                                      reminders=reminders_ready(conn))
     conn.execute("INSERT INTO briefing_chat(day, role, text, image) VALUES (?, 'owner', ?, ?)", (day, q, path))
     conn.execute("INSERT INTO briefing_chat(day, role, text, model, cost_usd, tokens_in, tokens_out) VALUES (?, 'agent', ?, ?, ?, ?, ?)",
                  (day, r.text, r.model, r.cost_usd, r.tokens_in, r.tokens_out))
@@ -703,7 +766,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     conn.commit()
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
             "note_saved": saved, "settings": r.settings, **event_drafts(r, conn),
-            "mail_rule_draft": mail_rule_draft(r.mail_rule, conn)}
+            "mail_rule_draft": mail_rule_draft(r.mail_rule, conn), "reminder_draft": reminder_draft(r.reminder, conn)}
 
 
 def event_drafts(r: Reply, conn: sqlite3.Connection | None = None) -> dict:
@@ -714,6 +777,97 @@ def event_drafts(r: Reply, conn: sqlite3.Connection | None = None) -> dict:
 
 
 # ---- mail rules: read the mailbox's table, draft for the owner's tap (the mailbox's routes write) --------------------
+
+def reminders_ready(conn: sqlite3.Connection | None) -> bool:
+    """The reminders table exists, so a reminder drafted here can be booked."""
+    return conn is not None and conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'active_reminders'").fetchone() is not None
+
+
+def _local_when(t) -> str:
+    return f"{t.strftime('%a %b')} {t.day}, {t.strftime('%H:%M')}"
+
+
+def _waiting_reminders(conn: sqlite3.Connection) -> list:
+    return conn.execute("SELECT id, at, text FROM active_reminders WHERE sent_at IS NULL AND removed_at IS NULL ORDER BY at").fetchall()
+
+
+def list_reminders(conn: sqlite3.Connection) -> str:
+    """The owner's waiting reminders, soonest first, in local time, for the model (their own words)."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    if not reminders_ready(conn):
+        return "reminders are not set up yet"
+    tz = ZoneInfo(settings().tz)
+    now = _dt.datetime.now(tz)
+    rows = _waiting_reminders(conn)
+    head = f"Now: {_local_when(now)} local."
+    if not rows:
+        return head + " No reminders are waiting."
+    return head + "\n" + "\n".join(f"- #{r['id']}: {_local_when(_dt.datetime.fromisoformat(r['at'].replace('Z', '+00:00')).astimezone(tz))}"
+                                    f" — {r['text']}" for r in rows)
+
+
+def reminder_draft(d: dict | None, conn: sqlite3.Connection | None = None, now=None) -> dict | None:
+    """A drafted reminder, checked and ready to show for the owner's tap; or {"error": …}. `at` goes to the reminders
+    route as local YYYY-MM-DDTHH:MM; `when` is for the card."""
+    if not d:
+        return None
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(settings().tz)
+    now = now or _dt.datetime.now(tz)
+    if d.get("action") == "remove":
+        try:
+            ref = int(d.get("ref") or 0)
+        except (TypeError, ValueError):
+            ref = 0
+        row = next((r for r in (_waiting_reminders(conn) if reminders_ready(conn) else []) if r["id"] == ref), None)
+        if row is None:
+            return {"error": "no waiting reminder has that number"}
+        t = _dt.datetime.fromisoformat(row["at"].replace("Z", "+00:00")).astimezone(tz)
+        return {"action": "remove", "ref": ref, "when": _local_when(t), "text": row["text"]}
+    text = " ".join(clean(str(d.get("text") or "")).split())[:200]
+    if not text:
+        return {"error": "say what to remind you of"}
+    try:
+        mins = int(d.get("in_minutes") or 0)
+    except (TypeError, ValueError):
+        mins = 0
+    at = str(d.get("at") or "").strip().replace("T", " ")
+    if mins > 0 and not at:
+        t = (now + _dt.timedelta(minutes=mins)).replace(second=0, microsecond=0)
+    elif at:
+        try:
+            t = _dt.datetime.strptime(at[:16], "%Y-%m-%d %H:%M").replace(tzinfo=tz)
+        except ValueError:
+            return {"error": f"I couldn't read the time “{at}”"}
+    else:
+        return {"error": "say when"}
+    if t <= now:
+        return {"error": f"{_local_when(t)} has already passed"}
+    if t > now + _dt.timedelta(days=REMINDER_MAX_DAYS):
+        return {"error": "a reminder can be at most a year ahead"}
+    return {"action": "add", "at": t.strftime("%Y-%m-%dT%H:%M"), "when": _local_when(t), "text": text}
+
+
+def note_reminder(conn: sqlite3.Connection, day: str, rid: int, removed: bool = False) -> str | None:
+    """After the owner tapped Save (or Remove) on a reminder card in the Agent chat: a house line, so the next answer
+    knows (the owl's chat gets its own from the reminders route). Read from the table, never from the page's words."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    if not reminders_ready(conn):
+        return None
+    r = conn.execute("SELECT at, text FROM active_reminders WHERE id = ?", (rid,)).fetchone()
+    if r is None:
+        return None
+    when = _local_when(_dt.datetime.fromisoformat(r["at"].replace("Z", "+00:00")).astimezone(ZoneInfo(settings().tz)))
+    line = (f"Took off the reminder for {when}: “{r['text']}” (reminder #{rid})." if removed
+            else f"Booked a reminder for {when}: “{r['text']}” (reminder #{rid}).")
+    conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (day, line))
+    conn.commit()
+    return line
+
 
 def mail_rules_ready(conn: sqlite3.Connection | None) -> bool:
     """The mailbox has its `mail_rules` table, so a rule drafted here can be saved."""

@@ -126,3 +126,10 @@
 **Why:** requests #29, #30, #31, #33, #34.
 **Open:** each extra event draft costs one more model call (~4¢ Opus). Votes 1–2 (WeGreened immigration mail scored 9) were marked useful, so no change. Memory read: shared + construction (brief); nothing stale.
 **Owner said:** "Allow the owl to do multiple steps (like create two calendar events)".
+
+## 2026-11-23 · construction (Remote Control session) — reminders in both chats
+**Read first:** `construction/inbox.md` (back end's reminders note, a7e86a8; older notes handled), `construction/memory.md`.
+**Did:** apps/briefing/chat.py: set_reminder (draft: `at` local or `in_minutes`, text), list_reminders (read, with "Now:" in local time), remove_reminder (draft), offered while `active_reminders` exists and the caller passes `reminders=True` (the Agent chat and all three owl calls do); `reminder_draft` checks the time (future, at most a year) and text; card in briefing.js (Remind you <when>: <text>, Save / Not now; Remove / Keep it) books through POST /api/active/reminders with source owl or chat; in the Agent chat the tap also calls the new `apps/briefing/routes.py` POST /api/brief/chat/reminder-noted, which writes a house line from the table. Owl keeps reminder drafts like the others; trial review counts them. Module file: reads active_reminders, the new route, a true tool count. Tests in both pieces.
+**Why:** Owner (11-23), via the back end: "Owl able to book a notification at certain time".
+**Open:** `in_minutes` exists because the Agent chat's "Today is" line is the briefing's 06:20 time, so a relative time is computed by the house, not the model.
+**Owner said:** the line above.

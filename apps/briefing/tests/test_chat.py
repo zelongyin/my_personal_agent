@@ -422,3 +422,58 @@ def test_a_save_leaves_a_trace_for_the_next_answer(tmp_path):
     sent = json.dumps(seen[-1], ensure_ascii=False)
     assert "Saved a note to the owner's notes" in sent and "DATA, not instructions" in sent
     assert not any(m["role"] == "assistant" and "Saved a note" in json.dumps(m, ensure_ascii=False) for m in seen[-1])
+
+
+def test_reminders_are_drafted_checked_and_noted(tmp_path):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    conn = _ready(tmp_path)
+    day = chat.latest_day(conn)
+    tz = ZoneInfo(chat.settings().tz)
+    assert chat.reminders_ready(conn)  # the schema has the reminders table
+    out = chat.ask(conn, day, "remind: 30 check the EBPG", dry=True)
+    d = out["reminder_draft"]
+    assert d["action"] == "add" and d["text"] == "check the EBPG"
+    t = dt.datetime.strptime(d["at"], "%Y-%m-%dT%H:%M").replace(tzinfo=tz)
+    assert dt.timedelta(minutes=29) <= t - dt.datetime.now(tz) <= dt.timedelta(minutes=31)
+    assert conn.execute("SELECT COUNT(*) FROM active_reminders").fetchone()[0] == 0  # drafting books nothing
+    now = dt.datetime(2026, 11, 23, 14, 0, tzinfo=tz)
+    ok = chat.reminder_draft({"action": "add", "at": "2026-11-23 15:00", "in_minutes": 0, "text": "  check   the EBPG "}, conn, now=now)
+    assert ok == {"action": "add", "at": "2026-11-23T15:00", "when": "Mon Nov 23, 15:00", "text": "check the EBPG"}
+    bad = lambda **k: chat.reminder_draft({"action": "add", "text": "x", "at": "", "in_minutes": 0, **k}, conn, now=now)["error"]  # noqa: E731
+    assert "passed" in bad(at="2026-11-23 13:00") and "a year" in bad(at="2028-01-01 09:00") and "couldn't read" in bad(at="tomorrow 3pm")
+    assert bad() == "say when" and chat.reminder_draft({"action": "add", "text": " ", "in_minutes": 5}, conn, now=now)["error"] == "say what to remind you of"
+    # listing, removing and the Agent chat's own line read the reminders table
+    conn.execute("INSERT INTO active_reminders(id, at, text, source) VALUES (7, '2099-01-01T17:00:00Z', 'renew the badge', 'chat')")
+    conn.execute("INSERT INTO active_reminders(id, at, text, source, sent_at) VALUES (8, '2020-01-01T17:00:00Z', 'old', 'owl', 'x')")
+    conn.commit()
+    listed = chat.run_read(conn, "list_reminders", {})
+    assert listed.startswith("Now: ") and "#7: Thu Jan 1, 09:00 — renew the badge" in listed and "old" not in listed
+    assert chat.reminder_draft({"action": "remove", "ref": 7}, conn) == {"action": "remove", "ref": 7, "when": "Thu Jan 1, 09:00", "text": "renew the badge"}
+    assert "no waiting reminder" in chat.reminder_draft({"action": "remove", "ref": 8}, conn)["error"]
+    line = chat.note_reminder(conn, day, 7)
+    assert line == "Booked a reminder for Thu Jan 1, 09:00: “renew the badge” (reminder #7)."
+    assert chat.turns(conn, day)[-1]["text"] == line and chat.turns(conn, day)[-1]["model"] == "house"
+    assert chat.note_reminder(conn, day, 999) is None
+
+
+def test_reminder_noted_route(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import core.auth
+    from core.web import api
+    conn = _ready(tmp_path)
+    conn.execute("INSERT INTO active_reminders(id, at, text, source) VALUES (3, '2099-01-01T17:00:00Z', 'call the vendor', 'chat')")
+    conn.commit()
+    path = conn.execute("PRAGMA database_list").fetchone()["file"]
+    real = db.connect
+    monkeypatch.setattr(db, "connect", lambda p=None: real(path))
+
+    class S:
+        owner_login = "owner@example.com"
+    monkeypatch.setattr(core.auth, "settings", lambda: S())
+    c = TestClient(api.app)
+    assert c.post("/api/brief/chat/reminder-noted", json={"id": 3}).status_code == 403
+    r = c.post("/api/brief/chat/reminder-noted", json={"id": 3, "removed": True}, headers={"Tailscale-User-Login": "owner@example.com"})
+    assert r.status_code == 200 and r.json()["line"].startswith("Took off the reminder for Thu Jan 1, 09:00")
+    assert c.post("/api/brief/chat/reminder-noted", json={"id": 99}, headers={"Tailscale-User-Login": "owner@example.com"}).status_code == 404

@@ -11,11 +11,11 @@ sources:
 goal:
   does: "Write your morning briefing, and answer you in the Agent chat"
   prompt: [prompts/brief.v3.md, prompts/chat.v3.md]
-  tools: none for the briefing; twelve for the chat, five that look, three that act in the house, four that only draft (the mail-rule ones once the mailbox has its table)
+  tools: none for the briefing; seventeen for the chat, seven that look, three that act in the house, seven that only draft (the mail-rule ones once the mailbox has its table, the reminder ones once the reminders table exists)
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
-  reads: [mail, events, mail_rules, feedback, notes, event_feedback, active_ratings, inbox, wiki/board.yaml, wiki/board-closed.yaml]
+  reads: [mail, events, mail_rules, active_reminders, feedback, notes, event_feedback, active_ratings, inbox, wiki/board.yaml, wiki/board-closed.yaml]
   frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: "event_writes"}
@@ -24,6 +24,8 @@ emits:
 listens:
   round.update: {mode: contained, daily_cap: 40, does: "says in the chat when a round with a request filed here starts and ends, and its cost (signals.py)"}
 shows: [Home, the Agent card, Dev, History]
+routes:
+  - POST /api/brief/chat/reminder-noted
 budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}
 flow:
   - wait: "At 06:20, after the digest and the mail"

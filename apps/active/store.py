@@ -118,7 +118,7 @@ def _msg(r: sqlite3.Row) -> dict:
     return d
 
 
-DRAFT_KINDS = ("draft", "event_draft", "mail_rule_draft",  # a build request, a calendar change, a mail rule
+DRAFT_KINDS = ("draft", "event_draft", "mail_rule_draft", "reminder_draft",  # a build request, a calendar change, a mail rule, a reminder
                "event_draft_2", "event_draft_3", "event_draft_4", "event_draft_5")  # more calendar drafts in one answer
 
 
