@@ -196,3 +196,9 @@
 **Why:** I had reported the glued text after showing the owner the real context.
 **Open:** The chat.v3 mismatches wait for step 4, in the back end's log.
 **Owner said:** nothing new.
+
+## 2026-11-24 · architect — the model picker, reviewed
+**Did:** Reviewed the back end's 4a249ab against the design: Haiku reads only the owner's message and past redo questions, returns through a forced output tool checked by pydantic, falls back to Opus, and each call is recorded as kind route (two live calls, $0.00011 each, one Sonnet and one Opus). The cache-aware rule and Redo with Opus are in. Found that the commit also recorded the wiki session's uncommitted deletion of apps/wiki/pages/wiki_changes.html, which main's build.py still renders; told the wiki role to commit its side and the back end about it and a moved migration comment. make test fails on the shared tree from the wiki session's uncommitted diary edit (furniture check, 1 new), not from the picker. Removed the answered Idea owl-model-pick; owl-cache-hour is #40.
+**Why:** The back end reported the picker built at the owner's ask.
+**Open:** The wiki role's commit; #40 sets reply.cache_minutes to 60; per-message effort is not built.
+**Owner said:** yes to owl-model-pick and owl-cache-hour on the Ideas card, 2026-11-24.

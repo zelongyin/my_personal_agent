@@ -1,6 +1,6 @@
 # The owl's reading: the house first, then the web
 
-*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. The owner said yes to steps 1 and 2 on November 24, as requests #36 and #37, with daily caps of $1 for answers and $0.50 for web questions. Two more Ideas ask about the model and the cache.*
+*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. The owner said yes to steps 1 and 2 on November 24, as requests #36 and #37, with daily caps of $1 for answers and $0.50 for web questions. The owner said yes to the model picker and the one-hour cache the same night; the back end built the picker live (4a249ab), and the cache is request #40.*
 
 ## Where it stands
 
@@ -124,7 +124,7 @@ The 36 Opus answers from November 14 to 24 cost $1.64.
 - **The money is small.** All-Sonnet would have saved about 80¢ from November 14 to 24, and Auto saves less. Auto earns its place by giving the best answer per cent, not by the dollars.
 - **Sonnet's answers already exist.** The trial from November 14 to 17 kept Sonnet's answer to each of the owner's questions beside Opus's, in Dev, Notes, Owl trial report. On the same questions Opus averaged 486 output tokens and 4.3¢ an answer, Sonnet 296 and 2.3¢. The owner read it on November 24, found strengths in both, and switched the answers to Sonnet to try it; the looks stay on Opus.
 
-**The picker.** Opus, Sonnet and Auto under the chat, kept as a setting like the voice. Each answer says in small type which model gave it, and `active_calls` records the model and, for Auto, the reason.
+**The picker**, built on November 24 (4a249ab), starting on Sonnet. Opus, Sonnet and Auto under the chat, kept as a setting like the voice (`active.answer_model`). Its idea of a warm cache is `reply.cache_minutes`, which follows the cache's lifetime. Each answer says in small type which model gave it, and `active_calls` records the model and, for Auto, the reason.
 
 **Auto**, revised the same day after the owner asked why it should not choose for every message:
 
