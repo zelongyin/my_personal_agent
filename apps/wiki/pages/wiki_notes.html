@@ -44,7 +44,7 @@
   </div>
   {% endfor %}
 </div>
-{% for g in groups if not g.n %}<div class="nt-empty" data-empty="{{ g.key }}" hidden>No {{ g.name|lower }} notes yet. Add a Markdown file under <code>wiki/notes/</code> that starts with <code>---</code>, <code>group: {{ g.name }}</code>, <code>---</code>, then a <code># Title</code>, or ask an agent to write one.</div>{% endfor %}
+{% for g in groups if not g.n %}<div class="nt-empty" data-empty="{{ g.key }}" hidden>No notes in {{ g.name }} yet. Add a Markdown file under <code>wiki/notes/</code> that starts with <code>---</code>, <code>group: {{ g.name }}</code>, <code>---</code>, then a <code># Title</code>, or ask an agent to write one.</div>{% endfor %}
 {% endblock %}
 {% block footer %}From wiki/notes/, grouped by wiki/notes/groups.yaml · built {{ built_at }}{% endblock %}
 {% block scripts %}

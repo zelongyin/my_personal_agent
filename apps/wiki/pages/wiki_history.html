@@ -10,6 +10,7 @@
 .hx-col i:last-of-type{border-radius:3px 3px 0 0}
 .hx-col .d{position:absolute;bottom:-1.3rem;left:0;right:0;text-align:center;font:500 .6875rem/1 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .hx-col[aria-pressed=true] .d{color:var(--fg);font-weight:700}
+.hx-range{display:flex;justify-content:space-between;margin:.25rem 0 0;font:500 .75rem/1 var(--ui);color:var(--muted)}
 .hx-legend{display:flex;flex-wrap:wrap;gap:.35rem;margin:.8rem 0 .2rem}
 .hx-legend button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;min-height:2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--muted);background:var(--card)}
 .hx-legend button[aria-pressed=true]{color:var(--fg);border-color:var(--fg)}
@@ -18,8 +19,8 @@
 .hx-opt{display:flex;align-items:center;gap:.5rem;margin:.35rem 0 .6rem;font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
 .hx-opt input{width:1.05rem;height:1.05rem;accent-color:var(--accent)}
 .hx-day{margin:.6rem 0;border:1px solid var(--line);border-radius:.75rem;background:var(--card);scroll-margin-top:1rem}
-.hx-day>summary{display:grid;gap:.35rem;padding:.75rem .9rem}
-.hx-day>summary .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;font:650 .9375rem/1.3 var(--ui)}
+.hx-day>summary{display:grid;gap:.35rem;padding:.75rem .9rem;text-align:left}
+.hx-day>summary .top{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;font:650 .9375rem/1.3 var(--ui)}
 .hx-day>summary .top span{font-weight:400;color:var(--muted);font-size:.8125rem;font-variant-numeric:tabular-nums}
 .hx-bar{display:flex;height:.4rem;border-radius:999px;overflow:hidden;background:var(--line)}
 .hx-bar i{display:block;background:oklch(64% .13 var(--h))}
@@ -44,7 +45,7 @@
 {% block body %}
 <h1>History</h1>
 <p class="sub">What changed in the house, and what it told you each morning.</p>
-{% with up = "", here = "changes" if changes is not none else "" %}{% include "_history_tabs.html" %}{% endwith %}
+{% with up = "", here = "changes" if changes is not none else "", has_changes = changes is not none %}{% include "_history_tabs.html" %}{% endwith %}
 {% if changes is not none %}
 <div id="hx"><p class="hx-empty">Loading the house’s changes…</p></div>
 <script type="application/json" id="hx-data">{{ {"items": changes, "roles": roles}|tojson }}</script>
@@ -90,9 +91,11 @@
     cols.forEach(function (c) {
       var segs = Object.keys(c.by).sort().map(function (r) { return '<i style="--h:' + role(r).hue + ";height:" + (c.by[r] / max * 100) + '%"></i>'; }).join("");
       h += '<button type="button" class="hx-col" data-day="' + c.k + '" aria-pressed="' + (st.day === c.k) + '" aria-label="' + esc(dayName(c.k)) + ": " + c.n + ' changes">' + segs +
-        '<span class="d">' + (c.d.getDate() === 1 || c === cols[0] || c.d.getDay() === 1 ? c.d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).replace(" ", " ") : c.d.getDate()) + "</span></button>";
+        '<span class="d">' + c.d.getDate() + "</span></button>";
     });
     h += "</div>";
+    var f = cols[0].d, l = cols[13].d, md = { month: "short", day: "numeric" };
+    h += '<p class="hx-range"><span>' + esc(f.toLocaleDateString(undefined, md)) + "</span><span>" + esc(l.toLocaleDateString(undefined, md)) + "</span></p>";
     h += '<div class="hx-legend" role="group" aria-label="Show one role"><button type="button" data-role="" aria-pressed="' + (!st.role) + '">All</button>' +
       Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (r) {
         return '<button type="button" data-role="' + esc(r) + '" aria-pressed="' + (st.role === r) + '" style="--h:' + role(r).hue + '"><span class="dot"></span>' + esc(role(r).title) + ' <span class="n">' + counts[r] + "</span></button>"; }).join("") + "</div>";
