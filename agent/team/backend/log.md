@@ -388,3 +388,9 @@
 **Why:** owner: "I can see model switch button the chat (like chatting here I can choose models or auto mode)" (the Idea owl-model-pick, approved 11-25).
 **Open:** owl-cache-hour (#40) is still for the round; with a one-hour cache, `reply.cache_minutes` goes to 60. The plain Agent chat (active mode off) keeps its own Sonnet.
 **Owner said:** as above.
+
+## 2026-11-25 · back end ("261114 back end 2"): the architect's review of 4a249ab
+**Did:** Moved the drafts migration's comment back to its own line (my insert had pushed it after the route line). Learned why 4a249ab carried the wiki session's deletion of apps/wiki/pages/wiki_changes.html: it was staged in the shared index, and a bare `git commit` takes everything staged; from now on I commit with paths after the message. The wiki role was told to commit its side.
+**Why:** the architect's review.
+**Open:** when #40 lands, `reply.cache_minutes` goes to 60 (construction told).
+**Owner said:** (nothing new)
