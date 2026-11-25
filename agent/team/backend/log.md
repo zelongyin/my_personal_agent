@@ -430,3 +430,9 @@
 **Why:** the owner's yes to owl-cache-hour and owl-tools-merged (requests #40, #41).
 **Open:** The move of the chat into apps/active (the second half of #41) was not done; see construction's handoff. The owl's looks (think.py) keep the five-minute mark: their instructions are short and were not part of the request. Not checked against the live API in the round (no key in the builder): after deploy, the first answer's `active_calls` row should show a higher cost (the 2x write) and the next one within the hour a lower one. Memory read: shared and back end (brief); stale: "reply.cache_minutes 5, to be 60 with #40" in the architect's memory is now done.
 **Owner said:** "Keep what the owl reads in the cache for an hour instead of five minutes" (the approved idea).
+
+## 2026-11-25 · back end ("261114 back end 2"): diary pages and the doctor join the GitHub backup
+**Did:** `core/gitsave.commit(paths, message)` (frame): git add + `git commit -- <paths>` on main only, so nothing another session staged rides along; nothing new or a busy index is a logged False and the next call catches up. The diary saves its folder with it after each page (module.md declares the act, contained, ledger the git history), so the 14 pages since 11-11 and every new one reach GitHub through the post-commit hook. `make doctor` gained Backup: main against origin/main, the last line of data/git-push.log when they differ, and how many diary pages are not in git. Test: a staged file elsewhere stays staged and out of the commit; off main nothing is saved. 382 tests.
+**Why:** the architect, at the owner's request for a backup (main is pushed to the owner's private GitHub repo after every commit).
+**Open:** the API's own writes (wiki/board.yaml, wiki/suggestions.yaml, profile.md on a taste approval) also stay uncommitted until an agent commits them; gitsave could save those too.
+**Owner said:** (relayed) back up the house to GitHub.

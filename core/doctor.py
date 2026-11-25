@@ -186,6 +186,27 @@ def check_services() -> None:
         say("--", "owner_login", "does not match the tailscale login on this node (ok if the owner logs in from elsewhere)")
 
 
+def check_backup() -> None:
+    """main against the GitHub backup: the post-commit hook pushes in the background, so a failure would go unnoticed."""
+    head("Backup")
+    git = ["git", "-C", str(ROOT)]
+    if not run([*git, "remote", "get-url", "origin"]):
+        say("--", "GitHub backup", "no origin remote: main is backed up nowhere")
+        return
+    local, pushed = run([*git, "rev-parse", "main"]) or "", run([*git, "rev-parse", "--verify", "-q", "origin/main"]) or ""
+    log_file = ROOT / "data" / "git-push.log"
+    lines = log_file.read_text(encoding="utf-8").strip().splitlines() if log_file.exists() else []
+    if local and local == pushed:
+        say("OK", "GitHub backup", f"current: main {local[:7]} is on GitHub")
+    else:
+        ahead = run([*git, "rev-list", "--count", "origin/main..main"]) if pushed else "?"
+        say("--", "GitHub backup", f"{ahead} commit(s) on main not on GitHub yet"
+            + (f"; last push failure: {lines[-1][:160]}" if lines else "; a push runs after each commit"))
+    loose = run([*git, "status", "--porcelain", "--", "wiki/diary"]) or ""
+    if loose:
+        say("--", "diary pages", f"{len(loose.splitlines())} not in git yet (the diary saves them at its next run)")
+
+
 def main(argv: list[str]) -> int:
     print(f"{settings().owner.agent_name} · doctor · {ROOT}")
     check_config()
@@ -193,6 +214,7 @@ def main(argv: list[str]) -> int:
     check_anthropic(net="--no-net" not in argv)
     check_data()
     check_services()
+    check_backup()
     check_team()
     print(f"\n{'all required pieces fine' if not bad else str(bad) + ' required problem(s) marked !!'}")
     return 1 if bad else 0

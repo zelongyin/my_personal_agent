@@ -16,7 +16,8 @@ record:
   owns: [wiki/diary/]
   reads: [briefings, briefing_chat, mail]
   frame: [items, scores, feedback, notes, runs]
-acts: []
+acts:
+  - save its page in the house's own git repo, by path (core/gitsave.py), so the GitHub backup holds it: {gate: contained, ledger: the git history}
 emits:
   page.written: {origin: house, key: "the day and the run", to: "the wiki, which rebuilds Dev, Diary"}
 listens: {}
