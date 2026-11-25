@@ -33,6 +33,7 @@ _META = re.compile(r"<meta\b[^>]*?>", re.I | re.S)
 _LINK = re.compile(r"<link\b[^>]*?>", re.I | re.S)
 _ATTR = re.compile(r"""([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
 _HEAD_END = re.compile(r"</head\s*>", re.I)
+_OG_IMAGE = re.compile(r"""<meta\b[^>]*?og:image["'][^>]*?>""", re.I | re.S)
 # in order of preference; the first that resolves wins
 WANT = ("og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src", "image")
 
@@ -75,12 +76,16 @@ def fetch_image(client, url: str) -> tuple[str | None, str]:
                 return None, "blocked"
             if r.status_code != 200 or "html" not in (r.headers.get("content-type") or "").lower():
                 return None, "none"
+            # Stop at the preview tag, the end of the head, or the cap — whichever comes first. Most pages
+            # declare it in the first few KB; a few bury it behind a pile of inline script.
+            # Stop at the complete preview tag, the end of the head, or the cap — whichever comes first.
+            # Most pages declare it in the first few KB; a few bury it behind a pile of inline script.
             chunks, got = [], 0
             for chunk in r.iter_bytes(16_384):
                 chunks.append(chunk)
                 got += len(chunk)
-                blob = b"".join(chunks)
-                if got >= MAX_BYTES or _HEAD_END.search(blob.decode("utf-8", "replace")):
+                text = b"".join(chunks).decode("utf-8", "replace")
+                if _OG_IMAGE.search(text) or got >= MAX_BYTES or _HEAD_END.search(text):
                     break
             img = head_image(b"".join(chunks).decode("utf-8", "replace"), str(r.url))
             return img, ("found" if img else "none")

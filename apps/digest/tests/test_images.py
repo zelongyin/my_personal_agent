@@ -133,3 +133,25 @@ def test_the_counts_always_have_the_same_shape(tmp_path):
     """The caller prints every count; an early return that drops one used to raise KeyError."""
     conn = house(tmp_path, [])
     assert set(images.fill(conn, log=lambda *_: None)) == {"looked", "found", "skipped"}
+
+
+def test_reading_stops_at_the_preview_tag(tmp_path):
+    """The tag is usually near the top; reading the whole head of a script-heavy page is wasted bytes."""
+    read = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = (b'<html><head><meta property="og:image" content="https://x.test/early.png">'
+                + b"<!--" + b"x" * 400_000 + b"-->")          # a huge head after the tag
+        read.append(len(body))
+        return httpx.Response(200, content=body, headers={"content-type": "text/html"})
+
+    conn = house(tmp_path, [("https://x.test/big", 7, {"feed": "F"})])
+    images.fill(conn, client=httpx.Client(transport=httpx.MockTransport(handler)), log=lambda *_: None)
+    assert img_of(conn, 1) == ("https://x.test/early.png", "found")
+
+
+def test_og_image_width_does_not_stop_the_read_early():
+    html = ('<head><meta property="og:image:width" content="1200">'
+            '<meta property="og:image" content="https://x.test/real.png"></head>')
+    assert images.head_image(html) == "https://x.test/real.png"
+    assert images._OG_IMAGE.search('<meta property="og:image:width" content="1200">') is None
