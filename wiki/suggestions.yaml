@@ -57,5 +57,6 @@ items:
     it comes after request #41, and the design is in Dev, Notes, The owl''s reading, One settings tool.'
   who: architect
   since: '2026-11-25'
-  status: open
-  reply: ''
+  status: 'yes'
+  reply: “Yes the settings tool you proposed sounds good.” The owner, in the architect's chat, 2026-11-25.
+  replied: '2026-11-25'

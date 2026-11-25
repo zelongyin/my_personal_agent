@@ -232,3 +232,9 @@
 **Why:** The owner renamed the games role to resource and widened it; the piece apps/games keeps its name.
 **Open:** Nothing for the standard.
 **Owner said:** nothing to me; the rename was the owner's.
+
+## 2026-11-25 · architect — settings yes, mail search, and the reply rule
+**Did:** Recorded the owner's yes on owl-settings with the card's steps (request #42). Answered that #36 covers mail in full, and found the archive search already returns all 705 mails though its description says papers and news, which is why the owl said at 00:47 it cannot search mail; asked the back end for a one-line live fix. Checked the screenshot: the owl's "I don't see the away calendar" at 00:00 was right, since that calendar first reached the house at 00:50 with 13 events. Added the owner's reply rule to CLAUDE.md (988dad7): details first in sections, a 100 to 200 word summary last; told the five other roles.
+**Why:** The owner said yes to the settings tool, asked whether the house search covers mail, and asked for the reply rule because key messages were lost in long lists.
+**Open:** The back end's description fix; #41 with #40, then #36, #37, #42.
+**Owner said:** "Yes the settings tool you proposed sounds good." "The current owl can't search databases like mail, is that covered by the new search the house tool?" "Can you add it as an agents rule to enforce a 100-200 words summary in the end so that whatever I see first when i open the chat is the key messages i should know first"
