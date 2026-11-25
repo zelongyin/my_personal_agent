@@ -54,10 +54,10 @@ construction, resource, architect (direction and decisions; invoked with the str
 
 ## Replies to the owner
 The owner reads on a phone, and a chat opens at the end of its last message. So the reply that ends a task puts the
-details first, in short sections under headings, and ends with a summary of 100 to 200 words in plain sentences, not a
-list: first what the owner must decide or do, then what changed or was found, then anything that failed or is still open.
-Never leave a decision or a failure only in the details. A reply under 200 words is its own summary. Progress notes and
-messages to other sessions are exempt. The owner asked for this on 2026-11-25.
+details first, in short sections under headings, and ends with a summary of 50 to 100 words by default, in plain
+sentences or short bullets: first what the owner must decide or do, then what changed or was found, then anything that
+failed or is still open. Never leave a decision or a failure only in the details. A reply under 100 words is its own
+summary. Progress notes and messages to other sessions are exempt. The owner asked for this on 2026-11-25.
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,

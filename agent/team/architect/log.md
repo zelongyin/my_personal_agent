@@ -244,3 +244,9 @@
 **Why:** The owl had told the owner it could not search the mailbox while its archive held every mail.
 **Open:** #36 still brings mail in full.
 **Owner said:** nothing new.
+
+## 2026-11-25 · architect — the summary, shorter
+**Did:** Changed the reply rule in CLAUDE.md to a closing summary of 50 to 100 words by default, with short bullets allowed, and told the five other roles.
+**Why:** The owner asked for it.
+**Open:** Nothing.
+**Owner said:** "Can you edit summary to default 50-100 words (bullet points allowed)"
