@@ -49,4 +49,4 @@ items:
   who: owner
   role: construction
   since: '2026-11-25'
-  note: '#38 waits on your answer to the back end: the owl drafts a line for the calendar policy, which you save.'
+  note: '#38 goes with #42: queue them in one round. The owl drafts each calendar-policy sentence as a card, and your tap saves it (design in Dev, Notes, The owl''s reading).'
