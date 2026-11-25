@@ -1,8 +1,26 @@
 {% extends "base.html" %}
-{% block title %}{{ n.title }} · Wiki · {{ agent_name }}{% endblock %}
+{% block title %}{{ n.title }} · Notes · {{ agent_name }}{% endblock %}
 {% block body %}
-{% with href = "index.html", label = "Notes" %}{% include "_back.html" %}{% endwith %}
+{% with href = "index.html" ~ ("#g=" ~ n.gkey if n.gkey else ""), label = "Notes" %}{% include "_back.html" %}{% endwith %}
 <h1>{{ n.title }}</h1>
-<div class="prose">{{ n.markdown|md|safe }}</div>
+{% if n.group %}<p class="sub">{{ n.group }}</p>{% endif %}
+<div class="prose" id="nt-body">{{ n.markdown|md|safe }}</div>
 {% endblock %}
 {% block footer %}wiki/notes/{{ n.slug }}.md · built {{ built_at }}{% endblock %}
+{% block scripts %}<script>
+// a Copy button on every code block, for prompt templates and commands
+(function(){
+  document.querySelectorAll("#nt-body pre").forEach(function(pre){
+    var b=document.createElement("button"); b.type="button"; b.className="nt-copy"; b.textContent="Copy";
+    b.addEventListener("click", function(){
+      var c=pre.querySelector("code"), t=(c||pre).textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ b.textContent="Copied"; },
+        function(){ var r=document.createRange(); r.selectNodeContents(pre.querySelector("code")||pre); var s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent="Selected"; });
+      setTimeout(function(){ b.textContent="Copy"; }, 1600);
+    });
+    pre.appendChild(b);
+  });
+})();
+</script>
+<style>#nt-body pre{position:relative;padding-top:2.4rem}.nt-copy{position:absolute;top:.4rem;right:.4rem;min-height:1.9rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg);font:600 .75rem/1 var(--ui);cursor:pointer}</style>
+{% endblock %}

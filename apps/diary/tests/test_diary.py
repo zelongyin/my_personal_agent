@@ -29,10 +29,12 @@ def test_dry_run_writes_entry_and_wiki_tab(tmp_path):
     db.init(conn)
     seed(conn)
     conn.close()
-    assert drun.main(["--dry", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0
+    assert drun.main(["--dry", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0  # a Monday, weekly cadence: nothing
+    assert not (out / "2026-01-05.md").exists()
+    assert drun.main(["--dry", "--daily", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0
     md = (out / "2026-01-05.md").read_text()
     assert md.startswith("# Monday, January 5\n\nMock diary entry") and "Spent $" in md
-    assert drun.main(["--dry", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0  # exists → skip
+    assert drun.main(["--dry", "--daily", "--day", "2026-01-05", "--db", str(dbp), "--out", str(out)]) == 0  # exists → skip
     c = db.connect(dbp)
     assert c.execute("SELECT COUNT(*) FROM runs WHERE app = 'diary'").fetchone()[0] == 1
     assert [t["key"] for t in content.tabs(tmp_path / "wiki", tmp_path / "no-team")] == ["diary", "history"]  # no Team tab without agent/team/; History is always there

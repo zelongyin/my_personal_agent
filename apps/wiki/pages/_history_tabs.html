@@ -1,0 +1,5 @@
+{# History's sub tabs: Changes (the house's git history) and Briefings; `here` is the current one, `up` the path to dev/history/ #}
+<nav class="tm-nav" aria-label="History" data-noswipe>
+  {% if has_changes %}<a href="{{ up }}index.html"{% if here == 'changes' %} aria-current="page"{% endif %}>Changes</a>{% endif %}
+  <a href="{{ up }}briefings/index.html"{% if here == 'briefings' %} aria-current="page"{% endif %}>Briefings{% if n_briefs %} <span class="n">{{ n_briefs }}</span>{% endif %}</a>
+</nav>

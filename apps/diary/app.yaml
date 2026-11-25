@@ -1,6 +1,7 @@
 name: diary
 title: Diary
-schedule: "23:30"               # end of the local day (ops/systemd/diary.timer)
+schedule: "23:30"               # end of the local day (ops/systemd/diary.timer); with cadence weekly only Sunday's run writes
+cadence: weekly                 # owner, 2026-11-24: one entry a week, Sunday's week in review ("too much content"); daily = every night
 entry: apps.diary.run
 pages: []                        # entries are Markdown in wiki/diary/<day>.md, rendered by apps/wiki as the Diary tab
 model: claude-sonnet-5-5         # one short paragraph in the house's voice

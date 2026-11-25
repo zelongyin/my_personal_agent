@@ -1,33 +1,68 @@
 {% extends "base.html" %}
-{% block title %}Notes · Wiki · {{ agent_name }}{% endblock %}
+{% block title %}Notes · Dev · {{ agent_name }}{% endblock %}
 {% block body %}
 <style>
-.wk-notes .wk-row{display:grid;grid-template-columns:1fr auto;align-items:start;gap:.4rem}
-.wk-notes .wk-item .when{color:var(--muted);font:500 .8125rem/1.3 var(--ui)}
-.wk-notes .wk-pin{all:unset;cursor:pointer;display:grid;place-items:center;width:2.6rem;height:2.6rem;margin-top:.35rem;border-radius:999px;color:var(--muted)}
-.wk-notes .wk-pin svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.wk-notes .wk-pin[aria-pressed=true]{color:var(--accent)}.wk-notes .wk-pin[aria-pressed=true] svg{fill:currentColor}
-.wk-notes .wk-pin:focus-visible{outline:2px solid var(--accent)}
-.wk-notes .pinned .wk-item{border-color:var(--accent)}
-.wk-notes .wk-st{color:var(--muted);font:500 .8125rem/1.35 var(--ui);margin:.4rem 0 0}.wk-notes .wk-st:empty{display:none}
+/* each note is a card: the whole card opens it; a square Pin button sits in its lower-right corner, beside the dates */
+.wk-notes .wk-row{position:relative;display:grid;gap:.3rem;padding:.85rem .95rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card);color:var(--fg)}
+.wk-notes .wk-row[hidden]{display:none}
+.wk-notes .wk-row>a{color:inherit;text-decoration:none;font-size:1.0625rem;font-weight:650;line-height:1.3}
+.wk-notes .wk-row>a::after{content:"";position:absolute;inset:0;border-radius:inherit}   /* the card is the link */
+.wk-notes .wk-row>a:focus-visible{outline:0}.wk-notes .wk-row:has(>a:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.wk-notes .sum{font-size:.875rem;line-height:1.4;color:var(--muted)}
+.wk-notes .foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.2rem}
+.wk-notes .when{color:var(--muted);font:500 .8125rem/1.3 var(--ui)}
+.wk-notes .grp{margin-right:.35rem;padding:.1rem .4rem;border-radius:.3rem;background:var(--soft);color:var(--fg);font-weight:600}
+.wk-notes .wk-pin{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line);border-radius:.45rem;background:var(--bg);color:var(--muted);cursor:pointer}
+.wk-notes .wk-pin svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wk-notes .wk-pin[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}.wk-notes .wk-pin[aria-pressed=true] svg{fill:currentColor}
+.wk-notes .wk-pin:active{transform:translateY(1px)}
+.wk-notes .wk-pin:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wk-notes .pinned{border-color:var(--accent)}
+.wk-st{color:var(--muted);font:500 .8125rem/1.35 var(--ui);margin:.4rem 0 0}.wk-st:empty{display:none}
+.nt-about{margin:.6rem 0 0;color:var(--muted);font:400 .875rem/1.4 var(--ui)}.nt-about:empty{display:none}
+.nt-empty{padding:.9rem .95rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font:400 .9375rem/1.45 var(--ui)}
+.nt-empty code{font-size:.8125rem}
+:root[data-style=pixel-tech] .wk-notes .wk-row,:root[data-style=pixel-tech] .wk-notes .wk-pin{border:0;border-radius:0;box-shadow:var(--pb);margin:var(--px)}
 </style>
 <h1>Notes</h1>
-<p class="sub">Pages written in Markdown, newest first. Tap the pin beside a note to keep it at the top.</p>
+<p class="sub">Pages written in Markdown, newest first. Pin one to keep it at the top.</p>
+<nav class="tm-nav" id="nt-tabs" aria-label="Groups" data-noswipe>
+  <a href="#g=all" data-g="all" aria-current="page">All <span class="n">{{ notes|length }}</span></a>
+  {% for g in groups %}<a href="#g={{ g.key }}" data-g="{{ g.key }}" data-about="{{ g.about }}">{{ g.name }} <span class="n">{{ g.n }}</span></a>{% endfor %}
+</nav>
+<p class="nt-about" id="nt-about"></p>
 <p class="wk-st" id="wk-st" aria-live="polite"></p>
 <div class="wk-list wk-notes" id="wk-notes">
   {% for n in notes %}
-  <div class="wk-row{{ ' pinned' if n.pinned }}" data-slug="{{ n.slug }}" data-written="{{ n.written_at }}">
-    <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b><span class="when">{% if n.pinned %}Pinned · {% endif %}Written {{ n.written|mdate }}{% if n.updated and n.updated != n.written %} · updated {{ n.updated|mdate }}{% endif %}</span>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
-    <button type="button" class="wk-pin" aria-pressed="{{ 'true' if n.pinned else 'false' }}" aria-label="{{ 'Unpin' if n.pinned else 'Pin' }}: {{ n.title }}" title="{{ 'Unpin' if n.pinned else 'Pin to the top' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
+  <div class="wk-row{{ ' pinned' if n.pinned }}" data-slug="{{ n.slug }}" data-written="{{ n.written_at }}" data-g="{{ n.gkey }}">
+    <a href="{{ n.slug }}.html">{{ n.title }}</a>
+    {% if n.summary %}<span class="sum">{{ n.summary }}</span>{% endif %}
+    <div class="foot">
+      <span class="when"><span class="grp">{{ n.group }}</span><span class="dates">{% if n.pinned %}Pinned · {% endif %}Written {{ n.written|mdate }}{% if n.updated and n.updated != n.written %} · updated {{ n.updated|mdate }}{% endif %}</span></span>
+      <button type="button" class="wk-pin" aria-pressed="{{ 'true' if n.pinned else 'false' }}" aria-label="{{ 'Unpin' if n.pinned else 'Pin' }}: {{ n.title }}" title="{{ 'Unpin' if n.pinned else 'Pin to the top' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
+    </div>
   </div>
   {% endfor %}
 </div>
+{% for g in groups if not g.n %}<div class="nt-empty" data-empty="{{ g.key }}" hidden>No {{ g.name|lower }} notes yet. Add a Markdown file under <code>wiki/notes/</code> that starts with <code>---</code>, <code>group: {{ g.name }}</code>, <code>---</code>, then a <code># Title</code>, or ask an agent to write one.</div>{% endfor %}
 {% endblock %}
-{% block footer %}From wiki/notes/ · built {{ built_at }}{% endblock %}
+{% block footer %}From wiki/notes/, grouped by wiki/notes/groups.yaml · built {{ built_at }}{% endblock %}
 {% block scripts %}
 <script>
 (function(){
   var api=(document.body.dataset.root||"")+"api/", list=document.getElementById("wk-notes"), st=document.getElementById("wk-st");
+  var tabs=document.getElementById("nt-tabs"), about=document.getElementById("nt-about");
+  // groups: the sub tabs filter the list; the choice lives in the address (#g=prompts), so Back from a note returns to it
+  function show(){
+    var g=(location.hash.match(/g=([\w-]+)/)||[])[1]||"all";
+    if(!tabs.querySelector('[data-g="'+g+'"]')) g="all";
+    tabs.querySelectorAll("a").forEach(function(a){ if(a.dataset.g===g) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+    list.querySelectorAll(".wk-row").forEach(function(r){ r.hidden = g!=="all" && r.dataset.g!==g; });
+    document.querySelectorAll("[data-empty]").forEach(function(d){ d.hidden = d.dataset.empty!==g; });
+    var a=tabs.querySelector('[data-g="'+g+'"]'); about.textContent = g==="all" ? "" : (a.dataset.about||"");
+  }
+  window.addEventListener("hashchange", show); show();
+  tabs.addEventListener("click", function(e){ var a=e.target.closest("a[data-g]"); if(!a) return; e.preventDefault(); history.replaceState(null,"","#g="+a.dataset.g); show(); });
   // pinned first, newest pin first; then newest written first: the same order the build writes
   function order(pins){
     var rows=Array.prototype.slice.call(list.children);
@@ -39,14 +74,16 @@
   }
   list.addEventListener("click", async function(e){
     var b=e.target.closest(".wk-pin"); if(!b) return;
+    e.preventDefault();
     var row=b.closest(".wk-row"), on=b.getAttribute("aria-pressed")!=="true";
     b.disabled=true;
     try{
       var r=await fetch(api+"wiki/notes/"+encodeURIComponent(row.dataset.slug)+"/pin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pinned:on})});
       if(!r.ok) throw new Error(r.status);
       var j=await r.json();
-      list.querySelectorAll(".wk-row").forEach(function(x){ var p=j.pinned.indexOf(x.dataset.slug)>=0, btn=x.querySelector(".wk-pin"), w=x.querySelector(".when");
+      list.querySelectorAll(".wk-row").forEach(function(x){ var p=j.pinned.indexOf(x.dataset.slug)>=0, btn=x.querySelector(".wk-pin"), w=x.querySelector(".dates");
         x.classList.toggle("pinned",p); btn.setAttribute("aria-pressed",p?"true":"false"); btn.title=p?"Unpin":"Pin to the top";
+        btn.setAttribute("aria-label",(p?"Unpin: ":"Pin: ")+x.querySelector("a").textContent);
         if(w) w.textContent=(p?"Pinned · ":"")+w.textContent.replace(/^Pinned · /,""); });
       order(j.pinned); st.textContent=on?"Pinned to the top.":"Unpinned.";
     }catch(err){ st.textContent="Couldn’t change the pin ("+err.message+")."; }

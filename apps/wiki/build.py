@@ -98,7 +98,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     if notes:
         base = {**base0, "section": sec["notes"]}
         out.append(web_build.write(priv / sec["notes"] / "notes" / "index.html",
-                                   e.get_template("wiki_notes.html").render(**base, tab="notes", root="../../", notes=notes)))
+                                   e.get_template("wiki_notes.html").render(**base, tab="notes", root="../../", notes=notes,
+                                                                            groups=content.note_groups(notes, wiki_dir))))
         for n in notes:
             out.append(web_build.write(priv / sec["notes"] / "notes" / f"{n['slug']}.html",
                                        e.get_template("wiki_note.html").render(**base, tab="notes", root="../../", n=n)))
@@ -106,18 +107,21 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     if diary:
         base = {**base0, "section": sec["diary"]}
         out.append(web_build.write(priv / sec["diary"] / "diary" / "index.html",
-                                   e.get_template("wiki_diary.html").render(**base, tab="diary", root="../../", entries=diary)))
+                                   e.get_template("wiki_diary.html").render(**base, tab="diary", root="../../", weeks=content.diary_weeks(diary))))
         for d in diary:
             out.append(web_build.write(priv / sec["diary"] / "diary" / f"{d['slug']}.html",
                                        e.get_template("wiki_diary_entry.html").render(**base, tab="diary", root="../../", n=d)))
     briefs = content.briefings(conn)  # History: the house's own records; first selection is the briefing log
     base = {**base0, "section": sec["history"]}
     hist = priv / sec["history"] / "history"
+    real = furniture_paths is not None or wiki_dir == content.WIKI_DIR  # git history exists for the house itself, not a test's folder
+    chg = [{k: c[k] for k in ("sha", "short", "at", "kind", "text", "role", "round")} for c in history.changes(400)] if real else None
     out.append(web_build.write(hist / "index.html", e.get_template("wiki_history.html").render(
-        **base, tab="history", root="../../", n_briefs=len(briefs), latest=briefs[0] if briefs else None)))
+        **base, tab="history", root="../../", n_briefs=len(briefs), latest=briefs[0] if briefs else None,
+        changes=chg, roles=content.change_roles(chg or []))))
     if briefs:
         out.append(web_build.write(hist / "briefings" / "index.html", e.get_template("wiki_briefings.html").render(
-            **base, tab="history", root="../../../", briefs=briefs)))
+            **base, tab="history", root="../../../", briefs=briefs, n_briefs=len(briefs), has_changes=real)))
         for i, b in enumerate(briefs):
             out.append(web_build.write(hist / "briefings" / f"{b['day']}.html", e.get_template("wiki_briefing.html").render(
                 **base, tab="history", root="../../../", b=b, newer=briefs[i - 1] if i > 0 else None,
@@ -134,11 +138,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             out.append(web_build.write(fdir / f"{p['name']}.html", e.get_template("wiki_furniture_piece.html").render(
                 **fb, root="../../", p=p, h=h)))
         n_fur = len(h["pieces"])
-        # Dev, Changes: every change to the house from git, newest first (core/history.py); the page redraws from
-        # /api/history when it opens, which also says which changes can be undone cleanly now.
-        cdir = priv / "dev" / "changes"
-        out.append(web_build.write(cdir / "index.html", e.get_template("wiki_changes.html").render(
-            **{**base0, "section": "dev", "tab": "changes"}, root="../../", changes=history.changes(120))))
+        # Changes moved into History (owner, 2026-11-24); the old address lands there
+        out.append(_redirect(priv / "dev" / "changes" / "index.html", "../history/index.html"))
     roles = content.team_roles(team_dir)  # the team's memory (agent/team/), private: written by agents, read by the owner
     if roles:
         shared = content.team_shared(team_dir)

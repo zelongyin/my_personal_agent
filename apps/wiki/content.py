@@ -42,13 +42,12 @@ FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href"
 BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.html"}  # apps/board: the board and Ideas
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
 
-CHANGES_TAB = {"key": "changes", "label": "Changes", "section": "dev", "href": "dev/changes/index.html"}  # git, core/history.py
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:
     """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), Board (open items and
     Ideas), Furniture (every piece drawn from its module file and checked), then the Dev kinds."""
-    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, CHANGES_TAB, *[t for t in tabs if t["section"] == "dev"]]
+    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, *[t for t in tabs if t["section"] == "dev"]]
 
 
 def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
@@ -90,12 +89,76 @@ def pairs(v) -> list[tuple[str, str]]:
 
 def note(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
+    meta: dict = {}
+    fm = re.match(r"\A---\n(.*?)\n---\n", text, re.S)  # optional frontmatter, e.g. `group: Prompts`
+    if fm:
+        try:
+            meta = yaml.safe_load(fm.group(1)) or {}
+        except yaml.YAMLError:
+            meta = {}
+        text = text[fm.end():]
     m = re.match(r"^#\s+(.+?)\s*$", text, re.M)
     title = m.group(1) if m else path.stem.replace("-", " ")
     body = text[: m.start()] + text[m.end():] if m else text
     written_at, updated_at = note_dates(path)
     return {"slug": path.stem, "title": title, "markdown": body.strip(), "summary": first_paragraph(body),
+            "group": str(meta.get("group") or "") if isinstance(meta, dict) else "",
             "written_at": written_at, "updated_at": updated_at, "written": _day(written_at), "updated": _day(updated_at)}
+
+
+def note_groups(notes: list[dict], wiki_dir: Path = WIKI_DIR) -> list[dict]:
+    """The Notes tab's sub tabs: [{key, name, about, n}] in wiki/notes/groups.yaml's order, then any group a note names
+    that the file does not, then Other. Sets each note's `group` (its name) and `gkey` (the slug used in the page's #g=)."""
+    try:
+        cfg = yaml.safe_load((wiki_dir / "notes" / "groups.yaml").read_text(encoding="utf-8")) or {}
+    except FileNotFoundError:
+        cfg = {}
+    groups = [{"name": str(g.get("name")), "about": str(g.get("about") or ""), "notes": [str(s) for s in g.get("notes") or []]}
+              for g in cfg.get("groups") or [] if isinstance(g, dict) and g.get("name")]
+    listed = {s: g["name"] for g in groups for s in g["notes"]}
+    names = [g["name"] for g in groups]
+    for n in notes:
+        n["group"] = n.get("group") or listed.get(n["slug"]) or "Other"
+        if n["group"] not in names:
+            names.append(n["group"])
+            groups.append({"name": n["group"], "about": "", "notes": []})
+    if "Other" in names:  # Other last
+        groups.append(groups.pop(names.index("Other")))
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "other"  # noqa: E731
+    for n in notes:
+        n["gkey"] = slug(n["group"])
+    return [{"key": slug(g["name"]), "name": g["name"], "about": g["about"], "n": sum(1 for n in notes if n["group"] == g["name"])} for g in groups]
+
+
+def change_roles(changes: list[dict]) -> dict[str, dict]:
+    """Display name and hue for every role that appears in the house's changes (History, Changes)."""
+    out = {}
+    for c in changes:
+        r = c.get("role") or "house"
+        if r not in out:
+            t = TEAM_TITLES.get(r, r.replace("-", " ").replace("_", " ").capitalize())
+            out[r] = {"title": t, "hue": TEAM_HUES.get(r, sum(map(ord, r)) * 37 % 360)}
+    return out
+
+
+def diary_weeks(entries: list[dict]) -> list[dict]:
+    """Diary entries grouped by week (Monday to Sunday), newest week first: [{start, end, review, days}]. A Sunday entry
+    is the week in review (the diary writes once a week since 2026-11-24); the other entries are the old nightly ones."""
+    weeks: dict[str, dict] = {}
+    for n in entries:
+        try:
+            d = dt.date.fromisoformat(n["slug"])
+        except ValueError:
+            continue
+        mon = d - dt.timedelta(days=d.weekday())
+        w = weeks.setdefault(mon.isoformat(), {"start": mon.isoformat(), "end": (mon + dt.timedelta(days=6)).isoformat(), "review": None, "days": []})
+        if d.weekday() == 6:
+            w["review"] = n
+        else:
+            w["days"].append(n)
+    for w in weeks.values():
+        w["days"].sort(key=lambda n: n["slug"], reverse=True)
+    return sorted(weeks.values(), key=lambda w: w["start"], reverse=True)
 
 
 def note_dates(path: Path) -> tuple[str, str]:

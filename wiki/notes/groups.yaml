@@ -1,0 +1,16 @@
+# The Notes tab's groups, shown as sub tabs in this order. A note joins a group by `group:` in its own frontmatter
+# (a first block between --- lines, e.g. `group: Prompts`), or by being listed here; a note in neither is under Other.
+# A group with no notes still shows, so its sub tab is there to fill.
+groups:
+  - name: House
+    about: "How the house is built and checked."
+    notes: [architecture, module-standard, furniture]
+  - name: Owl
+    about: "The active agent: what it reads, how it speaks, how it did."
+    notes: [active-agent, active-agent-context-trim, owl-reading, owl-trial-report, owl-voices]
+  - name: Reports
+    about: "Investigations and comparisons."
+    notes: [similar-apps, slack]
+  - name: Prompts
+    about: "Prompt templates to copy into a chat. Each code block on a note's page has a Copy button."
+    notes: []

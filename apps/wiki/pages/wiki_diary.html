@@ -1,12 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Diary · Wiki · {{ agent_name }}{% endblock %}
+{% block title %}Diary · Dev · {{ agent_name }}{% endblock %}
+{% block head %}<style>
+.dy-week{margin-top:1.25rem}
+.dy-week h2{margin:0 0 .5rem;font:600 .8125rem/1.3 var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dy-days{margin-top:.5rem;font-family:var(--ui)}
+.dy-days>summary{display:inline-flex;align-items:center;gap:.35rem;min-height:2.25rem;color:var(--accent);font:600 .875rem/1 var(--ui)}
+.dy-days>summary::before{content:"›";display:inline-block;transition:transform .15s}.dy-days[open]>summary::before{transform:rotate(90deg)}
+.dy-days ul{list-style:none;margin:.25rem 0 0;padding:0}
+.dy-days li{border-top:1px solid var(--line)}
+.dy-days li a{display:grid;gap:.15rem;padding:.6rem 0;color:var(--fg);text-decoration:none}
+.dy-days li b{font-size:.9375rem}.dy-days li span{font-size:.8125rem;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dy-wait{margin:0;padding:.85rem .95rem;border:1px dashed var(--line);border-radius:.75rem;color:var(--muted);font:400 .9375rem/1.4 var(--ui)}
+</style>{% endblock %}
 {% block body %}
 <h1>Diary</h1>
-<p class="sub">What happened in the house, one short entry a day.</p>
-<div class="wk-list">
-  {% for n in entries %}
-  <a class="wk-item" href="{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span class="small muted">{{ n.summary }}</span>{% endif %}</a>
-  {% endfor %}
-</div>
+<p class="sub">What happened in the house, one entry a week, written on Sunday night.</p>
+{% for w in weeks %}
+<section class="dy-week">
+  <h2>{{ w.start|mdate }} – {{ w.end|mdate }}</h2>
+  {% if w.review %}
+  <div class="wk-list" style="margin-top:0"><a class="wk-item" href="{{ w.review.slug }}.html"><b>The week in review</b>{% if w.review.summary %}<span class="small muted">{{ w.review.summary }}</span>{% endif %}</a></div>
+  {% elif loop.first %}
+  <p class="dy-wait">This week’s entry is written on Sunday night.</p>
+  {% endif %}
+  {% if w.days %}
+  <details class="dy-days"{% if not w.review and not loop.first %} open{% endif %}><summary>{{ w.days|length }} daily entr{{ 'ies' if w.days|length != 1 else 'y' }}</summary>
+    <ul>{% for n in w.days %}<li><a href="{{ n.slug }}.html"><b>{{ n.title }}</b>{% if n.summary %}<span>{{ n.summary }}</span>{% endif %}</a></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
 {% endblock %}
-{% block footer %}From wiki/diary/, written each evening by apps/diary · built {{ built_at }}{% endblock %}
+{% block footer %}From wiki/diary/, written each Sunday night by apps/diary · built {{ built_at }}{% endblock %}

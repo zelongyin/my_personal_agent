@@ -1,14 +1,14 @@
 ---
 name: diary
 title: Diary
-purpose: Write a short entry about the house's day every night.
+purpose: Write a short entry about the house's week every Sunday night.
 status: standard
 trigger:
-  clock: "23:30"
+  clock: "23:30"   # nightly timer; with app.yaml cadence: weekly only Sunday writes
 sources:
   history and handoffs: {origin: house, access: "the git log and agent/team/*/log.md"}
 goal:
-  does: "Write a short entry about the house's day"
+  does: "Write a short entry about the house's week"
   prompt: prompts/diary.v2.md
   tools: none
   output: a short entry, checked
@@ -23,16 +23,16 @@ listens: {}
 shows: [Dev, Diary]
 budget: {run_cost_cap_usd: 0.1}
 flow:
-  - wait: "At 23:30 every night"
-  - code: "Gathers the day from the database, the git log and the team's handoffs"
-  - model: "Writes about 150 words, with no tools; on Sundays it looks back over the week"
+  - wait: "At 23:30 on Sundays (the timer fires nightly; other nights it stops here)"
+  - code: "Gathers the week from the database, the git log and the team's handoffs"
+  - model: "Writes about 260 words looking back over the week, with no tools"
   - save: "Saves the entry as a page under wiki/diary/"
   - signal: "Tells the wiki a page was written, and the wiki rebuilds Dev, Diary"
 ---
 
 ## What it is for
 
-One short entry about the house's day at 23:30, written from the database, the git log and the team's handoffs. On Sundays it looks back over the week.
+One entry a week, on Sunday at 23:30, looking back over the week, written from the database, the git log and the team's handoffs. Until 2026-11-24 it wrote every night; `cadence: daily` in app.yaml brings that back.
 
 ## How it decides
 

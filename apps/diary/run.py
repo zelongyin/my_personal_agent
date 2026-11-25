@@ -61,8 +61,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry and not getattr(args, "force", False) and not schedules.enabled("diary"):
         log("diary: paused in Settings; nothing run")
         return 0
+    sunday = dt.date.fromisoformat(day).weekday() == 6
+    if c.get("cadence", "weekly") == "weekly" and not sunday and not (args.daily or args.weekly):
+        log(f"diary: weekly (app.yaml cadence), {day} is not a Sunday; nothing written (--daily or --weekly to write one)")
+        return 0
     run_id = runs.start(conn, APP, "dry" if args.dry else "daily")
-    weekly = args.weekly or (dt.date.fromisoformat(day).weekday() == 6 and not args.daily)  # Sundays look back over the week
+    weekly = args.weekly or (sunday and not args.daily)  # Sundays look back over the week
     try:
         data, footer, trace = collect.collect(conn, day, weekly=weekly)
         words = int(args.max_words or (c.get("weekly_max_words", 260) if weekly else c.get("max_words", 150)))

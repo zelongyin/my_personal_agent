@@ -1,18 +1,146 @@
 {% extends "base.html" %}
-{% block title %}History · Wiki · {{ agent_name }}{% endblock %}
+{% block title %}History · Dev · {{ agent_name }}{% endblock %}
+{% block head %}<style>
+/* History › Changes: a two-week chart of changes per day by role, role filters, then one folded card per day */
+.hx-sum{margin:.9rem 0 .35rem;font:500 .875rem/1.4 var(--ui);color:var(--muted)}
+.hx-chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;gap:3px;height:6.5rem;padding-bottom:1.35rem;position:relative;border-bottom:1px solid var(--line)}
+.hx-col{all:unset;position:relative;display:flex;flex-direction:column-reverse;height:100%;cursor:pointer;border-radius:3px 3px 0 0}
+.hx-col:focus-visible{outline:2px solid var(--accent)}
+.hx-col i{display:block;background:oklch(64% .13 var(--h));min-height:2px}
+.hx-col i:last-of-type{border-radius:3px 3px 0 0}
+.hx-col .d{position:absolute;bottom:-1.3rem;left:0;right:0;text-align:center;font:500 .6875rem/1 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.hx-col[aria-pressed=true] .d{color:var(--fg);font-weight:700}
+.hx-legend{display:flex;flex-wrap:wrap;gap:.35rem;margin:.8rem 0 .2rem}
+.hx-legend button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;min-height:2rem;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--muted);background:var(--card)}
+.hx-legend button[aria-pressed=true]{color:var(--fg);border-color:var(--fg)}
+.hx-legend .dot{width:.6rem;height:.6rem;border-radius:50%;background:oklch(64% .13 var(--h))}
+.hx-legend .n{font-weight:400;font-variant-numeric:tabular-nums}
+.hx-opt{display:flex;align-items:center;gap:.5rem;margin:.35rem 0 .6rem;font:400 .8125rem/1.3 var(--ui);color:var(--muted)}
+.hx-opt input{width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.hx-day{margin:.6rem 0;border:1px solid var(--line);border-radius:.75rem;background:var(--card);scroll-margin-top:1rem}
+.hx-day>summary{display:grid;gap:.35rem;padding:.75rem .9rem}
+.hx-day>summary .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;font:650 .9375rem/1.3 var(--ui)}
+.hx-day>summary .top span{font-weight:400;color:var(--muted);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.hx-bar{display:flex;height:.4rem;border-radius:999px;overflow:hidden;background:var(--line)}
+.hx-bar i{display:block;background:oklch(64% .13 var(--h))}
+.hx-peek{margin:0;padding:0;list-style:none;font-size:.8125rem;line-height:1.35;color:var(--muted)}
+.hx-peek li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-day[open] .hx-peek{display:none}
+.hx-role{padding:.2rem .9rem .7rem;border-top:1px solid var(--line)}
+.hx-role h3{display:flex;align-items:center;gap:.4rem;margin:.6rem 0 .3rem;font:650 .8125rem/1.2 var(--ui)}
+.hx-role h3 .dot{width:.55rem;height:.55rem;border-radius:50%;background:oklch(64% .13 var(--h))}
+.hx-role h3 .n{font-weight:400;color:var(--muted)}
+.hx-role ul{list-style:none;margin:0;padding:0}
+.hx-role li{padding:.4rem 0;border-top:1px dashed var(--line);font-size:.875rem;line-height:1.38}
+.hx-role li:first-child{border-top:0}
+.hx-role .m{display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center;margin-top:.15rem;font:400 .75rem/1.3 var(--ui);color:var(--muted)}
+.hx-role .k{padding:0 .4rem;border-radius:.3rem;background:var(--soft);color:var(--fg)}
+.hx-role .gone{text-decoration:line-through;color:var(--muted)}
+.hx-role button{font:600 .75rem/1 var(--ui);padding:.3rem .6rem;border-radius:.4rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.hx-more{all:unset;cursor:pointer;display:block;padding:.35rem 0 0;color:var(--accent);font:600 .8125rem/1.3 var(--ui)}
+.hx-empty{margin:1rem 0;color:var(--muted)}
+.hx-wk{margin:.9rem 0;display:grid;gap:.5rem}
+</style>{% endblock %}
 {% block body %}
 <h1>History</h1>
-<p class="sub">The house's own records, kept in its database. Read-only; nothing here goes public.</p>
-<div class="wk-list">
-  {% if n_briefs %}
-  <a class="wk-item" href="briefings/index.html">
-    <b>Briefing log</b>
-    <span class="small muted">Every morning briefing, newest first, each readable and listenable.</span>
-    <span class="small muted">{{ n_briefs }} briefing{{ 's' if n_briefs != 1 }}{% if latest %} · latest {{ latest.day|ldate }}: {{ latest.headline }}{% endif %}</span>
-  </a>
-  {% else %}
-  <div class="wk-item"><b>Briefing log</b><span class="small muted">No briefings yet. The first one arrives after the 06:20 run.</span></div>
-  {% endif %}
+<p class="sub">What changed in the house, and what it told you each morning.</p>
+{% with up = "", here = "changes" if changes is not none else "" %}{% include "_history_tabs.html" %}{% endwith %}
+{% if changes is not none %}
+<div id="hx"><p class="hx-empty">Loading the house’s changes…</p></div>
+<script type="application/json" id="hx-data">{{ {"items": changes, "roles": roles}|tojson }}</script>
+{% else %}
+<div class="wk-list hx-wk">
+  <a class="wk-item" href="briefings/index.html"><b>Briefing log</b><span class="small muted">{% if n_briefs %}{{ n_briefs }} briefing{{ 's' if n_briefs != 1 }}{% if latest %} · latest {{ latest.day|ldate }}: {{ latest.headline }}{% endif %}{% else %}No briefings yet.{% endif %}</span></a>
 </div>
+{% endif %}
 {% endblock %}
-{% block footer %}From the briefings table · built {{ built_at }}{% endblock %}
+{% block footer %}From the git log of main and the briefings table · built {{ built_at }}{% endblock %}
+{% block scripts %}{% if changes is not none %}<script>
+// History › Changes. Drawn from the build's copy, then redrawn from the live record (GET /api/history), which also says
+// which of the newest changes can be undone cleanly right now. Agents' bookkeeping (handoffs, Board and Ideas edits,
+// tidying) is hidden unless asked for: it is a third of all changes and says little.
+(function () {
+  var box = document.getElementById("hx"), api = (document.body.dataset.root || "") + "api/";
+  var seed = JSON.parse(document.getElementById("hx-data").textContent), ROLES = seed.roles || {};
+  var BK = { notes: 1, board: 1, ideas: 1, tidied: 1 }, SHOW = 4, K = "pa.history.";
+  var st = { role: "", bk: ls(K + "bk") === "1", day: "" };
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function role(r) { return ROLES[r] || (ROLES[r] = { title: r.charAt(0).toUpperCase() + r.slice(1), hue: (r.length * 53) % 360 }); }
+  function dayKey(at) { var d = new Date(at); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function dayName(k) { var p = k.split("-"); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
+  function isBk(c) { return !!BK[c.kind]; }
+  var items = [];
+  function draw() {
+    var shown = items.filter(function (c) { return (st.bk || !isBk(c)) && (!st.role || c.role === st.role); });
+    var hidden = items.filter(function (c) { return !st.bk && isBk(c) && (!st.role || c.role === st.role); }).length;
+    // per day, per role
+    var days = {}, order = [];
+    items.forEach(function (c) { var k = dayKey(c.at); if (!days[k]) { days[k] = { all: [], shown: [] }; order.push(k); } days[k].all.push(c); });
+    shown.forEach(function (c) { days[dayKey(c.at)].shown.push(c); });
+    // the chart: the last 14 calendar days, stacked by role (what is shown)
+    var today = new Date(), cols = [], max = 1;
+    for (var i = 13; i >= 0; i--) { var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i), k = dayKey(d);
+      var cs = days[k] ? days[k].shown : [], by = {}; cs.forEach(function (c) { by[c.role] = (by[c.role] || 0) + 1; }); cols.push({ k: k, d: d, n: cs.length, by: by }); if (cs.length > max) max = cs.length; }
+    var counts = {}; items.filter(function (c) { return st.bk || !isBk(c); }).forEach(function (c) { counts[c.role] = (counts[c.role] || 0) + 1; });
+    var total14 = cols.reduce(function (a, c) { return a + c.n; }, 0);
+    var h = '<p class="hx-sum">' + total14 + " change" + (total14 === 1 ? "" : "s") + " in the last two weeks" + (st.role ? " by " + esc(role(st.role).title) : "") +
+      (hidden ? " · " + hidden + " bookkeeping hidden" : "") + "</p>";
+    h += '<div class="hx-chart" role="group" aria-label="Changes per day, last 14 days">';
+    cols.forEach(function (c) {
+      var segs = Object.keys(c.by).sort().map(function (r) { return '<i style="--h:' + role(r).hue + ";height:" + (c.by[r] / max * 100) + '%"></i>'; }).join("");
+      h += '<button type="button" class="hx-col" data-day="' + c.k + '" aria-pressed="' + (st.day === c.k) + '" aria-label="' + esc(dayName(c.k)) + ": " + c.n + ' changes">' + segs +
+        '<span class="d">' + (c.d.getDate() === 1 || c === cols[0] || c.d.getDay() === 1 ? c.d.toLocaleDateString(undefined, { month: "short", day: "numeric" }).replace(" ", " ") : c.d.getDate()) + "</span></button>";
+    });
+    h += "</div>";
+    h += '<div class="hx-legend" role="group" aria-label="Show one role"><button type="button" data-role="" aria-pressed="' + (!st.role) + '">All</button>' +
+      Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (r) {
+        return '<button type="button" data-role="' + esc(r) + '" aria-pressed="' + (st.role === r) + '" style="--h:' + role(r).hue + '"><span class="dot"></span>' + esc(role(r).title) + ' <span class="n">' + counts[r] + "</span></button>"; }).join("") + "</div>";
+    h += '<label class="hx-opt"><input type="checkbox" id="hx-bk"' + (st.bk ? " checked" : "") + "> Show agents’ bookkeeping (handoffs, Board and Ideas edits, tidying)</label>";
+    var any = false;
+    order.forEach(function (k, idx) {
+      var cs = days[k].shown; if (!cs.length) return; any = true;
+      var by = {}, rs = []; cs.forEach(function (c) { if (!by[c.role]) { by[c.role] = []; rs.push(c.role); } by[c.role].push(c); });
+      rs.sort(function (a, b) { return by[b].length - by[a].length; });
+      var heads = cs.filter(function (c) { return c.kind === "added" || c.kind === "fixed"; }).concat(cs).filter(function (c, i, a) { return a.indexOf(c) === i; }).slice(0, 2);
+      var open = st.day ? st.day === k : idx === 0;
+      h += '<details class="hx-day" id="d-' + k + '"' + (open ? " open" : "") + "><summary>" +
+        '<span class="top">' + esc(dayName(k)) + "<span>" + cs.length + " change" + (cs.length === 1 ? "" : "s") + " · " + rs.length + " role" + (rs.length === 1 ? "" : "s") + "</span></span>" +
+        '<span class="hx-bar">' + rs.map(function (r) { return '<i style="--h:' + role(r).hue + ";flex:" + by[r].length + '"></i>'; }).join("") + "</span>" +
+        '<ul class="hx-peek">' + heads.map(function (c) { return "<li>" + esc(c.text) + "</li>"; }).join("") + "</ul></summary>";
+      rs.forEach(function (r) {
+        var list = by[r];
+        h += '<div class="hx-role" style="--h:' + role(r).hue + '"><h3><span class="dot"></span>' + esc(role(r).title) + ' <span class="n">' + list.length + "</span></h3><ul>";
+        list.forEach(function (c, i) {
+          var u = c.undone ? "<span>undone</span>" : c.undo ? (c.undo.ok ? '<button type="button" data-sha="' + esc(c.sha) + '">Undo</button>' : "<span>can’t undo: " + esc(c.undo.why) + "</span>") : "";
+          var t = new Date(c.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+          h += "<li" + (i >= SHOW ? ' hidden data-more="1"' : "") + '><div class="t' + (c.undone ? " gone" : "") + '">' + esc(c.text) + '</div><div class="m">' +
+            (c.kind ? '<span class="k">' + esc(c.kind) + "</span>" : "") + (c.round ? "<span>round #" + c.round + "</span>" : "") + "<span>" + esc(t) + "</span><code>" + esc(c.short) + "</code>" + u + "</div></li>";
+        });
+        h += "</ul>" + (list.length > SHOW ? '<button type="button" class="hx-more">' + (list.length - SHOW) + " more</button>" : "") + "</div>";
+      });
+      h += "</details>";
+    });
+    if (!any) h += '<p class="hx-empty">Nothing to show with these filters.</p>';
+    box.innerHTML = h;
+  }
+  box.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest(".hx-legend button"))) { st.role = b.dataset.role; st.day = ""; draw(); return; }
+    if ((b = e.target.closest(".hx-col"))) { st.day = st.day === b.dataset.day ? "" : b.dataset.day; draw(); var el = document.getElementById("d-" + st.day); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if ((b = e.target.closest(".hx-more"))) { b.parentElement.querySelectorAll("li[data-more]").forEach(function (li) { li.hidden = false; }); b.remove(); return; }
+    if ((b = e.target.closest("button[data-sha]"))) {
+      var t = b.closest("li").querySelector(".t").textContent;
+      if (!confirm("Undo “" + t + "”? A new change reverses it; you can undo that one too.")) return;
+      b.disabled = true; b.textContent = "Undoing…";
+      fetch(api + "history/undo/" + encodeURIComponent(b.dataset.sha), { method: "POST" })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
+        .then(function (j) { setTimeout(load, j.api_restart ? 4000 : 0); })
+        .catch(function (err) { alert("Not undone: " + err.message); load(); });
+    }
+  });
+  box.addEventListener("change", function (e) { if (e.target.id === "hx-bk") { st.bk = e.target.checked; ls(K + "bk", st.bk ? "1" : "0"); draw(); } });
+  function load() { fetch(api + "history?n=400&check=25", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.items) { items = j.items; draw(); } }).catch(function () {}); }
+  items = seed.items || []; draw(); load();
+})();
+</script>{% endif %}{% endblock %}
