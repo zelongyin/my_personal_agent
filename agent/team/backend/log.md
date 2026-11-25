@@ -394,3 +394,9 @@
 **Why:** the architect's review.
 **Open:** when #40 lands, `reply.cache_minutes` goes to 60 (construction told).
 **Owner said:** (nothing new)
+
+## 2026-11-25 · back end ("261114 back end 2"): games is now resource
+**Did:** Read 033221f (the owner renamed the games role to resource: sources, outside data and their cost, games, later plugins). Its edits in my files hold (core/notify/sessions ROLES and ROLE_WORDS game|resource, the Board's ROLES and the Ideas role list); both session names resolve to resource; 375 tests. Agreed the line: config/feeds*.yaml and config/sources.yaml are resource's; apps/digest, apps/markets and apps/mailbox stay mine.
+**Why:** the resource role's notice.
+**Open:** (nothing new)
+**Owner said:** (relayed) the rename.
