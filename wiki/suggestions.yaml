@@ -31,9 +31,9 @@ items:
 - id: owl-model-pick
   title: Pick the owl's model
   text: Put a picker under the chat with Opus, Sonnet and Auto, and show which model gave each answer. In Auto, Haiku reads
-    each new message and picks the model, choosing Opus when unsure and counting which model's cache is still warm so a switch
-    never costs more than it saves; every Sonnet answer gets a Redo with Opus tap, and the design is in Dev, Notes, The owl's
-    reading.
+    each new message and picks Opus for a hard question or when unsure, and Sonnet for an easy one unless only Opus still
+    has your context cached, since a cached Opus is cheaper than a fresh Sonnet; every Sonnet answer gets a Redo with Opus
+    tap, and the design is in Dev, Notes, The owl's reading.
   who: architect
   since: '2026-11-24'
   status: open

@@ -178,3 +178,9 @@
 **Why:** The owner read the comparison log, wants to try Sonnet personally, and asked why Haiku routes and why not switch per message.
 **Open:** The owner's yes on owl-model-pick and owl-cache-hour. The back end may update or remove active-agent-try.
 **Owner said:** "I checked the comparison log and I think both models have some strengths. I'd like to try more (especially if I see something personally about sonnet answers)"; "Why do you choose haiku for model routing? Do you think haiku is sufficient for that?"; "Why not auto switch model for every new messages? (Like some questions may involve more thinking and some may not)"
+
+## 2026-11-24 · architect — what the context is, and where the cache lives
+**Did:** Explained the owl's context to the owner: about 9,800 tokens per question, half of it the 17 tool descriptions (change_settings 2,160 chars, propose_event 1,811), a quarter the instructions and taste file, then memory, chat and today's briefing; a fresh load is ~5¢ on Opus, a cached one ~0.2¢. The cache lives at Anthropic, per workspace, matched on the exact prefix. Sharpened Auto's rule in the Idea and the note: hard or unsure goes to Opus, easy goes to Sonnet unless only Opus is cached, so within a conversation it only switches up.
+**Why:** The owner asked whether a cached context means Auto keeps the model, for an example of the context and its cost, and where the cache is held.
+**Open:** As before: the owner's yes on owl-model-pick and owl-cache-hour.
+**Owner said:** "So if the context is still cached then auto should use the same model? Can you give me an example of the context and why that costs so much? Is the cache being help at the model provider's side or in the app's side?"
