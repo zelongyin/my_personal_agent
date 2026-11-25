@@ -89,8 +89,6 @@
 **Owner said:** the four asks above.
 
 ## 2026-11-25 · wiki (Remote Control session pa-c7)
-**Did:** History day cards overflowed on iPhone (owner screenshot): Safari sized the summary grid track to the nowrap preview lines. Fix in `wiki_history.html`: `grid-template-columns:minmax(0,1fr)`, `min-width:0` on summary children, `overflow:hidden` on the card, header `width:100
-## 2026-11-25 · wiki (Remote Control session pa-c7)
 **Did:** History day cards overflowed on iPhone (owner screenshot): Safari sized the summary grid track to the nowrap preview lines. Fix in `wiki_history.html` (`f7262da`): `grid-template-columns:minmax(0,1fr)`, `min-width:0` on summary children, `overflow:hidden` on the card, header at full width. Checked at 390 px in Chromium, which never showed the bug.
 **Why:** the owner: "Display error on mobile".
 **Open:** confirm on the phone; Chromium cannot reproduce the Safari sizing.
