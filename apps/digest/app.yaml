@@ -18,6 +18,10 @@ retry:                          # a source that fails at 06:00 is fetched again 
   until: "13:00"                # local; a retry after this sends the email even if a source is still down
   hold_email_for: [arxiv]       # sources whose failure holds the morning email until they answer (or `until` passes)
   max_wait_minutes: 10          # how long a retry waits on arXiv refusals (the 06:00 run waits config/sources.yaml's 40)
+images:                         # preview pictures for cards whose feed carries none (apps/digest/images.py)
+  min_score: 4                  # only items that show above "The rest"; 0 would mean every item
+  limit: 80                     # article heads read per run, newest and best first; 0 turns it off
+
 budgets:
   run_cost_cap_usd: 0.5
 tags:                           # labels the Reader may assign (ported from arxiv-digest topics)

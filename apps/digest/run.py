@@ -29,6 +29,7 @@ from core.items import get_watermark, load_items, set_watermark, unscored_ids, u
 from core.notify import email as notify_email
 from core.web import build as web_build
 
+from . import images
 from .rank.score import score_items
 from .sources import build_fetchers
 from .sources.rules import Rules
@@ -166,6 +167,16 @@ def main(argv: list[str] | None = None) -> int:
         cap = float(app.get("budgets", {}).get("run_cost_cap_usd", s.budgets.daily_cost_cap_usd))
         if res.cost_usd > cap:
             errors.append(f"run cost ${res.cost_usd:.3f} exceeded cap ${cap}")
+
+        # Preview pictures for the cards whose feed published none: one read of each article's head, no model.
+        # Caps live in app.yaml (`images`); limit 0 turns it off.
+        img_cfg = app.get("images") or {}
+        if not args.dry and int(img_cfg.get("limit", images.LIMIT)) > 0:
+            try:
+                images.fill(conn, min_score=int(img_cfg.get("min_score", images.MIN_SCORE)),
+                            limit=int(img_cfg.get("limit", images.LIMIT)), log=log)
+            except Exception as e:  # noqa: BLE001 - never lose a digest over a picture
+                log(f"  images: skipped, {type(e).__name__}: {e}")
 
         if errors:  # the pages read the run's status while they are built, so record the fetch problems now
             runs.update(conn, run_id, status="partial", error=" | ".join(errors))

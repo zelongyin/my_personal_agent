@@ -183,3 +183,16 @@ device keeping its own look, size and best time. All four render on the Furnitur
 **Open:** nothing. games has no debt or warnings; the house reads 29 debt and 5 warnings.
 **Checked:** the three new checks do not touch games — no commas inside braced values, status is standard not
 flagged, and the piece owns no table for the frame to write.
+
+## 2026-11-24 · games session as resource manager — preview pictures, as a repeatable piece of the house
+**Did:** replaced the hand-run script with `apps/digest/images.py`: reads each article's own `og:image` from
+its head, no model and no key. Runs from the digest after scoring (caps in `apps/digest/app.yaml` → `images`)
+and by hand with `--check` for coverage or no flags to fill. One attempt per item ever, recorded as found,
+none, blocked or error; a host that refuses a plain client three times is then skipped without a request.
+Filled the backlog: News 17/27 → 47/60 cards with a picture, Markets 100/260.
+**Why:** owner asked for something repeatable that fetches images beyond RSS, for general sources, without
+LLM calls.
+**Caught by the house:** writing `items` directly was flagged `writes-unowned`; it now goes through
+`core.items.set_extra`. Also fixed a KeyError of my own, an early return that dropped a count the caller prints.
+**Open:** nasdaq.com and wsj.com refuse plain clients, so those cards stay plain unless the owner ever wants
+a browser user-agent, which the house rule forbids. arXiv is excluded, so Research cards never have pictures.

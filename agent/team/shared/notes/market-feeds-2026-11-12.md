@@ -171,3 +171,26 @@ returns 403. Opting a feed in only pays when its articles are ordinary WordPress
 **Not fixed.** CNBC, Yahoo Finance, Nasdaq, OpenAI and Hugging Face are not WordPress and publish no image
 anywhere a feed reader can see. The only route is the article page's own `og:image`, which means fetching the
 page — beyond "official APIs and feeds only", so it is the owner's call, not an agent's.
+
+## Preview pictures from the article's own head, repeatably (2026-11-24)
+
+`apps/digest/images.py`, run from the digest after scoring and also by hand:
+
+    python -m apps.digest.images --check     # coverage per source; writes nothing
+    python -m apps.digest.images            # fill what is missing, best and newest first
+
+No model and no key: every publisher declares a preview picture in its page head as `og:image`, the tag that
+makes a link show a picture in a chat app, and that is all this reads. Scoped so it stays cheap: only items
+scoring `min_score` or better (4 — what shows above "The rest"), only the head and only the first 150 KB of
+it, one attempt per item ever (`extra.image_tried` holds found | none | blocked | error), and `limit` page
+reads per run. Caps are in `apps/digest/app.yaml` under `images`; `limit: 0` turns it off. About 55 items a
+day qualify; measured 40-75% of them declare one, at roughly a third of a second each.
+
+A host that answers 401, 403, 429 or 5xx is recorded as `blocked`, and once three of its items are blocked
+the host is skipped with no request at all. `www.nasdaq.com` and `www.wsj.com` refuse a plain client, so their
+cards stay plain: the house does not pretend to be a browser, and that is the cost of the rule. Run `--check`
+to see the refusing hosts and the coverage per source, which is also how a feed whose pictures quietly stop
+shows up.
+
+`items` belongs to the frame, so the fill goes through `core.items.set_extra`, not a bare UPDATE. Writing it
+directly was caught by the furniture check as `writes-unowned` the first time, which is the check doing its job.
