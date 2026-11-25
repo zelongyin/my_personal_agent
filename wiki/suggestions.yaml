@@ -49,3 +49,13 @@ items:
   status: 'yes'
   reply: “Yes should we start a tool merge?” The owner, in the architect's chat, 2026-11-25.
   replied: '2026-11-25'
+- id: owl-settings
+  title: The owl changes any setting
+  text: 'Grow the merged settings tool so the owl finds any setting from your words in a list each piece declares, changes
+    the look and voices at once with Undo, and drafts anything that changes what the house does, spending caps included, for
+    your tap. Each change writes a chat line naming its place in Settings with the before and after, an Undo and a link there;
+    it comes after request #41, and the design is in Dev, Notes, The owl''s reading, One settings tool.'
+  who: architect
+  since: '2026-11-25'
+  status: open
+  reply: ''

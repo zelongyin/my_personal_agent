@@ -220,3 +220,9 @@
 **Why:** The owner said yes to starting the merge.
 **Open:** The owner ticks #40 and #41 for one round. Then #36, #37, and the new abilities (to-do list, mail done, #38, watchlist, pausing a feed).
 **Owner said:** "Yes should we start a tool merge?"
+
+## 2026-11-25 · architect — one settings tool
+**Did:** Answered that the settings proxy is not covered: the owl changes only Appearance on its device and the welcome line, and its chat line names no place in Settings and has no Undo. Wrote the design into wiki/notes/owl-reading.md (One settings tool): a lookup over settings each piece declares in its module file, looks and voices at once with Undo, behaviour and caps as drafts, a line with the Settings path and before and after, a ledger, and a signal to the owning piece. Renamed the merged look tool in #41's table to settings, so it grows instead of being renamed. Posted Idea owl-settings.
+**Why:** The owner wants the owl to act as a proxy for all settings as the options grow, with the place of each change shown and an undo.
+**Open:** The owner's yes on owl-settings; it comes after #41.
+**Owner said:** "I'm thinking about something like a settings tool so that the agent can just act like a proxy for all settings and I'll just say what I need ... when the owl changed that it'll output (system message) which part/path in the setting is changed (so I can go find it too) and can undo. Is that part covered yet?"

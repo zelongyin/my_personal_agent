@@ -155,7 +155,7 @@ The 36 Opus answers from November 14 to 24 cost $1.64.
 | `reminder` | draft | set_reminder, remove_reminder |
 | `build_request` | draft | file_build_request |
 | `save_note` | at once | save_note |
-| `appearance` | at once | change_settings, set_welcome |
+| `settings` | at once | change_settings, set_welcome: the look on this device and the welcome line for now, named for what it grows into |
 | `list` | lookup | list_events, list_mail_rules, list_reminders, build_status |
 | `search_items`, `search_feedback`, `read_memory` | lookup | stay until request #36 |
 
@@ -181,6 +181,23 @@ Seventeen tools become ten. Request #36 then replaces the last three lookups wit
 2. Request #36, the house search, on the merged set.
 3. Request #37, the web reader.
 4. The new abilities, each a tool on the merged shape: the to-do list, marking a mail done, calendar filter rules (#38), the watchlist, pausing a feed. The one-line index with deferred tools comes when the set passes about a dozen.
+
+## One settings tool, November 25
+
+*The owner: let the owl act as a proxy for all settings, so they just say what they need as the options grow; each change names its place in Settings, so they can find it, and can be undone.*
+
+**Today.** The owl changes only the Appearance part of Settings, on the device it is talking from, and the welcome line. The chat then reads "Asked this device to change its look: size l." It names no place in Settings and has no Undo. The voices, reminders, notifications, schedules, signals, spending and profile pictures are out of its reach.
+
+**The design**, after the merge, growing the merged `settings` tool:
+
+- **It looks the options up.** The tool finds a setting from the owner's words in a list and changes it. The options are not written into the tool's description, so it stays small however many settings there are. This is the index idea applied to settings.
+- **Each piece declares its settings** in its module file: the name, its place in Settings with the page's anchor (such as `#s-reading`), the allowed values, where the value is kept (a kv flag, a config file, or this device) and the kind of change. The owl reads that list and Dev, Furniture shows it, so a new piece's settings reach the owl on its first day.
+- **Two kinds of change.** How the app looks and sounds changes at once with Undo: the look, the voices, the welcome line, which model answers. Anything that changes what the house does is a draft the owner taps: schedules, feeds, notifications, quiet hours, signals, the owl's own limits and spending caps. A model can propose a higher cap but never apply one.
+- **The line the owner asked for.** Each change writes a house line such as "Changed Settings, Appearance, Text size on this phone from M to L", with Undo and a link that opens that place.
+- **A ledger.** Each change is recorded with its before and after, its origin and the answer that made it, as constitution rule 9 asks. Undo restores the before. A change kept on the device carries its before in the line, so the page can undo it.
+- **Only the owner's own words** in the chat can change a setting, never text in a mail, the briefing or a page, as for the look today.
+- **No piece's code is imported.** The owl sends a setting change as a signal to the piece that owns the setting, which checks it against its own declaration, applies it and writes the ledger.
+- **Out of reach**, because it is not in the app's Settings: secrets, sign-in, the network and the hard rules.
 
 ## Sources
 
