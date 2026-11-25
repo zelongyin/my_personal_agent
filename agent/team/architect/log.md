@@ -250,3 +250,9 @@
 **Why:** The owner asked for it.
 **Open:** Nothing.
 **Owner said:** "Can you edit summary to default 50-100 words (bullet points allowed)"
+
+## 2026-11-25 · architect — round #8 started
+**Did:** At the owner's choice, started build round #8 with requests #40 (the one-hour cache) and #41 (the tool merge), without votes and notes, through the same call as the owner's tap; it is running. Told construction what to check: the plan's sections, no new abilities, no new debt, reply.cache_minutes at 60.
+**Why:** The owner asked to start the round and picked #40 and #41.
+**Open:** The round's result and the owner's Deploy; then #36, #37, #42, #35 and #38.
+**Owner said:** "Start build round?" and chose "Start #40 and #41".
