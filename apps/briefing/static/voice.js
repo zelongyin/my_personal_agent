@@ -15,16 +15,23 @@
     var name = v.name.replace(/\s*\((premium|enhanced)\)\s*/i, "");
     return name + (q ? " · " + q : "") + " · " + (v.lang || "").replace("_", "-");
   }
+  var last = [];
   function list() {
     if (!ok) return [];
     var seen = {}, vs = speechSynthesis.getVoices().filter(function (v) { return /^en([-_]|$)/i.test(v.lang) && !ROBOT.test(v.name); });
     vs.sort(function (a, b) { return tier(a) - tier(b) || good(a) - good(b) || a.name.localeCompare(b.name); });
-    return vs.filter(function (v) { var k = v.voiceURI || v.name; if (seen[k]) return false; seen[k] = 1; return true; })
+    // iOS lists one voice under several ids (compact and full); one row per name and language, the best kept (sorted first)
+    var out = vs.filter(function (v) { var k = label(v); if (seen[k]) return false; seen[k] = 1; return true; })
       .map(function (v) { return { id: v.voiceURI || v.name, label: label(v), tier: tier(v), voice: v }; });
+    if (out.length) last = out; else if (last.length) out = last;  // iOS reports no voices for a moment while speaking
+    return out;
   }
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
-  function chosen() { var vs = list(), id = get("pa.voice", ""); return vs.find(function (x) { return x.id === id; }) || vs[0] || null; }
+  function chosen() {  // the saved id, or the same voice under another id (an id from before duplicates were merged)
+    var vs = list(), id = get("pa.voice", ""), lab = get("pa.voice.label", "");
+    return vs.find(function (x) { return x.id === id; }) || vs.find(function (x) { return lab && x.label === lab; }) || vs[0] || null;
+  }
   function rate() { var r = parseFloat(get("pa.voice.rate", "1")); return isNaN(r) ? 1 : Math.min(1.3, Math.max(0.7, r)); }
   // what the voice should not read: emoji, the clock on reminders, list dots, the owl's [react: …] marks
   function clean(t) {
@@ -51,7 +58,8 @@
     var done = false; function go() { if (!done) { done = true; cb(); } }
     speechSynthesis.addEventListener("voiceschanged", go); setTimeout(go, 1500);
   }
-  window.paVoice = { ok: ok, list: list, chosen: chosen, set: function (id) { put("pa.voice", id); }, rate: rate,
+  window.paVoice = { ok: ok, list: list, chosen: chosen, rate: rate,
+    set: function (id) { put("pa.voice", id); var v = list().find(function (x) { return x.id === id; }); if (v) put("pa.voice.label", v.label); },
     setRate: function (r) { put("pa.voice.rate", String(r)); }, auto: function () { return get("pa.voice.auto", "0") === "1"; },
     setAuto: function (on) { put("pa.voice.auto", on ? "1" : "0"); }, speak: speak, stop: stop,
     speaking: function () { return ok && speechSynthesis.speaking; }, ready: ready, clean: clean };

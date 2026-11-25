@@ -329,6 +329,7 @@
     auto.addEventListener("change", function () { V.setAuto(auto.checked); if (auto.checked) V.speak("I'll read new messages aloud while the app is open."); });
     function draw() {
       var vs = V.list().slice(0, 14), c = V.chosen();
+      if (c && !vs.some(function (v) { return v.id === c.id; })) vs.push(c);  // the chosen voice always shows
       box.textContent = "";
       now.textContent = c ? c.label : "none on this phone";
       vs.forEach(function (v) {
@@ -340,7 +341,11 @@
       });
       if (!vs.length) box.innerHTML = '<p class="small muted">No English voices on this phone yet.</p>';
     }
-    box.addEventListener("change", function (e) { V.set(e.target.value); draw(); V.speak(SAMPLE); });
+    // picking a voice moves the selection only: redrawing the list here emptied it on iOS mid-speech (owner, 2026-11-24)
+    box.addEventListener("change", function (e) {
+      V.set(e.target.value); var c = V.chosen(); now.textContent = c ? c.label : "none on this phone";
+      V.speak(SAMPLE, c ? { voice: c } : undefined);
+    });
     V.ready(draw);
     document.getElementById("am-speak").addEventListener("toggle", function (e) { if (e.target.open) draw(); });  // a voice downloaded meanwhile
   });
