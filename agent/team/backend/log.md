@@ -364,3 +364,9 @@
 **Why:** owner: "Can you try a few more human-like voices for the owl?"
 **Open:** the owner picks one; as built stays until then.
 **Owner said:** as above.
+
+## 2026-11-24 23:00 · back end ("261114 back end 2"): the owl speaks in a voice you pick
+**Did:** The owner meant audio. `apps/briefing/static/voice.js` (window.paVoice, published by the briefing build): the phone's own voices, English only, Premium then Enhanced then the better standard ones, robot and novelty voices left out; one choice, speed and "read aloud" per device in localStorage; text cleaned of emoji and marks before speaking. The briefing's Listen (Home and the Wiki's briefing page) uses it; each owl message's tap row has 🔊 Listen; with "Read new owl messages and reminders aloud while the app is open" on, the chat speaks new thoughts and ⏰ reminders as they arrive. Settings, Agent, Speaking voice lists the voices with Try, the speed and the switch, and says how to download Premium voices on iPhone. Checked in a browser with stub voices (ranking, pick, Try, Listen, cleaning). 369 tests.
+**Why:** owner: "Oh I mean the audio sounds that the owl can speak (for both briefing and notification messages)".
+**Open:** a push notification cannot speak on iPhone (web push only shows text), so speaking happens in the app. Cloud neural voices would sound more human but send the text to another company, need a key in .env and cost about a cent a briefing: the owner's call.
+**Owner said:** as above.

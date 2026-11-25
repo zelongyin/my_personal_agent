@@ -309,7 +309,43 @@
     <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
   <p class="am-line" id="am-line"></p>
   <div class="am-acts"><button type="button" id="am-look">Look now</button><button type="button" id="am-uncap" data-on="1">No cap today</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
-  <details id="am-voice"><summary>Voice: <b id="am-voice-now">…</b></summary><div class="am-voices" id="am-voices" role="radiogroup" aria-label="The owl's voice"></div><p class="small muted" id="am-voice-st"></p></details>
+  <details id="am-speak"><summary>Speaking voice: <b id="am-speak-now">…</b></summary>
+    <p class="small muted">The owl reads the briefing and its messages aloud with this phone's own voices, so nothing leaves the phone. On iPhone the natural-sounding ones are a free download: Settings › Accessibility › Spoken Content › Voices › English, then pick one marked Enhanced or Premium and come back here.</p>
+    <div class="am-voices" id="am-speak-list" role="radiogroup" aria-label="The owl's speaking voice"></div>
+    <p class="small"><label>Speed <input type="range" id="am-speak-rate" min="0.8" max="1.2" step="0.05" style="vertical-align:middle"> <span id="am-speak-rate-v"></span></label></p>
+    <p class="small"><label><input type="checkbox" id="am-speak-auto"> Read new owl messages and reminders aloud while the app is open</label></p>
+  </details>
+  <style>
+  #agent-mode .am-voices .try{grid-column:2;justify-self:start;margin-top:.2rem}
+  </style>
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {  // the speaking voice (voice.js): one choice per device
+    var V = window.paVoice, box = document.getElementById("am-speak-list"), now = document.getElementById("am-speak-now");
+    var rate = document.getElementById("am-speak-rate"), rv = document.getElementById("am-speak-rate-v"), auto = document.getElementById("am-speak-auto");
+    var SAMPLE = "Morning. Your three p.m. EBPG slot is off, the tool is down with no fix time yet. I'd move the dose test to Friday.";
+    if (!V || !V.ok) { now.textContent = "this browser cannot speak"; return; }
+    rate.value = V.rate(); rv.textContent = "×" + V.rate().toFixed(2); auto.checked = V.auto();
+    rate.addEventListener("input", function () { V.setRate(rate.value); rv.textContent = "×" + Number(rate.value).toFixed(2); });
+    auto.addEventListener("change", function () { V.setAuto(auto.checked); if (auto.checked) V.speak("I'll read new messages aloud while the app is open."); });
+    function draw() {
+      var vs = V.list().slice(0, 14), c = V.chosen();
+      box.textContent = "";
+      now.textContent = c ? c.label : "none on this phone";
+      vs.forEach(function (v) {
+        var l = document.createElement("label"), i = document.createElement("input"), b = document.createElement("b"), t = document.createElement("button");
+        i.type = "radio"; i.name = "am-speak"; i.value = v.id; i.checked = !!c && v.id === c.id;
+        b.textContent = v.label; t.type = "button"; t.className = "lnk try"; t.textContent = "Try";
+        t.addEventListener("click", function (e) { e.preventDefault(); V.speak(SAMPLE, { voice: v }); });
+        l.appendChild(i); l.appendChild(b); l.appendChild(t); box.appendChild(l);
+      });
+      if (!vs.length) box.innerHTML = '<p class="small muted">No English voices on this phone yet.</p>';
+    }
+    box.addEventListener("change", function (e) { V.set(e.target.value); draw(); V.speak(SAMPLE); });
+    V.ready(draw);
+    document.getElementById("am-speak").addEventListener("toggle", function (e) { if (e.target.open) draw(); });  // a voice downloaded meanwhile
+  });
+  </script>
+  <details id="am-voice"><summary>Writing voice: <b id="am-voice-now">…</b></summary><div class="am-voices" id="am-voices" role="radiogroup" aria-label="The owl's voice"></div><p class="small muted" id="am-voice-st"></p></details>
   <style>
   #agent-mode .am-voices{display:grid;gap:.45rem;margin:.5rem 0 .2rem}
   #agent-mode .am-voices label{display:grid;grid-template-columns:auto 1fr;gap:.15rem .5rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);cursor:pointer}
@@ -619,7 +655,7 @@
 <p class="stats">Changes apply right away and are saved on this device only.</p>
 {% endblock %}
 {% block footer %}New devices start with {{ ap.style|capitalize }}. The default lives in config/settings.yaml (web.appearance).{% endblock %}
-{% block scripts %}<script src="{{ root }}construction.js" defer></script>
+{% block scripts %}<script src="{{ root }}voice.js" defer></script><script src="{{ root }}construction.js" defer></script>
 <script>
 // Settings at a glance (owner, 2026-11-16): one tile per area with its current state; a tap scrolls to it and flashes
 // it. A row of chips sticks to the top once the tiles scroll away. Everything stays on this one page.

@@ -17,10 +17,15 @@
     for (var i = 0; i < pref.length; i++) { var v = vs.find(function (x) { return x.name.indexOf(pref[i]) === 0; }); if (v) return v; }
     return vs[0] || null;
   }
-  function stop() { if (canSpeak) speechSynthesis.cancel(); box.classList.remove("speaking"); btn.textContent = "Listen"; }
+  function stop() { if (window.paVoice) paVoice.stop(); else if (canSpeak) speechSynthesis.cancel(); box.classList.remove("speaking"); btn.textContent = "Listen"; }
   function speak() {
     if (!brief || !canSpeak) { note.textContent = canSpeak ? "" : "This browser cannot speak."; return; }
-    if (speechSynthesis.speaking) { stop(); return; }
+    if (box.classList.contains("speaking")) { stop(); return; }
+    if (window.paVoice) {  // the voice picked in Settings, Agent (voice.js)
+      box.classList.add("speaking"); btn.textContent = "Stop";
+      paVoice.speak(brief.headline + ". " + brief.text, { onend: function () { box.classList.remove("speaking"); btn.textContent = "Listen"; } });
+      return;
+    }
     utter = new SpeechSynthesisUtterance(brief.headline + ". " + brief.text);
     var v = pickVoice(); if (v) utter.voice = v;
     utter.rate = 1.0; utter.pitch = 1.0;
@@ -461,6 +466,7 @@
     row.innerHTML = '<button type="button" data-v="1" aria-label="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful">👎</button>' +
       '<textarea class="grow" rows="1" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
       '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>' +
+      (window.paVoice && paVoice.ok ? '<button type="button" data-v="listen" aria-label="Listen to this message">🔊</button>' : "") +
       (li._role === "agent" ? '<button type="button" data-v="clear">' + (li._cleared ? "Not cleared" : "✓ Cleared") + '</button>' : "");
     var inp = row.querySelector("textarea");
     inp.value = fb.note || "";
@@ -478,6 +484,12 @@
       if (!b) return;
       e.stopPropagation();
       if (b.dataset.v === "share") { share(li._text); return; }
+      if (b.dataset.v === "listen") {  // the owl reads this message in the voice picked in Settings, Agent
+        if (b.getAttribute("aria-pressed") === "true") { paVoice.stop(); return; }
+        b.setAttribute("aria-pressed", "true");
+        paVoice.speak(li._text, { onend: function () { b.setAttribute("aria-pressed", "false"); } });
+        return;
+      }
       if (b.dataset.v === "clear") {   // the owner: this is cleared, stop bringing it up unless something really changes
         fetch(api + "active/cleared", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message_id: Number(li.dataset.mid), on: !li._cleared }) })
@@ -548,11 +560,14 @@
       .then(function (j) {
         if (!j) return;
         if (!j.enabled) { setActive(false); return; }
-        var said = false;
+        var said = false, aloud = [];
         (j.messages || []).forEach(function (m) {
           if (m.id <= lastId || logEl.querySelector('li[data-id="' + m.id + '"]')) return;
           activeBubble(m, true); pendingCards(m); lastId = Math.max(lastId, m.id); said = said || m.role === "agent";
+          if (m.role === "agent" || (m.role === "house" && /^⏰/.test(m.text || ""))) aloud.push(m.text);  // new thoughts and reminders
         });
+        // read aloud while the app is open, when this device asked for it (Settings, Agent, Speaking voice)
+        if (aloud.length && window.paVoice && paVoice.auto() && !paVoice.speaking()) paVoice.speak(aloud.join(". "));
         activeFoot(j);
         if (said) { scrollEnd(); talk(); if (eye && box.classList.contains("act-hidden")) eye.classList.add("has-new"); }  // a dot while hidden
       }).catch(function () {});

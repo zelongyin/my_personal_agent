@@ -20,8 +20,8 @@
 </article>
 {% endblock %}
 {% block footer %}{% if b.model %}Written by {{ b.model }} · {% endif %}from the briefings table · built {{ built_at }}{% endblock %}
-{% block scripts %}<script>
-// Listen: the phone's own voice reads the briefing (same voice choice as the Agent card, apps/briefing/static/briefing.js).
+{% block scripts %}<script src="{{ root }}voice.js"></script><script>
+// Listen: the phone's own voice reads the briefing, in the voice picked in Settings, Agent (voice.js; apps/briefing).
 (function () {
   var box = document.getElementById("hs"), btn = document.getElementById("hs-listen"), note = document.getElementById("hs-note");
   var canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -36,6 +36,12 @@
   }
   function stop() { speechSynthesis.cancel(); box.classList.remove("speaking"); btn.textContent = "Listen"; }
   btn.addEventListener("click", function () {
+    if (window.paVoice) {
+      if (box.classList.contains("speaking")) { stop(); return; }
+      box.classList.add("speaking"); btn.textContent = "Stop";
+      paVoice.speak(text, { onend: function () { box.classList.remove("speaking"); btn.textContent = "Listen"; } });
+      return;
+    }
     if (speechSynthesis.speaking) { stop(); return; }
     var u = new SpeechSynthesisUtterance(text), v = pickVoice(); if (v) u.voice = v;
     u.rate = 1.0; u.pitch = 1.0; u.onend = stop; u.onerror = function () { stop(); note.textContent = "Could not speak."; };

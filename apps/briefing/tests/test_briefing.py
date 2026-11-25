@@ -75,6 +75,8 @@ def test_dry_run_writes_and_publishes(tmp_path):
     j = json.loads((site / "private" / "briefing.json").read_text())
     assert j["headline"] == "A quiet start to the day" and "Mock briefing" in j["text"]
     assert "speechSynthesis" in (site / "private" / "briefing.js").read_text()
+    voice = (site / "private" / "voice.js").read_text()  # the speaking voice: the phone's own voices, natural ones first
+    assert "window.paVoice" in voice and "premium" in voice and "pa.voice" in voice
     assert brun.main(["--dry", "--db", str(dbp), "--site", str(site)]) == 0  # exists → no second write
     c = db.connect(dbp)
     assert c.execute("SELECT COUNT(*) FROM runs WHERE app='briefing'").fetchone()[0] == 1
