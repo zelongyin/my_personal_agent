@@ -400,3 +400,9 @@
 **Why:** the resource role's notice.
 **Open:** (nothing new)
 **Owner said:** (relayed) the rename.
+
+## 2026-11-25 · back end ("261114 back end 2"): the Mail page rebuild is resource's, at the owner's ask
+**Did:** The resource role is rebuilding the Mail page (owner's ask): a Top group, one collapsed group per kind as one-line rows, a cap, and display expiry after two weeks. Sent what must stay (the rules section and rule tag, events, Done with the state sync, feedback, copies), that the page rebuilds every 5 minutes (keep bodies() to the rows shown), the thresholds, and to keep module.md and test_build true. I stay out of apps/mailbox/build.py and pages/mailbox.html until they commit.
+**Why:** the resource role's heads-up.
+**Open:** run the mailbox tests on their commit.
+**Owner said:** (relayed) rebuild the Mail page; "the agent is not supposed to render a complete mail database".
