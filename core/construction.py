@@ -136,6 +136,23 @@ def withdraw(conn: sqlite3.Connection, source: str, ends_with: str, **match) -> 
     return None
 
 
+FINISHED = ("done", "discarded", "undone", "failed")  # rounds whose requests may go back to the queue
+
+
+def requeue(conn: sqlite3.Connection, inbox_id: int) -> int | None:
+    """A request a finished round took but did not build (a builder may leave one, saying why) goes back to the queue,
+    to be ticked for a later round. Returns the round it came from, or None when it is waiting already or its round
+    is still building or waiting for review."""
+    r = conn.execute("SELECT i.id, i.job_id, j.status FROM inbox i LEFT JOIN jobs j ON j.id = i.job_id WHERE i.id = ?"
+                     " AND i.handled_at IS NOT NULL", (inbox_id,)).fetchone()
+    if r is None or r["job_id"] is None or r["status"] not in FINISHED:
+        return None
+    conn.execute("UPDATE inbox SET handled_at = NULL, job_id = NULL WHERE id = ?", (inbox_id,))
+    inbox.reply(conn, inbox_id, f"back in the queue from build round #{r['job_id']}, by the owner", role="system")
+    conn.commit()
+    return int(r["job_id"])
+
+
 def dismiss(conn: sqlite3.Connection, inbox_id: int) -> bool:
     """Take a request out of the next round without deleting it (handled, no job)."""
     n = conn.execute("UPDATE inbox SET handled_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND handled_at IS NULL",

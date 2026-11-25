@@ -1052,6 +1052,17 @@ def construction_restart(job_id: int, m: PickIn | None = None, login: str = Depe
         raise HTTPException(409, str(e)) from e
 
 
+@app.post("/api/construction/request/{inbox_id}/requeue")
+def construction_requeue(inbox_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    """Put a request a finished round did not build back in the queue (the owner's tap under Rounds)."""
+    from core import construction as con
+
+    job = con.requeue(c, inbox_id)
+    if job is None:
+        raise HTTPException(409, "that request is waiting already, or its round is not finished")
+    return {"ok": True, "inbox_id": inbox_id, "from_round": job}
+
+
 @app.post("/api/construction/rounds/{job_id}/{action}")
 def construction_round_action(job_id: int, action: str, login: str = Depends(owner_login), c=Depends(conn)):
     """Deploy (fast-forward main, rebuild, restart the API if its code changed), discard, or undo (git revert) a round."""

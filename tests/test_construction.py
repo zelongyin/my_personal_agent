@@ -159,3 +159,18 @@ def test_a_round_says_when_it_starts_and_ends(conn, tmp_path):
     assert rows[1]["cost_usd"] == 2.5 and rows[1]["error"] == "tests failed"
     said = [r["text"] for r in conn.execute("SELECT text FROM active_messages ORDER BY id")]
     assert any(f"round #{job} started" in t for t in said) and any(f"round #{job} failed" in t for t in said)
+
+
+def test_a_request_a_finished_round_left_goes_back_to_the_queue(conn, tmp_path):
+    a = con.file_request(conn, "o", "Owl house search")
+    b = con.file_request(conn, "o", "Calendar rule cards")
+    j = con.queue(conn, workdir=tmp_path / "jobs")["job_id"]
+    assert con.requeue(conn, a) is None  # its round is still queued
+    conn.execute("UPDATE jobs SET status = 'done' WHERE id = ?", (j,))
+    conn.commit()
+    assert con.requeue(conn, a) == j
+    assert [r["id"] for r in con.pending(conn)["requests"]] == [a]
+    assert con.requeue(conn, a) is None  # waiting already
+    note = conn.execute("SELECT text FROM conversation WHERE inbox_id = ? AND role = 'system' ORDER BY id DESC LIMIT 1", (a,)).fetchone()["text"]
+    assert note == f"back in the queue from build round #{j}, by the owner"
+    assert conn.execute("SELECT job_id FROM inbox WHERE id = ?", (b,)).fetchone()["job_id"] == j  # the other stays with its round

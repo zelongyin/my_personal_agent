@@ -91,7 +91,8 @@
         if (r.error) html += '<p class="err">' + esc(r.error) + "</p>";
         if (r.requests && r.requests.length) {
           html += '<ul class="rq">' + r.requests.map(function (q) {
-            var t = "<span><b>#" + q.id + "</b> " + esc(q.text) + (q.waiting ? ' <i class="muted">(back in the queue)</i>' : "") + "</span>";
+            var t = "<span><b>#" + q.id + "</b> " + esc(q.text) + (q.waiting ? ' <i class="muted">(back in the queue)</i>' : "") + "</span>" +
+              (q.can_requeue ? ' <button type="button" class="del" data-requeue="' + q.id + '">Back to the queue</button>' : "");
             return "<li>" + (r.can_restart ? '<label class="pick"><input type="checkbox" data-rq="' + q.id + '" checked>' + t + "</label>" : t) + "</li>";
           }).join("") + "</ul>";
         }
@@ -124,6 +125,15 @@
       undo: "Undo this deployed build? Its commits are reverted on main and the site rebuilt.",
       restart: "Run this build again as a new round, with the ticked requests and its finished commits? Unticked requests go back to the queue."
     };
+    roundsList.addEventListener("click", function (e) {  // a request this round took but did not build goes back to the queue
+      var rq = e.target.closest("button[data-requeue]"); if (!rq) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!confirm("Put request #" + rq.dataset.requeue + " back in the queue, to tick for a later round?")) return;
+      rq.disabled = true;
+      fetch(api + "construction/request/" + rq.dataset.requeue + "/requeue", { method: "POST" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); load(); })
+        .catch(function (err) { rq.disabled = false; status.textContent = "Not put back: " + err.message; });
+    }, true);
     roundsList.addEventListener("click", function (e) {
       var a = e.target.closest("[data-act]"); if (!a) return;
       var rd = a.closest(".rd"), id = rd.dataset.id, act = a.dataset.act;

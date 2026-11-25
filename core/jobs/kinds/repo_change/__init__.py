@@ -625,7 +625,9 @@ def rounds(conn: sqlite3.Connection, limit: int = 8) -> list[dict]:
         p = payload(r)
         b = p.get("batch") or {}
         ids = [int(i) for i in b.get("inbox_ids") or []]
-        reqs = [{"id": q["id"], "text": q["text"][:240], "waiting": q["handled_at"] is None}
+        done = r["status"] in ("done", "discarded", "undone", "failed")  # its requests may go back to the queue
+        reqs = [{"id": q["id"], "text": q["text"][:240], "waiting": q["handled_at"] is None,
+                 "can_requeue": done and q["handled_at"] is not None and not p.get("restarted_as")}
                 for q in conn.execute(f"SELECT id, text, handled_at FROM inbox WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", ids)] if ids else []
         seed = p.get("seeded") or {}
         commits = _git(["log", "--format=%h %s", f"{p['base']}..{p['branch']}"], ROOT, check=False).splitlines() \
