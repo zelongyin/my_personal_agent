@@ -447,3 +447,9 @@
 **Why:** the architect's go on the backup of what the app writes (the owner's request for a GitHub backup).
 **Open:** data/ stays out (the database backup covers it). The owner can veto; the change is one helper.
 **Owner said:** (relayed) back up the house.
+
+## 2026-11-25 04:10 · back end ("261114 back end 2"): the owl's rule access, and Plassys maintenance in the calendar
+**Did:** Checked the owner's question with a screenshot of the owl's chat. Round #9 built only #35 (notifications in the chat) and held #36, #37, #38 (rule edit permissions) and #42 for the round after #8, because they change the owl's tools; #38 also waits for a design choice (calendar filtering is the owner's policy file, not rules like mail rules). The owl's "Noted for the future" only wrote its own memory. What hides "Plassys Maintenance" (Nov 24, priority 2, folded) is rule 1 of config/calendar-policy.md. Tried to add the owner's exemption to rule 1 and re-sync; the auto-mode check refused the edit to the owner's policy file without their explicit ask, so nothing changed. Closed the stale Board item taste-distill (the owner approved proposal #1 on 11-17; kept in the closed list).
+**Why:** owner: "Can you check rule as part of the owl's access. Is it added by the new run?"; the architect's note on taste-distill.
+**Open:** the owner's yes to put the exemption in their policy file (one line; the next sync re-ranks 56 events for a fraction of a cent); the design choice for #38.
+**Owner said:** as above; in the owl's chat: "Plassys maintenance calendar events are exempt from the calendar filter".
