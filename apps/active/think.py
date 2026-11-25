@@ -22,7 +22,7 @@ from core.llm.reader import DATA_PREAMBLE
 
 from . import sources, store
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v3.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v4.md"  # v4: the owner's pick of voice
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -158,7 +158,14 @@ def system_prompt(c: dict, conn=None) -> tuple[str, str]:
     lim = store.sub(c, "limits")
     return p.render(agent_name=s.owner.agent_name, owner_name=s.owner.name.split()[0] if s.owner.name else "the owner",
                     profile=compact_profile(profile_text()), memory=memory_text(conn), max_words=str(lim.get("max_words", 45)),
-                    max_pieces=str(lim.get("pieces_per_update", 5)), per_day=str(lim.get("pieces_per_day", 8))), p.version
+                    max_pieces=str(lim.get("pieces_per_update", 5)), per_day=str(lim.get("pieces_per_day", 8)),
+                    voice=voice_line(conn, c)), p.version
+
+
+def voice_line(conn, c: dict) -> str:
+    """The owner's pick of voice as one rule for the prompt ('' for the voice as built)."""
+    _, how = store.voice(conn, c)
+    return f"- Your voice, the owner's pick: {how} The rules above still hold; the voice changes how it sounds, never what is true." if how else ""
 
 
 def feedback_text(conn, n: int = 10) -> str:

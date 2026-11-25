@@ -211,7 +211,7 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
     hist = store.thread(conn)[-int(store.sub(c, "reply").get("thread", 16)):]
     prompt = load_prompt(bchat.PROMPT_FILE)
     device = ("<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in bchat.APPEARANCE_KEYS)
-              + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + memo_block(conn) + _pieces(conn, hist))
+              + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + voice_note(conn, c) + memo_block(conn) + _pieces(conn, hist))
     from .think import compact_profile
     # the cache mark sits on the last block: a question that looks something up makes a second call, which then reads
     # the whole context from the cache instead of paying for it again (and so does a question asked within 5 minutes)
@@ -344,6 +344,12 @@ def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str
             said = f"Filed as request #{filed}, but no round started ({e}); start one from Feedback, Construction."
     store.add_message(conn, "house", said)
     return {**store.state(conn), "request_filed": filed, "round": job}
+
+
+def voice_note(conn, c: dict) -> str:
+    """The owner's pick of voice, so answers sound like the owl's own messages ('' for the voice as built)."""
+    _, how = store.voice(conn, c)
+    return f"Your voice, the owner's pick, in answers too: {how} It changes how you sound, never what is true.\n\n" if how else ""
 
 
 def done_lines(r, saved: int | None, kept_picture: bool = False) -> list[str]:

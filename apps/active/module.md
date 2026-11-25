@@ -10,7 +10,7 @@ sources:
   owner chat: {origin: owner, access: "what the owner types and rates"}
 goal:
   does: "Decide what new data is worth telling you, and fold your ratings into its notes"
-  prompt: [prompts/think.v3.md, prompts/distill.v1.md]
+  prompt: [prompts/think.v4.md, prompts/distill.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
@@ -33,6 +33,8 @@ routes:
   - GET /api/active/reminders
   - POST /api/active/reminders
   - DELETE /api/active/reminders/{rid}
+  - GET /api/active/voices
+  - POST /api/active/voice
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
@@ -50,6 +52,8 @@ flow:
 ## What it is for
 
 The owl volunteers short pieces about new mail, events, to-dos, the digest's picks and big market moves, at most eight a day and never in quiet hours. Off by default; Settings, Agent switches it on.
+
+It writes in the voice you pick under Settings, Agent, Voice (app.yaml `voices`: as built, a texting labmate, a warm assistant, a wry colleague or a gentle owl), in its own messages and its answers alike; the voice changes how it sounds, never what is true.
 
 It also keeps the reminders you book through it ("remind me at 3 pm to check the EBPG"): the chat drafts one, your Save books it (`reminders.py`), and at its time the loop sends a push to your phone and a line in the chat, whether or not the mode is on, quiet hours included, once. Settings, Notifications lists the ones waiting.
 

@@ -358,3 +358,9 @@
 **Why:** the owner's ask of 11-23, now usable from either chat.
 **Open:** the first real reminder is the live test of the push.
 **Owner said:** (nothing new)
+
+## 2026-11-24 · back end ("261114 back end 2"): five voices for the owl, picked in Settings
+**Did:** Rewrote six real owl messages in four voices with Opus (two tries; the first came out too close to the voice as built), 11¢ recorded in active_calls as kind test; the side-by-side is the Dev note "The owl's voices". Made them live: app.yaml `voices` (plain, texting, assistant, wry, owl, each with a sample), the pick in kv `active.voice`, prompt think.v4 adds a voice rule, answers get the same line (`reply.voice_note`); GET /api/active/voices and POST /api/active/voice (a house line on a change); Settings, Agent, Voice lists them with samples. 360 tests; checked the picker on a phone-sized screen; pa-api restarted.
+**Why:** owner: "Can you try a few more human-like voices for the owl?"
+**Open:** the owner picks one; as built stays until then.
+**Owner said:** as above.

@@ -53,6 +53,28 @@ def day_start(now: dt.datetime | None = None) -> str:
 
 # ---- the switch ---------------------------------------------------------------------------------------------------
 
+VOICE_KEY = "active.voice"  # the owner's pick of the owl's voice (app.yaml voices); unset = app.yaml voice
+
+
+def voices(c: dict | None = None) -> dict[str, dict]:
+    """app.yaml voices: name → {label, how, sample}; 'plain' (the voice as built) is always there."""
+    v = dict((c if c is not None else cfg()).get("voices") or {})
+    v.setdefault("plain", {"label": "As now", "how": "", "sample": ""})
+    return {k: {"label": str(x.get("label") or k), "how": str(x.get("how") or ""), "sample": str(x.get("sample") or "")}
+            for k, x in v.items() if isinstance(x, dict)}
+
+
+def voice(conn: sqlite3.Connection | None, c: dict | None = None) -> tuple[str, str]:
+    """(name, how) of the voice the owl writes in now: the owner's pick, else app.yaml's default, else plain."""
+    from core.db import kv_get
+
+    c = c if c is not None else cfg()
+    vs = voices(c)
+    name = (kv_get(conn, VOICE_KEY) if conn is not None else None) or str(c.get("voice") or "plain")
+    name = name if name in vs else "plain"
+    return name, vs[name]["how"]
+
+
 UNCAP_KEY = "active.uncapped_day"  # the local date on which the owner lifted the owl's spending caps
 
 

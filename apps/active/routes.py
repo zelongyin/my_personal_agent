@@ -87,3 +87,31 @@ def reminder_remove(rid: int, login: str = Depends(owner_login), c=Depends(conn)
         raise HTTPException(404, "no such waiting reminder")
     store.add_message(c, "house", f"Took off the reminder for {reminders.when_words(row['at'])}: {row['text']} (reminder #{rid}).")
     return {"ok": True}
+
+
+# ---- the owl's voice (app.yaml voices; the owner's pick is kv active.voice) ----------------------------------------------
+
+class VoiceIn(BaseModel):
+    voice: str = Field(min_length=1, max_length=40)
+
+
+@router.get("/api/active/voices")
+def voices_list(login: str = Depends(owner_login), c=Depends(conn)):
+    """The voices the owl can write in, each with a sample line, and the one it uses now."""
+    now, _ = store.voice(c)
+    return {"current": now, "voices": [{"name": k, "label": v["label"], "sample": v["sample"]} for k, v in store.voices().items()]}
+
+
+@router.post("/api/active/voice")
+def voice_set(m: VoiceIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner picks the owl's voice. Said in the chat, so it is on record and the next answer knows."""
+    from core.db import kv_set
+
+    vs = store.voices()
+    if m.voice not in vs:
+        raise HTTPException(422, "no such voice")
+    was, _ = store.voice(c)
+    kv_set(c, store.VOICE_KEY, m.voice)
+    if m.voice != was:
+        store.add_message(c, "house", f"The owner switched the owl's voice to “{vs[m.voice]['label']}”.")
+    return {"current": m.voice}

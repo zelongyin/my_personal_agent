@@ -857,3 +857,32 @@ def test_the_owl_drafts_a_reminder_and_keeps_it_until_a_tap(conn, monkeypatch):
     m = next(x for x in store.state(conn)["messages"] if x["id"] == out["message_id"])
     assert m["drafts"]["reminder_draft"]["text"] == "check the EBPG"  # shown again until Save or Not now
     assert store.resolve_draft(conn, out["message_id"], "reminder_draft")
+
+
+def test_the_owners_pick_of_voice_reaches_looks_and_answers(conn, monkeypatch):
+    """Settings, Agent, Voice: the pick goes into the look's prompt and the answer's context, and plain adds nothing."""
+    from apps.active import think
+
+    c = store.cfg()
+    plain, _ = think.system_prompt(c, conn)
+    assert store.voice(conn, c) == ("plain", "") and "the owner's pick" not in plain
+    from core.db import kv_set
+    kv_set(conn, store.VOICE_KEY, "texting")
+    sys_text, version = think.system_prompt(c, conn)
+    assert version == "think.v4" and "Your voice, the owner's pick: A friend in your lab texting you." in sys_text
+    system, _ = reply.context_for(conn, "hi", c)
+    assert any("in answers too: A friend in your lab texting you." in b["text"] for b in system)
+    kv_set(conn, store.VOICE_KEY, "no-such-voice")  # a voice taken out of app.yaml falls back to plain
+    assert store.voice(conn, c)[0] == "plain"
+
+
+def test_voice_routes(client):
+    assert client.get("/api/active/voices").status_code == 403
+    j = client.get("/api/active/voices", headers=OWNER).json()
+    assert j["current"] == "plain" and {"plain", "texting", "assistant", "wry", "owl"} <= {v["name"] for v in j["voices"]}
+    assert all(v["sample"] for v in j["voices"])
+    assert client.post("/api/active/voice", json={"voice": "wry"}, headers=OWNER).json() == {"current": "wry"}
+    assert client.post("/api/active/voice", json={"voice": "shouty"}, headers=OWNER).status_code == 422
+    assert client.get("/api/active/voices", headers=OWNER).json()["current"] == "wry"
+    lines = [m["text"] for m in store.thread(db.connect()) if m["role"] == "house"]
+    assert lines[-1] == "The owner switched the owl's voice to “Wry colleague”."
