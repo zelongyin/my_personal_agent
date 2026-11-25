@@ -94,7 +94,7 @@ def pending(conn: sqlite3.Connection) -> dict:
 def file_request(conn: sqlite3.Connection, login: str, text: str, source: str = "feedback-tab", context: dict | None = None,
                  role: str | None = None) -> int:
     """One request from the owner, with whatever context the door had. `role` (backend, frontend, wiki, construction,
-    games) tags whose team memory the round's brief carries; untagged requests get every role's. Returns the inbox id."""
+    resource) tags whose team memory the round's brief carries; untagged requests get every role's. Returns the inbox id."""
     text = text.strip()
     if not text:
         raise ConstructionError("say what you want changed")
