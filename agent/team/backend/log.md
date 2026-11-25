@@ -370,3 +370,9 @@
 **Why:** owner: "Oh I mean the audio sounds that the owl can speak (for both briefing and notification messages)".
 **Open:** a push notification cannot speak on iPhone (web push only shows text), so speaking happens in the app. Cloud neural voices would sound more human but send the text to another company, need a key in .env and cost about a cent a briefing: the owner's call.
 **Owner said:** as above.
+
+## 2026-11-24 23:20 · back end ("261114 back end 2"): the owl's answers on Sonnet; trial item closed
+**Did:** Checked the architect's 2a1e710 against the code: looks resolve to Opus 5.5, answers to Sonnet 5.5. Answered and closed the Board item active-agent-try (kept in the closed list). Memory updated.
+**Why:** the owner chose to try Sonnet for answers after reading the trial log (relayed by the architect).
+**Open:** requests #36 (owl reads the house) and #37 (owl asks the web) wait for a round; Ideas owl-model-pick and owl-cache-hour wait for the owner.
+**Owner said:** (relayed) try Sonnet.

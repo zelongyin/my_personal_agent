@@ -50,20 +50,11 @@ items:
       both files, short-lived states get an end date. Nothing changes until you tap Approve; a proposal costs a few cents.'
     'on': '2026-11-16'
     by: backend
-- id: active-agent-try
-  title: 'Owl trial over: ask for the review'
-  text: 'The Opus 5.5 vs Sonnet 5.5 trial ended Tue Nov 17, 06:30, and Opus speaks alone until you pick. Ask the back end
-    for the review when you want it: both models'' looks and answers are kept side by side.'
-  who: owner
-  role: backend
-  since: '2026-11-14'
-  note: 'Report with side-by-side examples: Dev → Notes → Owl trial report. The trial spent $3.04 in all, a few cents past
-    its $3 because the stop is checked before each call.'
 - id: slack-which-workspace
   title: 'Slack: which workspace?'
-  text: 'The Slack report is up (Dev, Notes, How the agent could work with Slack): say which workspace and channels you
-    mean, and whether you may install an app there, and a read-only Slack piece can be built.'
+  text: 'The Slack report is up (Dev, Notes, How the agent could work with Slack): say which workspace and channels you mean,
+    and whether you may install an app there, and a read-only Slack piece can be built.'
   who: owner
   role: backend
   since: '2026-11-22'
-  note: 'Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.'
+  note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
