@@ -68,3 +68,10 @@ industry that supplies their compute.
 - AI coverage with nothing in it: hype and "this changes everything" takes, leaderboard chatter with no
   method, funding and valuation gossip, cryptocurrency and web3, consumer gadget reviews and launch rumours.
 - Stock promotion and listicles ("3 stocks to buy now"), price-target churn, cryptocurrency price commentary, personal-finance and retirement advice, and market news with no fact in it beyond the price move.
+
+## Learned from votes
+
+- IBM quantum news is welcome in any form: new processors and roadmaps, system deployments, even patents on sharing quantum computers. Three votes agree. <!-- votes: 3, 7, 21 -->
+- AI used on quantum software and theory is of interest, not only on calibration and decoding: shrinking circuit resource counts, formally verified quantum programs, AI-assisted proofs about speedups. Three votes agree. <!-- votes: 2, 6, 17 -->
+- Neutral-atom company news (Atom Computing, QuEra) is worth seeing, such as government awards and AI-assisted resource reductions. Two votes agree, so this is still tentative. <!-- votes: 33, 17 -->
+- For quantum company earnings and results, I want the roadmap and outlook, not the quarter's numbers. This rests on one vote, so it is weak. <!-- votes: 12 -->
