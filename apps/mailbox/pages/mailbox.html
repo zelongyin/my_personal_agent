@@ -125,7 +125,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 {% include "_worknav.html" %}
 <p class="sub">What to read first, then everything else by kind. The last {{ days }} days{% if aged %}; {{ aged }} older messages are no longer listed{% endif %}.</p>
 
-<div class="band">Top <span class="small muted">({{ top|length }}{% if top %} · {{ threshold }}+ or waiting on a reply{% endif %})</span></div>
+<div class="band">Top <span class="small muted">({{ top|length }}{% if top %} · {{ threshold }}+ or waiting on a reply, last {{ top_days }} days{% endif %})</span></div>
 <section id="ml-top">{% for m in top %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing waiting.</p>{% endfor %}</section>
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>

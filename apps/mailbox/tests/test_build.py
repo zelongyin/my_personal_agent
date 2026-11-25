@@ -94,3 +94,38 @@ def test_a_group_is_capped_and_says_how_many_are_not_listed(tmp_path, monkeypatc
     g = ctx["groups"][0]
     assert g["n"] == 5 and g["hidden"] == 3
     assert [m["priority"] for m in g["rows"]] == [4, 3]              # highest priority first
+
+
+def test_top_runs_a_shorter_window_than_the_groups(tmp_path, monkeypatch):
+    """Top is meant to be a screenful: a higher bar and a shorter window than the groups below it."""
+    from apps.mailbox import build as mb
+    from core import db
+
+    monkeypatch.setattr(mb, "cfg", lambda: {"priority_threshold": 9, "show_days": 14, "top_days": 7, "group_cap": 120})
+    conn = db.connect(str(tmp_path / "t.sqlite"))
+    db.init(conn)
+    _mail(conn, 1, kind="work", priority=9, days_ago=2)      # Top
+    _mail(conn, 2, kind="work", priority=9, days_ago=10)     # too old for Top, still in the group
+    _mail(conn, 3, kind="work", priority=8, days_ago=1)      # under the bar, still in the group
+    _mail(conn, 4, kind="work", priority=2, days_ago=1, needs_reply=1)  # Top: waiting on a reply
+    conn.commit()
+    ctx = {}
+    monkeypatch.setattr(mb.web_build, "write", lambda path, text: path)
+    real_env = mb.web_build.env
+
+    def spy_env():
+        e = real_env()
+        tpl = e.get_template
+
+        def get(name):
+            t = tpl(name)
+            t.render = lambda **kw: (ctx.update(kw), "")[1]
+            return t
+        e.get_template = get
+        return e
+
+    monkeypatch.setattr(mb.web_build, "env", spy_env)
+    mb.build(conn, site_root=tmp_path / "site", log=lambda *_: None)
+    assert sorted(m["item_id"] for m in ctx["top"]) == [1, 4]
+    assert ctx["top_days"] == 7
+    assert sorted(m["item_id"] for m in ctx["groups"][0]["rows"]) == [1, 2, 3, 4]   # the group keeps them all

@@ -12,7 +12,8 @@ cold_start_days: 3              # first run: only messages from the last N days
 max_per_run: 200
 show_days: 14                   # the page lists the last N days; older mail stays in the archive, unlisted (owner, 2026-11-25)
 group_cap: 120                  # rows per group, so the page never carries the whole mailbox
-priority_threshold: 7           # >= this → "Priority" section
+priority_threshold: 9           # >= this (or needs a reply) → the Top section
+top_days: 7                     # Top covers the last week; the groups below cover show_days (owner, 2026-11-25)
 alert_threshold: 8              # >= this → push notification to the installed app (no email)
 alert_email: false              # owner: no alert emails
 events_from_mail: true          # a dated event the triage finds in a message (seminar, deadline, appointment) is written to the calendar below

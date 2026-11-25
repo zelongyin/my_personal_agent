@@ -237,3 +237,14 @@ layout; and a fixture pinned to 2026-11-09 fell out of the 14-day window, so `me
 the pipeline test dates its mail to yesterday.
 **Open:** feedback on a message is only on Top cards; from a row you can open it and press Done but not vote.
 Moving the vote into the dialog would give every message feedback with one set of controls. Not done.
+
+## 2026-11-25 · resource — Top tightened to a screenful
+**Did:** `priority_threshold` 7 → 9 and a new `top_days: 7`, so Top runs a higher bar and a shorter window
+than the groups below (which keep `show_days: 14`). Top went 79 → 8 cards; the page 364 KB → 283 KB. A test
+covers it: an item too old for Top or under its bar still appears in its group.
+**Why:** back end flagged that Top held 79 cards over two weeks, which is a second inbox, and the owner agreed
+to tighten it.
+**My error, stated:** I told the owner 9+ over 7 days would land "around 20". It is 8. I misread my own table,
+which said 9. The settings are one line each, so it is cheap to change, but the number I gave was wrong.
+**Also:** fixed a ruff finding in `apps/active/store.py` (extraneous parentheses) that was failing `make lint`
+on main. Not my file; back end had just fixed one of mine, so I returned it. One character.

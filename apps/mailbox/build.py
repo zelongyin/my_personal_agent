@@ -91,9 +91,14 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     def order(rs):
         return sorted(rs, key=lambda r: (-(r["priority"] or 0), r["published_at"] or ""), reverse=False)
 
-    top = sorted([r for r in open_rows if (r["priority"] or 0) >= thr or r["needs_reply"]],
-                 key=lambda r: (-(r["priority"] or 0), r["published_at"] or ""))
-    top = sorted(top, key=lambda r: -(r["priority"] or 0))
+    # Top is meant to be a screenful, so it runs tighter than the groups: a shorter window and a higher bar.
+    # At 7+ over 14 days it held 79 cards, which is a second inbox (owner, 2026-11-25).
+    top_days = int(c.get("top_days", days))
+    top_cut = (dt.datetime.now(tz).date() - dt.timedelta(days=top_days)).isoformat()
+    top = [r for r in open_rows
+           if ((r["priority"] or 0) >= thr or r["needs_reply"]) and (r["published_at"] or "")[:10] >= top_cut]
+    top.sort(key=lambda r: (r["published_at"] or ""), reverse=True)   # newest first
+    top.sort(key=lambda r: -(r["priority"] or 0))                     # then priority, highest first
     groups = []
     for kind, label in KIND_GROUPS:
         rs = [r for r in open_rows if (r["kind"] or "other") == kind]
@@ -109,7 +114,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     ctx = {
         "learned_at": learned[0] if learned else "",
         "events": events,
-        "top": top, "groups": groups, "aged": aged, "days": days, "cap": cap,
+        "top": top, "groups": groups, "aged": aged, "days": days, "cap": cap, "top_days": top_days,
         "done": [r for r in rows if r["status"] == "done"],
         "untriaged": sum(1 for r in open_rows if r["priority"] is None),
         "n_open": len(open_rows), "threshold": thr, "public": False, "tab": "work", "sub": "mail", "root": "", "archived": False, "sections": None, "day": None,
