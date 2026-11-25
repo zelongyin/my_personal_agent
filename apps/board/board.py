@@ -179,7 +179,7 @@ def load_closed(path: Path | None = None) -> list[dict]:
     return [c for c in ((yaml.safe_load(cp.read_text(encoding="utf-8")) or {}).get("closed") or []) if isinstance(c, dict)]
 
 
-ROLES =("backend", "frontend", "wiki", "construction", "games", "architect")
+ROLES =("backend", "frontend", "wiki", "construction", "resource", "architect")
 
 
 def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]:

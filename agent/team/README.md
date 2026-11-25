@@ -16,7 +16,7 @@ agent/team/
 ```
 
 Roles today: `backend` (pipelines, API, data, ops), `frontend` (shell, styles, scenes), `wiki` (wiki section,
-diary), `construction` (feedback inbox, rounds, worker), `games`, `architect` (direction, decisions, the Blog; invoked with the
+diary), `construction` (feedback inbox, rounds, worker), `resource` (sources, outside data, games, later plugins), `architect` (direction, decisions, the Blog; invoked with the
 strongest model, see its charter). A new role is a new folder with the three files.
 
 ## The loop every agent follows

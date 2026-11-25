@@ -50,7 +50,7 @@ a task read `shared/memory.md`, your role's `memory.md` and the last three entri
 every task append one handoff to `log.md` (Did / Why / Open / Owner said) and fold durable facts into `memory.md`,
 one line each, under sixty lines, pruning what went stale. Distilled summaries only, never transcripts; written from
 the owner's requests and your own work, never from fetched content; no secrets. Roles: backend, frontend, wiki,
-construction, games, architect (direction and decisions; invoked with the strongest model). Commit the memory files by path with the change they belong to.
+construction, resource, architect (direction and decisions; invoked with the strongest model). Commit the memory files by path with the change they belong to.
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,

@@ -128,7 +128,7 @@ MEMORY_TOOL = {
                    "about how the house works or what was decided, not for today's news.",
     "input_schema": {
         "type": "object",
-        "properties": {"role": {"type": "string", "enum": ["shared", "frontend", "backend", "wiki", "construction", "games", "architect"]}},
+        "properties": {"role": {"type": "string", "enum": ["shared", "frontend", "backend", "wiki", "construction", "resource", "architect"]}},
         "required": ["role"],
         "additionalProperties": False,
     },

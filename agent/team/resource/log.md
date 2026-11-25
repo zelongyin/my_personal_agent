@@ -1,4 +1,6 @@
-# Games handoffs (newest last)
+# Resource handoffs (newest last)
+
+*The role was named `games` until 2026-11-25; entries before then say so in their headings.*
 
 ## 2026-11-11 · games (interactive session, catch-up handoff)
 **Did:** Minesweeper furniture end to end: Games tab + Home room (`fe22a68`), styles and cells-across zoom with a scrolling board (same commit), Classic/10-cells defaults and Mine setting (`4ab4bfd`), `config/games.yaml` defaults, first-reveal placement fix, one-line options, no-swipe panel (`6f984fd`), bigger glyph mines (`d72f618`), title from `agent_name` (`2afdd5e`).
@@ -196,3 +198,19 @@ LLM calls.
 `core.items.set_extra`. Also fixed a KeyError of my own, an early return that dropped a count the caller prints.
 **Open:** nasdaq.com and wsj.com refuse plain clients, so those cards stay plain unless the owner ever wants
 a browser user-agent, which the house rule forbids. arXiv is excluded, so Research cards never have pictures.
+
+## 2026-11-25 · resource — the role renamed from games
+**Did:** `agent/team/games/` → `agent/team/resource/` and rewrote the charter for the wider remit the owner
+set: sources, outside data and what it costs, games, and plugins later. Updated every place that names the
+role: `roles.yaml` (paths and session names), `core/notify/sessions.py` (ROLES and the name words, now
+`game|resource` so both old and new session names resolve), `apps/board/board.py` and `routes.py` (a Board
+reply can reach the role), `apps/briefing/chat.py` (the owl's team-memory tool), `apps/wiki/content.py`
+(avatar tint), `CLAUDE.md`, `agent/team/README.md`, and the one test that pinned the old name. Cleared the
+stale built `wiki/team/games` page.
+**Why:** owner: "rename the game role to resource since I'm using that for news feed, external info/data,
+games + (future) plugins, resource management in general".
+**The piece did not move.** `apps/games/` is still the Minesweeper furniture and still named games: the role
+is who tends it, the piece is what it is.
+**Paths taken on:** `config/feeds.yaml`, `config/feeds_suggested.yaml` and `config/sources.yaml` moved from
+back end's `config/` prefix to this role, since longest prefix wins. The pipelines that read them
+(`apps/digest/`, `apps/markets/`, `apps/mailbox/`) stay back end's. Told back end and the architect.

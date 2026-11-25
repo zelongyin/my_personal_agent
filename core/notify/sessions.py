@@ -22,7 +22,7 @@ from core.config import ROOT, settings
 
 TEAM = ROOT / "agent" / "team"
 ROLES_FILE = TEAM / "roles.yaml"
-ROLES = ("backend", "frontend", "wiki", "construction", "games", "architect")
+ROLES = ("backend", "frontend", "wiki", "construction", "resource", "architect")
 SENDER = "pa (the house API)"
 LIVE = True  # tests set this False so nothing reaches a running session
 
@@ -84,7 +84,7 @@ def socket_dirs() -> list[Path]:
 # A session belongs to a role when roles.yaml names it there, or else when its name reads like the role
 # (owner, 2026-11-14: a refreshed session such as "261114 back end 2" should be found without editing the file).
 ROLE_WORDS = {"backend": r"back[ -]?end", "frontend": r"front[ -]?end", "wiki": r"wiki", "construction": r"feedback|construction",
-              "games": r"game", "architect": r"architect"}
+              "resource": r"game|resource", "architect": r"architect"}
 
 
 def retired() -> set[str]:

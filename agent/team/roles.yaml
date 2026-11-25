@@ -8,11 +8,11 @@ roles:
   frontend: [core/web/shell/, core/web/build.py, core/web/filters.py]
   wiki: [apps/wiki/, wiki/]
   construction: [core/construction.py, core/jobs/, core/web/shell/construction.js, apps/briefing/chat.py, apps/briefing/prompts/chat., apps/feedback/, core/feedback_uses.py, core/web/shell/feedback.js]
-  games: [apps/games/, config/games.yaml]
+  resource: [apps/games/, config/games.yaml, config/feeds.yaml, config/feeds_suggested.yaml, config/sources.yaml]
   architect: [BRIEF.md, agent/, wiki/blog/]
 exempt: [agent/team/, CHANGELOG.md, wiki/board.yaml, wiki/suggestions.yaml]
 # Which live Claude Code session answers for each role (core/notify/sessions.find_socket): a session whose name is listed
-# below, or whose name reads like the role (back end, front end, wiki, feedback/construction, game, architect); the newest
+# below, or whose name reads like the role (back end, front end, wiki, feedback/construction, game/resource, architect); the newest
 # started one wins, so a refreshed session takes over without an edit here. `retired:` names are skipped even while they run.
 # The rest of the old note: its name as `claude agents --json` lists it (one name or a list
 # of aliases, since a session can show a different name to itself). The private API uses this to deliver an owner's
@@ -22,6 +22,6 @@ sessions:
   frontend: [261109 front end, 261109 PA construction front end, pa-09]
   wiki: 261110 wiki manager
   construction: 261110 feedback manager
-  games: [261109 game and resource, 261109 game manager]
+  resource: [261109 game and resource, 261109 game manager]
   architect: architect
 retired: [261109 back end]  # replaced by 261114 back end 2 (owner, 2026-11-14)

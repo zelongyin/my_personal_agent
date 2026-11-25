@@ -46,7 +46,7 @@ def test_find_socket_by_role_name(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions, "socket_dirs", lambda: [tmp_path])
     assert sessions.find_socket("wiki") == str(sock)
     assert sessions.find_socket("frontend") == str(sock)  # an alias matched
-    assert sessions.find_socket("games") == ""
+    assert sessions.find_socket("resource") == ""
     # a real socket: the line arrives as one JSON user message carrying the text
     srv = so.socket(so.AF_UNIX, so.SOCK_STREAM)
     srv.bind(str(tmp_path / "9.sock"))
@@ -77,7 +77,7 @@ def test_the_newest_live_session_of_a_role_gets_its_messages(tmp_path, monkeypat
             {"pid": 3, "name": "261110 feedback manager", "startedAt": 300}, {"pid": 4, "name": "a game manager", "startedAt": 50}]
     monkeypatch.setattr(sessions, "local_sessions", lambda: live)
     assert sessions.find_socket("backend").endswith("2.sock")  # found by its name, newer than the listed one
-    assert sessions.find_socket("construction").endswith("3.sock") and sessions.find_socket("games").endswith("4.sock")
+    assert sessions.find_socket("construction").endswith("3.sock") and sessions.find_socket("resource").endswith("4.sock")
     monkeypatch.setattr(sessions, "retired", lambda: {"261114 back end 2"})
     assert sessions.find_socket("backend").endswith("1.sock")  # retired sessions are skipped
     assert sessions.role_of("261109 PA construction back end", {}) == ""  # two roles' words: not guessed

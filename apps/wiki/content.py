@@ -263,7 +263,7 @@ def first_paragraph(md: str) -> str:
 TEAM_DIR = ROOT / "agent" / "team"
 TEAM_FILES = (("charter", "Charter", "charter.md"), ("memory", "Memory", "memory.md"))
 TEAM_TITLES = {"backend": "Back end", "frontend": "Front end", "shared": "Shared"}  # others: folder name, capitalised
-TEAM_HUES = {"shared": 215, "backend": 28, "frontend": 280, "wiki": 160, "construction": 45, "games": 345}  # avatar tints
+TEAM_HUES = {"shared": 215, "backend": 28, "frontend": 280, "wiki": 160, "construction": 45, "resource": 345}  # avatar tints
 
 
 def team_roles(team_dir: Path = TEAM_DIR) -> list[dict]:

@@ -1,4 +1,7 @@
-# Games memory
+# Resource memory
+
+- The role was called `games` until 2026-11-25; the owner widened it to sources, outside data, games and
+  later plugins. Everything below the Minesweeper lines is source and data work done under the old name.
 
 - Minesweeper lives in `apps/games/`: `static/minesweeper.js` holds a pure `Board` model (also loaded by Node in `apps/games/tests`) and a DOM view; `pages/games.html` extends `base.html`; `build.py` is called from `core/web/build.py:FURNITURE_BUILDERS` on every site build.
 - Defaults (level, style, mine, cells_across) come from `config/games.yaml` via `data-defaults` on the section; the page stores choices in localStorage under `pa.minesweeper.*` and resets them once when the default set changes (`6f984fd`).
