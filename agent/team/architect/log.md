@@ -184,3 +184,9 @@
 **Why:** The owner asked whether a cached context means Auto keeps the model, for an example of the context and its cost, and where the cache is held.
 **Open:** As before: the owner's yes on owl-model-pick and owl-cache-hour.
 **Owner said:** "So if the context is still cached then auto should use the same model? Can you give me an example of the context and why that costs so much? Is the cache being help at the model provider's side or in the app's side?"
+
+## 2026-11-24 · architect — a real example of the owl's context
+**Did:** Built the owl's full answer context for a sample question from the live house, read-only, and sent it to the owner as a Markdown file kept in the session scratchpad, never in the repo or the site, since it holds the taste file and mail-derived lines. Read it whole first. Found and told the back end: the voice note is glued to the active-mode note with no separator (since c00be4f), and the borrowed chat.v3 prompt still promises <house> and the whole material and says it cannot change settings beside the change_settings tool. The memory doc reads "Nothing yet" because distill waits for 15 ratings and there are 10.
+**Why:** The owner wanted to see the real content and understand it.
+**Open:** The owl's own prompt belongs to step 4 of the standard.
+**Owner said:** "Can you give me a real example of the context? If that's too long you can create a Md doc for that. Just wanted to see the real content and understand it"
