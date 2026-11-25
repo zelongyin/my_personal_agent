@@ -256,3 +256,9 @@
 **Why:** The owner asked to start the round and picked #40 and #41.
 **Open:** The round's result and the owner's Deploy; then #36, #37, #42, #35 and #38.
 **Owner said:** "Start build round?" and chose "Start #40 and #41".
+
+## 2026-11-25 · architect — is the house on GitHub?
+**Did:** Checked: no git remote, no `gh`, no restic, no backup timer, and `make backup` calls an `ops/backup.sh` that does not exist, so the code (531 commits) and `data/` (282 MB, the database 63 MB) have one copy. This server's SSH key already signs in to the owner's GitHub, and the history holds no secret-shaped strings. Board `backup-house` now asks for an empty private repo first, and names DigitalOcean Backups and restic for the database.
+**Why:** The owner asked whether the project is backed up on GitHub.
+**Open:** The owner's repo name; then push `main` and keep it pushed after each commit. The database copy. Whether the 14 uncommitted diary pages (since 11-11) should be committed.
+**Owner said:** "Is this project backed up on GitHub?"

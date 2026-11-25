@@ -13,14 +13,15 @@ items:
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
 - id: backup-house
-  title: Choose where the backup goes
-  text: Decide where the house's backup goes; the code and the database exist only on this droplet, with no remote and no
-    copy.
+  title: Start the backup
+  text: Nothing is backed up yet; to start, make an empty private GitHub repo and send the architect its name.
   who: owner
   role: architect
   since: 2026-11-11
-  note: The plan is encrypted restic to a bucket you own, then one restore on a fresh server to prove the house can move;
-    it touches ops/, so it needs your go.
+  note: This server's key already signs in to your GitHub, so the code needs nothing more. The database, with your mail,
+    votes, chats and to-do, does not belong on GitHub; DigitalOcean's Backups switch copies the whole disk for 20% of the
+    droplet's price weekly, and encrypted restic to a bucket outside DigitalOcean, which touches ops/, survives losing
+    DigitalOcean itself.
   commands:
   - run: df -h / && du -sh ~/pa/data
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'

@@ -10,7 +10,7 @@
 
 ## Review 2026-11-11 [[foundation-review-2026-11-11]] and what became of it
 - The five decisions hold. The gaps it found, with their state on 2026-11-14:
-- One copy of everything (no git remote, no copy of `data/pa.sqlite`, `make backup` calls `ops/backup.sh`, which was never written): still open, Board `backup-house`. Its test is now a restore of the whole house on a fresh server. Backup is the first job.
+- One copy of everything (no git remote, no copy of `data/pa.sqlite`, `make backup` calls `ops/backup.sh`, which was never written): still open, Board `backup-house`. 2026-11-25 the owner asked whether it is on GitHub: this server's SSH key already signs in to their GitHub and the history holds no secret-shaped strings, so a private repo they make is step one (code only; 14 diary pages since 11-11 are uncommitted); the database wants DigitalOcean Backups now, restic outside DigitalOcean for the move test. Backup is the first job.
 - The record did not compound: fixed in round #2 (the last thirty votes and the Done marks reach the reader and triage). The distilling step was built in round #5 as the taste piece; its first proposal waits on the owner (Board `taste-distill`).
 - The wall had a doorway (chat with a filing tool, model text in the builder's brief, builder holding the env keys): closed in round #2. Residual, in construction's own Open: `_verify` runs the builder's tests with the worker's environment.
 - Provenance rule, now practice: only text the owner typed or confirmed enters a tool-holder's prompt as instruction; the rest is dropped or fenced as data; the owner's confirmation turns model text into owner text.
