@@ -109,9 +109,10 @@ WELCOME_TOOL = {
 }
 SEARCH_TOOL = {
     "name": "search_items",
-    "description": "Search the house's archive of papers and news (titles and abstracts, every day it has collected) when "
-                   "today's material does not hold the answer. Returns up to eight matches, newest first, with id, date, "
-                   "source and title, and the abstract's start.",
+    "description": "Search the house's archive of papers, news and the owner's mail (for a paper or a post its title and "
+                   "abstract; for a mail its subject and the start of its text, source gmail), every day it has collected, "
+                   "when today's material does not hold the answer. Returns up to eight matches, newest first, with id, "
+                   "date, source and title, and the start of the text.",
     "input_schema": {
         "type": "object",
         "properties": {"query": {"type": "string", "description": "A few keywords, e.g. 'fluxonium readout' or 'TWPA bandwidth'."},

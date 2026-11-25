@@ -406,3 +406,9 @@
 **Why:** the resource role's heads-up.
 **Open:** run the mailbox tests on their commit.
 **Owner said:** (relayed) rebuild the Mail page; "the agent is not supposed to render a complete mail database".
+
+## 2026-11-25 · back end ("261114 back end 2"): the owl knows its search covers mail
+**Did:** search_items already searched all 705 mails (the archive holds them, source gmail; results come fenced in <data>), but its description said papers and news, so at 00:47 the owl told the owner it could not search the mailbox. The tool's description (apps/briefing/chat.py) and ACTIVE_NOTE's list now say papers, news and mail, a mail by words in its subject or text. 377 tests; lint clean on my files (ruff flags the resource role's unfinished apps/mailbox/tests/test_build.py). pa-api restarted. Also noted the owner's new reply rule (CLAUDE.md, Replies to the owner).
+**Why:** the architect's note.
+**Open:** #36 gives the owl the whole house to read.
+**Owner said:** (relayed) the reply rule: details first, then a 100 to 200 word summary.

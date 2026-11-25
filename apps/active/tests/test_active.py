@@ -615,7 +615,7 @@ def test_answers_get_a_slim_context_and_a_test_question_writes_nothing(conn, mon
     out = reply.test_ask(conn, "what's on Monday?")
     text = "".join(b["text"] for b in seen["system"])
     assert "<briefing day=" in text and "Quiet Saturday" in text and "<data>\n" not in text and "Fluxonium" not in text  # no material block
-    assert "look it up with" in text and out["live"]["thought"] == "Mock reasoning."
+    assert "look it up and say what you found it from" in text and "search_items for papers, news and mail" in text and out["live"]["thought"] == "Mock reasoning."
     assert store.thread(conn) == [] and conn.execute("SELECT kind, prompt FROM active_calls").fetchone()["kind"] == "test"
 
 

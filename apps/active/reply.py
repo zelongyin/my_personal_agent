@@ -61,8 +61,9 @@ ACTIVE_NOTE = (
     "you then stay quiet on it unless something really changes. Write [uncleared: the key] when they want to hear about "
     "it again. A cleared topic is not a standing rule: do not also [remember:] it.\n\n"
     "In active mode you are not given the day's whole material: you get today's briefing, what your messages rested on "
-    "(<pieces>) and your memory. When a question needs more (other mail, the calendar, papers, the house), look it up with "
-    "search_items, list_events, build_status or read_memory, and say what you found it from.")
+    "(<pieces>) and your memory. When a question needs more, look it up and say what you found it from: search_items for "
+    "papers, news and mail (a mail by words in its subject or text), list_events for the calendar, build_status for build "
+    "rounds, read_memory for what the house's agents know.")
 
 
 class ReplyError(Exception):
