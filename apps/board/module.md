@@ -12,7 +12,8 @@ goal: none
 record:
   owns: [wiki/board.yaml, wiki/suggestions.yaml, wiki/board-closed.yaml]
   reads: [inbox, jobs]  # what became of each yes: its build request and the round that took it
-acts: []
+acts:
+  - save the owner's answer on an Idea in git, that file only, right after the tap (core/gitsave.owner_change): {gate: tap, ledger: the git history}
 emits: {}
 listens: {}
 shows: [Dev, Board]

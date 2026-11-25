@@ -35,6 +35,8 @@ def _protect_real_config(monkeypatch, tmp_path):
 
     monkeypatch.setattr(sessions, "TEAM", tmp_path / "team")
     monkeypatch.setattr(sessions, "LIVE", False)
+    from core import gitsave
+    monkeypatch.setattr(gitsave, "ENABLED", False)  # a test never commits the owner's files on main
     monkeypatch.setattr(sessions, "live_command", lambda: "")
     yield
     assert "b.example" not in (ROOT / "config" / "feeds.yaml").read_text()

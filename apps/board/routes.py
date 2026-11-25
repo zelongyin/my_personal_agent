@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from core import construction
+from core import construction, gitsave
 from core.notify import sessions
 from core.web.deps import conn, owner_login
 
@@ -31,7 +31,8 @@ def review(sid: str, r: SuggestionReview, login: str = Depends(owner_login), c=D
     """The owner answers an idea: yes, no, or open (reopen, or feedback alone), with an optional line of feedback. Written
     back to the YAML; feedback alone is also sent to the posting role; a yes files a request in the construction inbox."""
     try:
-        it = sg.review(sid, r.status, r.reply)
+        with gitsave.owner_change([sg.FILE], f"owner: answer on Idea {sid}: {r.status}" + (" with a note" if r.reply.strip() else "")):
+            it = sg.review(sid, r.status, r.reply)
     except KeyError:
         raise HTTPException(404, "no such suggestion") from None
     if r.status == "open" and it["reply"]:  # feedback without a verdict: kept on the item and sent to the role that posted it

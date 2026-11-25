@@ -21,8 +21,8 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from core import gitsave, sources_cfg
 from core import inbox as inbox_mod
-from core import sources_cfg
 from core.auth import owner_login
 from core.config import scrub, settings
 from core.web.deps import conn  # one per request, for the frame's routes and the pieces' own
@@ -213,19 +213,22 @@ def add_source(f: FeedIn, login: str = Depends(owner_login)):
         raise HTTPException(422, "url must start with http(s)://")
     title, n = _probe_feed(url)
     name = f.name.strip() or title or url
-    sources_cfg.add_feed(name, url, f.kind)
+    with gitsave.owner_change([sources_cfg.FEEDS], f"owner: feed added on Sources: {name}"):
+        sources_cfg.add_feed(name, url, f.kind)
     return {"ok": True, "name": name, "entries": n, "kind": f.kind}
 
 
 @app.patch("/api/sources/rss")
 def toggle_source(t: FeedToggle, login: str = Depends(owner_login)):
-    sources_cfg.set_enabled(t.url, t.enabled, t.kind)
+    with gitsave.owner_change([sources_cfg.FEEDS], f"owner: feed turned {'on' if t.enabled else 'off'} on Sources: {t.url}"):
+        sources_cfg.set_enabled(t.url, t.enabled, t.kind)
     return {"ok": True}
 
 
 @app.delete("/api/sources/rss")
 def delete_source(url: str, login: str = Depends(owner_login)):
-    sources_cfg.remove_feed(url)
+    with gitsave.owner_change([sources_cfg.FEEDS], f"owner: feed removed on Sources: {url}"):
+        sources_cfg.remove_feed(url)
     return {"ok": True}
 
 
@@ -266,7 +269,8 @@ def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), 
         inbox_id = construction.file_request(c, login, f"From the board item “{cur['title']}” ({cur['text']}): {said}",
                                              source="board", context={"board_item": cur["id"]})
     try:
-        it = board.reply(item_id, said, work=queue, now=not queue, inbox_id=inbox_id, at=dt.datetime.now().strftime("%H:%M"))
+        with gitsave.owner_change([board.FILE], f"owner: reply on Board {item_id}"):
+            it = board.reply(item_id, said, work=queue, now=not queue, inbox_id=inbox_id, at=dt.datetime.now().strftime("%H:%M"))
     except KeyError:
         raise HTTPException(404, "no such item") from None
     except ValueError:
@@ -288,7 +292,8 @@ def board_unreply(item_id: str, n: int, login: str = Depends(owner_login), c=Dep
     from apps.board import board
     from core import construction
     try:
-        it, gone = board.unreply(item_id, n)
+        with gitsave.owner_change([board.FILE], f"owner: reply taken back on Board {item_id}"):
+            it, gone = board.unreply(item_id, n)
     except KeyError:
         raise HTTPException(404, "no such item") from None
     except IndexError:
@@ -328,7 +333,8 @@ def markets_add(s_in: SymbolIn, login: str = Depends(owner_login), c=Depends(con
         raise HTTPException(422, str(e)) from e
     if not bars:
         raise HTTPException(422, f"{sym}: no data")
-    mstore.add_symbol(sym, s_in.name)
+    with gitsave.owner_change([mstore.CFG], f"owner: {sym} added to the watchlist on Markets"):
+        mstore.add_symbol(sym, s_in.name)
     mstore.upsert_bars(c, sym, bars)
     if history:
         mrun.backfill(c, [sym], history, log=lambda *_: None)  # one-time full history, skipped if already archived
@@ -365,7 +371,8 @@ def markets_order(o: OrderIn, login: str = Depends(owner_login), c=Depends(conn)
     from apps.markets import run as mrun
     from apps.markets import store as mstore
 
-    wl = mstore.reorder(o.symbols)
+    with gitsave.owner_change([mstore.CFG], "owner: watchlist order changed on Markets"):
+        wl = mstore.reorder(o.symbols)
     mrun.build(c, log=lambda *_: None)
     return {"ok": True, "symbols": [w["symbol"] for w in wl]}
 
@@ -375,7 +382,8 @@ def markets_remove(symbol: str, login: str = Depends(owner_login), c=Depends(con
     from apps.markets import run as mrun
     from apps.markets import store as mstore
 
-    mstore.remove_symbol(symbol)
+    with gitsave.owner_change([mstore.CFG], f"owner: {symbol} removed from the watchlist on Markets"):
+        mstore.remove_symbol(symbol)
     mrun.build(c, log=lambda *_: None)  # prices stay in the archive; only the page changes
     return {"ok": True}
 
@@ -480,9 +488,11 @@ def schedules_post(sid: str, m: ScheduleIn, login: str = Depends(owner_login), c
     out: dict = {}
     try:
         if m.enabled is not None:
-            out["paused"] = schedules.set_enabled(sid, m.enabled)
+            with gitsave.owner_change([schedules.FILE], f"owner: {sid} {'resumed' if m.enabled else 'paused'} on Settings, Schedules"):
+                out["paused"] = schedules.set_enabled(sid, m.enabled)
         if m.schedule is not None:
-            out.update(schedules.set_schedule(sid, m.schedule))
+            with gitsave.owner_change(schedules.files_of(sid), f"owner: {sid} set to {m.schedule or 'off'} on Settings, Schedules"):
+                out.update(schedules.set_schedule(sid, m.schedule))
             if schedules.pending():  # a timer file changed: apply it now, when the owner has installed the helper
                 out["units"] = schedules.apply_units()
     except KeyError:
@@ -1095,7 +1105,11 @@ def construction_reminder(m: ReminderIn, login: str = Depends(owner_login)):
     from core import construction as con
 
     try:
-        return {"ok": True, "reminder": con.save_reminder(m.model_dump(exclude_none=True))}
+        from core import config as core_config
+
+        with gitsave.owner_change([core_config.SETTINGS_FILE], "owner: build reminder changed on Feedback, Construction"):
+            saved = con.save_reminder(m.model_dump(exclude_none=True))
+        return {"ok": True, "reminder": saved}
     except con.ConstructionError as e:
         raise HTTPException(422, str(e)) from e
 

@@ -5,7 +5,9 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from core import gitsave
 from core.profile import decide
+from core.profile import path as profile_path
 from core.web.deps import conn, owner_login
 
 router = APIRouter(prefix="/api/taste")
@@ -41,7 +43,8 @@ def taste_decide(version_id: int, verdict: str, login: str = Depends(owner_login
     if verdict not in ("approve", "dismiss"):
         raise HTTPException(404, "approve or dismiss")
     try:
-        r = decide(c, version_id, verdict == "approve")
+        with gitsave.owner_change([profile_path()] if verdict == "approve" else [], f"owner: taste change approved (proposal #{version_id}, Dev, Feedback, Taste)"):
+            r = decide(c, version_id, verdict == "approve")
     except ValueError as e:
         raise HTTPException(409, str(e)) from e
     return {"id": r["id"], "approved": r["approved"]}

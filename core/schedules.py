@@ -180,6 +180,14 @@ def _run_key(sid: str) -> tuple[str, str]:
     return {"digest-retry": ("digest", "retry"), "markets-intraday": ("markets", "intraday"), "calendar-evening": ("calendar", "daily")}.get(sid, (sid, "daily"))
 
 
+def files_of(sid: str) -> list[Path]:
+    """The files a change of this schedule's time writes: its app.yaml, and its timer file when systemd fires it."""
+    e = next((x for x in REGISTRY if x["id"] == sid), None)
+    if e is None or not e.get("yaml"):
+        return []
+    return [BASE / e["yaml"]] + ([BASE / "ops" / "systemd" / e["unit"]] if e.get("unit") else [])
+
+
 def set_schedule(sid: str, value: str) -> dict:
     """Write a new time: app.yaml (always) and the timer file (for systemd-fired ones; applies after make install-units).
     Returns the new listing row's essentials plus `apply` when the owner has a command to run."""

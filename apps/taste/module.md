@@ -18,6 +18,7 @@ record:
   reads: [profile.md, apps/digest/prompts/score.v2.md]
   frame: [feedback, feedback_uses, items, profile_versions, runs]
 acts:
+  - save profile.md in git right after the owner approves a proposal, that file only (core/gitsave.owner_change): {gate: tap, ledger: "the git history and profile_versions"}
   - write profile.md: {gate: tap, ledger: "profile_versions"}
 emits: {}
 listens: {}
