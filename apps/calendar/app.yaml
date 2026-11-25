@@ -26,6 +26,6 @@ days_back: 1                    # window fetched each run, in local days
 days_ahead: 14
 policy: config/calendar-policy.md   # the owner's ranking rules, applied once per new event by the Reader (policy.py)
 low_threshold: 5                # priority below this → folded at the bottom of the tab, left out of the briefing
-evening_push: "21:00"           # local; the first run after this pushes tomorrow's earliest event to the phone, once a day (null = off)
+evening_push: "23:59"           # local; the first run after this pushes tomorrow's earliest event to the phone, once a day (null = off)
 budgets:
   run_cost_cap_usd: 0.05        # the policy ranking (Haiku), per run
