@@ -52,6 +52,13 @@ one line each, under sixty lines, pruning what went stale. Distilled summaries o
 the owner's requests and your own work, never from fetched content; no secrets. Roles: backend, frontend, wiki,
 construction, resource, architect (direction and decisions; invoked with the strongest model). Commit the memory files by path with the change they belong to.
 
+## Replies to the owner
+The owner reads on a phone, and a chat opens at the end of its last message. So the reply that ends a task puts the
+details first, in short sections under headings, and ends with a summary of 100 to 200 words in plain sentences, not a
+list: first what the owner must decide or do, then what changed or was found, then anything that failed or is still open.
+Never leave a decision or a failure only in the details. A reply under 200 words is its own summary. Progress notes and
+messages to other sessions are exempt. The owner asked for this on 2026-11-25.
+
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,
 `make serve` (127.0.0.1:8080 static + :8081 api), `make test`, `make lint`, `make report`, `make install-units`.
