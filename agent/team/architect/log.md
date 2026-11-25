@@ -268,3 +268,9 @@
 **Why:** The owner shared the idea and said they are still thinking.
 **Open:** The owner's go; then one or two rounds, touching ops/systemd. The private backup repo is still waiting on its name.
 **Owner said:** "I wanted to add to GitHub and publish the current version as a test version so I can get feedbacks or put on my website. This is probably not in a complete form now so I'm still thinking about that."
+
+## 2026-11-25 · architect — the code is on GitHub
+**Did:** Checked the owner's new repo first: not visible without a login, and empty. Added it as `origin` over SSH and pushed `main` with its whole history; GitHub matches. Hooks `post-commit` and `post-merge` now push `main` in the background after each commit on main, logging failures to `data/git-push.log`. Board `backup-house` now asks only for the database copy. Shared memory says how the push works and that the repo stays private.
+**Why:** The owner created the private repo and sent its address.
+**Open:** The database copy; the diary pages since 11-11 are uncommitted, so they miss the push (asked the back end); a doctor line showing whether GitHub is current would make a silent failure visible.
+**Owner said:** "https://github.com/zelongyin/my_personal_agent.git I just created the private repo"
