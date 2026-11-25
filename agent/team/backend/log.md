@@ -453,3 +453,9 @@
 **Why:** owner: "Can you check rule as part of the owl's access. Is it added by the new run?"; the architect's note on taste-distill.
 **Open:** the owner's yes to put the exemption in their policy file (one line; the next sync re-ranks 56 events for a fraction of a cent); the design choice for #38.
 **Owner said:** as above; in the owl's chat: "Plassys maintenance calendar events are exempt from the calendar filter".
+
+## 2026-11-25 · back end ("261114 back end 2"): #38's design is made
+**Did:** Noted the architect's design for #38 (5c33ab3): calendar rules stay in config/calendar-policy.md, declared as draft settings for the settings tool (#42); the owl drafts the exact sentence on a card with before and after; the owner's tap writes the file through the API with gitsave.owner_change; Undo in Dev, Changes; no agent edits the file on its own. #38 goes with #42 in the next round. The Plassys exemption stays with the owner.
+**Why:** the architect's decision on the question I put to the owner.
+**Open:** the owner's yes for the Plassys line; the next round for #36, #37, #38, #42.
+**Owner said:** (nothing new)
