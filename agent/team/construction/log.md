@@ -139,3 +139,9 @@
 **Why:** the owner's yes to owl-tools-merged and owl-cache-hour.
 **Open:** Not done: moving the chat engine, its routes and its table into apps/active with the owl's import of the briefing gone (the plan's "How", step 4). In a round the builder may only Edit and Write files (python, cp and sed -i are refused), and the move is a rename of a 1,100-line file plus eight routes out of core/web/api.py, two module files and the debt list; done by hand-retyping it would have spent the round's cap without a safe result. It wants a live session or a round whose builder may `git mv`. After deploy the owner should ask each chat for an event, a mail rule, a reminder and a new look. Not run against the live API here. Memory read: shared, construction (brief); the #40 line was a to-do and is now a record.
 **Owner said:** "Yes should we start a tool merge?"
+
+## 2026-11-25 · construction (Remote Control session) — round #8 review, requeue
+**Did:** Reviewed round #8 after its deploy (missed before): 1h cache writes at 2x in usage_cost, reply.cache_minutes 60, CACHE_HOUR marks, fence tests and the full suite pass, no new debt. `fed742d`: Back to the queue on each request of a finished round; requeued #36, #37, #38, #42 (round #9 left them for after round #8). Board item owl-requests-after-8 now asks the owner to queue them (`a742126`).
+**Why:** Back end: round #8 deployed, the four requests need queuing again, and the app had no way to reopen them.
+**Open:** #38 waits on the owner's answer to the back end (the owl drafts a calendar-policy line as a card the owner saves).
+**Owner said:** (via the back end) asked whether the owl can change calendar rules.
