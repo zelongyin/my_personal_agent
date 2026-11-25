@@ -214,3 +214,9 @@
 **Why:** The stray deletion rode along in 4a249ab because it was staged in the shared index.
 **Open:** Nothing new.
 **Owner said:** nothing new.
+
+## 2026-11-25 · architect — the tool merge, planned and filed
+**Did:** Wrote the merge plan into wiki/notes/owl-reading.md (Merging the tools): one tool per kind of thing changed, lookups apart, 17 to 10 (calendar, mail_rule, reminder, build_request, save_note, appearance, list, and three lookups that #36 replaces), the chat's engine, tools and routes moved into apps/active as step 4's move, the owl's own prompt, no new abilities, checks for every old action in both chats. Posted Idea owl-tools-merged and recorded the owner's yes with the card's steps: request #41, to go in one round with #40 and before #36.
+**Why:** The owner said yes to starting the merge.
+**Open:** The owner ticks #40 and #41 for one round. Then #36, #37, and the new abilities (to-do list, mail done, #38, watchlist, pausing a feed).
+**Owner said:** "Yes should we start a tool merge?"

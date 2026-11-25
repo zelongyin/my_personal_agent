@@ -140,11 +140,55 @@ The 36 Opus answers from November 14 to 24 cost $1.64.
 - Code rules alone are free, but a word list cannot tell a hard question from an easy one.
 - Anthropic's advisor tool, in beta, lets Sonnet consult Opus partway through an answer. The advice comes back encrypted, so the house cannot show or check it, and each consult is a separate Opus call over the conversation. It is not worth it at this volume.
 
+## Merging the tools, November 25
+
+*The owner asked whether to have many narrow tools or a few broad ones, and said yes to starting the merge.*
+
+**The rule.** One tool for each kind of thing the owl changes, with the action as a field, and its lookups apart. A lookup, a draft that waits for the owner's tap and a small change made at once never share a tool, so the wall stays visible in the code. There is no tool that does anything.
+
+**After the merge**, in its own round, with no new abilities so the owner can check that the owl still does everything:
+
+| Tool | Kind | Replaces |
+|---|---|---|
+| `calendar` | draft | propose_event |
+| `mail_rule` | draft | set_mail_rule, edit_mail_rule, remove_mail_rule |
+| `reminder` | draft | set_reminder, remove_reminder |
+| `build_request` | draft | file_build_request |
+| `save_note` | at once | save_note |
+| `appearance` | at once | change_settings, set_welcome |
+| `list` | lookup | list_events, list_mail_rules, list_reminders, build_status |
+| `search_items`, `search_feedback`, `read_memory` | lookup | stay until request #36 |
+
+Seventeen tools become ten. Request #36 then replaces the last three lookups with `search_house` and `open`, which makes nine.
+
+**How.**
+
+- Every draft keeps its card and waits for the tap. Every change made at once keeps its house line.
+- Allowed values go into the fields as lists, not into the prose. Today change_settings spells out every style and colour in its description.
+- The chat's engine, its tools and its routes move into the owl's folder, which is the move of step 4 in the module standard. The briefing keeps the morning note and its page. The owl's reads of the calendar, the mailbox, the markets and the to-do list keep their imports for now; replacing them is a later step.
+- The owl gets instructions written for it, in both modes. They promise only what it is given, and they name each tool as it now is. This fixes the old Agent chat's mismatches: it promised the whole day's material and the Board, and it said the owl cannot change settings beside the tool that does.
+
+**Checks.**
+
+- A test for every old action through the new tools, in both chats.
+- The furniture check shows no new debt, and the owl's import of the briefing is gone.
+- The tool text is measured against today's 14,600 characters, with about a quarter less as the target.
+- After the deploy, the owner asks for an event, a mail rule, a reminder and a new look, and each still works.
+
+**Order.**
+
+1. This merge, in one round with request #40, the one-hour cache, since both touch the code that sends each question.
+2. Request #36, the house search, on the merged set.
+3. Request #37, the web reader.
+4. The new abilities, each a tool on the merged shape: the to-do list, marking a mail done, calendar filter rules (#38), the watchlist, pausing a feed. The one-line index with deferred tools comes when the set passes about a dozen.
+
 ## Sources
 
 - [The lethal trifecta for AI agents, Simon Willison, June 2025](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
 - [Web search tool, Anthropic documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
 - [Web fetch tool, Anthropic documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool)
+- [Writing effective tools for AI agents, Anthropic Engineering](https://www.anthropic.com/engineering/writing-tools-for-agents)
+- [Tool search tool, Anthropic documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)
 - [Pricing, Anthropic documentation](https://platform.claude.com/docs/en/about-claude/pricing)
 - [Prompt caching, Anthropic documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - The house's own records: `active_calls`, `active_messages` and `notes` for November 13 to 24, and Dev, Notes, Active agent: trimming what it reads (November 14).

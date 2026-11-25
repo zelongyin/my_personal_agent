@@ -38,3 +38,14 @@ items:
   status: 'yes'
   reply: ''
   replied: '2026-11-24'
+- id: owl-tools-merged
+  title: Merge the owl's tools
+  text: 'Merge the owl''s 17 tools into 10, one for each kind of thing it changes plus its lookups, and move them with the
+    chat into the owl''s own folder with instructions written for the owl, adding no new abilities so you can check it still
+    does everything. Build it in one round with request #40 and before request #36; the plan is in Dev, Notes, The owl''s
+    reading, Merging the tools.'
+  who: architect
+  since: '2026-11-25'
+  status: 'yes'
+  reply: “Yes should we start a tool merge?” The owner, in the architect's chat, 2026-11-25.
+  replied: '2026-11-25'
