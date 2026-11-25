@@ -1,7 +1,7 @@
 # Shared memory (every role reads this)
 
 - Owner: Zelong, experimental physicist (superconducting qubits), reads mostly on a phone through Claude Code Remote Control in tmux. Keep replies short and scannable; for visual choices show concrete options. See [[user-mobile-visual-choices]].
-- Work on `main`, which is the live tree: pa-static and pa-api serve from it; several sessions commit in parallel. Commit promptly, by explicit path, never `git add -A`. See [[pa-live-tree-parallel-sessions]].
+- Work on `main`, which is the live tree: pa-static and pa-api serve from it; several sessions commit in parallel. Commit promptly, by explicit path, never `git add -A`. The index is shared too: stage only what you commit at once, and commit with `git commit -- <paths>` so another session's staged change cannot ride along (2026-11-24, 4a249ab carried the wiki's staged deletion). See [[pa-live-tree-parallel-sessions]].
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`.

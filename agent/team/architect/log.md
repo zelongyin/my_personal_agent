@@ -208,3 +208,9 @@
 **Why:** The owner asked whether many specific tools or fewer broad ones is better, whether a one-line index with descriptions on demand would work, and how to find what the owl can do and should do.
 **Open:** If the owner says yes: merge by object and index the rare tools; a code-made "What can you do?" list in the chat, including the text markers (remember, cleared, react); an owl-can or by-hand mark per action on each Furniture page; a weekly list of the owl's "couldn't do" moments.
 **Owner said:** "Do you think it's good in general to have many tools with specific functionalities or fewer tools with more significant weights?"; the index idea; "There's actually a lot of stuff that the owl can do while I don't know ... Can you give me some advice?"
+
+## 2026-11-24 · architect — main consistent again
+**Did:** Checked the wiki role's d20aaa4: main's build.py no longer renders wiki_changes.html, the furniture check reads 29 debt and 0 new, and the full suite passes. Added the lesson to shared memory: the git index is shared, so stage only what you commit at once and commit with `git commit -- <paths>`.
+**Why:** The stray deletion rode along in 4a249ab because it was staged in the shared index.
+**Open:** Nothing new.
+**Owner said:** nothing new.
