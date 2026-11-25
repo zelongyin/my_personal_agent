@@ -286,3 +286,9 @@
 **Why:** The owner asked for feedback on the concept and the project so far.
 **Open:** Nothing filed; any of these becomes an Idea or request only on the owner's word. Board `taste-distill` is stale (proposal #1 approved 11-17); told the back end.
 **Owner said:** "I'm trying this project mostly as an experiment on the concept of personal agents. Can you give me some feedback until this stages?"
+
+## 2026-11-25 · architect — #38's design: rule changes as drafts
+**Did:** Wrote the design choice request #38 was waiting on into Dev, Notes, The owl's reading: the calendar declares the rules of `config/calendar-policy.md` as draft settings, the owl puts the exact sentence on a card with before and after, the owner's tap writes the file and saves it as the owner's change with Undo; #38 goes with #42 in the round after round 8's deploy. Checked that the back end closed `taste-distill`.
+**Why:** The back end reported #38 waits on a design choice, and that an agent's edit of the owner's calendar policy was refused without the owner's word.
+**Open:** The owner's explicit word to the back end on the Plassys-maintenance exemption; round 8's deploy, then #36, #37, #38 with #42.
+**Owner said:** Nothing new this turn.

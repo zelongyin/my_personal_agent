@@ -180,7 +180,7 @@ Seventeen tools become ten. Request #36 then replaces the last three lookups wit
 1. This merge, in one round with request #40, the one-hour cache, since both touch the code that sends each question.
 2. Request #36, the house search, on the merged set.
 3. Request #37, the web reader.
-4. The new abilities, each a tool on the merged shape: the to-do list, marking a mail done, calendar filter rules (#38), the watchlist, pausing a feed. The one-line index with deferred tools comes when the set passes about a dozen.
+4. The new abilities, each a tool on the merged shape: the to-do list, marking a mail done, the watchlist, pausing a feed. Calendar filter rules (#38) come through the settings tool below, as drafts, in the same round as #42. The one-line index with deferred tools comes when the set passes about a dozen.
 
 ## One settings tool, November 25
 
@@ -198,6 +198,7 @@ Seventeen tools become ten. Request #36 then replaces the last three lookups wit
 - **Only the owner's own words** in the chat can change a setting, never text in a mail, the briefing or a page, as for the look today.
 - **No piece's code is imported.** The owl sends a setting change as a signal to the piece that owns the setting, which checks it against its own declaration, applies it and writes the ledger.
 - **Out of reach**, because it is not in the app's Settings: secrets, sign-in, the network and the hard rules.
+- **Calendar filter rules, request #38.** The calendar declares the rules in `config/calendar-policy.md` as draft settings. The owl writes the exact sentence to add or change on a card, with the rule as it reads now and as it would read. The owner's tap writes the file through the app and saves it in git as the owner's change, so Undo in Dev, Changes reverses it. The file stays in the owner's words, because the owner confirms every line; no agent edits it on its own, as the back end found on November 25 when the owner's Plassys-maintenance exemption had to wait for their explicit word.
 
 ## Sources
 
