@@ -412,3 +412,9 @@
 **Why:** the architect's note.
 **Open:** #36 gives the owl the whole house to read.
 **Owner said:** (relayed) the reply rule: details first, then a 100 to 200 word summary.
+
+## 2026-11-25 · back end ("261114 back end 2"): the new Mail page checked; feedback for every mail
+**Did:** Ran my checks on the resource role's Mail page rebuild (0ecbf3b): mailbox tests pass; fixed the lint error it committed (an unused variable in apps/mailbox/tests/test_build.py). Their fixture change in test_mailbox.py (dated messages, yesterday in FakeImap) is right. Since only Top cards could be voted on, the message box now has Useful, Not useful and a note for any mail, rows included (POST /api/feedback; the same vote shows on a Top card's icon). Checked in a phone-sized browser: the page is 367 KB, 79 Top cards and 405 rows in 7 groups. 377 tests.
+**Why:** the resource role's two review points.
+**Open:** Top holds 79 cards from two weeks; the owner may want a smaller Top.
+**Owner said:** (relayed) rebuild the Mail page.

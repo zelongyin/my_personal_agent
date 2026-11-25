@@ -10,7 +10,6 @@
 ## How things are done here
 - The team's sessions run through the Remote Control bridge in tmux `pa`, window `rc`, on pa-node-1 (`agent/team/sessions.sh` restarts it). Resuming transcripts by hand while the bridge runs makes duplicate sessions (2026-11-11 lesson); a brand-new session (`claude` in a tmux window + `/remote-control` + `/rename`) is fine, that is how the architect session was started.
 - Owner-facing channels from Home: Board (`wiki/board.yaml`, needs action) and Ideas (`wiki/suggestions.yaml`, yes/no/feedback written back by the API). The diary reads the day's handoffs from `agent/team/*/log.md`.
-- Feeds behind a browser check: use the hosting platform's official API, never spoof. `RssFetcher` accepts a WordPress.com `/sites/<site>/posts/` URL and maps the JSON to items (guid = RSS guid, dedup holds). Shtetl-Optimized is on this way since 2026-11-11.
 - Schema changes go in `MIGRATIONS` in `core/db/__init__.py`; per-app tables are fine (`briefing_chat`).
 - Provider errors can echo API keys: pass anything stored, shown or sent to a model through `core.config.scrub`.
 - A Yes on an Ideas item files a request in the construction inbox; the next queued round builds it. Nothing runs immediately.
@@ -57,3 +56,4 @@
 - Owl voices (11-24): app.yaml `voices` (plain, texting, assistant, wry, owl), the owner's pick in kv `active.voice` (Settings, Agent, Voice); think.v4's voice rule and `reply.voice_note` carry it into looks and answers. Samples: wiki/notes/owl-voices.md.
 - SSH to pa-node-1 accepts the `zelong-home` key and the owner's MacBook key (added 2026-11-11); password auth and Tailscale SSH are off.
 - Commit with paths after the message (`git commit -F msg -- <paths>`), not `git add` then a bare `git commit`: other sessions stage in the same index, and a bare commit takes their staged changes too (4a249ab took the wiki's staged deletion of wiki_changes.html, 2026-11-25).
+- Mail page (resource's rebuild 0ecbf3b, 11-25, at the owner's ask): Top (priority >= 7 or needs_reply) as cards, then a collapsed group per kind as one-line rows, the last 14 days only (display; nothing deleted), capped; `store.listing(since=…)`. Any mail can be voted on in its message box (#ml-dlg-fb).

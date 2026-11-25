@@ -46,7 +46,6 @@ def test_top_is_high_priority_or_waiting_on_a_reply_and_groups_are_by_kind(tmp_p
 
         def get(name):
             t = tpl(name)
-            render = t.render
 
             def r(**kw):
                 ctx.update(kw)
