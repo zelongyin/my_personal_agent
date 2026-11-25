@@ -238,3 +238,9 @@
 **Why:** The owner said yes to the settings tool, asked whether the house search covers mail, and asked for the reply rule because key messages were lost in long lists.
 **Open:** The back end's description fix; #41 with #40, then #36, #37, #42.
 **Owner said:** "Yes the settings tool you proposed sounds good." "The current owl can't search databases like mail, is that covered by the new search the house tool?" "Can you add it as an agents rule to enforce a 100-200 words summary in the end so that whatever I see first when i open the chat is the key messages i should know first"
+
+## 2026-11-25 · architect — the owl can search mail by subject
+**Did:** Checked the back end's 63b241f: search_items and ACTIVE_NOTE now say papers, news and the owner's mail, results stay fenced in <data>, and the chat and owl tests pass.
+**Why:** The owl had told the owner it could not search the mailbox while its archive held every mail.
+**Open:** #36 still brings mail in full.
+**Owner said:** nothing new.
