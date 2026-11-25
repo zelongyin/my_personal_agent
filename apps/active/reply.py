@@ -61,9 +61,11 @@ ACTIVE_NOTE = (
     "you then stay quiet on it unless something really changes. Write [uncleared: the key] when they want to hear about "
     "it again. A cleared topic is not a standing rule: do not also [remember:] it.\n\n"
     "In active mode you are not given the day's whole material: you get today's briefing, what your messages rested on "
-    "(<pieces>) and your memory. When a question needs more, look it up and say what you found it from: search_items for "
-    "papers, news and mail (a mail by words in its subject or text), list_events for the calendar, build_status for build "
-    "rounds, read_memory for what the house's agents know.")
+    "(<pieces>) and your memory; the bulletin board and the day's scored papers and mail are not in front of you. When a "
+    "question needs more, look it up and say what you found it from: search_items for papers, news and mail (a mail by "
+    "words in its subject or text), list for the calendar, the build rounds, the mail rules and the reminders, "
+    "search_feedback for what the owner said before, read_memory for what the house's agents know. The welcome line is "
+    "not shown in this mode, though the settings tool can still change it.")
 
 
 class ReplyError(Exception):
@@ -215,11 +217,12 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
     device = ("<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in bchat.APPEARANCE_KEYS)
               + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + voice_note(conn, c) + memo_block(conn) + _pieces(conn, hist))
     from .think import compact_profile
-    # the cache mark sits on the last block: a question that looks something up makes a second call, which then reads
-    # the whole context from the cache instead of paying for it again (and so does a question asked within 5 minutes)
+    # two cache marks, both kept for an hour (request #40): one after what changes once a day (the tools, the
+    # instructions, the taste file, today's briefing), one after the memory and the pieces, so a new piece or a memory
+    # change reloads only the last block and a question within the hour reads the rest from the cache
     system = [{"type": "text", "text": prompt.render(profile=compact_profile(context.profile_text()))},
-              {"type": "text", "text": _material(conn)},
-              {"type": "text", "text": device, "cache_control": {"type": "ephemeral"}}]
+              {"type": "text", "text": _material(conn), "cache_control": bchat.CACHE_HOUR},
+              {"type": "text", "text": device, "cache_control": bchat.CACHE_HOUR}]
     messages = _conversation(hist, store.tz())
     if image:
         import base64

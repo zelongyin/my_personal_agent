@@ -1,7 +1,7 @@
 # The Agent chat (the owl)
 
 The chat on Home's Agent card. Its first messages are the owl's welcome and the morning briefing; the owner types below.
-Code: `chat.py` (model, tools, storage), `prompts/chat.v3.md` (instructions), `static/briefing.js` and
+Code: `chat.py` (model, tools, storage), `prompts/chat.v4.md` (instructions), `static/briefing.js` and
 `pages/_brief.html` (the card), `core/web/api.py` (`/api/brief/chat*`).
 
 ## How a question is answered
@@ -15,9 +15,14 @@ Code: `chat.py` (model, tools, storage), `prompts/chat.v3.md` (instructions), `s
 3. The model may call tools, at most four model calls per question (`MAX_ROUNDS`; the last call must answer):
    - reads, answered and fed back: `search_items` (full-text search over every collected paper and post, eight
      results at most) and `read_memory` (one role's `agent/team/<role>/memory.md`, first 6,000 characters);
-   - actions, which end the turn: `file_build_request` (construction inbox), `save_note` (notes, `door = chat`),
-     `change_settings` (validated against `core/web/filters.APPEARANCE`, then applied by the page through
-     `window.paAppearance`), `set_welcome` (kv `agent.welcome`; empty restores the default).
+   - actions, which end the turn: `build_request` (a draft for the construction inbox), `save_note` (notes, `door = chat`),
+     `settings` (the look, validated against `core/web/filters.APPEARANCE`, then applied by the page through
+     `window.paAppearance`; and the welcome line, kv `agent.welcome`, where `default` restores the house's own).
+   Since 2026-11-25 (request #41) the chat has ten tools, one per kind of thing it changes plus its lookups:
+   drafts `calendar`, `mail_rule`, `reminder`, `build_request` (each with an `action` field where it has several);
+   at once `save_note`, `settings`; lookups `list` (`what`: events, builds, mail_rules, reminders), `search_items`,
+   `search_feedback`, `read_memory`. Where this page names an older tool (`list_events`, `propose_event`,
+   `build_status`, `file_build_request`), read `list`, `calendar`, `list` and `build_request`.
 4. Both turns are stored in `briefing_chat` with the model, tokens and dollars.
 
 The model never sees the database or the repository directly: it gets today's material up front and can only ask
@@ -54,7 +59,7 @@ cache write $2.50, cache read $0.10 (half Claude Sonnet 5's $0.20; the claude-ap
 
 Measured on 2026-11-12:
 - The first question of a day costs about 3 to 4 cents, because it writes the day's material to the prompt cache.
-- Follow-ups within five minutes read it from the cache: about 0.5 to 1 cent each.
+- Follow-ups within the hour (the cache is kept for an hour since 2026-11-25, request #40; an hour-long write costs twice the input price, once) read it from the cache: about 0.5 to 1 cent each.
 - The first four real turns cost $0.10 together, an average of 2.6 cents.
 - A search or memory read adds one more model call to that turn.
 

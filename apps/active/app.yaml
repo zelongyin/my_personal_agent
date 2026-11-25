@@ -65,7 +65,7 @@ memory:
 reply:
   thread: 8                      # messages of the chat sent with a follow-up question (the old chat's model answers)
   pick: sonnet                   # answers before the owner picks (Auto, Opus or Sonnet under the chat; kv active.answer_model)
-  cache_minutes: 5               # how long a model's cache lasts, for Auto's warm-Opus rule (route.py)
+  cache_minutes: 60              # how long a model's cache lasts, for Auto's warm-Opus rule (route.py)
 distill:                         # the memory update (distill.py): ratings → summary, rules, skills; automatic, undoable
   every: 15                      # waiting ratings that start one (the owner, 2026-11-14: "each time")
   model: claude-opus-5-5

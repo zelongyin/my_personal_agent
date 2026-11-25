@@ -3,7 +3,7 @@
 Turns live in briefing_chat (pairs of owner/agent rows per local day). The day's material is sent as a cached system
 block, so a second question costs mostly its own tokens. Cost and turn caps come from app.yaml.
 
-The chat is also a door: when the owner asks for something to be built or changed, the model calls `file_build_request`
+The chat is also a door: when the owner asks for something to be built or changed, the model calls `build_request`
 and the request lands in `inbox` with its context (day, headline, the thread so far) for the next construction round
 (core/construction.py). The model itself still has no tools that act; filing is the only side effect, and it is the owner's
 own words that are stored.
@@ -29,17 +29,21 @@ from core.llm.reader import DATA_PREAMBLE
 from . import context
 from .write import usage_cost
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "chat.v3.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "chat.v4.md"
 APP_YAML = Path(__file__).with_name("app.yaml")
 MAX_QUESTION = 2000
 MAX_TOKENS = 1200
+# The owl's tools, merged 2026-11-25 (request #41; wiki/notes/owl-reading.md, "Merging the tools"): one tool for each kind
+# of thing it changes, with the action as a field, and its lookups apart. Three kinds, never mixed in one tool:
+#   drafts   calendar, mail_rule, reminder, build_request: nothing happens until the owner taps the card's button
+#   at once  save_note, settings: small changes, each leaving a house line in the chat
+#   lookups  list, search_items, search_feedback, read_memory: read-only
+# Allowed values sit in the fields as lists (enum), not in the prose.
 REQUEST_TOOL = {
-    "name": "file_build_request",
-    "description": "File a request to build, add, change or fix something in the app or in how the briefing is written. "
-                   "Use it when the owner asks for a change rather than asks a question. The request goes to their construction "
-                   "inbox; a coding agent works through the inbox in batches when the owner confirms a build round. The card "
-                   "also has Build now: their tap files it and starts a round for it at once, and this chat is told when the "
-                   "round starts and ends and what it cost. This is the direct line to construction; nothing builds without their tap.",
+    "name": "build_request",
+    "description": "Draft a request to build, add, change or fix something in the app or in how you write, when the owner "
+                   "asks for a change rather than asks a question. Their tap on File it sends it to the next build round; "
+                   "Build now starts a round at once and this chat is told how it went. Nothing builds without their tap.",
     "input_schema": {
         "type": "object",
         "properties": {
@@ -70,6 +74,10 @@ NOTE_TOOL = {
     "strict": True,
 }
 APPEARANCE_KEYS = ("style", "accent", "size", "density", "theme", "icon", "font", "scene", "bubble")
+OWN_KEYS = ("accent", "icon", "font", "scene")  # "default" puts these back to the style's own
+LOOK_WORDS = {"style": "The look", "accent": "The colour", "size": "Text size", "density": "Spacing", "theme": "Light or dark",
+              "icon": "The home-screen icon", "font": "The reading font", "scene": "The Home scene ('off' for none)",
+              "bubble": "The colour of your chat bubbles on the lab"}
 
 
 def _appearance():
@@ -77,42 +85,32 @@ def _appearance():
     return filters.APPEARANCE
 
 
+def look_values(key: str) -> list[str]:
+    """What the settings tool may put in one look field: '' leaves it, then the allowed values."""
+    return list(dict.fromkeys(["", *(str(v) for v in _appearance()[key] if v), *(["default"] if key in OWN_KEYS else [])]))
+
+
 SETTINGS_TOOL = {
-    "name": "change_settings",
-    "description": "Change how the app looks on the owner's device, or restore its default look, when they ask in this "
-                   "conversation. The page applies it at once and the Settings tab shows the result. Give only the keys to "
-                   "change; leave the others as an empty string. Allowed values: " +
-                   "; ".join(f"{k}: {', '.join(repr(v) for v in _appearance()[k])}" for k in APPEARANCE_KEYS) +
-                   ". (accent '' is the style's own colour; icon '' matches the style; font '' is the style's own face; "
-                   "scene '' is the current Home scene, 'off' none, 'gallery-v1' the archived Gallery wall; bubble is the colour of your own chat bubbles on the lab, '' ink (deep blue), or night, forest, plum, paper (light), glass.)",
+    "name": "settings",
+    "description": "Change, at once, how the app looks on the device the owner is writing from, or your welcome line at the "
+                   "top of the Agent chat, when their own message asks. Fill only what changes and leave every other field "
+                   "empty. 'default' in a field gives back the style's own. The page applies it and Settings shows it.",
     "input_schema": {
         "type": "object",
-        "properties": {**{k: {"type": "string", "description": f"New {k}, or empty to leave it."} for k in APPEARANCE_KEYS},
-                       "reset": {"type": "boolean", "description": "True to restore the site's default look (ignores the keys)."},
+        "properties": {**{k: {"type": "string", "enum": look_values(k), "description": LOOK_WORDS[k]} for k in APPEARANCE_KEYS},
+                       "reset": {"type": "boolean", "description": "True to restore the whole default look (ignores the look fields)."},
+                       "welcome": {"type": "string", "description": "A new welcome line, one or two short sentences in your voice; 'default' restores the house's own; empty leaves it."},
                        "reply": {"type": "string", "description": "One short sentence saying what changed."}},
-        "required": [*APPEARANCE_KEYS, "reset", "reply"],
-        "additionalProperties": False,
-    },
-    "strict": True,
-}
-WELCOME_TOOL = {
-    "name": "set_welcome",
-    "description": "Change the welcoming line you, the owl, show at the top of the Agent chat, or restore the default, when the owner asks.",
-    "input_schema": {
-        "type": "object",
-        "properties": {"text": {"type": "string", "description": "The new welcome, one or two short sentences in your voice; empty restores the default."},
-                       "reply": {"type": "string", "description": "One short sentence confirming it."}},
-        "required": ["text", "reply"],
+        "required": [*APPEARANCE_KEYS, "reset", "welcome", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
 }
 SEARCH_TOOL = {
     "name": "search_items",
-    "description": "Search the house's archive of papers, news and the owner's mail (for a paper or a post its title and "
-                   "abstract; for a mail its subject and the start of its text, source gmail), every day it has collected, "
-                   "when today's material does not hold the answer. Returns up to eight matches, newest first, with id, "
-                   "date, source and title, and the start of the text.",
+    "description": "Search the house's archive of papers, news and the owner's mail (a paper or post by title and abstract; "
+                   "a mail by subject and the start of its text, source gmail), every day it has collected. Returns up to "
+                   "eight matches, newest first.",
     "input_schema": {
         "type": "object",
         "properties": {"query": {"type": "string", "description": "A few keywords, e.g. 'fluxonium readout' or 'TWPA bandwidth'."},
@@ -135,34 +133,39 @@ MEMORY_TOOL = {
     },
     "strict": True,
 }
-STATUS_TOOL = {
-    "name": "build_status",
-    "description": "The construction inbox and build rounds: requests waiting for the next round, and the last few rounds "
-                   "with their status, cost and the requests each took. Use it when the owner asks what happened to a request "
-                   "or what is being built.",
-    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    "strict": True,
-}
-EVENTS_TOOL = {
-    "name": "list_events",
-    "description": "The owner's calendar from today on: each event's ref (#id), calendar, date, time and title, and whether "
-                   "you may change it. Read it before proposing a change to an existing event, to find its ref.",
-    "input_schema": {"type": "object", "properties": {"days": {"type": "integer", "description": "How many days ahead, 1 to 30."}},
-                     "required": ["days"], "additionalProperties": False},
-    "strict": True,
-}
+LIST_TOOL = "list"
+LIST_WHAT = {"events": "the calendar from today on, `days` ahead (1 to 30), each event with its ref (#id) and whether it can be changed",
+             "builds": "build requests waiting for a round, and the last three rounds with status, cost and what each took",
+             "mail_rules": "the mail rules in force, each with its ref (#id)",
+             "reminders": "the reminders booked and not yet sent, each with its ref (#id), and the time now"}
+
+
+def list_tool(mail_rules: bool = False, reminders: bool = False) -> dict:
+    """The one lookup of the owner's own lists; a list is offered only when the house has it."""
+    what = ["events", "builds"] + (["mail_rules"] if mail_rules else []) + (["reminders"] if reminders else [])
+    return {
+        "name": LIST_TOOL,
+        "description": "Read one of the owner's lists. " + "; ".join(f"{w}: {LIST_WHAT[w]}" for w in what)
+                       + ". Read it before changing or removing an entry, to find its ref.",
+        "input_schema": {"type": "object",
+                         "properties": {"what": {"type": "string", "enum": what},
+                                        "days": {"type": "integer", "description": "For events: how many days ahead; 0 otherwise."}},
+                         "required": ["what", "days"], "additionalProperties": False},
+        "strict": True,
+    }
+
+
 EVENT_TOOL = {
-    "name": "propose_event",
-    "description": "Draft adding an event to the owner's calendar, changing one, or deleting one, when they ask. Nothing is "
-                   "written until they confirm the draft with a button. Times are local, 24-hour HH:MM. A delete needs only "
-                   "the ref (leave the other fields empty). For several events (two seminars, a trip out and back), call it "
-                   "once per event, one after another (up to five); each gets its own card. An event that starts on one day "
-                   "and ends on another is one call with end_date.",
+    "name": "calendar",
+    "description": "Draft adding an event to the owner's calendar, changing one or deleting one, when they ask. Nothing is "
+                   "written until they confirm the card. Times are local, 24-hour. A delete needs only the ref. For several "
+                   "events call it once per event, one after another (up to five). An event over several days is one call "
+                   "with end_date.",
     "input_schema": {
         "type": "object",
         "properties": {
             "action": {"type": "string", "enum": ["add", "edit", "delete"]},
-            "ref": {"type": "integer", "description": "For edit and delete: the event's ref from list_events or the conversation (the number after #). 0 for add."},
+            "ref": {"type": "integer", "description": "For edit and delete: the event's ref from list or the conversation (the number after #). 0 for add."},
             "calendar": {"type": "string", "description": "For add: which calendar ('Gmail' unless they name another). Ignored for edit."},
             "title": {"type": "string", "description": "The event's title (for edit: empty keeps it)."},
             "date": {"type": "string", "description": "YYYY-MM-DD: the (first) day."},
@@ -181,71 +184,29 @@ EVENT_TOOL = {
 # Mail rules: the owner's own short-lived changes to how mail is triaged ("treat AMO seminar emails as high priority
 # this week"). The mailbox owns the `mail_rules` table and its routes; the chat reads the table and only drafts, and the
 # card's Save or Remove calls the mailbox's route on the owner's tap. Offered only once the table exists.
-MAIL_RULES_TOOL = {
-    "name": "list_mail_rules",
-    "description": "The owner's mail rules in force: each rule's ref (#id), the mail it matches, the priority it gives, "
-                   "whether it pushes, and its last day. Read it when they ask what rules are on, or before removing one.",
-    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    "strict": True,
-}
 MAIL_RULE_TOOL = {
-    "name": "set_mail_rule",
-    "description": "Draft a mail rule when the owner asks to treat some mail differently for a while, e.g. \"treat AMO "
-                   "seminar emails as high priority this week\". Nothing changes until they tap Save. Push only when they "
-                   "ask to be notified. If they give no end, leave `until` empty and the house uses a week. A rule applies to mail that "
-                   "arrives while it is on, not to mail already in; say so if they seem to expect otherwise.",
+    "name": "mail_rule",
+    "description": "Draft a mail rule, a change to one or its removal, when the owner asks to treat some mail differently "
+                   "for a while or to widen, extend or stop a rule. Nothing changes until they tap the card. For edit and "
+                   "remove find the ref with list first; an edit gives the whole rule as it should be afterwards. A rule "
+                   "applies to mail that arrives while it is on, not to mail already in.",
     "input_schema": {
         "type": "object",
         "properties": {
-            "match": {"type": "string", "description": "Words the mail's sender or subject contains, as short as still identifies it, e.g. 'AMO seminar'."},
+            "action": {"type": "string", "enum": ["add", "edit", "remove"]},
+            "ref": {"type": "integer", "description": "For edit and remove: the rule's ref (the number after #). 0 for add."},
+            "match": {"type": "string", "description": "Words the mail's sender or subject contains, as short as still identifies it, comma-separated for several, e.g. 'EBPG, e-beam'. Empty for remove."},
             "priority": {"type": "string", "enum": ["high", "normal", "low"]},
-            "until": {"type": "string", "description": "YYYY-MM-DD, the rule's last day; empty for a week from today. 'This week' ends this Sunday."},
+            "until": {"type": "string", "description": "YYYY-MM-DD, the rule's last day; empty for a week from today. 'This week' ends this Sunday. For edit, the current last day keeps it."},
             "push": {"type": "boolean", "description": "True only when they asked to be notified when such mail arrives."},
             "note": {"type": "string", "description": "What they asked, in their words."},
-            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to check it and tap Save below."},
+            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to check it and tap its button below."},
         },
-        "required": ["match", "priority", "until", "push", "note", "reply"],
+        "required": ["action", "ref", "match", "priority", "until", "push", "note", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
 }
-MAIL_UNRULE_TOOL = {
-    "name": "remove_mail_rule",
-    "description": "Draft removing one of the owner's mail rules, when they say to stop one. Find its ref with "
-                   "list_mail_rules first. Nothing changes until they tap Remove.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "ref": {"type": "integer", "description": "The rule's ref from list_mail_rules (the number after #)."},
-            "reply": {"type": "string", "description": "One sentence saying which rule you would remove and asking them to confirm below."},
-        },
-        "required": ["ref", "reply"],
-        "additionalProperties": False,
-    },
-    "strict": True,
-}
-MAIL_EDIT_TOOL = {
-    "name": "edit_mail_rule",
-    "description": "Draft a change to one of the owner's saved mail rules, when they ask to widen, narrow or extend one "
-                   "(e.g. add 'EBL, e-beam' beside 'EBPG'). Find its ref with list_mail_rules first and give the rule as it "
-                   "should be after the change, every field. Nothing changes until they tap Save change; the old rule stays on record.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "ref": {"type": "integer", "description": "The rule's ref from list_mail_rules (the number after #)."},
-            "match": {"type": "string", "description": "All the words the rule should match after the change, comma-separated, e.g. 'EBPG, EBL, e-beam'."},
-            "priority": {"type": "string", "enum": ["high", "normal", "low"]},
-            "until": {"type": "string", "description": "YYYY-MM-DD, the rule's last day after the change; the rule's current last day to keep it."},
-            "push": {"type": "boolean", "description": "Whether matching mail pushes, after the change."},
-            "note": {"type": "string", "description": "What they asked, in their words."},
-            "reply": {"type": "string", "description": "One sentence saying the change you drafted and asking them to tap Save change below."},
-        },
-        "required": ["ref", "match", "priority", "until", "push", "note", "reply"],
-        "additionalProperties": False,
-    },
-    "strict": True,
-}
-MAIL_TOOLS = (MAIL_RULE_TOOL, MAIL_EDIT_TOOL, MAIL_UNRULE_TOOL, MAIL_RULES_TOOL)
 MAIL_RULE_DAYS = 7         # a rule without an end lasts a week
 MAIL_RULE_MAX_DAYS = 90    # and none lasts longer than this; a standing preference belongs in profile.md
 FEEDBACK_TOOL = {
@@ -259,50 +220,46 @@ FEEDBACK_TOOL = {
 }
 # Reminders: a push to the owner's phone at a time they choose (apps/active/reminders.py keeps them and sends them).
 # The chat reads the table and only drafts; the card's Save books it through POST /api/active/reminders on a tap.
-REMINDERS_TOOL = {
-    "name": "list_reminders",
-    "description": "The reminders the owner has booked and not yet received: each one's ref (#id), its local time and what it "
-                   "says. Read it when they ask what reminders are set, or before taking one off.",
-    "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    "strict": True,
-}
 REMINDER_TOOL = {
-    "name": "set_reminder",
-    "description": "Draft a reminder: a notification on the owner's phone at a time they ask for (\"remind me at 3 pm to check "
-                   "the EBPG\", \"in two hours\"). Nothing is booked until they tap Save. Give either `at`, a local date and "
-                   "time, or `in_minutes` for \"in an hour\" and the like, never both.",
+    "name": "reminder",
+    "description": "Draft a reminder, a notification on the owner's phone at a time they ask for (\"remind me at 3 pm to "
+                   "check the EBPG\", \"in two hours\"), or taking one off. Nothing is booked or removed until they tap the "
+                   "card. For add give either `at` or `in_minutes`, never both; for remove find the ref with list first.",
     "input_schema": {
         "type": "object",
         "properties": {
+            "action": {"type": "string", "enum": ["add", "remove"]},
+            "ref": {"type": "integer", "description": "For remove: the reminder's ref (the number after #). 0 for add."},
             "at": {"type": "string", "description": "YYYY-MM-DD HH:MM in the owner's local time (24-hour), or empty when in_minutes is given."},
-            "in_minutes": {"type": "integer", "description": "Minutes from now, for a relative time; 0 when `at` is given."},
-            "text": {"type": "string", "description": "What to remind them of, short, in their words."},
-            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to tap Save below."},
+            "in_minutes": {"type": "integer", "description": "Minutes from now, for a relative time (\"in an hour\"); 0 when `at` is given."},
+            "text": {"type": "string", "description": "What to remind them of, short, in their words. Empty for remove."},
+            "reply": {"type": "string", "description": "One sentence saying what you drafted and asking them to tap its button below."},
         },
-        "required": ["at", "in_minutes", "text", "reply"],
+        "required": ["action", "ref", "at", "in_minutes", "text", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
 }
-UNREMIND_TOOL = {
-    "name": "remove_reminder",
-    "description": "Draft taking off one of the owner's reminders, when they say to cancel it. Find its ref with list_reminders "
-                   "first. Nothing changes until they tap Remove.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "ref": {"type": "integer", "description": "The reminder's ref from list_reminders (the number after #)."},
-            "reply": {"type": "string", "description": "One sentence saying which reminder you would take off, asking them to confirm below."},
-        },
-        "required": ["ref", "reply"],
-        "additionalProperties": False,
-    },
-    "strict": True,
-}
-REMINDER_TOOLS = (REMINDER_TOOL, UNREMIND_TOOL, REMINDERS_TOOL)
 REMINDER_MAX_DAYS = 365  # the reminders piece books at most a year ahead
-READ_TOOLS = (SEARCH_TOOL["name"], MEMORY_TOOL["name"], STATUS_TOOL["name"], EVENTS_TOOL["name"], MAIL_RULES_TOOL["name"], FEEDBACK_TOOL["name"],
-              REMINDERS_TOOL["name"])
+READ_TOOLS = (LIST_TOOL, SEARCH_TOOL["name"], FEEDBACK_TOOL["name"], MEMORY_TOOL["name"])
+CACHE_HOUR = {"type": "ephemeral", "ttl": "1h"}  # request #40: what the owl reads stays cached for an hour (a 1h write costs 2x input)
+
+
+def tools_for(mail_rules: bool = False, reminders: bool = False) -> list[dict]:
+    """The tools one answer is offered: ten when the house has mail rules and reminders (their cards can be shown)."""
+    return ([EVENT_TOOL] + ([MAIL_RULE_TOOL] if mail_rules else []) + ([REMINDER_TOOL] if reminders else [])
+            + [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, list_tool(mail_rules, reminders), SEARCH_TOOL, FEEDBACK_TOOL, MEMORY_TOOL])
+
+
+def tail_cached(msgs: list[dict]) -> list[dict]:
+    """The same messages with a cache mark on the last block, so the next call of a multi-step answer reads the chat so
+    far from the cache instead of paying for it again. Only the newest block carries the mark."""
+    last = msgs[-1] if msgs else None
+    if not last or not isinstance(last.get("content"), list) or not last["content"] or not isinstance(last["content"][-1], dict):
+        return msgs
+    blocks = list(last["content"])
+    blocks[-1] = {**blocks[-1], "cache_control": {"type": "ephemeral"}}
+    return msgs[:-1] + [{**last, "content": blocks}]
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
@@ -465,23 +422,27 @@ def _parse_all(resp, acts: list | None = None) -> dict:
                 out["note"] = (text, url) if text or url else None
                 out["keep_picture"] = bool(inp.get("picture"))
             elif b.name == SETTINGS_TOOL["name"]:
-                out["settings"] = valid_settings(inp)
-            elif b.name == WELCOME_TOOL["name"]:
-                out["welcome"] = clean(str(inp.get("text", "")))[:300]
+                out["settings"] = valid_settings(inp)  # the look, the welcome line, or both
+                w = clean(str(inp.get("welcome", "")))[:300]
+                if w:
+                    out["welcome"] = "" if w.lower() == "default" else w  # "" restores the default
             elif b.name == EVENT_TOOL["name"]:
                 if len(out["events"]) < MAX_EVENTS:
                     out["events"].append({k: inp.get(k) for k in ("action", "ref", "calendar", "title", "date", "end_date", "start", "end", "all_day", "location")})
                 out["event"] = out["events"][0]
             elif b.name == MAIL_RULE_TOOL["name"]:
-                out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
-            elif b.name == MAIL_EDIT_TOOL["name"]:
-                out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
-            elif b.name == MAIL_UNRULE_TOOL["name"]:
-                out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
+                act = str(inp.get("action") or "add")
+                if act == "remove":
+                    out["mail_rule"] = {"action": "remove", "ref": inp.get("ref")}
+                elif act == "edit":
+                    out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
+                else:
+                    out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
             elif b.name == REMINDER_TOOL["name"]:
-                out["reminder"] = {"action": "add", **{k: inp.get(k) for k in ("at", "in_minutes", "text")}}
-            elif b.name == UNREMIND_TOOL["name"]:
-                out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
+                if str(inp.get("action") or "add") == "remove":
+                    out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
+                else:
+                    out["reminder"] = {"action": "add", **{k: inp.get(k) for k in ("at", "in_minutes", "text")}}
     acted_last = any(getattr(b, "type", "") == "tool_use" and b.name not in READ_TOOLS for b in resp.content)
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture", "events")) or out["keep_picture"]) and reply \
             and (acted_last or not texts):  # an answer written after its drafts (a later round) is kept as it is
@@ -492,16 +453,19 @@ def _parse_all(resp, acts: list | None = None) -> dict:
 
 def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
     """A read-only look into the house for the model: the archive search or one role's memory. Plain text, kept short."""
-    if name == REMINDERS_TOOL["name"]:
-        return list_reminders(conn) if conn is not None else "no reminders"
-    if name == MAIL_RULES_TOOL["name"]:
-        return list_mail_rules(conn) if conn is not None else "no mail rules"
+    if name == LIST_TOOL:
+        what = str(inp.get("what", ""))
+        if what == "reminders":
+            return list_reminders(conn) if conn is not None else "no reminders"
+        if what == "mail_rules":
+            return list_mail_rules(conn) if conn is not None else "no mail rules"
+        if what == "events":
+            return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
+        if what == "builds":
+            return build_status(conn) if conn is not None else "no status"
+        return f"no list called '{what}'"
     if name == FEEDBACK_TOOL["name"]:
         return search_feedback(conn, str(inp.get("query", ""))) if conn is not None else "nothing to search"
-    if name == EVENTS_TOOL["name"]:
-        return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
-    if name == STATUS_TOOL["name"]:
-        return build_status(conn) if conn is not None else "no status"
     if name == MEMORY_TOOL["name"]:
         from core.config import ROOT
         role = str(inp.get("role", ""))
@@ -581,13 +545,10 @@ class ClaudeChat:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
         `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
         msgs, cost, tin, tout, thought, acts = list(messages), 0.0, 0, 0, [], []
-        tools = [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, WELCOME_TOOL, EVENT_TOOL, SEARCH_TOOL, MEMORY_TOOL, STATUS_TOOL, EVENTS_TOOL, FEEDBACK_TOOL]
-        if mail_rules:
-            tools += list(MAIL_TOOLS)
-        if reminders:  # the caller can show the card, and the reminders table exists
-            tools += list(REMINDER_TOOLS)
+        tools = tools_for(mail_rules, reminders)
         for n in range(MAX_ROUNDS):
-            resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system, messages=msgs,
+            resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system,
+                                               messages=tail_cached(msgs) if n else msgs,  # later calls read the chat so far from the cache
                                                tools=tools,  # the last round must answer: no more tools
                                                tool_choice={"type": "auto", "disable_parallel_tool_use": True} if n < MAX_ROUNDS - 1 else {"type": "none"},
                                                thinking={"type": "adaptive", "display": "summarized"},  # visibility only, billed the same
@@ -727,7 +688,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
         raise ChatError(f"today's follow-up budget (${c['cap_usd']:.2f}) is spent")
     prompt = load_prompt(PROMPT_FILE)
     system = [{"type": "text", "text": prompt.render(profile=context.profile_text())},
-              {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": {"type": "ephemeral"}},
+              {"type": "text", "text": material(conn, row, c["lookback_hours"]), "cache_control": CACHE_HOUR},
               {"type": "text", "text": "<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in APPEARANCE_KEYS)
                + f"\nYour current welcome line: {welcome(conn)}\n</device>"}]
     # the house's own lines (model "house") and other models' text reach the model as data, never as its own turns

@@ -10,8 +10,8 @@ sources:
   owner chat: {origin: owner, access: "what the owner types"}
 goal:
   does: "Write your morning briefing, and answer you in the Agent chat"
-  prompt: [prompts/brief.v3.md, prompts/chat.v3.md]
-  tools: none for the briefing; seventeen for the chat, seven that look, three that act in the house, seven that only draft (the mail-rule ones once the mailbox has its table, the reminder ones once the reminders table exists)
+  prompt: [prompts/brief.v3.md, prompts/chat.v4.md]
+  tools: none for the briefing; ten for the chat, four that look (list, search_items, search_feedback, read_memory), two that change something small at once (save_note, settings), four that only draft for the owner's tap (calendar, build_request, mail_rule once the mailbox has its table, reminder once the reminders table exists)
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
@@ -45,7 +45,7 @@ At 06:20 it gathers the day, from the top papers and news to priority mail, even
 
 ## How it decides
 
-The briefing's model reads the day as data and has no tools. The chat's model has nine tools: four only look, three act inside the house, and two only draft a build request or a calendar change for the owner's tap.
+The briefing's model reads the day as data and has no tools. The chat's model has ten tools, one for each kind of thing it changes plus its lookups: four only look, two change something small inside the house at once (a note, the look or the welcome line), and four only draft a calendar change, a mail rule, a reminder or a build request for the owner's tap.
 
 ## Take it out and
 

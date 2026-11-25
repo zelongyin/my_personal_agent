@@ -57,7 +57,7 @@ def test_the_pick_and_autos_router(conn, monkeypatch):
     store.record_call(conn, "reply", "reply", model=route.OPUS)
     m, why = route.choose(conn, "remind me at 4", False)
     assert m == route.OPUS and "still has the chat cached" in why
-    later = store.utcnow() + dt.timedelta(minutes=10)  # the cache has run out: back to Sonnet
+    later = store.utcnow() + dt.timedelta(minutes=70)  # the hour-long cache has run out: back to Sonnet
     assert route.choose(conn, "remind me at 5", False, now=later)[0] == route.SONNET
     # a router that fails or answers badly: Opus, which is never the worse answer
     monkeypatch.setattr(route, "ROUTER", lambda q, pic, ex: (_ for _ in ()).throw(OSError("offline")))
