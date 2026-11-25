@@ -202,3 +202,9 @@
 **Why:** The back end reported the picker built at the owner's ask.
 **Open:** The wiki role's commit; #40 sets reply.cache_minutes to 60; per-message effort is not built.
 **Owner said:** yes to owl-model-pick and owl-cache-hour on the Ideas card, 2026-11-24.
+
+## 2026-11-24 · architect — the owl's tools: how many, an index, and what is missing
+**Did:** Advised in the chat, no files. Group tools by the thing they act on, with the action as a field, keeping reads, drafts and instant changes apart; the reads can fold into the house search (#36), so 17 tools become about 8. The owner's index idea is sound (how skills work), built on the API's deferred tools so the cache holds; it costs one extra step on first use and saves about 2,000 tokens a question with the merge, little once #40 lands. Usage in 44 traced answers: 11 of 17 tools used; never change_settings (the biggest), set_welcome, build_status, remove_mail_rule, remove_reminder, list_reminders. Gaps found by comparing the app's ~70 hand actions with the tools: the to-do list, marking mail done, calendar filter rules (#38), the watchlist, pausing a feed or schedule, voting on a paper.
+**Why:** The owner asked whether many specific tools or fewer broad ones is better, whether a one-line index with descriptions on demand would work, and how to find what the owl can do and should do.
+**Open:** If the owner says yes: merge by object and index the rare tools; a code-made "What can you do?" list in the chat, including the text markers (remember, cleared, react); an owl-can or by-hand mark per action on each Furniture page; a weekly list of the owl's "couldn't do" moments.
+**Owner said:** "Do you think it's good in general to have many tools with specific functionalities or fewer tools with more significant weights?"; the index idea; "There's actually a lot of stuff that the owl can do while I don't know ... Can you give me some advice?"
