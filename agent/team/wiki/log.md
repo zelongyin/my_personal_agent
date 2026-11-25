@@ -80,3 +80,10 @@
 **Why:** requests #33 ("Give me a way to edit recipes in wiki. Use version control so I can roll back.") and #31.
 **Open:** a save commits to main from pa-api, like Dev, Changes' Undo; it shows in Changes with Undo too. Memory read: wiki memory (brief); nothing stale.
 **Owner said:** as quoted above.
+
+## 2026-11-24 · wiki (Remote Control session pa-c7)
+**Read at start:** wiki/memory.md, the last handoffs, wiki/inbox.md (the architect: my staged template deletion rode in 4a249ab; the furniture check flagged the diary's clock).
+**Did:** four owner asks in `d20aaa4` and a fix pass. (1) Diary weekly: `cadence: weekly` in apps/diary/app.yaml, non-Sunday runs stop early (timer and ops/ untouched), module.md purpose/flow updated with the clock kept exact for the furniture check; the Diary tab groups by week. (2) History merges Changes: sub tabs Changes · Briefings, a 14-day chart by role, role filters, bookkeeping hidden by default, folded day cards with 4 per role and Undo; dev/changes redirects; `wiki_changes.html` removed. (3) Notes pin is a square button inside each card's lower-right. (4) Notes group sub tabs from `wiki/notes/groups.yaml` (House 3, Owl 5, Reports 2, Prompts 0) or `group:` frontmatter, Copy buttons on code blocks for prompt templates. Fix pass: Changes sub tab missing on its own page, colliding chart labels, centred day header.
+**Why:** the owner: diary "too much content and users won't read"; merge history and changes and visualize/compress; pin inside the bubble as a concrete square button; groups of sub tabs in Notes, "I'm trying to add prompt template notes".
+**Open:** no prompt notes exist yet; the Prompts group says how to add one. Diary writer is the back end's; told them.
+**Owner said:** the four asks above.
