@@ -24,3 +24,4 @@
 - Diary (2026-11-24): `cadence: weekly` in apps/diary/app.yaml; the nightly timer stays, non-Sunday runs stop before starting a run (`--daily`/`--weekly` override). The Diary tab groups by week (`content.diary_weeks`): Sunday entry = "The week in review", older daily entries folded.
 - Never `git rm --cached` in the shared tree: a staged deletion was swept into another session's commit (4a249ab) and left main referencing a missing template until d20aaa4.
 - A `<summary>` laid out as a grid with nowrap/ellipsis children needs `grid-template-columns:minmax(0,1fr)` and `min-width:0`, or iPhone Safari widens it past its card (History, 2026-11-25); Chromium screenshots do not show this.
+- Diary pages commit themselves (2026-11-25, back end, 733c2a7): apps/diary saves wiki/diary/<day>.md through `core/gitsave.commit` (path-only commit on main), so the wiki never commits diary pages.
