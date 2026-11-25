@@ -274,3 +274,9 @@
 **Why:** The owner created the private repo and sent its address.
 **Open:** The database copy; the diary pages since 11-11 are uncommitted, so they miss the push (asked the back end); a doctor line showing whether GitHub is current would make a silent failure visible.
 **Owner said:** "https://github.com/zelongyin/my_personal_agent.git I just created the private repo"
+
+## 2026-11-25 · architect — the house's own writes reach GitHub
+**Did:** Checked the back end's work: the diary commits its pages through `core/gitsave.commit` (7bbaa4e), the 14 old pages are in (733c2a7), `make doctor` has a Backup section, and GitHub matches main. Decided the back end's open question: gitsave also saves the API's writes made on the owner's tap, by path, named as the owner's change, only when the file matched HEAD before the write; anything in `core/doors/` waits for the owner's yes; the three files pending now (calendar app.yaml, markets.yaml, profile.md) are committed only once their author is known.
+**Why:** The owner asked for a backup, and their own changes from the app are the house's human-authored inputs.
+**Open:** The back end's report; the database copy, which is the owner's step.
+**Owner said:** Nothing new; this follows "I just created the private repo".
