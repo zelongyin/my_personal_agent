@@ -12,8 +12,10 @@ items:
     new cap with your yes.
   who: architect
   since: '2026-11-20'
-  status: open
-  reply: ''
+  status: 'yes'
+  reply: 'Yes on both, in the architect''s chat on 2026-11-24. Daily cap for answers: $1.00, the architect''s suggestion,
+    which the owner did not change.'
+  replied: '2026-11-24'
 - id: owl-asks-web
   title: The owl asks the web
   text: Let the owl's answers ask the web through a separate reader that holds only Anthropic's web search and fetch and sees
@@ -22,5 +24,25 @@ items:
     rule written there, and a web question costs roughly 10 to 15 cents on Opus.
   who: architect
   since: '2026-11-20'
+  status: 'yes'
+  reply: 'Yes on both, in the architect''s chat on 2026-11-24. Daily cap for web questions: $0.50, the architect''s suggestion,
+    which the owner did not change.'
+  replied: '2026-11-24'
+- id: owl-model-pick
+  title: Pick the owl's model
+  text: Put a picker under the chat with Opus, Sonnet and Auto, and show which model gave each answer. Auto has Haiku read
+    only your new message and choose Sonnet or Opus for about a hundredth of a cent, stays on Opus for half an hour once it
+    chooses it, and every Sonnet answer gets a Redo with Opus tap; the design is in Dev, Notes, The owl's reading.
+  who: architect
+  since: '2026-11-24'
+  status: open
+  reply: ''
+- id: owl-cache-hour
+  title: The owl reloads less
+  text: Keep what the owl reads in the cache for an hour instead of five minutes, so a question twenty minutes after the last
+    one does not pay to load it all again. Half of its answers start cold today and that loading is about half of what answers
+    cost; the details are in Dev, Notes, The owl's reading.
+  who: architect
+  since: '2026-11-24'
   status: open
   reply: ''

@@ -1,6 +1,6 @@
 # The owl's reading: the house first, then the web
 
-*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. Only the save lines are built so far, and two Ideas on Home ask for the yes to the rest.*
+*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. The owner said yes to steps 1 and 2 on November 24, as requests #36 and #37, with daily caps of $1 for answers and $0.50 for web questions. Two more Ideas ask about the model and the cache.*
 
 ## Where it stands
 
@@ -92,9 +92,57 @@ It is cheap and private, and it adds no new way out of the house.
 - A web question costs roughly 10 to 15¢ if the reader runs on Opus, and about half that on Sonnet. These are estimates, and the ledger records the real figure.
 - Web search is on for the organization unless an admin turned it off in the Claude Console, under Settings, Capabilities.
 
+## Tokens, measured November 24
+
+*The owner asked whether this is token-efficient: is the model thinking or reading too much?*
+
+The 36 Opus answers from November 14 to 24 cost $1.64.
+
+| Where the money went | Share |
+|---|---|
+| Loading the context on a cold start | 47% |
+| Thinking, text and tool calls | 20% |
+| New chat lines, lookups and cache reads | 33% |
+
+- **It does not think too much.** Thinking, text and tool calls are a fifth of the cost.
+- **It does not read much.** A cold start loads about 10,600 tokens. Half of that is the descriptions of its seventeen tools, the instructions and the taste file are a quarter, and today's briefing is only 4%.
+- **Loading it again is the waste.** The cache keeps the context for five minutes, and the owner often writes again after six to eight. Half of the answers started cold, and 10 of those 17 came within an hour of the one before.
+- **The plan adds little.** The handed-over hits are about 800 tokens a question, and a lookup adds one or two thousand.
+
+**The fixes**, asked for in the Idea "The owl reloads less":
+
+- Cache for an hour. A one-hour write costs twice the input price instead of 1.25 times, so it pays whenever a second question comes within the hour and loses a little on a lone one. It would have saved about 13% since November 14, and more if the owner talks more often.
+- A second cache mark after the parts that change once a day: the tools, the instructions, the taste file and today's briefing. A change in the memory or the latest pieces then reloads only the last block.
+- Cache the chat as it grows inside a multi-step answer, with the API's automatic caching, so six steps do not send the chat six times at full price.
+- Later, if the tools grow: shorter tool descriptions, or the rarely used tools loaded on demand with Anthropic's tool search.
+
+## Choosing the model
+
+*The owner, November 24: switch models on the chat page, try Sonnet, and an Auto mode that routes to save tokens.*
+
+- **Sonnet 5.5 costs half of Opus 5.5 on every line:** $2 and $10 per million tokens in and out, against $4 and $20.
+- **The money is small.** All-Sonnet would have saved about 80¢ from November 14 to 24, and Auto saves less. Auto earns its place by giving the best answer per cent, not by the dollars.
+- **Sonnet's answers already exist.** The trial from November 14 to 17 kept Sonnet's answer to each of the owner's questions beside Opus's, in Dev, Notes, Owl trial report.
+
+**The picker.** Opus, Sonnet and Auto under the chat, kept as a setting like the voice. Each answer says in small type which model gave it, and `active_calls` records the model and, for Auto, the reason.
+
+**Auto.**
+
+- Haiku 5.5 reads only the owner's new message, and whether a picture came with it, and returns Sonnet or Opus with a short reason that code validates. It holds no tools and reads only the owner's words, so the wall holds. It costs about a hundredth of a cent and under a second.
+- Opus for judgment, plans and comparisons; Sonnet for facts, quick drafts, reminders and small talk.
+- Once Auto chooses Opus, it stays on Opus for 30 minutes. Each model keeps its own cache, so flipping back and forth pays a cold start each way.
+- Every Sonnet answer gets a Redo with Opus tap that asks the same question on Opus. A redo marks a wrong choice, and the last few redos can go to Haiku as examples.
+
+**Not chosen.**
+
+- Code rules alone are free, but a word list cannot tell a hard question from an easy one.
+- Anthropic's advisor tool, in beta, lets Sonnet consult Opus partway through an answer. The advice comes back encrypted, so the house cannot show or check it, and each consult is a separate Opus call over the conversation. It is not worth it at this volume.
+
 ## Sources
 
 - [The lethal trifecta for AI agents, Simon Willison, June 2025](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
 - [Web search tool, Anthropic documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
 - [Web fetch tool, Anthropic documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool)
-- The house's own records: `active_calls`, `active_messages` and `notes` for November 13 to 20, and Dev, Notes, Active agent: trimming what it reads (November 14).
+- [Pricing, Anthropic documentation](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Prompt caching, Anthropic documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+- The house's own records: `active_calls`, `active_messages` and `notes` for November 13 to 24, and Dev, Notes, Active agent: trimming what it reads (November 14).

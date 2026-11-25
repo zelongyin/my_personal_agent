@@ -166,3 +166,9 @@
 **Why:** The owner asked for a simple summary of what needs a yes.
 **Open:** The owner's yes on both Ideas, with a cap.
 **Owner said:** "Can you summarize in simple words what needs a yes?"
+
+## 2026-11-24 · architect — the yes, the tokens and the model
+**Did:** Recorded the owner's yes to owl-reads-house and owl-asks-web, given in my chat, with the card's own steps: requests #36 and #37, caps $1 a day for answers and $0.50 for web questions (my suggestion, unchanged). Measured the owl's 36 Opus answers since 11-14 ($1.64): loading the context on cold starts is 47%, output 20%; a cold start is ~10.6k tokens, half of it the 17 tool descriptions; a 1h cache would have saved ~13%. Wrote it and the model design into wiki/notes/owl-reading.md and posted Ideas owl-model-pick and owl-cache-hour.
+**Why:** The owner said yes, asked whether the approach is token-efficient, and asked for a model switch on the chat page with an Auto mode that routes to save tokens.
+**Open:** The owner's yes on the two new Ideas. The two yes items stay on the card so it shows each request's stage; remove them once deployed. The tool search for rarely used tools waits until the tools grow.
+**Owner said:** "Yes on both, and can you tell me quickly if or if not this approach is token-efficient (i.e. is the model thinking or reading too much content it shouldn't)?" and "I'd like to be able to switch models on the chat page ... If possible, have an auto mode that routes to different models automatically to save tokens (how to realize that?)"
