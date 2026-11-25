@@ -418,3 +418,9 @@
 **Why:** the resource role's two review points.
 **Open:** Top holds 79 cards from two weeks; the owner may want a smaller Top.
 **Owner said:** (relayed) rebuild the Mail page.
+
+## 2026-11-25 · back end ("261114 back end 2"): a high rule in force keeps its mail in Top
+**Did:** The resource role raised Top's bar to 9 over 7 days (eff293b, the owner's yes): 79 cards to 8. But a high mail rule gives priority 8, so a rule's mail would have dropped out of Top. Build now keeps mail matched by a rule in force today, set high, in Top (a rule past its day does not); test covers both; module.md says so. Top is still 8 today: the owner's new Mercedes rule (high, from the owl, 09:23) has matched nothing yet. 378 tests.
+**Why:** the owner's rules say "this mail matters now"; the tighter Top should not hide it.
+**Open:** (nothing new)
+**Owner said:** (relayed) tighten Top.

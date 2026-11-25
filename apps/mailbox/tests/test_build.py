@@ -128,4 +128,14 @@ def test_top_runs_a_shorter_window_than_the_groups(tmp_path, monkeypatch):
     mb.build(conn, site_root=tmp_path / "site", log=lambda *_: None)
     assert sorted(m["item_id"] for m in ctx["top"]) == [1, 4]
     assert ctx["top_days"] == 7
-    assert sorted(m["item_id"] for m in ctx["groups"][0]["rows"]) == [1, 2, 3, 4]   # the group keeps them all
+    # a high rule in force puts its mail in Top though high (8) is under the bar; a rule past its day does not
+    from apps.mailbox import rules
+    live = rules.add(conn, "subject 3", "high")
+    conn.execute("UPDATE mail SET rules = ? WHERE item_id = 3", (f"[{live['id']}]",))
+    _mail(conn, 5, kind="work", priority=8, days_ago=1)  # recent, but its rule is past its day
+    conn.execute("INSERT INTO mail_rules(match, priority, until) VALUES ('subject 5', 8, '2020-01-01')")
+    conn.execute("UPDATE mail SET rules = ? WHERE item_id = 5", (f"[{conn.execute('SELECT MAX(id) FROM mail_rules').fetchone()[0]}]",))
+    conn.commit()
+    mb.build(conn, site_root=tmp_path / "site", log=lambda *_: None)
+    assert sorted(m["item_id"] for m in ctx["top"]) == [1, 3, 4]
+    assert sorted(m["item_id"] for m in ctx["groups"][0]["rows"]) == [1, 2, 3, 4, 5]   # the group keeps them all

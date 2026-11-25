@@ -18,7 +18,7 @@ import yaml
 from core.config import settings
 from core.web import build as web_build
 
-from . import store
+from . import rules, store
 
 PAGES_DIR = Path(__file__).with_name("pages")
 APP_YAML = Path(__file__).with_name("app.yaml")
@@ -95,8 +95,20 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     # At 7+ over 14 days it held 79 cards, which is a second inbox (owner, 2026-11-25).
     top_days = int(c.get("top_days", days))
     top_cut = (dt.datetime.now(tz).date() - dt.timedelta(days=top_days)).isoformat()
+    # a rule in force today that the owner set high ("EBPG mail is high priority this week") keeps its mail in Top: high
+    # is 8 on the triage's scale, under Top's bar of 9, and the rule is the owner's own word that this mail matters now
+    try:
+        held = {x["id"] for x in rules.active(conn) if x["priority"] >= rules.LEVELS["high"]}
+    except sqlite3.OperationalError:  # a database from before mail rules
+        held = set()
+
+    def ruled(r) -> bool:
+        try:
+            return bool(held & set(json.loads(r.get("rules") or "[]")))
+        except (ValueError, TypeError):
+            return False
     top = [r for r in open_rows
-           if ((r["priority"] or 0) >= thr or r["needs_reply"]) and (r["published_at"] or "")[:10] >= top_cut]
+           if ((r["priority"] or 0) >= thr or r["needs_reply"] or ruled(r)) and (r["published_at"] or "")[:10] >= top_cut]
     top.sort(key=lambda r: (r["published_at"] or ""), reverse=True)   # newest first
     top.sort(key=lambda r: -(r["priority"] or 0))                     # then priority, highest first
     groups = []

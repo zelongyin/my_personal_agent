@@ -55,7 +55,7 @@ Routes (the frame mounts `routes.py`; owner only): `GET /api/mail/rules` lists t
 
 The page lists a window, the last `show_days` (14) by send date, and caps each group at `group_cap`
 (120) rows. Older and capped-out messages stay in the record and in the archive; they are simply not
-listed, because the owner reads the top few and leaves the rest. Only Top draws full cards.
+listed, because the owner reads the top few and leaves the rest. Only Top draws full cards. A rule in force that the owner set high also keeps its mail in Top, though high (8) is under Top's bar.
 
 ## Take it out and
 
