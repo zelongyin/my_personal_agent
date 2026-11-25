@@ -1,6 +1,6 @@
 # The owl's reading: the house first, then the web
 
-*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. Nothing here is built yet; two Ideas on Home ask for the yes.*
+*Written November 20, 2026, by the architect. The owner asked for more reading access: "I wish that it can use a search or browse tool to return answers with the right context as often as possible." This is the plan. Only the save lines are built so far, and two Ideas on Home ask for the yes to the rest.*
 
 ## Where it stands
 
@@ -41,7 +41,7 @@ It is cheap and private, and it adds no new way out of the house.
 
 **Its own actions in the chat.** Done on November 20 by the back end (f90ce94). Every save and change the owl makes now writes a house line, as a calendar write does, and the next answer reads it as data.
 
-**More steps per answer.** Two read calls may run at once, and an answer may take six model calls. Request #29 (several drafts in one answer) touches the same loop and fits the same round.
+**More steps per answer.** Two read calls may run at once, and an answer may take six model calls. Round #7 already lets one answer draft several events (request #29, November 22).
 
 **The prompt.**
 
@@ -52,7 +52,7 @@ It is cheap and private, and it adds no new way out of the house.
 
 **Where the code goes.** The new tools live in the owl's own folder, and the owl hands them to the chat engine. Nothing new is written into the briefing's folder, and no piece imports another. Moving the whole chat into the owl is step 4 of the module standard, and it can follow.
 
-**Cost.** By the November 14 measurements, an answer costs about 4.5¢ on Opus, and a lookup adds about 1.5¢ because the rest of the context comes from the cache. The answers' daily cap of $0.30 then covers five or six answers, so the yes comes with a new cap.
+**Cost.** By the November 14 measurements, an answer costs about 4.5¢ on Opus, and a lookup adds about 1.5¢ because the rest of the context comes from the cache. The answers' daily cap of $0.30 then covers five or six answers, so the yes comes with a new cap. On November 24, four answers had already spent $0.23 of it, and at the cap the owl stops answering until you tap No cap today.
 
 ## Step 2: the web, through a separate reader
 

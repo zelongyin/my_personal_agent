@@ -160,3 +160,9 @@
 **Why:** The back end fixed it live after my report, so a yes should not ask the round to build it again.
 **Open:** The owner's yes on both Ideas.
 **Owner said:** nothing new.
+
+## 2026-11-24 · architect — what needs a yes
+**Did:** Summarized in plain words what waits for the owner's yes: the two open Ideas, owl-reads-house and owl-asks-web, and the Board items that wait on them (backup, the owl's model pick, the taste proposal, Slack, the template track's go). Checked first: neither Idea is answered; #29 was built in round #7 (ccc32ec), so the plan note no longer says it fits step 1's round; today four answers spent $0.23 of the $0.30 cap. Advised yes to both, a $1 daily cap for answers with the first, and named the hard rule rewording that comes with the second.
+**Why:** The owner asked for a simple summary of what needs a yes.
+**Open:** The owner's yes on both Ideas, with a cap.
+**Owner said:** "Can you summarize in simple words what needs a yes?"
