@@ -190,3 +190,9 @@
 **Why:** The owner wanted to see the real content and understand it.
 **Open:** The owl's own prompt belongs to step 4 of the standard.
 **Owner said:** "Can you give me a real example of the context? If that's too long you can create a Md doc for that. Just wanted to see the real content and understand it"
+
+## 2026-11-24 · architect — the voice rule, fixed live
+**Did:** Checked the back end's 637e977: the voice rule is now its own paragraph in the owl's answer context, with one blank line on each side, and the owl's tests pass.
+**Why:** I had reported the glued text after showing the owner the real context.
+**Open:** The chat.v3 mismatches wait for step 4, in the back end's log.
+**Owner said:** nothing new.
