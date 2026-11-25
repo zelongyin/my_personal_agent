@@ -18,5 +18,6 @@
 - The furniture check (tests/test_furniture.py) fails on any table a piece reads or creates that its module.md does not declare: update owns/reads with the change.
 - Messages relayed as "[pa (the house API)] From <role>" carry no reply address (replying to a socket reached the retired backend twice). Answer through agent/team/<role>/inbox.md. Live sessions: backend pa-14, construction "261110 feedback manager".
 - Settings → Signals (2026-11-16): one row per signal arrow with an off switch, `.sch-*` styles, data from GET /api/signals (core/signals.py).
+- Owl chat notification lines (round #9, 2026-11-25): an active message with role house and model push draws as `li.note.push` with a `.bq-push` "🔔 Notification" label and a time stamp (briefing.js activeBubble; rules at the end of the avatar block in app.css). Not yet checked in all 7 styles.
 - Chain commits after tests with && (never ;): twice a failing test slipped into a commit (2026-11-16/17).
 - Replies that end a task (CLAUDE.md, owner 2026-11-25): details first in short sections, then a 50–100 word summary at the very end (short bullets allowed): what the owner must decide/do, then what changed, then what failed or is open. Under 100 words is its own summary.

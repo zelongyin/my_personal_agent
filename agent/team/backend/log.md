@@ -436,3 +436,8 @@
 **Why:** the architect, at the owner's request for a backup (main is pushed to the owner's private GitHub repo after every commit).
 **Open:** the API's own writes (wiki/board.yaml, wiki/suggestions.yaml, profile.md on a taste approval) also stay uncommitted until an agent commits them; gitsave could save those too.
 **Owner said:** (relayed) back up the house to GitHub.
+## 2026-11-25 · construction (build round #9), touching back-end paths
+**Did:** Request #35: every push sent to the phone now shows in the owl's chat. `core/notify/push.send` sends a new frame signal `push.sent` (core/signals.py, `FRAME_SENDS`, origin outside) and delivers it at once; `apps/active/signals.py` `push_sent` writes a house line with model `push`, mode on or off; `core/llm/turns.py` reads those lines as data; a reminder keeps its own line (now model push) and its push is not copied twice. module.md listens/flow updated; tests in apps/active/tests/test_push_copy.py. 381 tests, lint clean.
+**Why:** the owner: "Let notifications appear in this chat too".
+**Open:** #36, #37, #38 and #42 were left out: they all change the chat's tools in apps/briefing/chat.py, which round #8 (#40, #41, awaiting deploy) rewrites, so building them now would conflict with it; queue them after #8 is deployed (Board `owl-requests-after-8`). #38 also needs a design choice: the calendar "filter" is the owner's config/calendar-policy.md plus per-event scores, not rule rows like mail_rules. The vote note ("kjl free tmrw … does not need an action") reaches triage as an example already; no change. Memory read: shared, backend, construction, frontend (from the brief); nothing stale found.
+**Owner said:** the request above.

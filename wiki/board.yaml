@@ -58,3 +58,10 @@ items:
   role: backend
   since: '2026-11-22'
   note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
+- id: owl-requests-after-8
+  title: Four owl requests wait for round 8
+  text: 'Requests 36 (house search), 37 (web reader), 38 (calendar rule cards) and 42 (settings tool) all change the owl''s chat tools, which round 8 rewrites; they were left out of round 9 and go in the round after you deploy round 8.'
+  who: agent
+  role: construction
+  since: '2026-11-25'
+  note: Queue them again (Feedback, Construction) once round 8 is deployed.

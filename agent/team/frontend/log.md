@@ -198,3 +198,9 @@
 - 2026-11-24: speaking-voice fixes (duplicates, list emptying mid-speech). Owner asked about natural voices; the node (2 CPU, 3 GB, full) cannot run local neural TTS, so a cloud TTS needs the owner's call (cost, privacy).
 - 2026-11-25: Active bar roller (scene.js roll(): #act-st is the live source, phrases every 3 s). Refresh label is New. History/past now show inside the chat (order and flex, .act-backpill, composer kept, #act-back hidden; the submit and New capture leave past). Frame: .top .gear negative block margin, tabs margin-top .1rem, the section bar trims the safe-area padding by .7rem.
 - 2026-11-25: model switch labels come from apps/active route.labels() via /api/active answer_labels (the frame must not name a piece: the furniture check). briefing.js relabels the options; scene.js pickLabel() shows the current choice. Roller phrases are kept to about 100px.
+
+## 2026-11-25 · construction (build round #9), touching front-end paths
+**Did:** `core/web/shell/app.css`: three rules for `.brief .bq-log li.note.push` (accent edge, bold "🔔 Notification" label, time) so copies of phone pushes in the owl's chat look apart from the owl's bubbles (request #35); the drawing is in apps/briefing/static/briefing.js activeBubble.
+**Why:** the owner asked that pushes appear in the chat, marked so they are not mixed up with the owl's messages.
+**Open:** check the look in all seven styles, light and dark, and on the lab scene (scene.css sets li.note's size in active mode). Memory read: shared, frontend (from the brief); nothing stale.
+**Owner said:** "Let notifications appear in this chat too".
