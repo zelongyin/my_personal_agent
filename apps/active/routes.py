@@ -115,3 +115,39 @@ def voice_set(m: VoiceIn, login: str = Depends(owner_login), c=Depends(conn)):
     if m.voice != was:
         store.add_message(c, "house", f"The owner switched the owl's voice to “{vs[m.voice]['label']}”.")
     return {"current": m.voice}
+
+
+# ---- which model answers (route.py): the owner's pick under the chat, and Redo with Opus -------------------------------
+
+class PickIn(BaseModel):
+    model: str = Field(pattern="^(auto|opus|sonnet)$")
+
+
+@router.post("/api/active/answer-model")
+def answer_model(m: PickIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Auto, Opus or Sonnet for the owl's answers. Said in the chat, so it is on record."""
+    from core.db import kv_set
+
+    from . import route
+
+    was = route.picked(c)
+    kv_set(c, route.PICK_KEY, m.model)
+    if m.model != was:
+        store.add_message(c, "house", "Answers now come from " + ({"auto": "Auto: the house picks Opus or Sonnet for each message",
+                                                                    "opus": "Opus", "sonnet": "Sonnet"}[m.model]) + ".")
+    return store.state(c)
+
+
+class RedoIn(BaseModel):
+    message_id: int
+
+
+@router.post("/api/active/redo")
+def redo(m: RedoIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Ask the question behind an answer again, on Opus; the new answer goes below the old one."""
+    from . import reply
+
+    try:
+        return reply.redo(c, m.message_id)
+    except reply.ReplyError as e:
+        raise HTTPException(422, str(e)) from e

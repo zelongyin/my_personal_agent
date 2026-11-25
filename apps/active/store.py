@@ -109,13 +109,13 @@ def set_on(conn: sqlite3.Connection, on: bool) -> bool:
 
 def add_message(conn: sqlite3.Connection, role: str, text: str, *, topic: str | None = None, refs: list[str] | None = None,
                 update_id: int | None = None, image: str | None = None, model: str | None = None, tokens_in: int = 0,
-                tokens_out: int = 0, cost_usd: float = 0.0) -> int:
+                tokens_out: int = 0, cost_usd: float = 0.0, route: str | None = None) -> int:
     if role not in ROLES:
         raise ValueError(role)
-    mid = conn.execute("INSERT INTO active_messages(role, text, topic, refs, update_id, image, model, tokens_in, tokens_out, cost_usd)"
-                       " VALUES (?,?,?,?,?,?,?,?,?,?)",
+    mid = conn.execute("INSERT INTO active_messages(role, text, topic, refs, update_id, image, model, tokens_in, tokens_out, cost_usd, route)"
+                       " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (role, text, topic, json.dumps(refs) if refs else None, update_id, image, model, tokens_in, tokens_out,
-                        round(cost_usd, 6))).lastrowid
+                        round(cost_usd, 6), route)).lastrowid
     conn.commit()
     return int(mid)
 
@@ -125,7 +125,8 @@ PREVIEW = "preview"  # model of messages placed by hand to show the chat (a test
 
 def _msg(r: sqlite3.Row) -> dict:
     d = {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
-         "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"]}
+         "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"],
+         "route": r["route"] if "route" in r.keys() else None}
     if "cleared" in r.keys() and r["cleared"]:  # its topic is marked cleared (request #30)
         d["cleared"] = True
     if "fb_verdict" in r.keys() and (r["fb_verdict"] or r["fb_note"]):  # 0 with no comment = taken back
@@ -568,7 +569,10 @@ def state(conn: sqlite3.Connection, after: int = 0) -> dict:
              "budget_usd": float(t.get("budget_usd") or 0)} if t else None
     cap = float((t or {}).get("cost_cap_usd_day") or lim.get("cost_cap_usd_day", 0.3))
     rcap = float((t or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
+    from . import route
+
     return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn), "uncapped": uncapped(conn),
+            "answer_model": route.picked(conn, c),
             "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap, "reply_usd_day": rcap},
             "thinking": bool(u), "next_at": u.get("next_at") if u else None,
             "model": (f"{compare.arms(c, 1)[0]} speaks, {compare.arms(c, 1)[1]} kept aside" if t.get("speaker") in t["models"]

@@ -13,7 +13,7 @@ from core.llm import turns as turns_mod
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
-from . import store
+from . import route, store
 
 # words that close a thread; "yes", "sure" and the like are left out because after an offer they mean "go on"
 ACK_WORDS = (r"ok(?:ay)?|okey|k|kk|cool|nice|great|good|perfect|excellent|thanks?(?:\s+(?:you|a\s+lot|so\s+much))?|thank\s+u|thx|ty|"
@@ -202,13 +202,14 @@ def _conversation(msgs: list[dict], tz) -> list[dict]:
 
 
 def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | None = None,
-                image: tuple[str, bytes] | None = None) -> tuple[list[dict], list[dict]]:
+                image: tuple[str, bytes] | None = None, before_id: int | None = None) -> tuple[list[dict], list[dict]]:
     """(system, messages) for answering `q`: the chat's own prompt and taste file, today's briefing (cached), then the
-    device, the active-mode note, the memory and what the chat's messages rested on; the chat so far, then the question."""
+    device, the active-mode note, the memory and what the chat's messages rested on; the chat so far, then the question.
+    `before_id` (a redo) takes the chat as it was before that message, so the first answer is not in it."""
     from apps.briefing import chat as bchat
     from apps.briefing import context
 
-    hist = store.thread(conn)[-int(store.sub(c, "reply").get("thread", 16)):]
+    hist = [m for m in store.thread(conn) if before_id is None or m["id"] < before_id][-int(store.sub(c, "reply").get("thread", 16)):]
     prompt = load_prompt(bchat.PROMPT_FILE)
     device = ("<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in bchat.APPEARANCE_KEYS)
               + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + voice_note(conn, c) + memo_block(conn) + _pieces(conn, hist))
@@ -249,9 +250,23 @@ def test_ask(conn: sqlite3.Connection, q: str, dry: bool = False) -> dict:
     return out
 
 
+def redo(conn: sqlite3.Connection, reply_id: int, dry: bool = False) -> dict:
+    """The owner's Redo with Opus on a Sonnet answer: the same question, asked again on Opus with the chat as it was
+    before the first answer; the new answer goes below, the old one stays. A redo marks a wrong pick for Auto's router."""
+    row = conn.execute("SELECT id, role, model FROM active_messages WHERE id = ? AND archived_at IS NULL", (int(reply_id),)).fetchone()
+    if row is None or row["role"] != "reply":
+        raise ReplyError("only an answer in the current chat can be asked again")
+    q = conn.execute("SELECT id, text FROM active_messages WHERE role = 'owner' AND id < ? AND archived_at IS NULL ORDER BY id DESC LIMIT 1",
+                     (row["id"],)).fetchone()
+    if q is None:
+        raise ReplyError("there is no question before that answer")
+    return say(conn, q["text"], dry=dry, redo_of=(int(row["id"]), int(q["id"])))
+
+
 def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dict | None = None,
-        image: tuple[str, bytes] | None = None, dry: bool = False) -> dict:
-    """The owner wrote `text` in the active chat. Returns the chat's state plus what the page should show."""
+        image: tuple[str, bytes] | None = None, dry: bool = False, redo_of: tuple[int, int] | None = None) -> dict:
+    """The owner wrote `text` in the active chat. Returns the chat's state plus what the page should show. `redo_of`
+    (answer id, question id) asks an earlier question again on Opus, without writing the question a second time."""
     from apps.briefing import chat as bchat
 
     q = clean_lines(text)[: bchat.MAX_QUESTION]
@@ -259,7 +274,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         q = "(a picture)"
     if not q:
         raise ReplyError("say something first")
-    if not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
+    if not redo_of and not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
         mid = store.add_message(conn, "owner", q)
         emoji = feeling(q)
         store.set_reaction(conn, mid, emoji)
@@ -273,16 +288,21 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         raise ReplyError("the Opus vs Sonnet trial's budget is spent; tap No cap today under the chat to go on today")
     trial = compare.trial(c)
     model, other = compare.reply_arms(c, chat_cfg["model"])  # in a trial: the speaker answers, the other is kept aside
+    why = None
+    if redo_of:
+        model, other, why = route.OPUS, None, "Redo with Opus"
+    elif not trial:  # the owner's pick under the chat: Auto, Opus or Sonnet (route.py)
+        model, why = route.choose(conn, q, bool(image), c, dry=dry)
     cap = float((trial or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
     if store.today(conn)["reply_usd"] >= cap and not free:
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; tap No cap today under the chat to go on today")
-    system, messages = context_for(conn, q, c, appearance=appearance, image=image)
+    system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else None)
     path = bchat.save_image(*image) if image else None
     try:
         r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn), reminders=bchat.reminders_ready(conn))
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
-    mid = store.add_message(conn, "owner", q, image=path)
+    mid = redo_of[1] if redo_of else store.add_message(conn, "owner", q, image=path)
     meter = dict(model=r.model, tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
     out: dict = {"reply": None, "reaction": None, "message_id": None}
     memos, answer = split_memos(r.text)
@@ -294,9 +314,10 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose only to react", said=r.text.strip(), prompt=q,
                                 answer=r.text, thought=r.thought, **meter)
     else:
-        rid = store.add_message(conn, "reply", text or answer, **meter)
+        rid = store.add_message(conn, "reply", text or answer, route=why, **meter)
         out["message_id"] = rid
-        lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, answer=r.text, thought=r.thought, **meter)
+        lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, answer=r.text, thought=r.thought,
+                                note=f"redo of #{redo_of[0]}" if redo_of else why, **meter)
         out["reply"] = text or answer
     out["memory"] = apply_memos(conn, memos, q) if memos else []
     if other:  # the other model answers the very same question, in the background; kept, never shown

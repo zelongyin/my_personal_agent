@@ -10,7 +10,7 @@ sources:
   owner chat: {origin: owner, access: "what the owner types and rates"}
 goal:
   does: "Decide what new data is worth telling you, and fold your ratings into its notes"
-  prompt: [prompts/think.v4.md, prompts/distill.v1.md]
+  prompt: [prompts/think.v4.md, prompts/distill.v1.md, prompts/route.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
@@ -35,6 +35,8 @@ routes:
   - DELETE /api/active/reminders/{rid}
   - GET /api/active/voices
   - POST /api/active/voice
+  - POST /api/active/answer-model
+  - POST /api/active/redo
 budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
@@ -52,6 +54,8 @@ flow:
 ## What it is for
 
 The owl volunteers short pieces about new mail, events, to-dos, the digest's picks and big market moves, at most eight a day and never in quiet hours. Off by default; Settings, Agent switches it on.
+
+Its answers come from the model you pick under the chat: Opus, Sonnet or Auto, where Haiku reads only your new message and picks Opus for judgment and Sonnet for quick things (and Opus while only Opus still has the chat cached, since that costs less); each answer says which model gave it, and a Sonnet answer can be redone on Opus (`route.py`).
 
 It writes in the voice you pick under Settings, Agent, Voice (app.yaml `voices`: as built, a texting labmate, a warm assistant, a wry colleague or a gentle owl), in its own messages and its answers alike; the voice changes how it sounds, never what is true.
 

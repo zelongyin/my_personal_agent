@@ -434,6 +434,12 @@
     } else {
       li = bubbleAt("ai", m.text, null, m.created_at);
       if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }
+      if (m.role === "reply" && m.model) {  // which model answered, and in Auto that the house chose it (route.py)
+        var by = document.createElement("span"), r = m.route || "";
+        by.className = "bq-by"; by.textContent = modelName(m.model) + (/^Auto/.test(r) ? " · Auto" : /^Redo/.test(r) ? " · redo" : "");
+        li.appendChild(by);
+      }
+      li._model = m.model || ""; li._route = m.route || "";
       li._fb = m.feedback || null; badge(li, li._fb);
       if (m.role === "agent") clearedMark(li, !!m.cleared);
     }
@@ -442,6 +448,7 @@
     if (fresh) li.classList.add("fresh");
     return li;
   }
+  function modelName(m) { return /opus/.test(m) ? "Opus" : /sonnet/.test(m) ? "Sonnet" : /haiku/.test(m) ? "Haiku" : m; }
   function badge(li, fb) {   // 👍 / 👎 / 💬 on the bubble, and the owner's comment under its text
     li.querySelectorAll(".bq-fbn").forEach(function (x) { x.remove(); });
     if (!fb || (!fb.verdict && !fb.note)) { delete li.dataset.fbi; return; }
@@ -467,7 +474,9 @@
       '<textarea class="grow" rows="1" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
       '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>' +
       (window.paVoice && paVoice.ok ? '<button type="button" data-v="listen" aria-label="Listen to this message">🔊</button>' : "") +
-      (li._role === "agent" ? '<button type="button" data-v="clear">' + (li._cleared ? "Not cleared" : "✓ Cleared") + '</button>' : "");
+      (li._role === "agent" ? '<button type="button" data-v="clear">' + (li._cleared ? "Not cleared" : "✓ Cleared") + '</button>' : "") +
+      (li._role === "reply" && /sonnet/.test(li._model) ? '<button type="button" data-v="redo">Redo with Opus</button>' : "") +
+      (li._role === "reply" && li._route ? '<p class="fb-route">' + esc(modelName(li._model) + ": " + li._route.replace(/^Auto: /, "Auto chose it for ")) + '</p>' : "");
     var inp = row.querySelector("textarea");
     inp.value = fb.note || "";
     row.querySelectorAll("button[data-v]").forEach(function (b) { if (b.dataset.v === String(fb.verdict)) b.setAttribute("aria-pressed", "true"); });
@@ -484,6 +493,14 @@
       if (!b) return;
       e.stopPropagation();
       if (b.dataset.v === "share") { share(li._text); return; }
+      if (b.dataset.v === "redo") {  // the same question again on Opus; the new answer goes below this one
+        b.disabled = true; b.textContent = "Asking Opus…";
+        fetch(api + "active/redo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: Number(li.dataset.mid) }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) { if (!x.ok) throw new Error((x.j && x.j.detail) || "failed"); row.remove(); renderActive(x.j); })
+          .catch(function (err) { b.disabled = false; b.textContent = "Redo with Opus"; cnote.textContent = "Couldn’t redo: " + err.message; });
+        return;
+      }
       if (b.dataset.v === "listen") {  // the owl reads this message in the voice picked in Settings, Agent
         if (b.getAttribute("aria-pressed") === "true") { paVoice.stop(); return; }
         b.setAttribute("aria-pressed", "true");
@@ -538,7 +555,17 @@
     share(transcript(viewing), "Chat with the owl, " + new Date(viewing.ended).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
   });
   if (backBtn) backBtn.addEventListener("click", function () { viewing = null; box.classList.remove("past"); loadActive(); });
+  var pick = document.getElementById("act-pick");
+  if (pick) pick.addEventListener("change", function () {  // Auto, Opus or Sonnet for the answers (api/active/answer-model)
+    var v = pick.value; pick.disabled = true;
+    fetch(api + "active/answer-model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: v }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { renderActive(j); })
+      .catch(function () { cnote.textContent = "Couldn’t change the model."; })
+      .then(function () { pick.disabled = false; });
+  });
   function activeFoot(j) {
+    if (pick && j.answer_model) pick.value = j.answer_model;
     var t = j.today || {}, usd = (t.think_usd || 0) + (t.reply_usd || 0);
     cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "") +
       (j.uncapped ? ' · no cap today (<a href="#" data-act="uncap" data-on="0">caps back on</a>)' : ' · <a href="#" data-act="uncap" data-on="1">No cap today</a>');

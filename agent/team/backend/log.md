@@ -382,3 +382,9 @@
 **Why:** the architect's note on c00be4f.
 **Open:** step 4, not live: the borrowed chat.v3 prompt still promises <house> and the day's whole material and says "you do not ... change settings" beside the change_settings tool; ACTIVE_NOTE corrects part of it.
 **Owner said:** (nothing new)
+
+## 2026-11-25 · back end ("261114 back end 2"): Auto, Opus or Sonnet under the owl's chat
+**Did:** Built the approved idea owl-model-pick live (the owner asked for the switch in the chat), to the architect's design in wiki/notes/owl-reading.md: a select under the chat (Auto, Opus, Sonnet; kv `active.answer_model`, app.yaml `reply.pick: sonnet` before they pick); `apps/active/route.py` with Haiku 5.5 as the router (forced tool, reads only the owner's message, reason checked with pydantic, recorded as kind route; Opus when it fails or is unsure; a warm Opus beats a cold Sonnet; the last five redos as its examples, prompt route.v1); each answer says its model under it (and Auto or redo), the tap row says why, and a Sonnet answer has Redo with Opus (POST /api/active/redo: same question on Opus with the chat as it was, no second copy of the question). Live router check: a reminder went to Sonnet, a judgment to Opus, about $0.0001 each. Checked the bar on a phone-sized screen. 375 tests; pa-api restarted. Inbox request #39 marked handled so the round does not build it again.
+**Why:** owner: "I can see model switch button the chat (like chatting here I can choose models or auto mode)" (the Idea owl-model-pick, approved 11-25).
+**Open:** owl-cache-hour (#40) is still for the round; with a one-hour cache, `reply.cache_minutes` goes to 60. The plain Agent chat (active mode off) keeps its own Sonnet.
+**Owner said:** as above.
