@@ -16,10 +16,18 @@
       <button type="button" data-verdict="1" data-label="Useful" aria-pressed="false">Useful</button>
       <button type="button" data-verdict="-1" data-label="Not useful" aria-pressed="false">Not useful</button>
       <textarea class="note grow" name="note" rows="1" aria-label="Why? (optional note)" placeholder="Why?" autocomplete="off"></textarea>
-      <p class="fb-st"></p>
     </div>
+    <p class="fb-st"></p>
   </div>
 </article>
+{% endmacro %}
+{# One line per message in the groups below Top: the whole mailbox as cards was 1.06 MB. The subject opens the
+   same dialog as a card; Done posts to the same route. #}
+{% macro row(m) %}
+<li class="mlr{{ ' is-done' if m.status == 'done' }}" data-id="{{ m.item_id }}" data-priority="{{ m.priority if m.priority is not none else '' }}" data-from="{{ m.from_name or m.from_addr }}" data-when="{{ m.when }}">
+  <button type="button" class="open" aria-haspopup="dialog"><span class="p">{{ m.priority if m.priority is not none else '·' }}</span><span class="who">{{ m.from_name or m.from_addr }}</span><span class="ti">{{ m.title }}</span>{% if m.needs_reply %}<span class="rr" title="Needs a reply">reply</span>{% endif %}<span class="when">{{ m.when }}</span></button>
+  <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}" title="{{ 'Undo' if m.status == 'done' else 'Done' }}" aria-label="{{ 'Undo' if m.status == 'done' else 'Done' }}">✓</button>
+</li>
 {% endmacro %}
 {% block body %}
 <style>
@@ -52,7 +60,24 @@ html:is([data-style=pixel-tech],[data-style=triage],[data-style=instrument],[dat
 .ml[data-fb] .fb-btn{--fbc:var(--accent)}.ml[data-fb][data-verdict="1"] .fb-btn{--fbc:var(--ok)}.ml[data-fb][data-verdict="-1"] .fb-btn{--fbc:var(--bad)}
 .ml[data-fb="saved"] .fb-btn{color:var(--fbc);outline:1.5px dashed var(--fbc);outline-offset:-4px}
 .ml[data-fb="learned"] .fb-btn{color:var(--fbc);background:color-mix(in oklab,var(--fbc) 22%,var(--card))}
-.ml .fb-st{flex:1 1 100%;margin:0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.ml .fb-st:empty{display:none}
+.ml .fb-st{flex:1 1 100%;margin:.2rem 0 0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.ml .fb-st:empty{display:none}
+/* the groups below Top: one line each */
+.mlrows{list-style:none;margin:.2rem 0 0;padding:0}
+.mlr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}
+.mlr>.open{all:unset;cursor:pointer;display:grid;grid-template-columns:1.6rem minmax(4rem,8rem) 1fr auto;gap:.5rem;align-items:baseline;min-width:0;padding:.5rem .25rem;font:inherit}
+.mlr>.open:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mlr .p{font:700 .75rem/1.4 var(--ui);color:var(--muted);text-align:center}
+.mlr[data-priority="8"] .p,.mlr[data-priority="9"] .p,.mlr[data-priority="10"] .p{color:var(--accent)}
+.mlr .who{font:600 .8125rem/1.35 var(--ui);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlr .ti{font-size:.875rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mlr .rr{font:600 .6875rem/1 var(--ui);color:var(--bad);border:1px solid var(--bad);border-radius:.5rem;padding:.1rem .3rem}
+.mlr .when{font:400 .75rem/1.35 var(--ui);color:var(--muted);white-space:nowrap}
+.mlr>.done-btn{all:unset;cursor:pointer;width:2rem;height:2rem;display:grid;place-items:center;border-radius:999px;color:var(--muted);font-size:.9rem}
+.mlr>.done-btn:hover{background:var(--soft);color:var(--fg)}
+.mlr>.done-btn[aria-pressed=true]{color:var(--ok)}
+.mlr.is-done>.open{opacity:.5}.mlr.is-done .ti{text-decoration:line-through}
+.ml-grp>summary{cursor:pointer}
+@media (max-width:34rem){.mlr>.open{grid-template-columns:1.5rem 1fr auto;grid-template-areas:'p who when' 'p ti ti';gap:.1rem .4rem;padding:.4rem .25rem}.mlr .p{grid-area:p;align-self:center}.mlr .who{grid-area:who;font-size:.75rem}.mlr .when{grid-area:when}.mlr .ti{grid-area:ti;font-size:.8125rem}.mlr .rr{display:none}}
 .ml .fb-pop{position:absolute;z-index:5;left:.5rem;right:.5rem;top:0;display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--card);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.25)}
 .ml .fb-pop[hidden]{display:none}
 .ml .fb-pop .note{flex:1 1 100%;min-width:0}
@@ -93,10 +118,10 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 </style>
 <h1>Work</h1>
 {% include "_worknav.html" %}
-<p class="sub">Priority mail first, then the events found in your mail; the rest is folded below.</p>
+<p class="sub">What to read first, then everything else by kind. The last {{ days }} days{% if aged %}; {{ aged }} older messages are no longer listed{% endif %}.</p>
 
-<div class="band">Priority <span class="small muted">({{ threshold }}+)</span></div>
-<section id="ml-priority">{% for m in priority %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing urgent.</p>{% endfor %}</section>
+<div class="band">Top <span class="small muted">({{ top|length }}{% if top %} · {{ threshold }}+ or waiting on a reply{% endif %})</span></div>
+<section id="ml-top">{% for m in top %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing waiting.</p>{% endfor %}</section>
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
 <ol class="ml-evlist" id="ml-events">{% for m in events %}<li class="{{ 'on' if m.ev_on }}"{% if loop.index > 5 %} hidden data-more{% endif %}>
@@ -106,10 +131,15 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 {% if events|length > 5 %}<button type="button" class="toggle ml-evall" id="ml-evall">Show {{ events|length - 5 }} more</button>{% endif %}
 {% endif %}
 
-<details class="ml-done" id="ml-inbox-wrap">
-  <summary>Other mail <span id="ml-inbox-count">({{ inbox|length }})</span> <span class="small muted">below {{ threshold }}</span></summary>
-  <section id="ml-inbox">{% for m in inbox %}{{ card(m) }}{% else %}<p class="ml-empty">Empty.</p>{% endfor %}</section>
+{# One group per triage kind. A message in Top is listed here too: the groups manage the volume, they do not
+   decide what matters (owner, 2026-11-25). #}
+{% for g in groups %}
+<details class="ml-done ml-grp" id="ml-grp-{{ g.kind }}">
+  <summary>{{ g.label }} <span class="small muted">({{ g.n }}{% if g.n_top %} · {{ g.n_top }} in Top{% endif %})</span></summary>
+  <ol class="mlrows" id="ml-k-{{ g.kind }}">{% for m in g.rows %}{{ row(m) }}{% endfor %}</ol>
+  {% if g.hidden %}<p class="ml-empty">{{ g.hidden }} more in this group are not listed.</p>{% endif %}
 </details>
+{% endfor %}
 
 <details class="ml-done" id="ml-done-wrap"{% if not inbox and not priority %} open{% endif %}>
   <summary>Completed <span id="ml-done-count">({{ done|length }})</span></summary>
@@ -132,7 +162,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
   <div class="hd"><div><div class="from" id="ml-dlg-from"></div><h2 id="ml-dlg-title"></h2></div><button type="button" class="x" id="ml-dlg-x" aria-label="Close">×</button></div>
   <div class="bd" id="ml-dlg-body"></div>
 </dialog>
-<p class="stats">{{ priority|length + inbox|length }} open, {{ done|length }} completed.{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}{% if last_run %} Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %} Votes here are kept in the email category and will tune the mail triage.</p>
+<p class="stats">{{ n_open }} open in the last {{ days }} days, {{ done|length }} completed.{% if aged %} {{ aged }} older are kept but not listed.{% endif %}{% if untriaged %} {{ untriaged }} awaiting triage.{% endif %}{% if last_run %} Last check {{ last_run.started_at[11:16] }} UTC{% if last_run.status != 'ok' %} ({{ last_run.status }}){% endif %}.{% endif %} Votes here are kept in the email category and will tune the mail triage.</p>
 {% endblock %}
 {% block footer %}Private. Read-only access to Gmail; nothing here is ever published. Built {{ built_at }}.{% endblock %}
 {% block scripts %}
@@ -140,16 +170,15 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 (function(){
   var root=document.body.dataset.root||"", api=root+"api/";
   var thr={{ threshold }};
-  function section(card){ var done=card.querySelector('.done-btn').dataset.done==='1'; if(done) return 'ml-done'; return (+card.dataset.priority||0)>=thr?'ml-priority':'ml-inbox'; }
+  function section(card){ return card.querySelector('.done-btn').dataset.done==='1' ? 'ml-done' : 'ml-top'; }
   function place(card){
     var target=document.getElementById(section(card)); if(!target || card.parentElement===target) return;
     var empty=target.querySelector('.ml-empty'); if(empty) empty.remove();
     // keep newest first: insert before the first card whose id (insertion order) is lower
     var ins=null; target.querySelectorAll('.card').forEach(function(c){ if(!ins && +c.dataset.id < +card.dataset.id) ins=c; });
     target.insertBefore(card, ins);
-    document.querySelectorAll('#ml-priority, #ml-inbox, #ml-done').forEach(function(s){ if(!s.querySelector('.card') && !s.querySelector('.ml-empty')) s.insertAdjacentHTML('beforeend','<p class="ml-empty">'+(s.id==='ml-priority'?'Nothing urgent.':s.id==='ml-inbox'?'Empty.':'Nothing completed yet.')+'</p>'); });
+    document.querySelectorAll('#ml-top, #ml-done').forEach(function(s){ if(!s.querySelector('.card') && !s.querySelector('.ml-empty')) s.insertAdjacentHTML('beforeend','<p class="ml-empty">'+(s.id==='ml-top'?'Nothing waiting.':'Nothing completed yet.')+'</p>'); });
     var n=document.querySelectorAll('#ml-done .card').length; document.getElementById('ml-done-count').textContent='('+n+')';
-    var k=document.querySelectorAll('#ml-inbox .card').length; document.getElementById('ml-inbox-count').textContent='('+k+')';
   }
   function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Undo':'Done'; card.classList.toggle('is-done', done); place(card); }
   document.querySelectorAll('.card.ml').forEach(function(card){
@@ -236,18 +265,23 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     flush();
     return out.join('');
   }
+  function openMsg(id, from, when, title){
+    // the text is its own file (mailbody/<id>.txt), fetched on open so the page stays small
+    var bd=document.getElementById('ml-dlg-body');
+    document.getElementById('ml-dlg-from').innerHTML=esc(from)+'<span class="when">'+esc(when)+'</span>';
+    document.getElementById('ml-dlg-title').textContent=title;
+    bd.dataset.for=id; bd.innerHTML='<p class="muted">Opening…</p>'; bd.scrollTop=0;
+    dlg.showModal();
+    fetch(root+'mailbody/'+encodeURIComponent(id)+'.txt',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function(t){ if(bd.dataset.for===id) bd.innerHTML=render(t); })
+      .catch(function(){ if(bd.dataset.for===id) bd.innerHTML='<p class="muted">Couldn\u2019t load this message. Check the connection and open it again.</p>'; });
+  }
   document.querySelectorAll('.card.ml').forEach(function(card){
-    card.querySelector('.title .open').addEventListener('click', function(){
-      // the text is its own file (mailbody/<id>.txt), fetched on open so the page stays small
-      var bd=document.getElementById('ml-dlg-body'), id=card.dataset.id;
-      document.getElementById('ml-dlg-from').innerHTML=esc(card.querySelector('.outlet').firstChild.textContent.trim())+'<span class="when">'+esc(card.querySelector('.when').textContent)+'</span>';
-      document.getElementById('ml-dlg-title').textContent=this.textContent;
-      bd.dataset.for=id; bd.innerHTML='<p class="muted">Opening…</p>'; bd.scrollTop=0;
-      dlg.showModal();
-      fetch(root+'mailbody/'+encodeURIComponent(id)+'.txt',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function(t){ if(bd.dataset.for===id) bd.innerHTML=render(t); })
-        .catch(function(){ if(bd.dataset.for===id) bd.innerHTML='<p class="muted">Couldn’t load this message. Check the connection and open it again.</p>'; });
-    });
+    var btn=card.querySelector('.title .open');
+    if(btn) btn.addEventListener('click', function(){
+      openMsg(card.dataset.id, card.querySelector('.outlet').firstChild.textContent.trim(),
+              (card.querySelector('.outlet .when')||{textContent:''}).textContent, btn.textContent);
+    })
   });
   document.getElementById('ml-dlg-x').addEventListener('click', function(){ dlg.close(); });
   dlg.addEventListener('click', function(e){ if(e.target===dlg) dlg.close(); });
@@ -278,8 +312,33 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     }catch(err){ rst.textContent='Not saved: '+err.message; } });
   resetUntil(); loadRules();
   // statuses from the API (the built page can be stale)
+  // the groups below Top are rows, not cards: the subject opens the same dialog and Done posts to the same route
+  function paintRow(li, done){
+    var b=li.querySelector('.done-btn');
+    b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', String(done));
+    b.title=done?'Undo':'Done'; b.setAttribute('aria-label', b.title);
+    li.classList.toggle('is-done', done);
+  }
+  document.querySelectorAll('.mlr').forEach(function(li){
+    var open=li.querySelector('.open'), done=li.querySelector('.done-btn');
+    if(open) open.addEventListener('click', function(){
+      openMsg(li.dataset.id, li.dataset.from||'', li.dataset.when||'', li.querySelector('.ti').textContent);
+    });
+    if(done) done.addEventListener('click', async function(){
+      var want=done.dataset.done!=='1';
+      try{
+        var r=await fetch(api+'mail/'+li.dataset.id+'/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:want})});
+        if(!r.ok) throw new Error(r.status);
+        paintRow(li, want);
+      }catch(e){ done.textContent='!'; setTimeout(function(){ done.textContent='\u2713'; },1500); }
+    });
+  });
+
   fetch(api+'mail/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(st){ if(!st) return;
-    document.querySelectorAll('.card.ml').forEach(function(card){ var s=st[card.dataset.id]; if(s && (s==='done')!==(card.querySelector('.done-btn').dataset.done==='1')) paint(card, s==='done'); }); }).catch(function(){});
+    document.querySelectorAll('.card.ml').forEach(function(card){ var s=st[card.dataset.id]; if(s && (s==='done')!==(card.querySelector('.done-btn').dataset.done==='1')) paint(card, s==='done'); });
+    document.querySelectorAll('.mlr').forEach(function(li){ var v=st[li.dataset.id];
+      if(v && (v==='done')!==(li.querySelector('.done-btn').dataset.done==='1')) paintRow(li, v==='done'); });
+  }).catch(function(){});
 })();
 </script>
 {% endblock %}

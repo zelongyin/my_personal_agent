@@ -10,6 +10,8 @@ account: gmail                  # imap.gmail.com with GMAIL_ADDRESS + GMAIL_APP_
 folder: INBOX
 cold_start_days: 3              # first run: only messages from the last N days
 max_per_run: 200
+show_days: 14                   # the page lists the last N days; older mail stays in the archive, unlisted (owner, 2026-11-25)
+group_cap: 120                  # rows per group, so the page never carries the whole mailbox
 priority_threshold: 7           # >= this → "Priority" section
 alert_threshold: 8              # >= this → push notification to the installed app (no email)
 alert_email: false              # owner: no alert emails

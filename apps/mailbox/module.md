@@ -36,7 +36,7 @@ flow:
   - code: "Applies your mail rules on top"
   - signal: "Sends events it found to the calendar, and newsletter links to the digest"
   - tell: "Pushes priority 8 and above, and whatever a rule says to push"
-  - show: "Rebuilds the Mail page"
+  - show: "Rebuilds the Mail page: what to read first, then a group per kind, the last two weeks only"
 ---
 
 ## What it is for
@@ -52,6 +52,10 @@ A tool-less model reads each message as data. It may attach one dated event, whi
 Rules in force are part of the Reader's instructions, as the owner's words, outside the mail's `<data>`. After the Reader answers, plain code applies them again: a message is matched when one of the rule's comma-separated words appears in its sender's name, its address, its list or its subject, ignoring case. A matched message gets the rule's priority, the highest one when several rules match. A push rule pushes each matched message once, through the usual alert path, even below priority 8. The Reader's own priority stays in its `scores` row for comparison, and `mail.rules` notes which rules matched.
 
 Routes (the frame mounts `routes.py`; owner only): `GET /api/mail/rules` lists the rules in force, `POST /api/mail/rules` takes `{match, priority (0-10 or high/normal/low), until (YYYY-MM-DD, inclusive, local; empty means a week), push, note, source (app or owl)}` and returns the rule or a 422 with the reason, and `DELETE /api/mail/rules/{id}` takes a rule off. A rule taken off or past its day stays on record.
+
+The page lists a window, the last `show_days` (14) by send date, and caps each group at `group_cap`
+(120) rows. Older and capped-out messages stay in the record and in the archive; they are simply not
+listed, because the owner reads the top few and leaves the rest. Only Top draws full cards.
 
 ## Take it out and
 

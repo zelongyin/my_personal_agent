@@ -1,4 +1,10 @@
-"""Render the private Mailbox page: Priority, Inbox, Completed. Never built into the public site."""
+"""Render the private Mailbox page: Top, then a group per triage kind, then Completed. Never public.
+
+The owner reads the top few and leaves the rest, so the page shows a window (`show_days`) and caps each group
+(`group_cap`): a message older than the window is still in the archive and still in the record, it is simply
+not listed. Only the Top group draws full cards; the groups below are one-line rows, which is what keeps the
+page from carrying the whole mailbox (it was 1.06 MB with 662 cards before).
+"""
 from __future__ import annotations
 
 import datetime as dt
@@ -16,6 +22,10 @@ from . import store
 
 PAGES_DIR = Path(__file__).with_name("pages")
 APP_YAML = Path(__file__).with_name("app.yaml")
+# The groups, in the order the owner reads them. `kind` comes from the triage (apps/mailbox/triage.KINDS).
+KIND_GROUPS = (("action", "Needs an action"), ("personal", "Personal"), ("work", "Work"),
+               ("notification", "Notifications"), ("newsletter", "Newsletters"),
+               ("promotion", "Promotions"), ("other", "Other"))
 
 
 def cfg() -> dict:
@@ -41,8 +51,13 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     tz = ZoneInfo(s.tz)
-    rows = store.mark_on_calendar(conn, store.listing(conn))
     thr = int(c.get("priority_threshold", 7))
+    days = int(c.get("show_days", 14))
+    cap = int(c.get("group_cap", 120))
+    cutoff = (dt.datetime.now(tz).date() - dt.timedelta(days=days)).isoformat()
+    rows = store.mark_on_calendar(conn, store.listing(conn, since=cutoff))
+    aged = conn.execute("SELECT COUNT(*) FROM mail m JOIN items i ON i.id = m.item_id"
+                        " WHERE m.status = 'open' AND substr(i.published_at, 1, 10) < ?", (cutoff,)).fetchone()[0]
     for r in rows:
         r["when"] = _local(r["published_at"], tz)
         r["done_when"] = _local(r["done_at"], tz)
@@ -71,21 +86,40 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
                        "ev_day": "Today" if ev["date"] == today else day.strftime("%a %b %-d"), "ev_time": ev.get("start") or "all day",
                        "ev_on": bool(o and (o["google_id"] or (o.get("note") or "").startswith("already")))})
     events.sort(key=lambda m: (m["ev"]["date"], m["ev"].get("start") or ""))  # soonest first
+    # Top: what to read first — high priority or waiting on a reply. These also appear in their own group, which
+    # the owner asked for: the groups only manage the volume, they do not decide what matters.
+    def order(rs):
+        return sorted(rs, key=lambda r: (-(r["priority"] or 0), r["published_at"] or ""), reverse=False)
+
+    top = sorted([r for r in open_rows if (r["priority"] or 0) >= thr or r["needs_reply"]],
+                 key=lambda r: (-(r["priority"] or 0), r["published_at"] or ""))
+    top = sorted(top, key=lambda r: -(r["priority"] or 0))
+    groups = []
+    for kind, label in KIND_GROUPS:
+        rs = [r for r in open_rows if (r["kind"] or "other") == kind]
+        rs.sort(key=lambda r: (r["published_at"] or ""), reverse=True)     # newest first
+        rs.sort(key=lambda r: -(r["priority"] or 0))                      # then priority, highest first
+        if rs:
+            groups.append({"kind": kind, "label": label, "rows": rs[:cap], "n": len(rs),
+                           "hidden": max(0, len(rs) - cap), "n_top": sum(1 for r in rs if r in top)})
+    del order
+
     # the last triage that called the model: votes and notes older than it were in its examples (triage.examples)
     learned = conn.execute("SELECT started_at FROM runs WHERE app='mailbox' AND status='ok' AND cost_usd > 0 ORDER BY started_at DESC LIMIT 1").fetchone()
     ctx = {
         "learned_at": learned[0] if learned else "",
         "events": events,
-        "priority": [r for r in open_rows if (r["priority"] or 0) >= thr],
-        "inbox": [r for r in open_rows if (r["priority"] or 0) < thr],
+        "top": top, "groups": groups, "aged": aged, "days": days, "cap": cap,
         "done": [r for r in rows if r["status"] == "done"],
         "untriaged": sum(1 for r in open_rows if r["priority"] is None),
-        "threshold": thr, "public": False, "tab": "work", "sub": "mail", "root": "", "archived": False, "sections": None, "day": None,
+        "n_open": len(open_rows), "threshold": thr, "public": False, "tab": "work", "sub": "mail", "root": "", "archived": False, "sections": None, "day": None,
         "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"), "built_at": dt.datetime.now(tz).strftime("%H:%M"),
         "last_run": (lambda r: dict(r) if r else None)(conn.execute("SELECT * FROM runs WHERE app='mailbox' ORDER BY started_at DESC LIMIT 1").fetchone()),
         "account": s.notify.model_dump().get("email_to", ""),
     }
-    bodies(priv / "mailbody", rows)
+    listed = {r["item_id"] for r in top} | {r["item_id"] for g in groups for r in g["rows"]} \
+        | {r["item_id"] for r in ctx["done"]} | {r["item_id"] for r in events}
+    bodies(priv / "mailbody", [r for r in rows if r["item_id"] in listed])
     return web_build.write(priv / "mailbox.html", e.get_template("mailbox.html").render(**ctx))
 
 

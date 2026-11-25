@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import time
 from email.message import EmailMessage
+from email.utils import formatdate
 
 import pytest
 
@@ -17,10 +19,11 @@ HTML = """<html><body><div><h2><a href="https://news.example.com/a/quantum-chip-
 <a href="https://news.example.com/c">Read more</a></div><style>.x{}</style></body></html>"""
 
 
-def message(subject="Hello", frm="Ada Lovelace <ada@example.com>", list_id=None, html=None, text="Plain body here.", mid="<m1@example.com>"):
+def message(subject="Hello", frm="Ada Lovelace <ada@example.com>", list_id=None, html=None, text="Plain body here.",
+            mid="<m1@example.com>", date="Mon, 09 Nov 2026 10:00:00 -0800"):
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"], msg["Message-ID"] = frm, "Zelong <z@example.com>", subject, mid
-    msg["Date"] = "Mon, 09 Nov 2026 10:00:00 -0800"
+    msg["Date"] = date
     if list_id:
         msg["List-Id"] = list_id
     msg.set_content(text)
@@ -121,7 +124,10 @@ def test_newsletter_export(conn):
 
 class FakeImap:
     def __init__(self):
-        self.raw = {5: message(mid="<p@x>", subject="Meeting tomorrow?"), 6: message(mid="<q@x>", frm="no-reply@svc.com", subject="Your code")}
+        # yesterday: the page lists a window (app.yaml show_days), so a pinned date would age out of it
+        y = formatdate(time.time() - 86400, localtime=True)
+        self.raw = {5: message(mid="<p@x>", subject="Meeting tomorrow?", date=y),
+                    6: message(mid="<q@x>", frm="no-reply@svc.com", subject="Your code", date=y)}
 
     def select(self, folder, readonly=True):
         return "OK", [b"2"]

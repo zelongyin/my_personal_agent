@@ -214,3 +214,26 @@ is who tends it, the piece is what it is.
 **Paths taken on:** `config/feeds.yaml`, `config/feeds_suggested.yaml` and `config/sources.yaml` moved from
 back end's `config/` prefix to this role, since longest prefix wins. The pipelines that read them
 (`apps/digest/`, `apps/markets/`, `apps/mailbox/`) stay back end's. Told back end and the architect.
+
+## 2026-11-25 · resource — the Mail page rebuilt as Top plus groups (back end's piece, with their go-ahead)
+**Did:** `apps/mailbox` page and builder, at the owner's request and with back end's explicit go-ahead
+(they held off build.py and mailbox.html until I said committed). Top = priority >= priority_threshold (7)
+or needs_reply, full cards; then a collapsed group per triage kind in reading order (action, personal, work,
+notification, newsletter, promotion, other), each sorted priority desc then newest, rendered as one-line rows
+that open the same dialog and post Done to the same route. A message in Top is still listed in its group.
+Window of `show_days` (14) by `items.published_at` and `group_cap` (120) rows per group, both in app.yaml;
+`store.listing(since=)` does the window in SQL so the builder no longer slices a whole mailbox, and
+`bodies()` writes only the rows actually listed. The feedback state moved out of the pop-out onto the card,
+so "Learned: the mail triage has used this" is readable without a tap.
+**Why:** owner: the page had too much opening content, and they could not tell whether mail feedback was
+acted on. It is: triage had used all 16 votes and 23 Done marks (9404 and 12796 recorded uses).
+**Numbers:** page 1,085,128 → 364,074 bytes; 662 cards → 59 cards + 405 rows; body files 5 MB/662 → 3 MB/425.
+Rebuilt every 5 minutes, so the saving is per run.
+**Kept, as back end asked:** rules section and the rule tag, Events in your mail, Done with the mail/state
+sync, the feedback pop-over, copies folded by `store.collapse`, pushes still on `alert_threshold`.
+**Caught in review:** my first row-sync landed outside its `.then(st)` callback (ReferenceError on every
+load, found by reading the console, not by tests); rows were three lines tall on a phone before a grid-area
+layout; and a fixture pinned to 2026-11-09 fell out of the 14-day window, so `message()` now takes a date and
+the pipeline test dates its mail to yesterday.
+**Open:** feedback on a message is only on Top cards; from a row you can open it and press Done but not vote.
+Moving the vote into the dialog would give every message feedback with one set of controls. Not done.

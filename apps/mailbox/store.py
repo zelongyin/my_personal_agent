@@ -139,12 +139,17 @@ def mark_on_calendar(conn: sqlite3.Connection, rows: list[dict]) -> list[dict]:
     return rows
 
 
-def listing(conn: sqlite3.Connection, limit_done: int = 60) -> list[dict]:
-    """Newest first; copies of one message (see `dupe_key`) folded into one row with `copies`."""
+def listing(conn: sqlite3.Connection, limit_done: int = 60, since: str | None = None) -> list[dict]:
+    """Newest first; copies of one message (see `dupe_key`) folded into one row with `copies`.
+
+    `since` is a local date (YYYY-MM-DD): only messages sent on or after it, so the page does not carry the
+    whole mailbox. The rows left out stay in the archive; this is what is listed, not what is kept."""
     rows = conn.execute(
         "SELECT m.*, i.title, i.url, i.published_at, i.abstract,"
         " (SELECT verdict FROM feedback f WHERE f.item_id = m.item_id) AS verdict"
-        " FROM mail m JOIN items i ON i.id = m.item_id ORDER BY i.published_at DESC, m.item_id DESC").fetchall()
+        " FROM mail m JOIN items i ON i.id = m.item_id"
+        " WHERE ? IS NULL OR substr(i.published_at, 1, 10) >= ?"
+        " ORDER BY i.published_at DESC, m.item_id DESC", (since, since)).fetchall()
     out, n_done = [], 0
     for r in collapse([dict(r) for r in rows]):
         r["labels"] = json.loads(r.get("labels") or "[]")
