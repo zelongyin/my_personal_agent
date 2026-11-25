@@ -50,4 +50,32 @@ def round_update(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> lis
     return out
 
 
-HANDLERS = {"briefing.written": briefing_written, "round.update": round_update}
+PUSH = "push"  # the model of a chat line that copies a push notification (core/llm/turns.py reads it as data)
+
+
+def push_said(title: str, body: str, delivered: int = 1) -> str:
+    """The chat's copy of one push: its title and text as sent, marked when it reached no phone."""
+    title, body = str(title or "").strip(), str(body or "").strip()
+    said = f"{title}: {body}" if title and body else title or body
+    return said + ("" if delivered else " (the push did not reach a phone)")
+
+
+def push_sent(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
+    """push.sent: every push the house sends is copied into the chat as a notification line (request #35), mode on or off,
+    so the chat keeps the full record. A reminder's push is skipped here: reminders.py writes its own line (same mark)."""
+    out = []
+    for s in sigs:
+        p = s.payload
+        if str(p.get("tag") or "").startswith("reminder-"):
+            out.append(Outcome("skipped", "a reminder: reminders.py says it in the chat"))
+            continue
+        said = push_said(p.get("title"), p.get("body"), int(p.get("delivered") or 0))
+        if not said:
+            out.append(Outcome("skipped", "an empty push"))
+            continue
+        mid = store.add_message(conn, "house", said, model=PUSH)
+        out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
+    return out
+
+
+HANDLERS = {"briefing.written": briefing_written, "round.update": round_update, "push.sent": push_sent}

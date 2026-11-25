@@ -514,6 +514,10 @@ html.has-me-av .brief .bq-log li.me::before{content:"";position:absolute;right:-
 html.has-me-av .brief .bq-log li.me:has(+ li.me)::before{visibility:hidden}
 html[data-style=pixel-tech].has-me-av section.brief .bq-log li.me::before{--px:2px;border-radius:0;box-shadow:var(--pb)}
 html[data-style=swiss].has-me-av section.brief .bq-log li.me::before{border-radius:0;box-shadow:none}
+/* a copy of a push notification in the owl's chat (request #35): a ruled line with its label and time, not an owl bubble */
+.brief .bq-log li.note.push{border-left:3px solid var(--accent);padding-left:.55rem}
+.brief .bq-log li.note.push .bq-push{font-weight:600}
+.brief .bq-log li.note.push .bq-t{margin-left:.4rem}
 /* the Settings card */
 .av-row{display:grid;grid-template-columns:auto 1fr;gap:.8rem;align-items:center}
 .av-row+.av-row{padding-top:.8rem;border-top:1px solid var(--line)}

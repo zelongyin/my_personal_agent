@@ -98,13 +98,31 @@ def send(conn: sqlite3.Connection, title: str, body: str, url: str = "", tag: st
                 conn.execute("UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?", (r["id"],))
                 log(f"  push failed: {type(e).__name__}: {str(e)[:120]}")
             failed += 1
+    log_id = 0
     try:  # the record of past notifications (Settings, Notifications); a database from before it just skips this
-        conn.execute("INSERT INTO push_log(title, body, url, tag, delivered, failed) VALUES (?,?,?,?,?,?)",
-                     (title, body, url or None, tag or None, ok, failed))
+        log_id = conn.execute("INSERT INTO push_log(title, body, url, tag, delivered, failed) VALUES (?,?,?,?,?,?)",
+                              (title, body, url or None, tag or None, ok, failed)).lastrowid or 0
     except sqlite3.OperationalError:
         pass
     conn.commit()
+    _tell(conn, log_id, title, body, url, tag, ok, failed, log)
     return ok, failed
+
+
+def _tell(conn, log_id, title, body, url, tag, ok, failed, log) -> None:
+    """Send push.sent (core/signals.py) and deliver it at once, so a chat can keep a copy of every push. Never stops a push."""
+    if not log_id:  # a database without push_log is an old one or a test's: nothing to say
+        return
+    try:
+        from core import signals
+
+        sid = signals.send(conn, "push.sent", {"log_id": int(log_id), "title": (title or "")[:300], "body": (body or "")[:1000],
+                                               "url": (url or "")[:300], "tag": (tag or "")[:120], "delivered": ok, "failed": failed},
+                           sender="push", origin="outside", record="push_log", key=f"push-{log_id}")
+        if sid:
+            signals.deliver(conn, kinds=["push.sent"], log=lambda *_: None)
+    except Exception as e:  # noqa: BLE001
+        log(f"  push: push.sent not sent: {type(e).__name__}: {e}")
 
 
 def history(conn: sqlite3.Connection, limit: int = 100) -> list[dict]:

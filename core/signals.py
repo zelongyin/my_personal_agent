@@ -98,12 +98,26 @@ class RoundUpdate(BaseModel):
     requests: list[RoundRequest] = Field(default_factory=list, max_length=50)
 
 
+class PushSent(BaseModel):
+    """A push notification went to the owner's phone (core/notify/push.py). A piece that holds a chat may keep a copy
+    there, so the chat is a full record of what was pushed. Title and body may quote outside text (a mail's sender and
+    subject), so the origin is outside and a chat shows them as data."""
+    log_id: int = 0
+    title: str = Field(default="", max_length=300)
+    body: str = Field(default="", max_length=1000)
+    url: str = Field(default="", max_length=300)
+    tag: str = Field(default="", max_length=120)
+    delivered: int = 0
+    failed: int = 0
+
+
 KINDS: dict[str, type[BaseModel]] = {
     "event.found": EventFound,
     "links.found": LinksFound,
     "page.written": PageWritten,
     "briefing.written": BriefingWritten,
     "round.update": RoundUpdate,
+    "push.sent": PushSent,
 }
 def round_said(p: dict) -> str:
     """The one line a chat says about a round (both chats use it). Code-written, from the runner's numbers only: a
@@ -119,7 +133,8 @@ def round_said(p: dict) -> str:
 
 # Kinds the frame itself sends, not a piece: the construction round runner (core/jobs/kinds/repo_change) says when a
 # round starts and ends. core/furniture.py counts these as sent. Added in round #6 (2026-11-17), for the architect to review.
-FRAME_SENDS = ("round.update",)
+# push.sent: the frame's push sender (core/notify/push.py) says each push it sent; round #9 (2026-11-25, request #35).
+FRAME_SENDS = ("round.update", "push.sent")
 
 
 # ---- the row and its outcome ----------------------------------------------------------------------------------------

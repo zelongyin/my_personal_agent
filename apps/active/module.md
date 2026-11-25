@@ -25,6 +25,7 @@ emits: {}
 listens:
   briefing.written: {mode: contained, daily_cap: 3, does: "says today's briefing in the chat when active mode is on (signals.py)"}
   round.update: {mode: contained, daily_cap: 40, does: "says in the chat when a round with a request filed here starts and ends, and its cost"}
+  push.sent: {mode: contained, daily_cap: 200, does: "copies every push sent to your phone into the chat as a notification line, mode on or off"}
 shows: [Home, the chat on the scene, Settings, Agent]
 routes:
   - POST /api/active/drafts/{message_id}/{kind}
@@ -49,6 +50,7 @@ flow:
   - model: "Every 15 ratings, folds them into its memory notes, which you can undo"
   - wait: "A reminder you booked with a tap on its card"
   - tell: "At its time, a push to your phone and a line in the chat, mode on or off"
+  - signal: "Hears every push the house sends and keeps a copy in the chat, marked as a notification"
 ---
 
 ## What it is for
