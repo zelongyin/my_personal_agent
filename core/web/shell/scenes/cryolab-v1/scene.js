@@ -187,6 +187,46 @@
       if (!chat.classList.contains("act-hidden")) e.stopImmediatePropagation();  // the chat is already on: just show it
     });
   })();
+  // the Active bar's status rolls through what the owl does and what you can do here, 3 s each (owner, 2026-11-25).
+  // The live state (Listening for news, Thinking it over…, 5 thoughts today) comes first, and Thinking holds still.
+  (function roll() {
+    const st = document.getElementById("act-st"), bar = document.getElementById("act-bar");
+    if (!st || !bar || !document.documentElement.classList.contains("pa-active")) return;
+    const TIPS = ["Reading your mail", "Watching your calendar", "Following your markets", "Spotting new papers",
+      "Send a photo to add an event", "Tap a message to rate it", "Ask it to change the look"];
+    const box = document.createElement("span"); box.className = "act-roll"; box.setAttribute("aria-hidden", "true");
+    let cur = document.createElement("span"); box.appendChild(cur); st.after(box); bar.classList.add("has-roll");
+    let i = 0, timer = 0;
+    const live = () => st.textContent.trim() || "Listening for news";
+    const still = () => /thinking|past chat/i.test(live());
+    function show(text) {
+      if (cur.textContent === text) return;
+      const next = document.createElement("span"), old = cur; next.textContent = text; next.className = "in"; box.appendChild(next);
+      cur = next;
+      requestAnimationFrame(() => requestAnimationFrame(() => { next.className = ""; old.className = "out"; }));
+      setTimeout(() => old.remove(), 450);
+    }
+    function tick() { const list = [live(), ...TIPS]; if (still()) { show(live()); i = 0; return; } i = (i + 1) % list.length; show(list[i]); }
+    cur.textContent = live();
+    new MutationObserver(() => { if (still() || i === 0) { show(live()); i = 0; } }).observe(st, { childList: true, characterData: true, subtree: true });
+    const start = () => { clearInterval(timer); timer = setInterval(tick, 3000); };
+    start(); document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(timer); else start(); });
+  })();
+  // History and past chats on the lab show where the messages are; the composer and the bar stay, and a pill at the top
+  // (or sending, or New) goes back to the live chat (owner, 2026-11-25)
+  (function back() {
+    const chat = scene.querySelector(":scope>.brief.act"); if (!chat) return;
+    const log = document.getElementById("brief-log"), hist = document.getElementById("brief-hist"), backBtn = document.getElementById("act-back");
+    const pill = document.createElement("button"); pill.type = "button"; pill.className = "act-backpill"; pill.textContent = "× Back to chat";
+    const bq = chat.querySelector(".bq"); if (bq && log) bq.insertBefore(pill, bq.firstChild);
+    const leave = () => {
+      if (chat.classList.contains("past") && backBtn) backBtn.click();
+      if (hist) hist.hidden = true; chat.classList.remove("hist-open");
+    };
+    pill.addEventListener("click", leave);
+    const form = document.getElementById("brief-form"); if (form) form.addEventListener("submit", () => { if (chat.classList.contains("past") || chat.classList.contains("hist-open")) leave(); }, true);
+    const nw = document.getElementById("act-refresh"); if (nw) nw.addEventListener("click", () => { if (chat.classList.contains("past")) leave(); }, true);
+  })();
   // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts
   // Active mode fills the screen between the tabs and the section bar with the lab (scene.css): where it starts, and
   // how much the bottom bar keeps

@@ -568,3 +568,11 @@ form#appearance>#s-preview{margin:.4rem 0 0}
 #agent-mode details>summary::-webkit-details-marker{display:none}
 #agent-mode details>summary::after{content:"";flex:none;width:.42rem;height:.42rem;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-.15em);transition:transform .15s}
 #agent-mode details[open]>summary::after{transform:rotate(-135deg) translateY(-.1em)}
+
+/* a little more room for the page (owner, 2026-11-25): the gear no longer makes the brand row taller (its tap area
+   overlaps instead), so the tabs sit closer under the brand; the section bar hugs the bottom edge */
+.top .gear{margin-block:-.55rem}
+:root .top .tabs{margin-top:.1rem}
+.sections{padding-bottom:max(.2rem,calc(env(safe-area-inset-bottom) - .7rem))}
+.sections a{padding:.4rem 0 .3rem}
+body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-inset-bottom) - .7rem)))}

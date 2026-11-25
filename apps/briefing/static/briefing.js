@@ -357,14 +357,14 @@
           var first = (t.turns.find(function (x) { return x.role === "owner"; }) || t.turns[0] || { text: "" }).text;
           var when = new Date(t.ended).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
           return '<button type="button" class="act-past" data-i="' + i + '"><b>' + esc(when) + '</b> ' + esc(first.length > 70 ? first.slice(0, 68) + "…" : first) + '</button>';
-        }).join("") : '<p class="muted">No earlier conversations yet. Refresh keeps the current one here.</p>';
+        }).join("") : '<p class="muted">No earlier conversations yet. New keeps the current one here.</p>';
           hist.hidden = false; box.classList.add("hist-open"); return; }
         hist.innerHTML = th.length ? th.map(function (t) {
           var first = (t.turns.find(function (x) { return x.role === "owner"; }) || t.turns[0] || { text: "" }).text;
           var when = new Date(t.ended).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
           return '<details><summary>' + esc(when) + ' · ' + esc(first.length > 60 ? first.slice(0, 58) + "…" : first) + '</summary>' +
             t.turns.map(function (x) { return '<p><span class="who">' + (x.role === "owner" ? "You" : "Agent") + ':</span> ' + esc(x.text) + '</p>'; }).join("") + '</details>';
-        }).join("") : '<p class="muted">No earlier conversations yet. ' + (active ? "Refresh keeps the current one here." : "Every one is kept here: the day’s own once a new briefing arrives, and this one as soon as you tap New.") + '</p>';
+        }).join("") : '<p class="muted">No earlier conversations yet. ' + (active ? "New keeps the current one here." : "Every one is kept here: the day’s own once a new briefing arrives, and this one as soon as you tap New.") + '</p>';
         hist.hidden = false;
         box.classList.toggle("hist-open", active);
       });
