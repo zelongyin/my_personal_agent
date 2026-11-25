@@ -122,16 +122,18 @@ The 36 Opus answers from November 14 to 24 cost $1.64.
 
 - **Sonnet 5.5 costs half of Opus 5.5 on every line:** $2 and $10 per million tokens in and out, against $4 and $20.
 - **The money is small.** All-Sonnet would have saved about 80¢ from November 14 to 24, and Auto saves less. Auto earns its place by giving the best answer per cent, not by the dollars.
-- **Sonnet's answers already exist.** The trial from November 14 to 17 kept Sonnet's answer to each of the owner's questions beside Opus's, in Dev, Notes, Owl trial report.
+- **Sonnet's answers already exist.** The trial from November 14 to 17 kept Sonnet's answer to each of the owner's questions beside Opus's, in Dev, Notes, Owl trial report. On the same questions Opus averaged 486 output tokens and 4.3¢ an answer, Sonnet 296 and 2.3¢. The owner read it on November 24, found strengths in both, and switched the answers to Sonnet to try it; the looks stay on Opus.
 
 **The picker.** Opus, Sonnet and Auto under the chat, kept as a setting like the voice. Each answer says in small type which model gave it, and `active_calls` records the model and, for Auto, the reason.
 
-**Auto.**
+**Auto**, revised the same day after the owner asked why it should not choose for every message:
 
-- Haiku 5.5 reads only the owner's new message, and whether a picture came with it, and returns Sonnet or Opus with a short reason that code validates. It holds no tools and reads only the owner's words, so the wall holds. It costs about a hundredth of a cent and under a second.
-- Opus for judgment, plans and comparisons; Sonnet for facts, quick drafts, reminders and small talk.
-- Once Auto chooses Opus, it stays on Opus for 30 minutes. Each model keeps its own cache, so flipping back and forth pays a cold start each way.
-- Every Sonnet answer gets a Redo with Opus tap that asks the same question on Opus. A redo marks a wrong choice, and the last few redos can go to Haiku as examples.
+- Haiku 5.5 reads the owner's new message, and whether a picture came with it, and returns Sonnet or Opus with a short reason that code validates. It holds no tools and reads only the owner's words, so the wall holds. It costs about a hundredth of a cent.
+- Haiku because the router runs before every answer and adds its delay to each one, and Haiku is the fastest. Price is not the reason: Sonnet as the router would cost about a tenth of a cent.
+- Opus for judgment, plans and comparisons; Sonnet for facts, quick drafts, reminders and small talk. When unsure, Opus, since a wrong Opus costs a cent or two and a wrong Sonnet costs a worse answer.
+- It chooses for every message and counts the cache. Each model keeps its own cache. An answer costs about 2¢ on Opus and 1¢ on Sonnet while the context is cached, against about 6¢ and 3¢ when it is loaded fresh. So an easy question goes to Sonnet unless only Opus is still cached, because a warm Opus is cheaper than a cold Sonnet. The house knows from `active_calls` when each model last answered.
+- Every Sonnet answer gets a Redo with Opus tap that asks the same question on Opus. A redo marks a wrong choice, and the last few go to Haiku as examples. If redos are common, the router moves up to Sonnet.
+- How much a model thinks already changes per message, with adaptive thinking. A later step: the router also sets the effort per message, through the API's mid-conversation effort (beta), which keeps the cache.
 
 **Not chosen.**
 
