@@ -192,8 +192,8 @@
   (function roll() {
     const st = document.getElementById("act-st"), bar = document.getElementById("act-bar");
     if (!st || !bar || !document.documentElement.classList.contains("pa-active")) return;
-    const TIPS = ["Reading your mail", "Watching your calendar", "Following your markets", "Spotting new papers",
-      "Send a photo to add an event", "Tap a message to rate it", "Ask it to change the look"];
+    const TIPS = ["Reading your mail", "Watching your day", "Tracking markets", "Finding papers",  // short: they share the row with the switch
+      "Photo to event", "Tap a reply to rate", "Ask for a new look"];
     const box = document.createElement("span"); box.className = "act-roll"; box.setAttribute("aria-hidden", "true");
     let cur = document.createElement("span"); box.appendChild(cur); st.after(box); bar.classList.add("has-roll");
     let i = 0, timer = 0;
@@ -211,6 +211,18 @@
     new MutationObserver(() => { if (still() || i === 0) { show(live()); i = 0; } }).observe(st, { childList: true, characterData: true, subtree: true });
     const start = () => { clearInterval(timer); timer = setInterval(tick, 3000); };
     start(); document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(timer); else start(); });
+  })();
+  // the model switch shows only the current choice (Auto, or the model with its version and effort), sized to it; the
+  // full list (Auto · Opus or Sonnet …) opens from the real select laid over it (owner, 2026-11-25)
+  (function pickLabel() {
+    const sel = document.getElementById("act-pick"); if (!sel || sel.parentElement.classList.contains("act-pickwrap")) return;
+    const wrap = document.createElement("span"), lab = document.createElement("span");
+    wrap.className = "act-pickwrap"; lab.className = "act-picklab"; lab.setAttribute("aria-hidden", "true");
+    sel.before(wrap); wrap.append(lab, sel);
+    const paint = () => { const o = sel.options[sel.selectedIndex]; lab.textContent = o ? o.text.replace(/^Auto · .*/, "Auto") : ""; };
+    sel.addEventListener("change", paint); paint();
+    new MutationObserver(paint).observe(sel, { attributes: true, childList: true, subtree: true });
+    let v = sel.value; setInterval(() => { if (sel.value !== v) { v = sel.value; paint(); } }, 500);  // briefing.js sets the value without an event
   })();
   // History and past chats on the lab show where the messages are; the composer and the bar stay, and a pill at the top
   // (or sending, or New) goes back to the live chat (owner, 2026-11-25)

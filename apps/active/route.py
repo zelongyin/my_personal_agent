@@ -40,6 +40,17 @@ def short(model: str | None) -> str:
     return "Opus" if "opus" in m else "Sonnet" if "sonnet" in m else "Haiku" if "haiku" in m else m
 
 
+def labels(effort: str = "") -> dict[str, str]:
+    """The switch under the chat, for the owner's eyes (owner, 2026-11-25): each model with its version and the effort the
+    answers run at, and Auto naming the two it picks between."""
+    def name(m: str) -> str:
+        parts = m.removeprefix("claude-").split("-")
+        nums = [x for x in parts[1:] if x.isdigit()]
+        return parts[0].title() + (" " + ".".join(nums) if nums else "")
+    tail = f" · {effort}" if effort else ""
+    return {"auto": f"Auto · {name(OPUS).split()[0]} or {name(SONNET).split()[0]}", "opus": name(OPUS) + tail, "sonnet": name(SONNET) + tail}
+
+
 def picked(conn: sqlite3.Connection | None, c: dict | None = None) -> str:
     """The owner's pick under the chat; app.yaml reply.pick before they pick (sonnet: the owner's choice of 11-24)."""
     from core.db import kv_get

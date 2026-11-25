@@ -565,6 +565,7 @@
       .then(function () { pick.disabled = false; });
   });
   function activeFoot(j) {
+    if (pick && j.answer_labels) Array.prototype.forEach.call(pick.options, function (o) { if (j.answer_labels[o.value]) o.textContent = j.answer_labels[o.value]; });  // Sonnet 5.5 · medium
     if (pick && j.answer_model) pick.value = j.answer_model;
     var t = j.today || {}, usd = (t.think_usd || 0) + (t.reply_usd || 0);
     cnote.innerHTML = '<a href="#" data-act="history">History</a>' + (usd ? " · $" + usd.toFixed(2) + " today" : "") +

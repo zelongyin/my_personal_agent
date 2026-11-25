@@ -18,6 +18,15 @@ MODE_KEY = "active.enabled"
 ROLES = ("agent", "owner", "reply", "house")
 
 
+
+def _chat_effort() -> str:
+    """The effort the answers run at (the Agent chat's, apps/briefing/app.yaml chat.effort)."""
+    try:
+        from apps.briefing import chat as bchat
+        return str(bchat.cfg().get("effort") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
 def cfg() -> dict:
     return yaml.safe_load(APP_YAML.read_text(encoding="utf-8")) or {}
 
@@ -573,6 +582,7 @@ def state(conn: sqlite3.Connection, after: int = 0) -> dict:
 
     return {"enabled": is_on(conn), "messages": thread(conn, after), "today": today(conn), "uncapped": uncapped(conn),
             "answer_model": route.picked(conn, c),
+            "answer_labels": route.labels(_chat_effort()),
             "caps": {"pieces_per_day": int(lim.get("pieces_per_day", 30)), "cost_usd_day": cap, "reply_usd_day": rcap},
             "thinking": bool(u), "next_at": u.get("next_at") if u else None,
             "model": (f"{compare.arms(c, 1)[0]} speaks, {compare.arms(c, 1)[1]} kept aside" if t.get("speaker") in t["models"]
