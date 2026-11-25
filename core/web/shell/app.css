@@ -563,3 +563,8 @@ form#appearance.set-pop>#s-home{display:none !important}  /* Home has its own bo
 body.set-pops form#appearance.set-pop .set-h-out,body.set-pops form#appearance.set-pop .set-preview{display:block !important}
 form#appearance>:is(#s-preview,.set-preview){grid-column:1/-1}
 form#appearance>#s-preview{margin:.4rem 0 0}
+/* the Agent card's dropdowns (Voice, memory, Opus vs Sonnet, notebook) show that they open */
+#agent-mode details>summary{display:flex;align-items:center;gap:.4rem;cursor:pointer;list-style:none}
+#agent-mode details>summary::-webkit-details-marker{display:none}
+#agent-mode details>summary::after{content:"";flex:none;width:.42rem;height:.42rem;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-.15em);transition:transform .15s}
+#agent-mode details[open]>summary::after{transform:rotate(-135deg) translateY(-.1em)}
