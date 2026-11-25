@@ -376,3 +376,9 @@
 **Why:** the owner chose to try Sonnet for answers after reading the trial log (relayed by the architect).
 **Open:** requests #36 (owl reads the house) and #37 (owl asks the web) wait for a round; Ideas owl-model-pick and owl-cache-hour wait for the owner.
 **Owner said:** (relayed) try Sonnet.
+
+## 2026-11-25 · back end ("261114 back end 2"): the voice line gets its own paragraph
+**Did:** `reply.voice_note` now starts with a blank line and ends without one, so the answer context reads "…found it from.", a blank line, the voice rule, a blank line, <memory> (it had been glued to ACTIVE_NOTE with four newlines after). Test checks both joints. 372 tests; pa-api restarted.
+**Why:** the architect's note on c00be4f.
+**Open:** step 4, not live: the borrowed chat.v3 prompt still promises <house> and the day's whole material and says "you do not ... change settings" beside the change_settings tool; ACTIVE_NOTE corrects part of it.
+**Owner said:** (nothing new)

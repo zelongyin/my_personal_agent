@@ -872,6 +872,8 @@ def test_the_owners_pick_of_voice_reaches_looks_and_answers(conn, monkeypatch):
     assert version == "think.v4" and "Your voice, the owner's pick: A friend in your lab texting you." in sys_text
     system, _ = reply.context_for(conn, "hi", c)
     assert any("in answers too: A friend in your lab texting you." in b["text"] for b in system)
+    block = system[-1]["text"]  # its own paragraph: a blank line before it and before <memory>, no more
+    assert ".\n\nYour voice, the owner's pick" in block and "never what is true.\n\n<memory>" in block
     kv_set(conn, store.VOICE_KEY, "no-such-voice")  # a voice taken out of app.yaml falls back to plain
     assert store.voice(conn, c)[0] == "plain"
 

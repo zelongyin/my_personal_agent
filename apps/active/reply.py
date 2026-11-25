@@ -349,7 +349,7 @@ def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str
 def voice_note(conn, c: dict) -> str:
     """The owner's pick of voice, so answers sound like the owl's own messages ('' for the voice as built)."""
     _, how = store.voice(conn, c)
-    return f"Your voice, the owner's pick, in answers too: {how} It changes how you sound, never what is true.\n\n" if how else ""
+    return f"\n\nYour voice, the owner's pick, in answers too: {how} It changes how you sound, never what is true." if how else ""
 
 
 def done_lines(r, saved: int | None, kept_picture: bool = False) -> list[str]:
