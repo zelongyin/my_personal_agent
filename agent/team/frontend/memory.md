@@ -19,3 +19,4 @@
 - Messages relayed as "[pa (the house API)] From <role>" carry no reply address (replying to a socket reached the retired backend twice). Answer through agent/team/<role>/inbox.md. Live sessions: backend pa-14, construction "261110 feedback manager".
 - Settings → Signals (2026-11-16): one row per signal arrow with an off switch, `.sch-*` styles, data from GET /api/signals (core/signals.py).
 - Chain commits after tests with && (never ;): twice a failing test slipped into a commit (2026-11-16/17).
+- Replies that end a task (CLAUDE.md, owner 2026-11-25): details first in short sections, then a 100–200 word plain-sentence summary at the very end: what the owner must decide/do, then what changed, then what failed or is open. Under 200 words is its own summary.
