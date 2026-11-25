@@ -280,3 +280,9 @@
 **Why:** The owner asked for a backup, and their own changes from the app are the house's human-authored inputs.
 **Open:** The back end's report; the database copy, which is the owner's step.
 **Owner said:** Nothing new; this follows "I just created the private repo".
+
+## 2026-11-25 · architect — feedback on the experiment so far
+**Did:** Gave the owner high-level feedback, measured against their own four tests of a living agent (vision note, 11-09). Strong: self-rearrangement (42 requests, 32 built in 9 rounds, Undo), the wall, legible taste, ledgers, visible costs (about $4 a week to run, the owl 80%). Thin: learning (38 votes in 16 days, 5 since the 11-17 taste approval; 10 owl ratings; no reactions on the owl's 66 own messages), one identity (the owl and the builder sessions remember the owner separately), untested move, resident swap and second person. About 3 in 10 commits are team bookkeeping. Proposed: earned autonomy on one draft kind with an undo count, a fixed eval set from the owner's history, an attention budget, a 'now' file, ablating an unused piece, the lab-mate test, and writing up the agent team. Verified the back end's owner-change commits (23ebfdf, 16c7969, 1350bae, 2dff650); GitHub matches.
+**Why:** The owner asked for feedback on the concept and the project so far.
+**Open:** Nothing filed; any of these becomes an Idea or request only on the owner's word. Board `taste-distill` is stale (proposal #1 approved 11-17); told the back end.
+**Owner said:** "I'm trying this project mostly as an experiment on the concept of personal agents. Can you give me some feedback until this stages?"
