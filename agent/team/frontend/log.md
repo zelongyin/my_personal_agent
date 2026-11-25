@@ -195,3 +195,4 @@
 - 2026-11-18: calendar default highlights (build.default_mark: Gmail green, contained calendar yellow). event_marks "none" overrides a default. Yellow joins the swatches.
 - 2026-11-18: event_writes.source (owl via /api/calendar/event, page via routes, mailbox); past owner adds backfilled as owl (all 9 came through the chat). Green highlight only for owl adds (build.owl_made), yellow for the contained calendar. Settings: Look box = Look, Reading, Colour, preview; Home tile pops #s-home alone (form#appearance stays shown while a child pops).
 - 2026-11-24: checked the back end's Voice picker (c00be4f, details#am-voice) in the Agent pop-out in Swiss, Pixel-tech and Triage; it fits. Added chevrons to the #agent-mode dropdown summaries.
+- 2026-11-24: speaking-voice fixes (duplicates, list emptying mid-speech). Owner asked about natural voices; the node (2 CPU, 3 GB, full) cannot run local neural TTS, so a cloud TTS needs the owner's call (cost, privacy).
