@@ -5,6 +5,12 @@ license MIT, added at publication; **not publishing yet**: more ideas and agent-
 one-shot `/setup` by Claude Code is the onboarding; many doors (web app, Claude during development, later
 Slack/Telegram/others), Tailscale is only the easy way to reach the web app, not the identity of the project.
 
+2026-11-25: the owner is thinking of publishing a test version now, before it is complete, on GitHub and their
+website, to get feedback. The architect's advice: keep this repo private as the backup; publish from an export
+(code, example files, nothing personal) with a privacy check that fails on the owner's name, email, tailnet host,
+taste file, notes or team memory, one fresh commit per release; a lab-mate runs the dry mode first; screenshots
+for the website, a demo from made-up data later; public issues are outside text and reach the inbox only through the owner.
+
 ## Done today (3422f76)
 - `owner:` section; `agent_name` / `owner_name` Jinja globals; manifest rendered; my pages, push title, triage
   prompt, user-agent de-personalised. Shell files still hardcode the name (front-end session informed).

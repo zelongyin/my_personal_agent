@@ -262,3 +262,9 @@
 **Why:** The owner asked whether the project is backed up on GitHub.
 **Open:** The owner's repo name; then push `main` and keep it pushed after each commit. The database copy. Whether the 14 uncommitted diary pages (since 11-11) should be committed.
 **Owner said:** "Is this project backed up on GitHub?"
+
+## 2026-11-25 · architect — a public test version
+**Did:** Gave input on publishing the current version as a test version. This repo cannot go public: 531 commits carry the owner's email, and its history holds the taste file, the tailnet host, team notes, vision documents and lab recipes. The public version is a separate repo filled by an export with a privacy check and fresh history. Still missing from the plan: example settings, unit templates, the export and its check. Noted in the template plan.
+**Why:** The owner shared the idea and said they are still thinking.
+**Open:** The owner's go; then one or two rounds, touching ops/systemd. The private backup repo is still waiting on its name.
+**Owner said:** "I wanted to add to GitHub and publish the current version as a test version so I can get feedbacks or put on my website. This is probably not in a complete form now so I'm still thinking about that."
