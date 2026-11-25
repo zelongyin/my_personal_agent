@@ -226,3 +226,9 @@
 **Why:** The owner wants the owl to act as a proxy for all settings as the options grow, with the place of each change shown and an undo.
 **Open:** The owner's yes on owl-settings; it comes after #41.
 **Owner said:** "I'm thinking about something like a settings tool so that the agent can just act like a proxy for all settings and I'll just say what I need ... when the owl changed that it'll output (system message) which part/path in the setting is changed (so I can go find it too) and can undo. Is that part covered yet?"
+
+## 2026-11-25 · architect — the games role is now resource
+**Did:** Checked the resource role's report (033221f): the module standard, the furniture check and the Furniture pages never tie a piece to a role, since the module files' owner trigger means the owner's own actions. No waiting request or Board item carries the old role. Told the role about one stale docstring in core/construction.py and noted in memory that roles are not pieces.
+**Why:** The owner renamed the games role to resource and widened it; the piece apps/games keeps its name.
+**Open:** Nothing for the standard.
+**Owner said:** nothing to me; the rename was the owner's.
