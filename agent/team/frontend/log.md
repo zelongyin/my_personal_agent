@@ -204,3 +204,4 @@
 **Why:** the owner asked that pushes appear in the chat, marked so they are not mixed up with the owl's messages.
 **Open:** check the look in all seven styles, light and dark, and on the lab scene (scene.css sets li.note's size in active mode). Memory read: shared, frontend (from the brief); nothing stale.
 **Owner said:** "Let notifications appear in this chat too".
+- 2026-11-28: calendar folds same-calendar identical events (days(): twin key calendar, summary, start, end; e.copies shows ×N); span label is "day N of M". Reported the mail pipeline time-zone/duplicate bug to backend.
