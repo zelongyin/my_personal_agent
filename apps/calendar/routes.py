@@ -5,10 +5,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from core import gitsave, mdrules
 from core.web.deps import conn, owner_login
 
 from . import build as cbuild
-from . import signals, store, write
+from . import policy, signals, store, write
 
 router = APIRouter()
 
@@ -108,3 +109,46 @@ def calendar_mark(m: MarkIn, login: str = Depends(owner_login), c=Depends(conn))
     c.commit()
     _rebuild(c)
     return {"ok": True, "key": m.key, "color": m.color}
+
+
+# Calendar filter rules (request #38, the architect's design 5c33ab3): the numbered rules under "## My rules" in the
+# owner's config/calendar-policy.md. The owl only drafts a change on a card; this route writes it on the owner's tap,
+# refuses when the rule no longer reads as the card showed, and saves the file in git as the owner's change (Undo in
+# Dev, Changes). The next sync (within 15 minutes) re-ranks every event under the changed policy.
+RULES_HEADING = "My rules"
+
+
+class RuleIn(BaseModel):
+    action: str = Field(pattern="^(add|edit|remove)$")
+    ref: int = 0
+    text: str = Field(default="", max_length=600)
+    before: str = Field(default="", max_length=2000)  # the rule as the card showed it, for edit and remove
+
+
+def _rule_rows(text: str) -> list[dict]:
+    try:
+        return [{"ref": n, "text": t} for n, t in mdrules.read(text, RULES_HEADING)]
+    except mdrules.RuleError:
+        return []
+
+
+@router.get("/api/calendar/rules")
+def calendar_rules(login: str = Depends(owner_login)):
+    """The calendar filter rules as they read now, numbered."""
+    return {"rules": _rule_rows(policy.policy_text())}
+
+
+@router.post("/api/calendar/rules")
+def calendar_rule_change(m: RuleIn, login: str = Depends(owner_login)):
+    """Add, change or remove one calendar filter rule, as the owner confirmed it on the owl's card."""
+    text = policy.POLICY_FILE.read_text(encoding="utf-8") if policy.POLICY_FILE.exists() else ""
+    try:
+        if m.action != "add" and " ".join(m.before.split()) != dict(mdrules.read(text, RULES_HEADING)).get(m.ref):
+            raise mdrules.RuleError(f"rule {m.ref} has changed since the card was drafted; ask again")
+        new, before, after = mdrules.change(text, RULES_HEADING, m.action, m.ref, m.text)
+    except mdrules.RuleError as e:
+        raise HTTPException(422, str(e)) from e
+    what = {"add": "added", "edit": f"rule {m.ref} changed", "remove": f"rule {m.ref} removed"}[m.action]
+    with gitsave.owner_change([policy.POLICY_FILE], f"owner: calendar filter rule {what} (Agent chat card)"):
+        policy.POLICY_FILE.write_text(new, encoding="utf-8")
+    return {"ok": True, "action": m.action, "before": before, "after": after, "rules": _rule_rows(new)}

@@ -24,7 +24,10 @@ acts:
   - add events heard as event.found to the From the agent calendar: {gate: contained, ledger: "event_writes"}
   - "take an event off From the agent at the owner's 👎, with Undo": {gate: tap, ledger: "event_writes"}
   - "add, change or delete an event from the Calendar page's form": {gate: tap, ledger: "event_writes"}
+  - "add, change or remove a rule of config/calendar-policy.md from the owl's card": {gate: tap, ledger: "git, as the owner's change"}
 routes:
+  - GET /api/calendar/rules
+  - POST /api/calendar/rules
   - GET /api/calendar/writable
   - POST /api/calendar/page/event
   - POST /api/calendar/event/remove
