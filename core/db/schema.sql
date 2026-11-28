@@ -413,6 +413,21 @@ CREATE TABLE IF NOT EXISTS active_updates (           -- one burst of new inform
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   finished_at TEXT
 );
+CREATE TABLE IF NOT EXISTS active_web (               -- every question the owl's answers sent to the web reader (request #37)
+  id          INTEGER PRIMARY KEY,
+  message     TEXT,                          -- the owner's message the answer was for
+  question    TEXT NOT NULL,                 -- the question as sent, after code cleaned it
+  answer      TEXT,
+  sources     TEXT,                          -- JSON [{url, title}] from the API's citations and fetches, never model-typed
+  searches    INTEGER NOT NULL DEFAULT 0,
+  fetches     INTEGER NOT NULL DEFAULT 0,
+  model       TEXT,
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  outcome     TEXT,                          -- answered | refused (cap, empty) | error
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
 CREATE TABLE IF NOT EXISTS active_calls (             -- every model call, for cost and for reviewing the experiment
   id          INTEGER PRIMARY KEY,
   kind        TEXT NOT NULL,                 -- think | shadow (a trial's second model) | reply

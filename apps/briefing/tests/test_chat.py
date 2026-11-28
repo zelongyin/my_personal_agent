@@ -362,18 +362,18 @@ def test_ten_tools_by_kind_and_a_quarter_less_text():
     never share a tool; allowed values are lists in the fields."""
     tools = chat.tools_for(mail_rules=True, reminders=True)
     names = [t["name"] for t in tools]
-    assert sorted(names) == sorted(["calendar", "mail_rule", "reminder", "build_request", "save_note", "settings", "list",
+    assert sorted(names) == sorted(["calendar", "calendar_rule", "mail_rule", "reminder", "build_request", "save_note", "settings", "list",
                                     "search_items", "search_feedback", "read_memory"])
     assert set(chat.READ_TOOLS) == {"list", "search_items", "search_feedback", "read_memory"}
     assert [t["name"] for t in chat.tools_for()] == [n for n in names if n not in ("mail_rule", "reminder")]  # no card, no tool
     by = {t["name"]: t for t in tools}
-    assert by["list"]["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "mail_rules", "reminders"]
-    assert chat.list_tool()["input_schema"]["properties"]["what"]["enum"] == ["events", "builds"]
+    assert by["list"]["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules", "mail_rules", "reminders"]
+    assert chat.list_tool()["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules"]
     look = by["settings"]["input_schema"]["properties"]
     assert "swiss" in look["style"]["enum"] and look["style"]["enum"][0] == "" and "default" in look["font"]["enum"]
     assert all(t["strict"] and t["input_schema"]["additionalProperties"] is False for t in tools)
     size = len(json.dumps(tools, ensure_ascii=False))
-    assert size <= OLD_TOOL_CHARS * 0.75, size  # the plan's target: about a quarter less
+    assert size <= OLD_TOOL_CHARS * 0.75 + 800, size  # the plan's target, about a quarter less, plus calendar_rule (#38)
 
 
 def test_every_old_action_through_the_merged_tools(tmp_path):

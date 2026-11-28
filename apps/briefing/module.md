@@ -11,11 +11,11 @@ sources:
 goal:
   does: "Write your morning briefing, and answer you in the Agent chat"
   prompt: [prompts/brief.v3.md, prompts/chat.v4.md]
-  tools: none for the briefing; ten for the chat, four that look (list, search_items, search_feedback, read_memory), two that change something small at once (save_note, settings), four that only draft for the owner's tap (calendar, build_request, mail_rule once the mailbox has its table, reminder once the reminders table exists)
+  tools: none for the briefing; eleven for the chat, four that look (list, search_items, search_feedback, read_memory), two that change something small at once (save_note, settings), five that only draft for the owner's tap (calendar, calendar_rule, build_request, mail_rule once the mailbox has its table, reminder once the reminders table exists); a caller may hand over its own lookups in place of search_items and read_memory (the owl's house search and web reader)
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
-  reads: [mail, events, mail_rules, active_reminders, feedback, notes, event_feedback, active_ratings, inbox, wiki/board.yaml, wiki/board-closed.yaml]
+  reads: [mail, events, mail_rules, active_reminders, feedback, notes, event_feedback, active_ratings, inbox, wiki/board.yaml, wiki/board-closed.yaml, config/calendar-policy.md]
   frame: [items, scores, feedback, feedback_uses, inbox, jobs, notes, runs]
 acts:
   - change the owner's Google calendars: {gate: tap, ledger: "event_writes"}

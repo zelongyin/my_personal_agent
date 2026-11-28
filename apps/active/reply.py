@@ -13,7 +13,7 @@ from core.llm import turns as turns_mod
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
-from . import route, store
+from . import house, route, store
 
 # words that close a thread; "yes", "sure" and the like are left out because after an offer they mean "go on"
 ACK_WORDS = (r"ok(?:ay)?|okey|k|kk|cool|nice|great|good|perfect|excellent|thanks?(?:\s+(?:you|a\s+lot|so\s+much))?|thank\s+u|thx|ty|"
@@ -224,6 +224,9 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
               {"type": "text", "text": _material(conn), "cache_control": bchat.CACHE_HOUR},
               {"type": "text", "text": device, "cache_control": bchat.CACHE_HOUR}]
     messages = _conversation(hist, store.tz())
+    found = house.found_block(conn, q)  # the best hits for their own words, so the answer starts with the right context (#36)
+    if found:
+        messages.append(turns_mod.data_turn(found, "house"))
     if image:
         import base64
         messages.append({"role": "user", "content": [
@@ -302,8 +305,10 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; tap No cap today under the chat to go on today")
     system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else None)
     path = bchat.save_image(*image) if image else None
+    reader = house.HouseReader(conn, q, dry=dry)  # the whole house to search and open, and the web reader (#36, #37)
     try:
-        r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn), reminders=bchat.reminders_ready(conn))
+        r = bchat.make_chat(dry, model, chat_cfg["effort"]).reply(system, messages, conn, mail_rules=bchat.mail_rules_ready(conn),
+                                                                  reminders=bchat.reminders_ready(conn), reader=reader)
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
     mid = redo_of[1] if redo_of else store.add_message(conn, "owner", q, image=path)
@@ -314,7 +319,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     if emoji:  # the owl's feeling about their message, shown on it
         store.set_reaction(conn, mid, emoji)
         out["reaction"] = {"id": mid, "emoji": emoji}
-    if not text and not (r.request or r.event or r.mail_rule or r.reminder or r.note or r.settings):
+    if not text and not (r.request or r.event or r.mail_rule or r.reminder or r.calendar_rule or r.note or r.settings):
         lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose only to react", said=r.text.strip(), prompt=q,
                                 answer=r.text, thought=r.thought, **meter)
     else:
@@ -342,9 +347,11 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         kv_set(conn, "agent.welcome", r.welcome)
     for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):
         store.add_message(conn, "house", line)  # the next answer sees what this one did (as data, core/llm/turns.py)
+    if reader.sources:  # the web reader's sources, from the API's citations, under the answer
+        store.add_message(conn, "house", "From the web: " + " · ".join(f"{s['title']} {s['url']}" for s in reader.sources), model="web")
     drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
               **bchat.event_drafts(r, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn),
-              "reminder_draft": bchat.reminder_draft(r.reminder, conn)}
+              "reminder_draft": bchat.reminder_draft(r.reminder, conn), "calendar_rule_draft": bchat.calendar_rule_draft(r.calendar_rule)}
     if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
         store.set_drafts(conn, out["message_id"], drafts)
     return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}

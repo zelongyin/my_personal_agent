@@ -8,19 +8,21 @@ trigger:
   owner: [a message in the chat, a rating]
 sources:
   owner chat: {origin: owner, access: "what the owner types and rates"}
+  web: {origin: outside, access: "Anthropic's web search and fetch, through a separate reader that sees no owner data (web.py)"}
 goal:
   does: "Decide what new data is worth telling you, and fold your ratings into its notes"
   prompt: [prompts/think.v4.md, prompts/distill.v1.md, prompts/route.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
-  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs, active_cleared, active_reminders]
-  reads: [mail, events, briefings]
+  owns: [active_messages, active_topics, active_seen, active_updates, active_calls, active_feedback, active_memory, active_ratings, active_distills, active_distill_inputs, active_cleared, active_reminders, active_web]
+  reads: [mail, events, briefings, prices, data/todo.md, wiki/notes, wiki/diary, wiki/board.yaml, apps/*/module.md, agent/team/*/memory.md]
   frame: [items, scores, runs, notes]
   costs: active_calls     # its own cost table: every model call with tokens and dollars
 acts:
   - answer through the Agent chat's tools: {gate: tap, ledger: "event_writes, mail_rules and the build inbox"}
   - push a reminder at the time the owner booked it: {gate: tap, ledger: active_reminders}
+  - "send one cleaned question to the web reader (a read that leaves the house)": {gate: contained, ledger: active_web}
 emits: {}
 listens:
   briefing.written: {mode: contained, daily_cap: 3, does: "says today's briefing in the chat when active mode is on (signals.py)"}
@@ -38,7 +40,7 @@ routes:
   - POST /api/active/voice
   - POST /api/active/answer-model
   - POST /api/active/redo
-budget: {day_usd: 0.30, replies_day_usd: 0.30, trial_usd: 3.00}
+budget: {day_usd: 0.30, replies_day_usd: 1.00, web_day_usd: 0.50, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
   - signal: "Also hears the morning briefing, and says it in the chat"
@@ -47,6 +49,9 @@ flow:
   - code: "Drops repeats, topics already raised and topics you marked cleared (unless they really changed), keeps quiet at night, and stops at 8 a day"
   - save: "Posts what is left to the chat on Home"
   - wait: "Your rating or your reply"
+  - code: "Searches the whole house for your words and hands the best three hits to the answer"
+  - model: "Answers, searching and opening anything in the house as it needs, and drafting cards you tap"
+  - fetch: "May ask a separate web reader one cleaned question, logged with its cost and shown with its sources"
   - model: "Every 15 ratings, folds them into its memory notes, which you can undo"
   - wait: "A reminder you booked with a tap on its card"
   - tell: "At its time, a push to your phone and a line in the chat, mode on or off"

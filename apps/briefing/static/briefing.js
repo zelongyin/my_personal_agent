@@ -162,6 +162,7 @@
           eventKinds(x.j).forEach(function (k) { eventCard(x.j[k], null, k); });  // calendar changes to confirm, a card each
           if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);  // a mail rule to confirm
           if (x.j.reminder_draft) reminderCard(x.j.reminder_draft);  // a reminder to book
+          if (x.j.calendar_rule_draft) calRuleCard(x.j.calendar_rule_draft);  // a calendar filter rule to confirm
         }
         else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
       })
@@ -176,6 +177,38 @@
     eventKinds(d).forEach(function (k) { eventCard(d[k], m.id, k); });
     if (d.mail_rule_draft) mailRuleCard(d.mail_rule_draft, m.id);
     if (d.reminder_draft) reminderCard(d.reminder_draft, m.id);
+    if (d.calendar_rule_draft) calRuleCard(d.calendar_rule_draft, m.id);
+  }
+  // a change to one of the owner's calendar filter rules (config/calendar-policy.md): the rule now and as it would read;
+  // the calendar writes the file, and saves it in git as the owner's change, only when they tap Save (request #38)
+  function calRuleCard(d, mid) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that calendar rule: " + d.error; logEl.appendChild(li); return; }
+    var L = d.action === "edit" ? ["Change calendar rule " + d.ref, "Save change", "Keep it as is", "Changed"]
+      : d.action === "remove" ? ["Remove calendar rule " + d.ref, "Remove", "Keep it", "Removed"] : ["New calendar rule " + d.ref, "Save", "Not now", "Saved"];
+    li.innerHTML = '<b class="bq-dh">' + L[0] + '</b>' + (d.before ? '<p class="bq-ds"><span>Now:</span> </p>' : "") +
+      (d.after ? '<p class="bq-dt"><span>' + (d.before ? "After:" : "Rule:") + '</span> </p>' : "") +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">' + L[1] + '</button>' +
+      '<button type="button" class="toggle" data-act="drop">' + L[2] + '</button></div>';
+    if (d.before) li.querySelector(".bq-ds").appendChild(document.createTextNode(d.before));
+    if (d.after) li.querySelector(".bq-dt").appendChild(document.createTextNode(d.after));
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; draftDone(mid, "calendar_rule_draft"); return; }
+      fetch(api + "calendar/rules", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: d.action, ref: d.action === "add" ? 0 : d.ref, text: d.after || "", before: d.before || "" }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
+          draftDone(mid, "calendar_rule_draft");
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + ". The calendar re-ranks its events at its next sync, within 15 minutes; Undo is in Dev, History, Changes.</span>";
+        })
+        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not saved: " + err.message; });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   // one answer may draft several events: event_draft, event_draft_2 … (apps/briefing/chat.event_drafts)
   function eventKinds(o) { return Object.keys(o || {}).filter(function (k) { return /^event_draft(_\d)?$/.test(k) && o[k]; }).sort(); }
@@ -619,6 +652,7 @@
         eventKinds(x.j).forEach(function (k) { if (x.j[k].error) eventCard(x.j[k]); });  // the kept drafts came with the messages
         if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
         if (x.j.reminder_draft && x.j.reminder_draft.error) reminderCard(x.j.reminder_draft);
+        if (x.j.calendar_rule_draft && x.j.calendar_rule_draft.error) calRuleCard(x.j.calendar_rule_draft);
         scrollEnd();
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })

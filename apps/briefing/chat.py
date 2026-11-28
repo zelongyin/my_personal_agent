@@ -137,12 +137,13 @@ LIST_TOOL = "list"
 LIST_WHAT = {"events": "the calendar from today on, `days` ahead (1 to 30), each event with its ref (#id) and whether it can be changed",
              "builds": "build requests waiting for a round, and the last three rounds with status, cost and what each took",
              "mail_rules": "the mail rules in force, each with its ref (#id)",
+             "calendar_rules": "the owner's calendar filter rules, numbered, as they read now",
              "reminders": "the reminders booked and not yet sent, each with its ref (#id), and the time now"}
 
 
 def list_tool(mail_rules: bool = False, reminders: bool = False) -> dict:
     """The one lookup of the owner's own lists; a list is offered only when the house has it."""
-    what = ["events", "builds"] + (["mail_rules"] if mail_rules else []) + (["reminders"] if reminders else [])
+    what = ["events", "builds", "calendar_rules"] + (["mail_rules"] if mail_rules else []) + (["reminders"] if reminders else [])
     return {
         "name": LIST_TOOL,
         "description": "Read one of the owner's lists. " + "; ".join(f"{w}: {LIST_WHAT[w]}" for w in what)
@@ -241,13 +242,39 @@ REMINDER_TOOL = {
     "strict": True,
 }
 REMINDER_MAX_DAYS = 365  # the reminders piece books at most a year ahead
+# Calendar filter rules (request #38): the numbered rules under "## My rules" in the owner's config/calendar-policy.md,
+# which the calendar's ranker applies to every event. The chat reads the file and only drafts the exact sentence; the
+# card's Save calls the calendar's POST /api/calendar/rules on the owner's tap, which writes it and saves it in git.
+CAL_RULE_TOOL = {
+    "name": "calendar_rule",
+    "description": "Draft adding, changing or removing one of the owner's calendar filter rules (how events are ranked). "
+                   "Nothing changes until they tap the card. Read list calendar_rules first.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["add", "edit", "remove"]},
+            "ref": {"type": "integer", "description": "The rule's number; 0 for add."},
+            "text": {"type": "string", "description": "The whole rule as it should read, first person; empty for remove."},
+            "reply": {"type": "string", "description": "One sentence: what you drafted; ask them to tap below."},
+        },
+        "required": ["action", "ref", "text", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+CAL_POLICY = Path(__file__).resolve().parents[2] / "config" / "calendar-policy.md"
+CAL_RULES_HEADING = "My rules"
 READ_TOOLS = (LIST_TOOL, SEARCH_TOOL["name"], FEEDBACK_TOOL["name"], MEMORY_TOOL["name"])
 CACHE_HOUR = {"type": "ephemeral", "ttl": "1h"}  # request #40: what the owl reads stays cached for an hour (a 1h write costs 2x input)
 
 
-def tools_for(mail_rules: bool = False, reminders: bool = False) -> list[dict]:
-    """The tools one answer is offered: ten when the house has mail rules and reminders (their cards can be shown)."""
-    return ([EVENT_TOOL] + ([MAIL_RULE_TOOL] if mail_rules else []) + ([REMINDER_TOOL] if reminders else [])
+def tools_for(mail_rules: bool = False, reminders: bool = False, reader=None) -> list[dict]:
+    """The tools one answer is offered: eleven when the house has mail rules and reminders (their cards can be shown).
+    `reader`: lookups a caller hands over (the owl's house search, request #36): its `tools` replace the ones named in
+    its `replaces`, and its `run(name, inp)` answers them. The engine knows nothing else about them."""
+    if reader is not None:
+        return [t for t in tools_for(mail_rules, reminders) if t["name"] not in reader.replaces] + list(reader.tools)
+    return ([EVENT_TOOL, CAL_RULE_TOOL] + ([MAIL_RULE_TOOL] if mail_rules else []) + ([REMINDER_TOOL] if reminders else [])
             + [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, list_tool(mail_rules, reminders), SEARCH_TOOL, FEEDBACK_TOOL, MEMORY_TOOL])
 
 
@@ -261,6 +288,7 @@ def tail_cached(msgs: list[dict]) -> list[dict]:
     blocks[-1] = {**blocks[-1], "cache_control": {"type": "ephemeral"}}
     return msgs[:-1] + [{**last, "content": blocks}]
 MAX_ROUNDS = 4  # model calls per question: reads between them, the last one answers
+READER_ROUNDS = 6  # with a handed-over reader (the owl's house search): search, open, perhaps the web, then answer
 DEFAULT_WELCOME = "Hoo! I’m the house owl. Ask me about today’s papers, keep a note, or tell me what to change around here."
 THREAD_IN_CONTEXT = 6  # turns of the conversation stored with a filed request
 
@@ -373,6 +401,7 @@ class Reply:
     mail_rule: dict | None = None  # a drafted mail rule ({"action": "add", …} or {"action": "remove", "ref": n}), saved only on a tap
     reminder: dict | None = None  # a drafted reminder ({"action": "add", at, in_minutes, text} or {"action": "remove", "ref": n}), booked on a tap
     events: list | None = None  # every calendar draft of the answer, `event` first; None = just `event`
+    calendar_rule: dict | None = None  # a drafted calendar filter rule change ({"action", "ref", "text"}), written only on a tap
 
     def all_events(self) -> list[dict]:
         return list(self.events) if self.events else ([self.event] if self.event else [])
@@ -400,17 +429,17 @@ def _parse(resp) -> tuple[str, str | None, tuple[str, str] | None]:
 MAX_EVENTS = 5  # calendar drafts one answer may offer ("add these two seminars"), each confirmed on its own card
 
 
-def _parse_all(resp, acts: list | None = None) -> dict:
+def _parse_all(resp, acts: list | None = None, reads: tuple | set = READ_TOOLS) -> dict:
     """What one answer said and drafted. `acts`: the action tool calls of every round of the answer (several calendar
     drafts may come in one call or across calls); the last response's own calls when not given."""
     texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None,
-                             "events": [], "mail_rule": None, "reminder": None, "keep_picture": False}, None
+                             "events": [], "mail_rule": None, "reminder": None, "calendar_rule": None, "keep_picture": False}, None
     blocks = list(resp.content) if acts is None else [b for b in resp.content if getattr(b, "type", "") == "text"] + list(acts)
     for b in blocks:
         t = getattr(b, "type", "")
         if t == "text":
             texts.append(b.text)
-        elif t == "tool_use" and b.name not in READ_TOOLS:
+        elif t == "tool_use" and b.name not in reads:
             inp = b.input if isinstance(b.input, dict) else {}
             reply = clean(str(inp.get("reply", "")))
             if b.name == REQUEST_TOOL["name"]:
@@ -438,12 +467,14 @@ def _parse_all(resp, acts: list | None = None) -> dict:
                     out["mail_rule"] = {"action": "edit", **{k: inp.get(k) for k in ("ref", "match", "priority", "until", "push", "note")}}
                 else:
                     out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
+            elif b.name == CAL_RULE_TOOL["name"]:
+                out["calendar_rule"] = {k: inp.get(k) for k in ("action", "ref", "text")}
             elif b.name == REMINDER_TOOL["name"]:
                 if str(inp.get("action") or "add") == "remove":
                     out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
                 else:
                     out["reminder"] = {"action": "add", **{k: inp.get(k) for k in ("at", "in_minutes", "text")}}
-    acted_last = any(getattr(b, "type", "") == "tool_use" and b.name not in READ_TOOLS for b in resp.content)
+    acted_last = any(getattr(b, "type", "") == "tool_use" and b.name not in reads for b in resp.content)
     if (any(v is not None for k, v in out.items() if k not in ("test_steps", "keep_picture", "events")) or out["keep_picture"]) and reply \
             and (acted_last or not texts):  # an answer written after its drafts (a later round) is kept as it is
         texts = [reply]  # the action's own sentence; text written beside the call usually says the same again
@@ -459,6 +490,8 @@ def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
             return list_reminders(conn) if conn is not None else "no reminders"
         if what == "mail_rules":
             return list_mail_rules(conn) if conn is not None else "no mail rules"
+        if what == "calendar_rules":
+            return list_calendar_rules()
         if what == "events":
             return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
         if what == "builds":
@@ -541,16 +574,19 @@ class ClaudeChat:
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=2, timeout=120)
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False,
-              reminders: bool = False) -> Reply:
+              reminders: bool = False, reader=None) -> Reply:
         """Up to MAX_ROUNDS calls: the model may read (archive search, team memory) before it answers or acts.
-        `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table)."""
+        `mail_rules`: also offer the mail-rule tools (the caller can show their card and the mailbox has its table).
+        `reader`: lookups the caller hands over (see tools_for); their cost, if any, is the reader's own to record."""
         msgs, cost, tin, tout, thought, acts = list(messages), 0.0, 0, 0, [], []
-        tools = tools_for(mail_rules, reminders)
-        for n in range(MAX_ROUNDS):
+        tools = tools_for(mail_rules, reminders, reader)
+        read_names = {t["name"] for t in tools} & (set(READ_TOOLS) | {t["name"] for t in (reader.tools if reader else [])})
+        rounds = READER_ROUNDS if reader else MAX_ROUNDS
+        for n in range(rounds):
             resp = self.client.messages.create(model=self.model, max_tokens=MAX_TOKENS, system=system,
                                                messages=tail_cached(msgs) if n else msgs,  # later calls read the chat so far from the cache
                                                tools=tools,  # the last round must answer: no more tools
-                                               tool_choice={"type": "auto", "disable_parallel_tool_use": True} if n < MAX_ROUNDS - 1 else {"type": "none"},
+                                               tool_choice={"type": "auto", "disable_parallel_tool_use": True} if n < rounds - 1 else {"type": "none"},
                                                thinking={"type": "adaptive", "display": "summarized"},  # visibility only, billed the same
                                                output_config={"effort": self.effort})
             cost += usage_cost(resp.usage, self.prices)
@@ -563,8 +599,8 @@ class ClaudeChat:
             if resp.stop_reason == "refusal":
                 break
             calls = [b for b in resp.content if getattr(b, "type", "") == "tool_use"]
-            acts += [b for b in calls if b.name not in READ_TOOLS]
-            reads = [b for b in calls if b.name in READ_TOOLS]
+            acts += [b for b in calls if b.name not in read_names]
+            reads = [b for b in calls if b.name in read_names]
             drafting = any(b.name == EVENT_TOOL["name"] for b in calls) and len([a for a in acts if a.name == EVENT_TOOL["name"]]) < MAX_EVENTS
             if not reads and not drafting:
                 break
@@ -572,14 +608,16 @@ class ClaudeChat:
             # the next one (the owner asked for two events) and then answer. Nothing is written before the owner's tap.
             msgs.append({"role": "assistant", "content": resp.content})
             msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "content":
-                         run_read(conn, b.name, b.input if isinstance(b.input, dict) else {}) if b.name in READ_TOOLS else
+                         (reader.run(b.name, b.input if isinstance(b.input, dict) else {}) if reader and b.name in reader.names else
+                          run_read(conn, b.name, b.input if isinstance(b.input, dict) else {})) if b.name in read_names else
                          f"Drafted (card {sum(1 for a in acts[:acts.index(b) + 1] if a.name == b.name)}); the owner confirms it with its button. "
                          "Draft the next event if they asked for more, otherwise answer in one or two sentences."} for b in calls]})
-        p = _parse_all(resp, acts)
+        p = _parse_all(resp, acts, read_names)
         if resp.stop_reason == "refusal" or not p["text"]:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
         return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
-                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"], reminder=p["reminder"])
+                     "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"], reminder=p["reminder"],
+                     calendar_rule=p["calendar_rule"])
 
 
 class MockChat:
@@ -587,7 +625,7 @@ class MockChat:
     BUILD_WORDS = ("add ", "build ", "change ", "make ", "fix ", "remove ", "move ")
 
     def reply(self, system: list[dict], messages: list[dict], conn: sqlite3.Connection | None = None, mail_rules: bool = False,
-              reminders: bool = False) -> Reply:
+              reminders: bool = False, reader=None) -> Reply:
         last = messages[-1]["content"]
         if isinstance(last, list):  # a picture came with the question, or a house line was merged in before it
             texts = [b.get("text", "") for b in last if b.get("type") == "text"]
@@ -600,6 +638,15 @@ class MockChat:
                          reminder={"action": "add", "at": "", "in_minutes": int(n or 0), "text": what})
         if reminders and q.lower().startswith("unremind:"):  # "unremind: 3"
             return Reply("Drafted taking it off; confirm below.", self.model, 0.001, 10, 5, reminder={"action": "remove", "ref": int(q[9:].strip() or 0)})
+        if reader is not None and q.lower().startswith("look:"):  # "look: Plassys" runs the handed-over search
+            return Reply("Mock: " + reader.run("search_house", {"query": q[5:].strip(), "kinds": [], "days": 0})[:300], self.model, 0.001, 10, 5)
+        if q.lower().startswith("calrule:"):  # "calrule: Plassys maintenance is normal (6)." (add) or "calrule: 2 = …" (edit)
+            ref, sep, text = q[8:].strip().partition(" = ")
+            if sep and ref.isdigit():
+                return Reply("Drafted the rule change; check it and tap Save.", self.model, 0.001, 10, 5,
+                             calendar_rule={"action": "edit", "ref": int(ref), "text": text})
+            return Reply("Drafted a calendar rule; check it and tap Save.", self.model, 0.001, 10, 5,
+                         calendar_rule={"action": "add", "ref": 0, "text": q[8:].strip()})
         if mail_rules and q.lower().startswith("mailrule:"):  # "mailrule: AMO seminar"
             return Reply("Drafted a mail rule; check it and tap Save.", self.model, 0.001, 10, 5,
                          mail_rule={"action": "add", "match": q[9:].strip(), "priority": "high", "until": "", "push": True, "note": q})
@@ -728,7 +775,8 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     conn.commit()
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
             "note_saved": saved, "settings": r.settings, **event_drafts(r, conn),
-            "mail_rule_draft": mail_rule_draft(r.mail_rule, conn), "reminder_draft": reminder_draft(r.reminder, conn)}
+            "mail_rule_draft": mail_rule_draft(r.mail_rule, conn), "reminder_draft": reminder_draft(r.reminder, conn),
+            "calendar_rule_draft": calendar_rule_draft(r.calendar_rule)}
 
 
 def event_drafts(r: Reply, conn: sqlite3.Connection | None = None) -> dict:
@@ -916,6 +964,46 @@ def mail_rule_draft(d: dict | None, conn: sqlite3.Connection | None = None) -> d
         last = today + _dt.timedelta(days=MAIL_RULE_MAX_DAYS)
     return {"action": "add", "match": match, "priority": level, "until": last.isoformat(), "push": bool(d.get("push")),
             "note": clean(str(d.get("note") or ""))[:300], "source": "owl", "capped": capped, "default_until": not until}
+
+
+def _calendar_rules() -> list[tuple[int, str]]:
+    from core import mdrules
+    try:
+        return mdrules.read(CAL_POLICY.read_text(encoding="utf-8"), CAL_RULES_HEADING) if CAL_POLICY.exists() else []
+    except mdrules.RuleError:
+        return []
+
+
+def list_calendar_rules() -> str:
+    """The owner's calendar filter rules, numbered: their own words, so no data fence."""
+    rules = _calendar_rules()
+    if not rules:
+        return "the owner has no calendar filter rules"
+    return ("The owner's calendar filter rules (config/calendar-policy.md, their words), applied to every event; "
+            "events ranked 0 to 4 are folded away:\n" + "\n".join(f"{n}. {t}" for n, t in rules))
+
+
+def calendar_rule_draft(d: dict | None) -> dict | None:
+    """A drafted calendar filter rule change with the rule as it reads now and as it would read, checked against the
+    file as it is; or {"error": …}. Nothing is written here: the card's Save calls the calendar's route."""
+    if not d:
+        return None
+    from core import mdrules
+    try:
+        ref = int(d.get("ref") or 0)
+    except (TypeError, ValueError):
+        ref = 0
+    action = str(d.get("action") or "add")
+    text = clean(str(d.get("text") or ""))
+    try:
+        _, before, after = mdrules.change(CAL_POLICY.read_text(encoding="utf-8") if CAL_POLICY.exists() else "",
+                                          CAL_RULES_HEADING, action, ref, text)
+    except mdrules.RuleError as e:
+        return {"error": str(e)}
+    if action == "edit" and before == after:
+        return {"error": f"rule {ref} already reads like that"}
+    return {"action": action, "ref": ref if action != "add" else len(_calendar_rules()) + 1, "before": before, "after": after,
+            "text": after}
 
 
 def done_lines(r: Reply, saved: int | None, kept_picture: bool = False) -> list[str]:
