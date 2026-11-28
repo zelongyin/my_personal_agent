@@ -226,3 +226,16 @@ def test_owl_and_agent_events_have_a_default_highlight_the_owner_can_override(co
     conn.execute("INSERT INTO event_marks(key, color) VALUES (?, 'red')", (cbuild.mark_key({"calendar": "Google · From the agent", "uid": "b", "start_utc": "2026-11-18T18:00:00Z"}),))
     marks = {e["summary"]: e["mark"] for e in cbuild.days(conn, LA, 1, now)[0]["events"]}
     assert marks == {"a": "", "mine": "", "b": "red", "c": ""}  # the owner's pick wins: none clears a default, a colour replaces it
+
+
+def test_identical_events_on_one_calendar_show_once_and_spans_say_which_day(conn):
+    from apps.calendar import build as cbuild
+    now = dt.datetime(2026, 11, 28, 8, 0, tzinfo=LA)
+    for uid in ("x1", "x2"):  # two mails about one booking
+        conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES ('Google · From the agent', ?, 'Flight DL1732', 0, '2026-11-28T20:00:00Z', '2026-11-28T21:00:00Z')", (uid,))
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES ('Google · Gmail', 'y', 'Flight DL1732', 0, '2026-11-28T20:00:00Z', '2026-11-28T21:00:00Z')")
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc) VALUES ('Google · LINQS', 'z', 'Away', 1, '2026-11-26', '2026-12-01')")
+    evs = cbuild.days(conn, LA, 1, now)[0]["events"]
+    flights = [e for e in evs if e["summary"] == "Flight DL1732"]
+    assert [(e["calendar"], e.get("copies")) for e in flights] == [("Google · From the agent", 2), ("Google · Gmail", None)]  # other calendars stay
+    assert next(e for e in evs if e["summary"] == "Away")["when"] == "day 3 of 5"

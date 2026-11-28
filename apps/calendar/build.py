@@ -87,13 +87,19 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
     out = []
     for i in range(ahead + 1):
         d = today + dt.timedelta(days=i)
-        evs = []
+        evs, seen = [], {}
         for r in rows:
             if d not in r["days"]:
+                continue
+            # the same event twice on one calendar (two mails about one booking): shown once, with its count (owner, 2026-11-28)
+            twin = (r["calendar"], (r.get("summary") or "").strip().lower(), r.get("start_utc"), r.get("end_utc"))
+            if twin in seen:
+                seen[twin]["copies"] = seen[twin].get("copies", 1) + 1
                 continue
             if low_threshold is not None and r.get("priority") is not None and r["priority"] < low_threshold:
                 continue
             e = dict(r)
+            seen[twin] = e
             mail = from_mail.get(r.get("href") or "")
             e["mail_id"] = mail["id"] if mail else None
             e["mark_key"] = mark_key(r)
@@ -111,7 +117,7 @@ def days(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, now: dt.datetime | 
                 last = (r["days"][-1] if r["all_day"] and r.get("days") else r["end"]).isoformat()[:10]  # the form's Last day
                 e["box"]["edit"]["end_date"] = last if last > e["box"]["edit"]["date"] else ""
             if r["all_day"]:
-                e["when"] = "all day" if len(r["days"]) == 1 else f"all day, day {r['days'].index(d) + 1} of {len(r['days'])}"
+                e["when"] = "all day" if len(r["days"]) == 1 else f"day {r['days'].index(d) + 1} of {len(r['days'])}"  # an all-day span; fits the time column
                 e["past"] = d < today
             else:
                 starts_today, ends_today = r["start"].date() == d, (r["end"] - dt.timedelta(seconds=1)).date() == d
