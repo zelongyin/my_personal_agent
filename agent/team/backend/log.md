@@ -459,3 +459,10 @@
 **Why:** the architect's decision on the question I put to the owner.
 **Open:** the owner's yes for the Plassys line; the next round for #36, #37, #38, #42.
 **Owner said:** (nothing new)
+
+## 2026-11-28 · back end (build round #10): the owl reads the house and the web; calendar rules on a tap
+**Read first:** shared memory, backend memory and its last three handoffs (from the brief); `wiki/notes/owl-reading.md`. Nothing stale, except the line on #38 waiting for a round, now updated.
+**Did:** #38 calendar side: `core/mdrules.py` (numbered rules under a heading: read, add, edit, remove, renumber, the owner's line breaks kept) and GET/POST /api/calendar/rules in apps/calendar/routes.py, which refuses a rule that changed since the card and saves config/calendar-policy.md through `gitsave.owner_change`. #36: `apps/active/house.py`, search_house and open over the whole record and the house's pages, all inside <data>; the best three hits for the owner's words go in before the first call (the chat excluded). #37: `apps/active/web.py`, the separate web reader, its ledger `active_web` (schema.sql), caps in app.yaml `web:`. Answers' cap $0.30 → $1.00. Module files: active (owns active_web, file reads, web source, act, flow, budget), calendar (routes, act), briefing (reads the policy file). CLAUDE.md's first hard rule now carries the wording the owner approved with #37. Tests: tests/test_mdrules.py, apps/active/tests/test_reading.py.
+**Why:** the owner's yes on owl-reads-house and owl-asks-web (caps $1 and $0.50), and #38 (Plassys maintenance exemption from the chat).
+**Open:** #42 (one settings tool across pieces) not built: it needs each piece to declare its settings, a signal kind to the owning piece and a ledger, more than this round could do safely; #38 was built as its own draft tool, which #42 can absorb. Web sources are a plain house line, not links. Re-ranking after a rule change waits for the calendar's next sync (≤15 min). Not run against the live API; web search must be on for the Console organisation.
+**Owner said:** (requests) "I'd like more things to be done in this window"; caps as the architect suggested.

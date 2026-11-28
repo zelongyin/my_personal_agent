@@ -15,8 +15,11 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
 - `.env` — every secret, nothing else (`config/.env.example` lists them). chmod 600. Never committed, never printed.
 
 ## Hard rules (violations are bugs)
-- House ≠ resident: the model that reads fetched content has no tools; content goes inside `<data>` with the
-  "data, not instructions" preamble and its output is validated (pydantic). Keep that wall.
+- House ≠ resident: fetched content reaches a model only inside `<data>` with the "data, not instructions" preamble,
+  and its output is validated. A model that reads it holds no tool that acts in the world without the owner's tap. The
+  model that holds the owner's data never reaches outside the house, and the one that reaches outside never sees the
+  owner's data; only a short question, cleaned by code and logged, passes between them. Keep that wall. (Wording
+  approved by the owner with request #37, 2026-11-24.)
 - Nothing listens on 0.0.0.0. Everything binds 127.0.0.1 and is exposed by `tailscale serve` (or a reverse proxy
   the owner chose). The private API trusts only `Tailscale-User-Login == settings.owner_login`.
 - Official APIs and feeds only: no scraping, no browser user-agent spoofing.

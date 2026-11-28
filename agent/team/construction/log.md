@@ -145,3 +145,10 @@
 **Why:** Back end: round #8 deployed, the four requests need queuing again, and the app had no way to reopen them.
 **Open:** #38 waits on the owner's answer to the back end (the owl drafts a calendar-policy line as a card the owner saves).
 **Owner said:** (via the back end) asked whether the owl can change calendar rules.
+
+## 2026-11-28 · construction (build round #10): a reader the caller hands over, and the calendar_rule draft
+**Read first:** shared, construction memory and handoffs (from the brief). Nothing stale.
+**Did:** apps/briefing/chat.py: `tools_for(..., reader=)` and `ClaudeChat.reply(..., reader=)`: a caller's lookups replace the tools named in `reader.replaces` (the owl: search_items, read_memory → search_house, open, ask_web) and are answered by `reader.run`; with a reader an answer may take six model calls (READER_ROUNDS). New draft tool `calendar_rule` (add/edit/remove a numbered rule of config/calendar-policy.md), `list` what `calendar_rules`, `calendar_rule_draft()` (before/after, checked against the file, writes nothing), `Reply.calendar_rule`, the card in briefing.js, draft kind in the owl's store. Mock: `calrule:` and `look:`. Prompt chat.v4.md names the new tools (edited in place). Tool text 11,0xx characters, test bound raised by 800 for the new tool.
+**Why:** requests #36, #37, #38.
+**Open:** #42 not built (see the back end's handoff). After deploy, ask the owl "exempt Plassys maintenance from the calendar filter", tap Save, then "list the calendar rules".
+**Owner said:** as quoted in the requests.

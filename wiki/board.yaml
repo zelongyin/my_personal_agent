@@ -43,10 +43,11 @@ items:
   since: '2026-11-22'
   note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
 - id: owl-requests-after-8
-  title: Four owl requests are back in the queue
-  text: 'Round #8 is deployed, so requests #36 (house search), #37 (web reader), #38 (calendar rule cards) and #42 (settings
-    tool) are back under Feedback, Construction. Tick and queue them, one or two per round.'
+  title: Round 10 built three owl requests; check them
+  text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was
+    left for its own round. After Deploy, ask the owl to exempt Plassys maintenance from the calendar filter, tap Save,
+    then ask it to list the calendar rules.'
   who: owner
   role: construction
-  since: '2026-11-25'
-  note: '#38 goes with #42: queue them in one round. The owl drafts each calendar-policy sentence as a card, and your tap saves it (design in Dev, Notes, The owl''s reading).'
+  since: '2026-11-28'
+  note: 'Calendar events re-rank at the next sync, within 15 minutes. Web questions need web search on in the Claude Console (Settings, Capabilities).'
