@@ -353,3 +353,4 @@
 **Why:** The owner said to close the quiet sessions, asked me to send them a Slack message, and thought every connector was signed in.
 **Open:** The 28 leftover browsers and the reaper timer wait for the owner's word; the owner is looking at a bigger droplet; the connector design.
 **Owner said:** "Yes maybe close for now. I'll go look about the upgrades. Can you confirm if this shutdown is caused by agent swarm?"; "can you try sending a slack message to myself (Zelong Yin)?"; "Can you explain in really simple words?"
+**Later, same day:** at the owner's go in its own session ("keep the server usable"), the resource session stopped all 161 browser processes by process name (9991907). Checked: none left, about 1.9 GB available, swap down from 2.0 GB to 0.24 GB, the house's timers untouched. The shared rule never recorded `pkill -f`, so nothing to correct. Still open: the reaper timer, for the owner's yes.
