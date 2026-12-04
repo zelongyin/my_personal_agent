@@ -21,6 +21,7 @@ routes:
   - GET /api/feedback/all
   - GET /api/feedback/search
 budget: {run_cost_cap_usd: 0}
+notes: [wiki/notes/feedback.md]
 flow:
   - wait: "When you open Dev, Feedback"
   - code: "Gathers every vote, mark, rating, reply and request from the pieces that keep them"
