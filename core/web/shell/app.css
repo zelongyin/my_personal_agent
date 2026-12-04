@@ -606,3 +606,7 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
 #raise-dlg .rz-kind label{justify-content:center;min-height:2.3rem;padding:0 .6rem;border:0;border-radius:999px;background:none;color:var(--muted);font:500 .875rem/1.2 var(--ui);text-align:center;cursor:pointer}
 #raise-dlg .rz-kind label:has(input:checked){background:var(--accent);color:var(--on-acc);font-weight:600}
 #raise-dlg h2{margin-right:2.4rem}
+/* the Board's heading holds + New ticket at its right without floating it, so the list below keeps the full width
+   (the float hung below the heading and narrowed every item, owner's screenshot 2026-12-04) */
+#board>h2{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+#board>h2>#bb-new{float:none;margin-left:auto}

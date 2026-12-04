@@ -266,3 +266,20 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>section.brief.act .act-bar button#act-refresh{padding:0 .75rem}
 :root.pa-active .c1>section.brief.act .act-bar{gap:.25rem}
 .act-roll{font-size:.78rem}
+/* the Board on the lab, refined (owner, 2026-12-04): labels in the bubble's own accent so they read on paper and on
+   ink; the reply box spans the card, and Reply now and Queue sit below it as plain pills, never underlined */
+:root.pa-active .c1>.c1-board section.board .who{border-color:color-mix(in srgb,var(--ob-m) 60%,transparent);color:var(--ob-m)}
+:root.pa-active .c1>.c1-board section.board .who.owner,:root.pa-active .c1>.c1-board section.board .who.mine{border-color:var(--ob-a);color:var(--ob-a)}
+:root.pa-active .c1>.c1-board section.board .bi-form{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+:root.pa-active .c1>.c1-board section.board .bi-form textarea{flex:1 1 100%;min-width:0}
+:root.pa-active .c1>.c1-board section.board .bi-form button{flex:none;min-height:2.2rem;padding:0 1rem;text-decoration:none;font:600 .875rem/1 var(--ui)}
+:root.pa-active .c1>.c1-board section.board :is(button,a.lnk){text-decoration:none}
+:root.pa-active .c1>.c1-board section.board .bi-del,:root.pa-active .c1>.c1-board section.board .bi-unlock{background:none;color:var(--ob-m);padding:0 .3rem;min-height:0;text-decoration:underline}
+:root.pa-active .c1>.c1-board #board>h2>#bb-new{border:0;background:rgba(255,255,255,.92);color:#1d1b18}
+:root.pa-active .c1>.c1-board section.board .bi-rh b{color:var(--ob-t)}
+:root.pa-active .c1>.c1-board section.board .bi-replies li.ag{background:color-mix(in srgb,var(--ob-a) 14%,transparent);border-left-color:var(--ob-a)}
+:root.pa-active .c1>.c1-board section.board .bi-replies li.ag .bi-rh b{color:var(--ob-a)}
+:root.pa-active .c1>.c1-board section.board .bi-lock{background:color-mix(in srgb,var(--ob-t) 9%,transparent);color:var(--ob-a)}
+:root.pa-active .c1>.c1-board section.board .bi-lock.queue{color:var(--ob-t)}
+:root.pa-active .c1>.c1-board section.board .bi-lock .bi-unlock{color:var(--ob-a)}
+:root.pa-active .c1>.c1-board section.board .bi-replies{border-left-color:color-mix(in srgb,var(--ob-t) 25%,transparent)}
