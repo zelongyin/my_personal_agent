@@ -34,6 +34,11 @@ items:
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
     to share them to your Gmail. If the school blocks the house's own sign-in, a large vendor's verified connector may get
     through (Dev, Notes, Similar apps).
+  replies:
+  - text: Try Claude connectors
+    'on': '2026-12-04'
+    now: true
+    at: '12:56'
 - id: home-feed-try
   title: 'Home feed: try it'
   text: Home shows the owl's posts over the lab, newest first; the top-right buttons switch posts, Board and chat. Tap a post
