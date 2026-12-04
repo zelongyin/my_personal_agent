@@ -321,3 +321,14 @@ range is a rounding error on the value; (2) "+953.1 mK" sat beside "98.2 K" — 
 larger of the reading and the move. Both have tests. Contrast was measured across 7 styles × light/dark: the
 first ink mix failed light mode at 2.71, 62% now gives 4.30–7.84.
 **Owner said** "Add: lab/fridge page, try to make it looks better & more visualziation." (relayed by the architect)
+
+## 2026-12-04 — the warm fridges' base thermometers
+**Did** Looking at the live render turned up a wrong number, not a wrong chart: Whistler shows 120.6 mK under a
+WARM chip while its plates are at 295 K and its vacuum can is at atmosphere. Four of the five warm cryostats do
+this (BF4 101 K, LINQS_BF4 102 K, BFG1 98.9 K, Whistler 120.6 mK). A warm fridge's tile now prints the base
+sensor's own label under the number, so it reads as one thermometer and not as a working fridge. Board item
+`fridge-warm-sensors` asks the owner whether the page should lead with another stage when warm.
+**Why** A thermometer out of its calibrated range reads nonsense and the fleet API passes it through. Picking a
+different channel is the lab's judgement, not the house's, so the page names what it is showing instead of guessing.
+**Open** The owner's answer on the board. Three of those four also have no base history, so no sparkline; their 4 K
+chart is behind a tap and one stage's trace is never drawn beside another stage's number.

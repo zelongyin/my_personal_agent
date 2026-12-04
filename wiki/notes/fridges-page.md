@@ -41,6 +41,20 @@ One series, so no legend: the row names it. The trace is de-emphasised ink and t
 
 Both were caught by looking at the rendered page, not by a test. Neither was a crash; both were the chart saying something untrue.
 
+## A number that was wrong, and is the fleet's to fix
+
+Whistler reads 120.6 mK under a WARM chip. Its other plates are at 295 K and its vacuum can is at atmosphere, so the fridge is open to air and the 120.6 mK is a thermometer out of its calibrated range. Four of the five warm cryostats do this: BF4 at 101 K, LINQS_BF4 at 102 K, BFG1 at 98.9 K, Whistler at 120.6 mK, each beside room-temperature plates. A RuOx or Cernox sensor reads nonsense above its range, and the fleet API passes the nonsense through.
+
+The page does not guess which channel is right, because that is the lab's judgement and not the house's. It names the channel instead: a warm fridge shows the sensor's own label under the number, so "120.6 mK / Still (cal)" is read as one thermometer rather than as a working dilution fridge. A fridge at base shows no label, because there the base reading is the fridge.
+
+```
+  Whistler  SB01              120.6 mK
+                              Still (cal)      <- only when the phase is warm
+  [ WARM ]                    just now
+```
+
+Three of those four also have no base history at all, which is why their tile carries no sparkline. Their 4 K chart is still there behind a tap. One stage's trace is never shown beside another stage's number.
+
 ## Colour and contrast
 
 The page uses the house's own tokens, so the board follows whichever of the seven styles is on. The trace is a mix of the ink colour against the card, and the first mix chosen failed: 2.7 to 2.9 against the surface in light mode, under the 3:1 a meaningful graphic needs. Measured across all seven styles in both modes and raised until the worst case cleared; it now runs 4.3 to 7.8 for the trace and 4.7 to 11.9 for the dot and the opened-out line.

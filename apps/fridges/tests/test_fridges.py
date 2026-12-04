@@ -170,3 +170,15 @@ def test_the_page_carries_a_sparkline_and_its_change(tmp_path):
     page = (tmp_path / "site" / "private" / "fridges.html").read_text()
     assert 'class="spk"' in page and "+1.1 mK" in page
     assert 'class="fr-chart"' in page and "24 h" in page       # the same trace, opened out
+
+
+def test_a_warm_fridge_names_the_channel_its_number_came_from(tmp_path):
+    """Four of the five warm cryostats read 0.1-101 K on the base thermometer beside 295 K plates: the sensor is
+    out of its calibrated range, so "120.6 mK" under a WARM chip reads as a working fridge unless the channel is named."""
+    snap = tmp_path / "f.json"
+    snap.write_text(json.dumps({"taken_at": NOW, "fleet": raw(cryo("w", "Whistler", phase="warm", base_k=0.1206),
+                                                              cryo("c", "Cold", phase="base", base_k=0.0233))}))
+    fb.build(None, site_root=tmp_path / "site", log=lambda *_: None, snap_path=snap)
+    page = (tmp_path / "site" / "private" / "fridges.html").read_text()
+    assert '<span class="sn">MXC</span>' in page          # the warm one says which thermometer
+    assert page.count('class="sn"') == 1                  # the fridge at base does not need telling

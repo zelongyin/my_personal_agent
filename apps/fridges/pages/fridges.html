@@ -10,7 +10,7 @@
     <details>
       <summary>
         <span class="nm">{{ r.name }}{% if r.location %} <span class="loc">{{ r.location }}</span>{% endif %}</span>
-        <span class="t">{{ r.base.text if r.base else '–' }}</span>
+        <span class="t">{{ r.base.text if r.base else '–' }}{% if r.base and r.phase == 'warm' %}<span class="sn">{{ r.base.label }}</span>{% endif %}</span>
         <span class="ph ph-{{ r.phase or 'unknown' }}">{{ r.phase or 'unknown' }}</span>
         {% if r.spark %}
         <svg class="spk" viewBox="0 0 {{ spark_w }} {{ spark_h }}" preserveAspectRatio="none" role="img"
