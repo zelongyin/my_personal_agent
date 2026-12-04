@@ -235,3 +235,8 @@
 - Why: owner: "better way to render the price history… more professional and informative, don't overpopulate".
 - Open: NVDA's 2026-12-04 volume reads 3.06B (about 12× its usual), likely a data error; told the back end.
 - Owner said: see Why.
+
+## 2026-12-04 — market tile
+- Did: card chart moved to a 7.6rem tile at the right (li.has-chart grid: pic/top full width, h and t left, .spk right; teaser 3 lines). Sheet chart unchanged.
+- Why: owner: "less horizontally and more vertically… optimize the placements".
+- Open: none.
