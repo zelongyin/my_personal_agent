@@ -287,3 +287,15 @@ share the width (`flex:1 1 0`, max 6.5rem, gap .5rem); measured no overflow and 
 and 430 px.
 **Open:** a new `no-notes` warning landed from another session today and 11 pieces have no design note under
 `wiki/notes/`, fridges among them. House-wide, not mine alone; left for whoever picks up that rule.
+
+## 2026-12-04 · resource — my screenshot recipe leaked the box's memory
+**Did:** rewrote the screenshot line in `resource/memory.md`. The old one drove `chrome-headless-shell` over
+a debugging port and killed it by `pgrep -f <port>` afterwards; that missed the renderer children, and when a
+command timed out into the background the kill never ran at all. 163 chrome processes were alive holding
+1.35 GB, the oldest 22 days, on a 3.9 GB box with 180 MB free. The architect traced today's memory outage to
+them (`e8a86ff`). New recipe: the one-shot `--virtual-time-budget=2000 --screenshot=<png> <url>`, which
+starts, shoots and exits; I tested it and it left nothing behind. A debugging port only when clicking or
+measuring computed styles is genuinely needed, under `timeout 600`, killing the tree rather than the parent.
+**Mine to own:** every one of those browsers came from this role's verification work in this session.
+**Open:** the 161 still running are not stopped. The architect asked that the owner approve clearing them;
+the command is in the owner's hands, not mine.
