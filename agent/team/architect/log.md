@@ -340,3 +340,9 @@
 **Why:** The owner asked to check status after signing in ("done, check" on the Board, then "check status" here).
 **Open:** The connector-door design for the owner's yes; the back end's Slack item now waits on it. The memory headroom. Slack, Zoom and the paper connectors are not signed in yet.
 **Owner said:** "check status"
+
+## 2026-12-04 · architect — the memory outage
+**Did:** Found the cause: 28 headless Chrome browsers, started for screenshots from 2026-11-12 on, over debugging ports 9333 to 9391, from /tmp/shots and ~/pa, never closed and orphaned to init. They held 1.3 GB of memory and 1.6 GB of swap, about 2.9 GB of the server's 6 GB. The Claude Code sessions hold about 1.8 GB, steady. Construction's double connector test, already fixed, was only the last push. No browser had a live connection. The auto-mode check refused my stopping them (Destructive or Unwanted Actions), so that waits for the owner. Checked that the one-shot `--screenshot` form exits by itself, wrote it into shared memory as the rule, fixed my own recipe, and told the roles that take screenshots.
+**Why:** The owner asked me to check the outage and see if it can be prevented.
+**Open:** The owner's OK to stop the 28 browsers; a reaper timer that stops headless browsers older than an hour, for their yes; optionally, protect pa-api and pa-static from the kernel's out-of-memory killer.
+**Owner said:** "Can you check the memory outage and see if it can be prevented?"
