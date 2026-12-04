@@ -334,3 +334,9 @@
 **Why:** The owner asked for it; I keep the constitution.
 **Open:** The back end's check; the owner may change the wording.
 **Owner said (in the back end's session):** "Check in the constitution if new big development rounds have relevant notes, planning docs, or architectural docs, etc. (just some heuristics with the purpose of maintaining the doc with agent's help). The requirements for the dev docs is to be concise, avoid being verbose, hide unnecessary details, and use illustrations, figures, charts where they work well."
+
+## 2026-12-04 · architect — connector status after the owner's sign-ins
+**Did:** Status from ~/life: eight connectors signed in. Re-tested one at a time: Gmail and Google Calendar work on the owner's gmail.com account, Google Drive and Microsoft 365 Outlook on stanford.edu, Claude Docs works, Docs and Sheets cannot be tested blind because their read tools need a document id; construction's run at 12:37, at the owner's ask, also found Slides working. That run's parent was cut at the ten-minute tool limit, and its four child runs kept going for half an hour, holding about 470 MB, with 5 MB available; I killed them. The script now kills its runs if it dies, skips a run under 250 MB free, runs two at a time by default and takes connector names.
+**Why:** The owner asked to check status after signing in ("done, check" on the Board, then "check status" here).
+**Open:** The connector-door design for the owner's yes; the back end's Slack item now waits on it. The memory headroom. Slack, Zoom and the paper connectors are not signed in yet.
+**Owner said:** "check status"
