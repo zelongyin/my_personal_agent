@@ -346,3 +346,4 @@
 **Why:** The owner asked me to check the outage and see if it can be prevented.
 **Open:** The owner's OK to stop the 28 browsers; a reaper timer that stops headless browsers older than an hour, for their yes; optionally, protect pa-api and pa-static from the kernel's out-of-memory killer.
 **Owner said:** "Can you check the memory outage and see if it can be prevented?"
+**Correction, same day:** all 28 debugging ports appear in the resource session's transcript, which follows the recipe in its memory line 11; the front end's page checks are Playwright scripts that close their browser. The front end found and stopped 42 small preview servers of its own (stubserve.py, about 38 MB, since 2026-11-12).
