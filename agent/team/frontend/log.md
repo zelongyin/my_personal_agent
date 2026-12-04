@@ -229,3 +229,9 @@
 - Why: owner: "vertical height slightly high".
 - Open: none.
 - Owner said: "consider making it look more compact (with text, figure, data visuals, etc.)"
+
+## 2026-12-04 — market chart on posts
+- Did: feed.js spark() redrawn: card .spk (line + gradient fill, dashed first-close level, end dot, specs: price, day move, period move by calendar weeks); sheet .spk.tall (hi/lo labels at their levels, dates, day range, volume ×avg when ≥1.5 or ≤0.5, pointer scrub). feedview.chart adds high/low/volume/volume_avg. API restarted.
+- Why: owner: "better way to render the price history… more professional and informative, don't overpopulate".
+- Open: NVDA's 2026-12-04 volume reads 3.06B (about 12× its usual), likely a data error; told the back end.
+- Owner said: see Why.
