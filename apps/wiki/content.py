@@ -16,11 +16,11 @@ WIKI_DIR = ROOT / "wiki"
 # (folder, tab label, file glob, section) — a tab exists once its folder holds a matching file; order = tab order.
 # Sections are the bottom bar's buttons: "wiki" holds knowledge documents (recipes, more later); "dev" holds the house's own
 # writing and records (blog, notes, diary, history, team). The database-backed History and the Team directory are in dev too.
-KINDS = (("recipes", "Recipes", "*.yaml", "wiki"), ("devices", "Devices", "*.md", "wiki"),  # devices: one Markdown page per device
+KINDS = (("recipes", "Recipes", "*.yaml", "lab"), ("devices", "Devices", "*.md", "wiki"),  # recipes: Lab (owner, 2026-12-04)
          ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
          ("diary", "Diary", "*.md", "dev"))  # diary: apps/diary writes <day>.md
 SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev", "furniture": "dev"}
-SECTIONS = {"wiki": "Wiki", "dev": "Dev"}
+SECTIONS = {"lab": "Lab", "wiki": "Wiki", "dev": "Dev"}
 
 
 def files(kind: str, wiki_dir: Path = WIKI_DIR) -> list[Path]:
@@ -41,7 +41,13 @@ def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
 FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href": "feedback.html"}  # apps/digest's page
 BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.html"}  # apps/board: the board and Ideas
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
+FRIDGES_TAB = {"key": "fridges", "label": "Fridges", "section": "lab", "href": "fridges.html"}  # apps/fridges: the lab's cryostats
 
+
+
+def lab_row(tabs: list[dict]) -> list[dict]:
+    """The Lab section's tab row: the cryostat fleet first (it is the live one), then the Lab kinds."""
+    return [FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"]]
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:

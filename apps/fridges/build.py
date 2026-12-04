@@ -46,7 +46,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     now = dt.datetime.now(tz)
     ctx = {"rows": rows, "sum": fleet.summary(rows), "base_url": str(c.get("base_url", "")).rstrip("/"),
            "taken": fleet.taken_at(snap.get("taken_at"), tz), "failed": snap.get("error") or "",
-           "public": False, "tab": "fridges", "root": "", "archived": False, "sections": None, "day": None,
+           "public": False, "tab": "fridges", "section": "lab", "root": "", "archived": False, "sections": None, "day": None,
            "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}
     out = [web_build.write(priv / "fridges.html", e.get_template("fridges.html").render(**ctx))]
     for name in ASSETS:

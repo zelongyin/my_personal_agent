@@ -21,13 +21,14 @@ acts: []
 emits: {}
 listens:
   page.written: {mode: contained, daily_cap: 20, does: "rebuilds the Wiki and Dev pages (signals.py)"}
-shows: [Wiki, Recipes, Devices, Dev, Furniture, Blog, Notes, Diary, History, Team]
+shows: [Lab, Recipes, Wiki, Devices, Dev, Furniture, Blog, Notes, Diary, History, Team]
 routes:
   - POST /api/wiki/notes/{slug}/pin
   - GET /api/wiki/recipes/{slug}
   - POST /api/wiki/recipes/{slug}
   - POST /api/wiki/recipes/{slug}/restore
 budget: {run_cost_cap_usd: 0}
+notes: [wiki/notes/furniture.md]
 flow:
   - wait: "On every site build, and when another piece says a page was written"
   - code: "Reads wiki/, the team's memory, every piece's module file and the house's history"

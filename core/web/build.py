@@ -48,6 +48,7 @@ def env() -> Environment:
     e.globals["agent_name"], e.globals["owner_name"] = o.agent_name, o.name
     wc = importlib.import_module("apps.wiki.content")  # the bottom bar's Wiki and Dev buttons and each section's tab row
     e.globals["wiki_tabs"], e.globals["dev_tabs"] = wc.section_tabs("wiki"), wc.dev_row(wc.tabs())  # Dev opens on Feedback
+    e.globals["lab_tabs"] = wc.lab_row(wc.tabs())  # Lab opens on Fridges
     return e
 
 

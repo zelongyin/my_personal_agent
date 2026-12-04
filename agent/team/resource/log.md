@@ -269,3 +269,21 @@ piece) and wrote `runs` directly; now it has its own client and uses `core.runs`
 instance of the frame naming a piece, recorded in `apps/debt.yaml` at the checker's own count of 1 line.
 **Open:** sparks, events and maintenance are fetched by nobody yet — a small chart per fridge is the obvious
 next step if the owner wants it.
+
+## 2026-12-04 · resource — a Lab section in the bottom bar
+**Did:** a fourth bottom-bar button, Lab, between Agent and Dev, holding Fridges and Recipes. Recipes moved
+out of Wiki by one word: `content.KINDS` now files it under `lab`, and every path, tab and link follows,
+since `apps/wiki/build.py` writes to `<section>/<kind>/`. `SECTIONS` gained Lab, `content.lab_row()` puts
+Fridges first, `core/web/build.env()` and the wiki's own env set `lab_tabs`, and `base.html` renders it.
+Fridges left the Agent tab row and sets `section: lab`. Old `wiki/recipes/...` addresses keep working through
+the same redirect stubs the Dev move used in November.
+**Why:** owner: "add a lab tab in the bottom (after agent, before dev) and put fridge there? Move
+wiki/recipes there too."
+**Caught before commit:** my recipe-redirect loop also matched `lab/index.html`, so it overwrote the Wiki
+section's own index with a redirect to Lab — the Wiki button would have bounced to Lab. The dev loop already
+guards against this with `p.parent != priv / "dev"`; mine now does the same. Found by the wiki tests, not by me.
+**Width:** three buttons were fixed at 5.5rem with a 1.25rem gap, which overflows a phone at four. They now
+share the width (`flex:1 1 0`, max 6.5rem, gap .5rem); measured no overflow and no wrap at 320, 360, 390
+and 430 px.
+**Open:** a new `no-notes` warning landed from another session today and 11 pieces have no design note under
+`wiki/notes/`, fridges among them. House-wide, not mine alone; left for whoever picks up that rule.

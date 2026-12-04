@@ -14,9 +14,10 @@ def built(out, priv):
 def test_live_wiki_builds_recipe_pages(tmp_path):
     out = wbuild.build(None, site_root=tmp_path, log=lambda *_: None)
     names = built(out, tmp_path / "private")
-    assert {"wiki/index.html", "dev/index.html", "wiki/recipes/index.html", "wiki/recipes/oxgen-etch.html"} <= names
-    page = (tmp_path / "private" / "wiki" / "recipes" / "oxgen-etch.html").read_text()
-    assert 'class="on">Recipes' in page and 'class="sections"' in page and 'data-section="wiki" aria-current="page"' in page
+    assert {"wiki/index.html", "dev/index.html", "lab/index.html",
+            "lab/recipes/index.html", "lab/recipes/oxgen-etch.html"} <= names
+    page = (tmp_path / "private" / "lab" / "recipes" / "oxgen-etch.html").read_text()
+    assert 'class="on">Recipes' in page and 'class="sections"' in page and 'data-section="lab" aria-current="page"' in page
     assert "Ar Cl2 Etch" in page and "500 W" in page and "± 25.0 W" in page  # step, value, alarm level
     assert page.count('class="rx-step"') == 8 and 'href="../../app.css"' in page
     assert not (tmp_path / "public").exists()  # private only
@@ -40,7 +41,7 @@ def test_tabs_follow_folders_and_notes_render(tmp_path):
     assert [t["key"] for t in content.tabs(wiki, no_team)] == ["notes", "history"]
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki, team_dir=no_team)
     names = built(out, tmp_path / "site" / "private")
-    assert names == {"wiki/index.html", "dev/index.html", "dev/history/index.html", "dev/notes/index.html", "dev/notes/tool-ids.html"}
+    assert names == {"wiki/index.html", "dev/index.html", "lab/index.html", "dev/history/index.html", "dev/notes/index.html", "dev/notes/tool-ids.html"}
     page = (tmp_path / "site" / "private" / "dev" / "notes" / "tool-ids.html").read_text()
     assert 'data-section="dev" aria-current="page"' in page and 'href="../../dev/history/index.html"' in page
     assert "<h1>Tool IDs</h1>" in page and "<strong>220303</strong>" in page and "<table>" in page
@@ -60,7 +61,8 @@ def test_public_pages_have_no_section_bar():
     assert 'class="sections"' not in t.render(**ctx, public=True)
     private = t.render(**ctx, public=False)
     assert 'class="sections"' in private and 'data-section="agent" aria-current="page"' in private
-    assert private.count("data-section=") == 3 and ">Dev</a>" in private and ">Wiki</a>" in private
+    assert private.count("data-section=") == 4   # Agent, Lab, Dev, Wiki
+    assert ">Lab</a>" in private and ">Dev</a>" in private and ">Wiki</a>" in private
     assert "apps.wiki.build" in web_build.FURNITURE_BUILDERS
 
 
@@ -90,7 +92,7 @@ def test_team_tab_is_a_directory_with_subpages(tmp_path):
     out = wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=wiki_dir, team_dir=team)
     priv = tmp_path / "site" / "private"
     names = built(out, priv)
-    assert names == {"wiki/index.html", "dev/index.html", "dev/history/index.html", "dev/team/index.html",
+    assert names == {"wiki/index.html", "dev/index.html", "lab/index.html", "dev/history/index.html", "dev/team/index.html",
                      "dev/team/shared/index.html", "dev/team/shared/memory.html", "dev/team/shared/notes/s.html",
                      "dev/team/wiki/index.html", "dev/team/wiki/memory.html", "dev/team/wiki/handoffs.html", "dev/team/wiki/notes/a.html"}
     index = (priv / "dev" / "team" / "index.html").read_text()
@@ -170,9 +172,9 @@ def test_history_lists_briefings_newest_first_with_listen(tmp_path):
 def test_subpages_have_a_back_link_one_level_up(tmp_path):
     wbuild.build(None, site_root=tmp_path, log=lambda *_: None)
     priv = tmp_path / "private"
-    recipe = (priv / "wiki" / "recipes" / "oxgen-etch.html").read_text()
+    recipe = (priv / "lab" / "recipes" / "oxgen-etch.html").read_text()
     assert 'class="back" href="index.html"' in recipe and "</svg>Recipes</a>" in recipe
-    assert 'class="back"' not in (priv / "wiki" / "recipes" / "index.html").read_text()  # a tab's own page has nothing above it
+    assert 'class="back"' not in (priv / "lab" / "recipes" / "index.html").read_text()  # a tab's own page has nothing above it
 
 
 def test_devices_pages_with_their_figures(tmp_path):

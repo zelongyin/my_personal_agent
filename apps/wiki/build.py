@@ -55,6 +55,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
     e.globals["wiki_tabs"] = [t for t in tabs if t["section"] == "wiki"]
+    e.globals["lab_tabs"] = content.lab_row(tabs)  # Lab: the fleet, then the Lab kinds
     e.globals["dev_tabs"] = content.dev_row(tabs)  # Feedback first, as on every other page
     now = dt.datetime.now(ZoneInfo(s.tz))
     base0 = {"public": False, "archived": False, "sections": None, "day": None,
@@ -168,6 +169,11 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
                  and not p.is_relative_to(priv / "dev" / "furniture")]:  # Furniture never lived under wiki/
         rel = page.relative_to(priv / "dev")
         out.append(_redirect(priv / "wiki" / rel, "../" * len(rel.parts) + "dev/" + rel.as_posix()))
+    # recipes moved from wiki/ to lab/ on 2026-12-04 (the owner's Lab button): same courtesy
+    for page in [p for p in out if p.is_relative_to(priv / "lab") and p.suffix == ".html"
+                 and p.parent != priv / "lab"]:   # not lab/index.html: that would overwrite the Wiki section's own index
+        rel = page.relative_to(priv / "lab")
+        out.append(_redirect(priv / "wiki" / rel, "../" * len(rel.parts) + "lab/" + rel.as_posix()))
     log(f"  wiki: {len(recipes)} recipes, {len(posts)} posts, {len(notes)} notes, {len(diary)} diary days, {len(briefs)} briefings, {len(roles)} team roles, {n_fur} pieces of furniture")
     return out
 

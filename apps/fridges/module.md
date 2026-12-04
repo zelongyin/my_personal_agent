@@ -15,12 +15,12 @@ record:
 acts: []
 emits: {}
 listens: {}
-shows: [Fridges]
+shows: [Lab, Fridges]
 budget: {run_cost_cap_usd: 0}
 flow:
   - fetch: "Every 10 minutes, reads the lab's own fleet API"
   - save: "Keeps the last reading in a file, so a site build does no network work"
-  - show: "Lays the fridges out worst news first: alarms, then not reporting, then furthest from base"
+  - show: "Lays the fridges out on the Lab tab, worst news first: alarms, then not reporting, then furthest from base"
 ---
 
 ## What it is for

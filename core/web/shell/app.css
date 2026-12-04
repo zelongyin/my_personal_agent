@@ -252,9 +252,9 @@ section.brief .bq-foot a{text-decoration:underline;text-decoration-color:color-m
 /* sections: a bottom bar switches between the agent's tabs, Dev (the house's writing and records) and Wiki (knowledge documents),
    private only; the page leaves room for it */
 body:has(nav.sections){padding-bottom:calc(5.75rem + env(safe-area-inset-bottom))}
-.sections{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:1.25rem;padding:0 1rem env(safe-area-inset-bottom);
+.sections{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:.5rem;padding:0 .5rem env(safe-area-inset-bottom);
   border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.sections a{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:5.5rem;padding:.5rem 0 .45rem;color:var(--muted);font:600 .6875rem/1 var(--ui);letter-spacing:.02em;text-decoration:none}
+.sections a{display:flex;flex-direction:column;align-items:center;gap:.25rem;flex:1 1 0;min-width:0;max-width:6.5rem;padding:.5rem 0 .45rem;color:var(--muted);font:600 .6875rem/1 var(--ui);letter-spacing:.02em;text-decoration:none}
 .sections a svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sections a[aria-current=page]{color:var(--accent)}
 .sections a:hover{text-decoration:none}
@@ -580,3 +580,23 @@ form#appearance>#s-preview{margin:.4rem 0 0}
 .sections{padding-bottom:max(.2rem,calc(env(safe-area-inset-bottom) - .7rem))}
 .sections a{padding:.4rem 0 .3rem}
 body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-inset-bottom) - .7rem)))}
+/* the Home feed's cards, refined (owner, 2026-12-04: "looked rough"). Layout only, so the colours stay the feed's own on
+   the lab and off it. The picture runs edge to edge (the site-wide img max-width had cut it short), and it is capped,
+   so it leads the card without taking it over. */
+#feed .feed-list{gap:.85rem}
+#feed .post-open{gap:0;padding:0}
+#feed .post-pic{max-width:none;width:100%;margin:0;aspect-ratio:16/9;max-height:12rem;object-fit:cover;object-position:center 30%}
+#feed .post-open>:not(.post-pic){margin-left:.95rem;margin-right:.95rem}
+#feed .post-open>.post-kind{margin-top:.8rem}
+#feed .post-open>.post-pic+.post-kind{margin-top:.75rem}
+#feed .post-kind{display:flex;align-items:center;gap:.4rem;font:650 .6875rem/1.2 var(--ui);letter-spacing:.06em}
+#feed .post-kind::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor;opacity:.7}
+#feed .post-h{margin-top:.3rem;font:700 1.0625rem/1.3 var(--font);letter-spacing:-.005em;text-wrap:pretty}
+#feed .post-open>.spark{width:calc(100% - 1.9rem);height:2.2rem;margin-top:.55rem;margin-bottom:.1rem}
+#feed .spark path{stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#feed .post-t{margin-top:.35rem;font-size:.9375rem;line-height:1.45;-webkit-line-clamp:3}
+#feed .post-meta{margin-top:.45rem;margin-bottom:.7rem;font:500 .75rem/1.3 var(--ui)}
+#feed .post-quick{align-items:center;gap:.35rem;padding:.45rem .7rem .5rem;border-top:1px solid color-mix(in oklab,currentColor 12%,transparent)}
+#feed .post-quick button{display:inline-grid;place-items:center;min-width:2.2rem;height:2.2rem;min-height:0;padding:0 .55rem;font-size:.95rem;line-height:1}
+#feed .post-quick .q-done{margin-left:auto;padding:0 .85rem;font:600 .8125rem/1 var(--ui)}
+@media (min-width:700px){#feed .post-pic{max-height:13rem}}
