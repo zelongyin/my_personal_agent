@@ -28,27 +28,6 @@ items:
   reply: 'Yes on both, in the architect''s chat on 2026-11-24. Daily cap for web questions: $0.50, the architect''s suggestion,
     which the owner did not change.'
   replied: '2026-11-24'
-- id: owl-cache-hour
-  title: The owl reloads less
-  text: Keep what the owl reads in the cache for an hour instead of five minutes, so a question twenty minutes after the last
-    one does not pay to load it all again. Half of its answers start cold today and that loading is about half of what answers
-    cost; the details are in Dev, Notes, The owl's reading.
-  who: architect
-  since: '2026-11-24'
-  status: 'yes'
-  reply: ''
-  replied: '2026-11-24'
-- id: owl-tools-merged
-  title: Merge the owl's tools
-  text: 'Merge the owl''s 17 tools into 10, one for each kind of thing it changes plus its lookups, and move them with the
-    chat into the owl''s own folder with instructions written for the owl, adding no new abilities so you can check it still
-    does everything. Build it in one round with request #40 and before request #36; the plan is in Dev, Notes, The owl''s
-    reading, Merging the tools.'
-  who: architect
-  since: '2026-11-25'
-  status: 'yes'
-  reply: “Yes should we start a tool merge?” The owner, in the architect's chat, 2026-11-25.
-  replied: '2026-11-25'
 - id: owl-settings
   title: The owl changes any setting
   text: 'Grow the merged settings tool so the owl finds any setting from your words in a list each piece declares, changes

@@ -16,7 +16,8 @@
 - Dates in memory are absolute (YYYY-MM-DD). The owner's timezone is America/Los_Angeles.
 - Taste grows by accretion: `profile.md` may start crude, the owner's feedback is folded into it over time, and when it
   gets long it is compressed and the key messages extracted. Votes are the raw material, the taste file is the distillate.
-  Today only the last 30 votes reach the Reader, so the distilling step is still missing (Board: `taste-distill`).
+  The taste piece (`apps/taste`) proposes revisions from the votes, each line with its receipts, and the owner's
+  approval writes `profile.md` (first on 2026-11-17).
 - Three reading tabs, one per feed kind (`config/feeds.yaml`, routed by `core/web/build.tab_of`): Research for arXiv and
   journals, Markets for market and economy feeds (shown under the prices), News for everything else. Within a tab it is
   one aggregated list ranked by taste, never split further by topic or watchlist. Breadth of sources is wanted; the

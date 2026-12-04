@@ -292,3 +292,9 @@
 **Why:** The back end reported #38 waits on a design choice, and that an agent's edit of the owner's calendar policy was refused without the owner's word.
 **Open:** The owner's explicit word to the back end on the Plassys-maintenance exemption; round 8's deploy, then #36, #37, #38 with #42.
 **Owner said:** Nothing new this turn.
+
+## 2026-12-04 · architect — advice on using Claude Code for a personal agent
+**Did:** Gave the owner advice in chat, grounded in counts from the transcripts and the database: since 11-14 they typed 122 messages into Claude Code sessions and 54 to the owl; votes per week 27, 4, 1, 0; this week the owl volunteered 25 messages and one was rated; team commits 35 of 82 last week. Advice: Claude Code for new, rare or judgment work while they watch, the house for what repeats unattended; try a task by hand before filing it; stock Claude features as a control; a user CLAUDE.md and skills; errands with connectors in a separate folder, connectors off for ~/pa in /mcp; the ask-first list as Claude Code ask and deny rules; close the old back end session. Checked in the docs that ask rules prompt even in auto mode and that /mcp turns a connector off per project. Removed the Ideas owl-cache-hour and owl-tools-merged (deployed 11-25); owl-reads-house, owl-asks-web and owl-settings were deployed today and go at my next task. Cleared three handled inbox lines; fixed shared memory's stale taste-distill line.
+**Why:** The owner asked how best to use Claude Code for a personal agent, in this project or outside it.
+**Open:** The owner's word on the permission rules, a user CLAUDE.md and closing the old back end session. Nothing filed.
+**Owner said:** "Do you have some advice on how to best use Claude code for the purpose of personal agent, whether related to the current project or not."
