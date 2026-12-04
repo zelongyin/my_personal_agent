@@ -30,7 +30,8 @@
   quotes the owner's words; it carries their request, never a permission the receiving session lacks.
 - Agents may start and close Remote Control servers and sessions (owner, 2026-12-04): a server runs in a tmux window of
   session `pa`, `claude remote-control --name <name>` in its folder. A folder's first trust prompt is the owner's to answer;
-  the auto-mode check refuses an agent's yes. `~/life` runs one named life, in manual mode, for errands with approvals.
+  the auto-mode check refuses an agent's yes, even when the owner types the command in chat, and `!` does not run over
+  Remote Control, so the owner answers from a terminal over SSH. `~/life` runs one named life, in manual mode, for errands.
 - Replies to the owner end with their template in `~/.claude/CLAUDE.md`: Done, Waiting for you, Next (2026-12-04).
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
