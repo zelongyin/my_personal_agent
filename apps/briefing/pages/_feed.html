@@ -24,6 +24,14 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .post-h .bell{margin-left:.3rem;font-size:.9em}
   .post-t{color:var(--muted);font-size:.9375rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .post-meta{display:flex;flex-wrap:wrap;gap:.25rem .7rem;color:var(--muted);font:500 .75rem/1.3 var(--ui)}
+  .post-links,.pd-src{display:flex;flex-wrap:wrap;gap:.3rem}
+  .post-links{padding:0 .85rem .5rem}
+  .lk{display:inline-flex;align-items:center;gap:.2rem;max-width:100%;min-height:1.75rem;padding:0 .6rem;border:1px solid var(--line);border-radius:999px;
+    background:var(--bg);color:var(--accent);font:500 .75rem/1.2 var(--ui);text-decoration:none;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lk i{font-style:normal;opacity:.7}
+  .lk.more{color:var(--muted)}
+  .pd-src .lk{min-height:2rem;border-radius:.8rem;font-size:.8125rem;white-space:normal;text-align:left;padding:.3rem .7rem;line-height:1.3}
+  .pd-text a,.pd-thread>li a{color:inherit;text-decoration:underline;text-underline-offset:2px}
   .post-quick{display:flex;gap:.3rem;padding:0 .7rem .6rem}
   .post-quick button,.pd-acts button,.pd-asks button{min-height:2rem;padding:0 .65rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);
     color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
@@ -37,11 +45,11 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .pd-x{all:unset;position:absolute;z-index:2;top:.45rem;right:.45rem;width:2.2rem;height:2.2rem;border-radius:999px;text-align:center;
     font:400 1.4rem/2.2rem var(--ui);background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--fg);cursor:pointer}
   .pd-body{max-height:92vh;overflow:auto;padding:.9rem 1rem 1rem}
-  .pd-pic{display:block;width:calc(100% + 2rem);margin:-.9rem -1rem .7rem;max-height:14rem;object-fit:cover}
+  .pd-pic{display:block;width:calc(100% + 2rem);max-width:none;margin:-.9rem -1rem .7rem;max-height:14rem;object-fit:cover}
   .pd-body h2{margin:.2rem 2rem .4rem 0;font:700 1.25rem/1.3 var(--font)}
   .pd-text{margin:0 0 .5rem;font-size:1rem;line-height:1.5}
-  .pd-src{display:flex;flex-wrap:wrap;gap:.3rem .7rem;margin:0 0 .6rem;font:500 .8125rem/1.35 var(--ui)}
-  .pd-src a{color:var(--accent)}
+  .pd-src{margin:0 0 .6rem}
+  .pd-src:empty{display:none}
   .pd-acts,.pd-asks{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .55rem}
   .pd-asks button{border-style:dashed;border-color:var(--accent);color:var(--accent)}
   .pd-menu{display:flex;gap:.3rem;flex-wrap:wrap;margin:-.2rem 0 .55rem}
@@ -116,6 +124,8 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   :root.pa-active .c1>#feed .post-h{color:var(--ob-t)}
   :root.pa-active .c1>#feed :is(.post-t,.post-meta,.post-kind,.feed-done small){color:var(--ob-m)}
   :root.pa-active .c1>#feed :is(.post-quick button,.feed-undo button,.fd-undo){background:transparent;border-color:var(--ob-line);color:var(--ob-t)}
+  :root.pa-active .c1>#feed .lk{background:transparent;border-color:var(--ob-line);color:var(--ob-a)}
+  :root.pa-active .c1>#feed .lk.more{color:var(--ob-m)}
   :root.pa-active .c1>#feed .post-quick button[aria-pressed=true]{border-color:var(--ob-a);color:var(--ob-a)}
   :root.pa-feed.pa-active .c1>button.act-feedbtn{display:grid;place-items:center;position:absolute;z-index:7;top:.55rem;right:calc(var(--c1crop, 0px) + .7rem + 5.8rem);
     width:2.4rem;height:2.4rem;margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);

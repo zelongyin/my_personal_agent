@@ -24,7 +24,8 @@ def sources(conn: sqlite3.Connection, refs: list[str]) -> list[dict]:
                 out.append({"label": "Mail · " + (r["from_name"] or r["from_addr"] or ""), "title": r["title"] or "",
                             "url": f"mailbox.html#m{int(rest)}"})
         elif kind == "px":
-            out.append({"label": "Markets · " + rest.split(":")[0], "title": "", "url": PAGES["px"]})
+            sym = rest.split(":")[0]  # the Markets page opens the symbol named in the hash
+            out.append({"label": "Markets · " + sym, "title": "", "url": PAGES["px"] + "#" + sym})
         elif kind in PAGES:
             out.append({"label": {"soon": "Calendar", "event": "Calendar", "todo": "To-do", "brief": "Briefing"}[kind], "title": "",
                         "url": PAGES[kind]})

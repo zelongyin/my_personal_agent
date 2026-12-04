@@ -27,6 +27,34 @@
     return '<svg class="spark' + (down ? " down" : "") + '" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="' +
       esc(c.symbol + " over " + v.length + " days, " + (down ? "down" : "up")) + '"><path d="' + d + '"/></svg>';
   }
+  // A post's links (owner, 2026-12-04): each source as a small chip, an article by its site, a house page by its name
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function chip(s, full) {
+    if (!s.url) return "";
+    var out = /^https?:/.test(s.url), l = s.label || "", t;
+    if (out) t = (/arxiv\.org/.test(s.url) ? "arXiv" : host(s.url)) + (full && s.title ? " · " + s.title : "");
+    else if (/^Mail/.test(l)) t = "✉ " + (full ? l.replace(/^Mail · /, "") + (s.title ? ": " + s.title : "") : "Mail");
+    else if (/^Markets · /.test(l)) t = "📈 " + l.slice(10);
+    else t = ({ Calendar: "📅 ", "To-do": "☑ ", Briefing: "🦉 " }[l] || "") + l;
+    return '<a class="lk' + (out ? " out" : "") + '" href="' + esc(s.url) + '"' + (out ? ' target="_blank" rel="noopener noreferrer"' : "") +
+      (full && s.title ? "" : ' title="' + esc(l + (s.title ? ": " + s.title : "")) + '"') + ">" + esc(t) + (out ? '<i aria-hidden="true">↗</i>' : "") + "</a>";
+  }
+  function links(p, max) {
+    var seen = {}, ss = (p.sources || []).filter(function (s) { return s.url && !seen[s.url] && (seen[s.url] = 1); });
+    if (!ss.length) return "";
+    var keep = max && ss.length > max ? max - 1 : ss.length, more = ss.length - keep;  // the +N chip takes the last place
+    return ss.slice(0, keep).map(function (s) { return chip(s, !max); }).join("") +
+      (more ? '<button type="button" class="lk more" data-q="open">+' + more + "</button>" : "");
+  }
+  // text with its web addresses made into links, built from text nodes so nothing in it runs as HTML
+  function linked(el, text) {
+    el.textContent = "";
+    String(text || "").split(/(https?:\/\/[^\s<>"')\]]+)/).forEach(function (part, i) {
+      if (i % 2) { var a = document.createElement("a"); a.href = part.replace(/[.,;:!?]+$/, ""); a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.textContent = host(a.href) || a.href; a.title = a.href; el.appendChild(a); if (a.href.length < part.length) el.appendChild(document.createTextNode(part.slice(a.href.length))); }
+      else if (part) el.appendChild(document.createTextNode(part));
+    });
+  }
   function verdict(p) { return (p.feedback && p.feedback.verdict) || 0; }
   function card(p, seen) {
     var li = document.createElement("li");
@@ -41,6 +69,7 @@
       '<span class="post-meta"><span>' + esc(ago(p.created_at)) + "</span>" +
       (p.comments ? "<span>💬 " + p.comments + "</span>" : "") + (verdict(p) > 0 ? "<span>👍</span>" : verdict(p) < 0 ? "<span>👎</span>" : "") +
       (p.cleared ? "<span>🔕 quiet</span>" : "") + "</span></button>" +
+      (function (h) { return h ? '<div class="post-links">' + h + "</div>" : ""; })(links(p, 3)) +
       '<div class="post-quick"><button type="button" data-q="1" aria-pressed="' + (verdict(p) > 0) + '" aria-label="Useful">👍</button>' +
       '<button type="button" data-q="-1" aria-pressed="' + (verdict(p) < 0) + '" aria-label="Not useful">👎</button>' +
       '<button type="button" data-q="talk" aria-label="Comment">💬</button>' +
@@ -118,7 +147,7 @@
   // ---- the thread ----------------------------------------------------------------------------------------------
   function bubble(m) {
     var li = document.createElement("li"), who = m.role === "owner" ? "me" : m.role === "house" ? "note" : "ai";
-    li.className = who; li.textContent = m.text;
+    li.className = who; linked(li, m.text);
     if (who === "ai") {
       var by = document.createElement("span"); by.className = "by";
       by.textContent = m.role === "agent" ? "🦉 news on this · " + ago(m.created_at) : "🦉 " + (/opus/.test(m.model || "") ? "Opus" : /sonnet/.test(m.model || "") ? "Sonnet" : "owl") + " · " + ago(m.created_at);
@@ -133,11 +162,9 @@
     if (p.pic) { pic.src = p.pic; pic.referrerPolicy = "no-referrer"; pic.hidden = false; pic.onerror = function () { pic.hidden = true; }; } else pic.hidden = true;
     $("pd-kind").textContent = kind(p);
     $("pd-h").textContent = p.headline + (p.pushed ? " 🔔" : "");
-    $("pd-text").textContent = p.text;
+    linked($("pd-text"), p.text);
     $("pd-chart").innerHTML = spark(p.chart, true);
-    $("pd-src").innerHTML = (p.sources || []).map(function (s) {
-      return s.url ? '<a href="' + esc(s.url) + '"' + (/^https?:/.test(s.url) ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + esc(s.label + (s.title ? ": " + s.title : "")) + "</a>" : "<span>" + esc(s.label) + "</span>";
-    }).join("");
+    $("pd-src").innerHTML = links(p, 0);
     var v = verdict(p);
     $("pd-acts").querySelector('[data-a="up"]').setAttribute("aria-pressed", String(v > 0));
     $("pd-acts").querySelector('[data-a="down"]').setAttribute("aria-pressed", String(v < 0));
@@ -210,7 +237,9 @@
   });
   list.addEventListener("click", function (e) {
     var li = e.target.closest("li.post"); if (!li) return;
+    if (e.target.closest("a.lk")) return;  // a link chip goes where it points
     var id = +li.dataset.id, qb = e.target.closest("button[data-q]");
+    if (qb && qb.dataset.q === "open") { open(id); return; }
     if (qb && qb.dataset.q === "done") { e.preventDefault(); markDone(id); return; }
     if (qb && qb.dataset.q !== "talk") { e.preventDefault(); rate(id, +qb.dataset.q).then(load).catch(function () {}); return; }
     open(id).then(function () { if (qb) q.focus(); });
