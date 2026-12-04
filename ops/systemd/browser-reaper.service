@@ -1,0 +1,11 @@
+[Unit]
+Description=pa browser reaper: stop headless browsers left running for over an hour (owner's yes, 2026-12-04)
+
+[Service]
+Type=oneshot
+User=zelong
+# Screenshots must not leave browsers behind: 28 did, held 2.9 GB and filled swap (agent/team/shared/memory.md).
+# Matches the process name, never a command-line pattern, so it cannot hit the shell that runs it.
+ExecStart=/bin/sh -c 'n=$$(pgrep --older 3600 --exact chrome-headless | wc -l); if [ "$$n" -gt 0 ]; then pkill --older 3600 --exact chrome-headless; echo "stopped $$n headless browser processes older than an hour"; fi'
+TimeoutStartSec=60
+Nice=10

@@ -1,0 +1,10 @@
+[Unit]
+Description=pa browser reaper every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:07/15:00
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

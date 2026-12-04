@@ -25,6 +25,7 @@
   `timeout 600 chrome-headless-shell … &`: timeout leads its own process group and stops the browser with its renderers.
   To stop it sooner, kill the group, `kill -- -$!`, never the parent by port, which leaves the renderers running (resource).
   Check a cleanup by process name or pid: a pattern from your own command also matches the shell running it.
+  Behind the rule, `browser-reaper.timer` stops any headless browser older than an hour, every 15 minutes (owner's yes).
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
