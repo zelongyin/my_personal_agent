@@ -366,3 +366,9 @@
 **Why:** The owner asked for the summary "From all sections".
 **Open:** The owner's list of school documents; request #43 waits for a round; DigitalOcean Backups; Idea `piece-phases`.
 **Owner said:** "From all sections"
+
+## 2026-12-04 · architect — the reply template, and handing out the Fridges task
+**Did:** Saved the three-list summary as the owner's reply template in `~/.claude/CLAUDE.md`, in place of the 50 to 100 word summary, and noted it in shared memory. Passed the owner's Fridges request to the resource session with their words. Told the wiki role, through its inbox, that the Safari sizing looks good. Round 11 runs #43 and #44, the owner's tap on `piece-phases`.
+**Why:** The owner said "This reads good - save this as a template", answered the waiting items, and lets me hand tasks to other sessions by default.
+**Open:** The school Docs list (owner, later); DigitalOcean Backups stays on the Board; a bigger droplet is the owner's research for later; the resource session's Fridges report; the connector design.
+**Owner said:** "This reads good - save this as a template"; "Add: lab/fridge page, try to make it looks better & more visualziation. You have the permission to always distribute task to another sessions by default."
