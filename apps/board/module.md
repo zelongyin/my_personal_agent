@@ -15,8 +15,10 @@ record:
 acts:
   - save the owner's answer on an Idea in git, that file only, right after the tap (core/gitsave.owner_change): {gate: tap, ledger: the git history}
   - send a ticket the owner raised to that role's live session and inbox file, or file it for the next build round: {gate: tap, ledger: the role's inbox file and the git history}
+  - "push a round's answer on the owner's ticket or queued reply to their phone": {gate: contained, ledger: the item's thread}
 emits: {}
-listens: {}
+listens:
+  round.update: {mode: contained, daily_cap: 40, does: "answers the owner's ticket or queued reply when its build round is deployed or fails, and pushes it (signals.py)"}
 shows: [Dev, Board]
 routes:
   - GET /api/suggestions

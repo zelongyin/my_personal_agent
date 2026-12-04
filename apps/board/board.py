@@ -90,6 +90,8 @@ def load(path: Path | None = None) -> list[dict]:
         d["who"] = d["who"] if d["who"] in ("owner", "agent") else "agent"
         d["title"] = d["title"] or title_of(d["text"])
         d["commands"] = commands_of(it)
+        if str(it.get("inbox_id") or "").isdigit():  # a queued ticket's request in the build inbox (signals.py answers it)
+            d["inbox_id"] = int(it["inbox_id"])
         # each reply went one way (owner, 2026-11-14): `now` to the posting role's live session, `work` (queued) to the
         # construction inbox for the next build round, as request `inbox_id`; `at` is the local time it was sent
         # `by`: an agent's answer, as its role (a ticket thread, owner 2026-11-14); empty for the owner's own replies
@@ -242,6 +244,24 @@ def raise_ticket(text: str, role: str, *, queue: bool = False, path: Path | None
         tmp.replace(path)
         keep_closed(path)
         return next(i for i in load(path) if i["id"] == row["id"])
+
+
+def mark(item_id: str, path: Path | None = None, **fields) -> dict:
+    """Set fields on an item (a queued ticket's `inbox_id`, `who` once its round is live). Raises KeyError for an
+    unknown id."""
+    path = path or FILE
+    with open(path.with_suffix(".lock"), "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        rows = raw.get("items") or []
+        for row in rows:
+            if isinstance(row, dict) and str(row.get("id") or "") == item_id:
+                row.update(fields)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+                tmp.replace(path)
+                return next(i for i in load(path) if i["id"] == item_id)
+    raise KeyError(item_id)
 
 
 def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None, *,

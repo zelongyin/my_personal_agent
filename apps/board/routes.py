@@ -71,9 +71,11 @@ def raise_ticket(t: TicketIn, login: str = Depends(owner_login), c=Depends(conn)
     queue = t.route == "queue"
     with gitsave.owner_change([board.FILE], f"owner: new Board ticket for {t.role}"):
         it = board.raise_ticket(said, t.role, queue=queue, at=dt.datetime.now().strftime("%H:%M"))
+        if queue:  # the request's id stays on the item, so the round's news answers the ticket (signals.py)
+            inbox_id = construction.file_request(c, login, f"A ticket the owner raised on the Board (“{it['title']}”, {it['id']}): {said}",
+                                                 source="board", context={"board_item": it["id"]}, role=t.role)
+            it = board.mark(it["id"], inbox_id=inbox_id)
     if queue:
-        it["inbox_id"] = construction.file_request(c, login, f"A ticket the owner raised on the Board (“{it['title']}”, {it['id']}): {said}",
-                                                   source="board", context={"board_item": it["id"]}, role=t.role)
         note = (f"FYI, the owner raised Board ticket “{it['title']}” ({it['id']}) for the next build round, as request "
                 f"#{it['inbox_id']}: {said} Do not work on it in this session; the build round takes it.")
     else:

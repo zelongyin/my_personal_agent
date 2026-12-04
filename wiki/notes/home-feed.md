@@ -89,7 +89,7 @@ The owl marks a post to push when you should see it within the hour, such as a m
 
 - **The owl (`apps/active`)** makes posts and threads: new fields on `active_messages` (`headline`, `pic`, `pushed_at`, `parent_id`, `asks`), prompt think.v5, and the routes under `/api/active/feed` and `/api/active/posts`.
 - **Home** shows the feed when Settings, Agent, **Home feed** is on (`apps/briefing/pages/_feed.html`, `feed.js`). Switch it off there for the old Home.
-- **Tickets** (`apps/board`): `board.raise_ticket` writes the item (`by: owner`, id `ticket-MMDD-N`), `POST /api/tickets` sends it with `core/notify/sessions.notify_role` or files it for the build round, and `say.py` pushes the agent's answer.
+- **Tickets** (`apps/board`): `board.raise_ticket` writes the item (`by: owner`, id `ticket-MMDD-N`), `POST /api/tickets` sends it with `core/notify/sessions.notify_role` or files it for the build round, and `say.py` pushes the agent's answer. A ticket for the next build round, or a reply you queued, is answered by the Board itself once its round is deployed or fails (`apps/board/signals.py`, on `round.update`), and a live ticket becomes yours to check.
 - **Over the lab** (the owl's mode): the posts panel, the Board and the chat share the lab, one at a time, switched by the three buttons at the top right (`feed.js` adds the posts button; the Board's and the chat's are `scene.js`'s and `briefing.js`'s). With the owl off, the posts sit under the lab.
 
 ## Log
@@ -98,3 +98,4 @@ The owl marks a post to push when you should see it within the hour, such as a m
 - 2026-12-04: built and switched on. Posts carry a headline, picture, sources, a price line for market moves, asks and 🔔; the thread has 👍 👎, Remind me, Less like this, Listen and Share, and the owl answers there with the chat's tools. Posts made before today get a headline cut from their first sentence and their article's picture.
 - 2026-12-04: the posts move onto the lab with their own button beside the Board's and the chat's; newest first; Done with Undo (`done_at`, `POST /api/active/posts/{id}/done`). The owner's asks.
 - 2026-12-04: **+ New** raises a post for the owl (`POST /api/active/posts`) or a ticket for a role (`POST /api/tickets`); an agent's answer on a ticket is pushed.
+- 2026-12-04: a queued ticket or reply is answered when its round is deployed or fails (construction's `deployed` status, e6e789f).

@@ -233,3 +233,36 @@ def test_the_owner_raises_a_ticket_and_the_role_hears_of_it(tmp_path, monkeypatc
     assert say.main([j["id"], "backend", "Fixed: the slot ends at midnight now."]) == 0
     assert pushed == [(f"🛠 Backend answered: {j['title']}", f"ticket-{j['id']}")]
     assert say.main(["old", "backend", "Done."]) == 0 and len(pushed) == 1  # an agent's own item is not pushed
+
+
+def test_a_deployed_round_answers_the_ticket_and_the_reply_it_built(tmp_path, monkeypatch):
+    """Construction's round.update (deployed, e6e789f): the Board answers a queued ticket and a queued reply in their
+    threads, pushes it, hands a live ticket to the owner to check, and never answers twice."""
+    from apps.board import board
+    from apps.board import signals as bsig
+    from core.notify import push
+    from core.signals import Signal
+
+    f = tmp_path / "board.yaml"
+    f.write_text("items:\n- id: agent-item\n  text: Pick the backup place\n  who: agent\n  role: backend\n")
+    monkeypatch.setattr(board, "FILE", f)
+    pushed = []
+    monkeypatch.setattr(push, "send", lambda conn, title, body, url="", tag="", log=print: pushed.append((title, body, tag)) or (1, 0))
+    t = board.raise_ticket("Redo the icons", "frontend", queue=True, path=f, today="2026-12-04")
+    board.mark(t["id"], inbox_id=7)
+    board.reply("agent-item", "Use the NAS", work=True, inbox_id=8, path=f)
+
+    def sig(status, reqs):
+        return Signal(1, "round.update", {"job_id": 12, "status": status, "requests": reqs}, "frame", "house", "", "", 0, "")
+    assert bsig.round_update(None, [sig("building", [{"id": 7, "source": "board"}])])[0].status == "skipped"
+    assert bsig.round_update(None, [sig("deployed", [{"id": 7, "source": "active-chat"}])])[0].status == "skipped"
+    [o] = bsig.round_update(None, [sig("deployed", [{"id": 7, "source": "board"}, {"id": 8, "source": "board"}])])
+    assert o.status == "acted" and sorted(o.data["items"]) == sorted([t["id"], "agent-item"])
+    got = {i["id"]: i for i in board.load(f)}
+    assert got[t["id"]]["replies"][-1] == {**got[t["id"]]["replies"][-1], "by": "construction",
+                                           "text": "Built in round #12 and deployed, so request #7 is live. Check it, and reply here if it needs more."}
+    assert got[t["id"]]["who"] == "owner" and got["agent-item"]["who"] == "agent"  # a live ticket is the owner's to check; an agent's item keeps its who
+    assert "request #8 is live" in got["agent-item"]["replies"][-1]["text"]
+    assert [p[0] for p in pushed] == ["🛠 Live: Redo the icons", "🛠 Live: Pick the backup place"]
+    assert bsig.round_update(None, [sig("deployed", [{"id": 7, "source": "board"}])])[0].status == "skipped"  # not twice
+    assert len(pushed) == 2

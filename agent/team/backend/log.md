@@ -480,3 +480,9 @@
 **Why:** the owner's ask: "give me the option to raise a post or tickets - and it can trigger the agents which they'll act and leave a reply."
 **Open:** the flight time-zone bug (inbox, 11-28). A ticket "now" to a role with no live session waits in its inbox file until a session starts.
 **Owner said:** "give me the option to raise a post or tickets - and it can trigger the agents which they'll act and leave a reply."
+
+## 2026-12-04 · back end ("261114 back end 2"): a round answers the ticket it built
+**Did:** `apps/board/signals.py` listens to round.update: when a round is deployed or fails with a request filed from the Board (a queued ticket's `inbox_id`, now kept on the item, or a queued reply's), it answers in the item's thread as construction from the round's numbers only, pushes it, and makes a live ticket the owner's move; never twice. `board.mark` sets item fields. Module file, note and shared memory updated. Also dropped the New ticket button's float (frontend's catch: it narrowed Board items).
+**Why:** construction's offer after adding the `deployed` status (e6e789f), so the owner's queued tickets get a reply without a session remembering to.
+**Open:** the flight time-zone bug (inbox, 11-28).
+**Owner said:** (nothing new)
