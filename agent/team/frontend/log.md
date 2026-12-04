@@ -223,3 +223,9 @@
 - Why: owner asked for links to the matching page or other links on posts.
 - Open: calendar refs link to the Calendar page, not the event.
 - Owner said: "add: link to corresponding page or other links in general for posts, if available."
+
+## 2026-12-04 — compact post cards
+- Did: #feed card rules in app.css (they override _feed.html's): 21:8 banner ≤8.5rem, .post-top (kind + age), spark 1.4rem, text clamp 2, links (2 max incl +N) share .post-quick with 1.95rem icon buttons (✓ Done, 💬 count). Heights at 393px: picture cards 460→304, text cards 269→168.
+- Why: owner: "vertical height slightly high".
+- Open: none.
+- Owner said: "consider making it look more compact (with text, figure, data visuals, etc.)"
