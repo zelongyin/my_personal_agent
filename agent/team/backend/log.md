@@ -486,3 +486,9 @@
 **Why:** construction's offer after adding the `deployed` status (e6e789f), so the owner's queued tickets get a reply without a session remembering to.
 **Open:** the flight time-zone bug (inbox, 11-28).
 **Owner said:** (nothing new)
+
+## 2026-12-04 · back end ("261114 back end 2"): Save change on a calendar card failed silently
+**Did:** The owl's card to turn the all-day "Nelson and Pau party" (Dec 17) into a timed send-off got HTTP 400 from Google: a PATCH merges into the stored event, so the event held both `date` and `dateTime`. `write._body(patch=True)` now nulls the other kind; `google._why` adds Google's reason to a refused write; a failed save is said on the card itself (`.bq-err`), not only on the chat's bottom line. Read-only GET confirmed the event is an ordinary one the owner organizes (eventType default).
+**Why:** the owner's screenshot: "I cannot push save change, no reaction".
+**Open:** the owner taps Save change again (the card is still there). The flight time-zone bug (inbox, 11-28).
+**Owner said:** "I cannot push save change, no reaction"
