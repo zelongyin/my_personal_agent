@@ -583,23 +583,27 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
 /* the Home feed's cards, refined (owner, 2026-12-04: "looked rough"). Layout only, so the colours stay the feed's own on
    the lab and off it. The picture runs edge to edge (the site-wide img max-width had cut it short), and it is capped,
    so it leads the card without taking it over. */
-#feed .feed-list{gap:.85rem}
+/* compact cards (owner, 2026-12-04: "vertical height slightly high"): a banner picture, the age on the kind line, a thin
+   price line, two lines of text, and the links sharing the action row */
+#feed .feed-list{gap:.6rem}
 #feed .post-open{gap:0;padding:0}
-#feed .post-pic{max-width:none;width:100%;margin:0;aspect-ratio:16/9;max-height:12rem;object-fit:cover;object-position:center 30%}
-#feed .post-open>:not(.post-pic){margin-left:.95rem;margin-right:.95rem}
-#feed .post-open>.post-kind{margin-top:.8rem}
-#feed .post-open>.post-pic+.post-kind{margin-top:.75rem}
-#feed .post-kind{display:flex;align-items:center;gap:.4rem;font:650 .6875rem/1.2 var(--ui);letter-spacing:.06em}
-#feed .post-kind::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor;opacity:.7}
-#feed .post-h{margin-top:.3rem;font:700 1.0625rem/1.3 var(--font);letter-spacing:-.005em;text-wrap:pretty}
-#feed .post-open>.spark{width:calc(100% - 1.9rem);height:2.2rem;margin-top:.55rem;margin-bottom:.1rem}
+#feed .post-pic{max-width:none;width:100%;margin:0;aspect-ratio:21/8;max-height:8.5rem;object-fit:cover;object-position:center 30%}
+#feed .post-open>:not(.post-pic){margin-left:.85rem;margin-right:.85rem}
+#feed .post-open>.post-top{margin-top:.65rem}
+#feed .post-open>:last-child{margin-bottom:.55rem}
+#feed .post-kind{display:block;font:650 .6875rem/1.2 var(--ui);letter-spacing:.06em}
+#feed .post-kind::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin-right:.4rem;vertical-align:.1em;border-radius:50%;background:currentColor;opacity:.7}
+#feed .post-h{margin-top:.25rem;font:700 1rem/1.28 var(--font);letter-spacing:-.005em;text-wrap:pretty}
+#feed .post-open>.spark{width:calc(100% - 1.7rem);height:1.4rem;margin-top:.3rem}
 #feed .spark path{stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
-#feed .post-t{margin-top:.35rem;font-size:.9375rem;line-height:1.45;-webkit-line-clamp:3}
-#feed .post-meta{margin-top:.45rem;margin-bottom:.7rem;font:500 .75rem/1.3 var(--ui)}
-#feed .post-quick{align-items:center;gap:.35rem;padding:.45rem .7rem .5rem;border-top:1px solid color-mix(in oklab,currentColor 12%,transparent)}
-#feed .post-quick button{display:inline-grid;place-items:center;min-width:2.2rem;height:2.2rem;min-height:0;padding:0 .55rem;font-size:.95rem;line-height:1}
-#feed .post-quick .q-done{margin-left:auto;padding:0 .85rem;font:600 .8125rem/1 var(--ui)}
-@media (min-width:700px){#feed .post-pic{max-height:13rem}}
+#feed .post-t{margin-top:.25rem;font-size:.9rem;line-height:1.38;-webkit-line-clamp:2}
+#feed .post-meta{margin:0;font:500 .75rem/1.2 var(--ui)}
+#feed .post-quick{align-items:center;gap:.3rem;padding:.35rem .6rem .4rem .85rem;border-top:1px solid color-mix(in oklab,currentColor 12%,transparent)}
+#feed .post-quick button{display:inline-grid;place-items:center;min-width:1.95rem;height:1.95rem;min-height:0;padding:0 .4rem;font-size:.9rem;line-height:1}
+#feed .post-quick button small{display:inline}
+#feed .post-quick .q-done{font:600 .875rem/1 var(--ui)}
+#feed .post-quick .lk{height:1.75rem;line-height:1.75rem;font-size:.75rem}
+@media (min-width:700px){#feed .post-pic{max-height:10rem}}
 /* Raise something (Home's + New): the post / ticket choice as one two-part switch across the sheet, the picked half
    filled (owner's new sheet, 2026-12-04; markup and the rest of its look in apps/briefing/pages/_feed.html) */
 #raise-dlg .rz-kind{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 .6rem;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}

@@ -60,20 +60,19 @@
     var li = document.createElement("li");
     li.className = "post" + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (p.id > seen && !p.pinned && !p.mine ? " unseen" : "");
     li.dataset.id = p.id;
+    // compact (owner, 2026-12-04): the age sits on the kind line, the links and the actions share the last row
     li.innerHTML = '<button type="button" class="post-open">' +
       (p.pic ? '<img class="post-pic" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '">' : "") +
-      '<span class="post-kind">' + esc(kind(p)) + "</span>" +
+      '<span class="post-top"><span class="post-kind">' + esc(kind(p)) + '</span><span class="post-meta">' + esc(ago(p.created_at)) +
+      (p.cleared ? " · 🔕" : "") + "</span></span>" +
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
       spark(p.chart) +
-      '<span class="post-t">' + esc(p.teaser || p.text) + "</span>" +
-      '<span class="post-meta"><span>' + esc(ago(p.created_at)) + "</span>" +
-      (p.comments ? "<span>💬 " + p.comments + "</span>" : "") + (verdict(p) > 0 ? "<span>👍</span>" : verdict(p) < 0 ? "<span>👎</span>" : "") +
-      (p.cleared ? "<span>🔕 quiet</span>" : "") + "</span></button>" +
-      (function (h) { return h ? '<div class="post-links">' + h + "</div>" : ""; })(links(p, 3)) +
-      '<div class="post-quick"><button type="button" data-q="1" aria-pressed="' + (verdict(p) > 0) + '" aria-label="Useful">👍</button>' +
+      '<span class="post-t">' + esc(p.teaser || p.text) + "</span></button>" +
+      '<div class="post-quick"><span class="post-links">' + links(p, 2) + "</span>" +
+      '<button type="button" data-q="1" aria-pressed="' + (verdict(p) > 0) + '" aria-label="Useful">👍</button>' +
       '<button type="button" data-q="-1" aria-pressed="' + (verdict(p) < 0) + '" aria-label="Not useful">👎</button>' +
-      '<button type="button" data-q="talk" aria-label="Comment">💬</button>' +
-      '<button type="button" class="q-done" data-q="done" aria-label="Done: fold it away">✓ Done</button></div>';
+      '<button type="button" data-q="talk" aria-label="Comment' + (p.comments ? ", " + p.comments + " so far" : "") + '">💬' + (p.comments ? "<small>" + p.comments + "</small>" : "") + "</button>" +
+      '<button type="button" class="q-done" data-q="done" aria-label="Done: fold it away" title="Done: fold it away">✓</button></div>';
     var img = li.querySelector(".post-pic"); if (img) img.addEventListener("error", function () { img.remove(); });
     return li;
   }
