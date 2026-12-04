@@ -372,3 +372,9 @@
 **Why:** The owner said "This reads good - save this as a template", answered the waiting items, and lets me hand tasks to other sessions by default.
 **Open:** The school Docs list (owner, later); DigitalOcean Backups stays on the Board; a bigger droplet is the owner's research for later; the resource session's Fridges report; the connector design.
 **Owner said:** "This reads good - save this as a template"; "Add: lab/fridge page, try to make it looks better & more visualziation. You have the permission to always distribute task to another sessions by default."
+
+## 2026-12-04 · architect — the Wiki button opened Lab
+**Did:** Traced it: app.js restores the last page per section from localStorage `pa.sect.<section>`; the owner's last Wiki page was a recipe under wiki/recipes/, which 5f7a631 turned into a redirect stub to lab/, so the Wiki button landed on Lab. The Wiki already holds only the Devices kind (ats.md), as the owner wants. Handed the fix to the front end, which owns app.js: bump the key as on 2026-11-11, clear old keys, exclude lab/ from the agent section, mind sw.js.
+**Why:** The owner reported the bug and said what the Wiki should hold.
+**Open:** The front end's fix; the school Google Docs land in the Wiki later.
+**Owner said:** "Ok - wiki tab doesn't work, it switch back to lab. Wiki now should only have a note with an ATS page. It will be the place for Google Docs later on"
