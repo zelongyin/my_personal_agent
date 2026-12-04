@@ -600,3 +600,9 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
 #feed .post-quick button{display:inline-grid;place-items:center;min-width:2.2rem;height:2.2rem;min-height:0;padding:0 .55rem;font-size:.95rem;line-height:1}
 #feed .post-quick .q-done{margin-left:auto;padding:0 .85rem;font:600 .8125rem/1 var(--ui)}
 @media (min-width:700px){#feed .post-pic{max-height:13rem}}
+/* Raise something (Home's + New): the post / ticket choice as one two-part switch across the sheet, the picked half
+   filled (owner's new sheet, 2026-12-04; markup and the rest of its look in apps/briefing/pages/_feed.html) */
+#raise-dlg .rz-kind{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 .6rem;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+#raise-dlg .rz-kind label{justify-content:center;min-height:2.3rem;padding:0 .6rem;border:0;border-radius:999px;background:none;color:var(--muted);font:500 .875rem/1.2 var(--ui);text-align:center;cursor:pointer}
+#raise-dlg .rz-kind label:has(input:checked){background:var(--accent);color:var(--on-acc);font-weight:600}
+#raise-dlg h2{margin-right:2.4rem}
