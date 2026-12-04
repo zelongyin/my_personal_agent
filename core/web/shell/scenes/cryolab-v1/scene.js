@@ -152,10 +152,18 @@
   // coming back with the Back button shows the lab again, with the door shut and no card open
   // Active mode: a Board button beside the chat's show/hide button opens the Board and Ideas on the lab, in the chat's
   // look (owner, 2026-11-14). The same lists as Dev → Board (board.js fills them), moved here, so replies work as there.
-  (function board() {
-    if (!document.documentElement.classList.contains("pa-active") || !scene.querySelector(":scope>.brief.act")) return;
+  // these set up the owl's mode on the lab: now if the chat is already there, else when briefing.js moves it there
+  // (pa:active), so a browser new to the mode gets them too; each runs to completion once (back end's catch, 2026-12-04)
+  function labOnce(fn) {
+    let done = false;
+    const run = () => { if (!done && fn() !== false) done = true; };
+    run();
+    document.addEventListener("pa:active", (e) => { if (e.detail && e.detail.on) setTimeout(run, 0); });
+  }
+  labOnce(function board() {
+    if (!document.documentElement.classList.contains("pa-active") || !scene.querySelector(":scope>.brief.act")) return false;
     const lists = [document.getElementById("board"), document.getElementById("ideas")];
-    if (lists.some((x) => !x)) return;
+    if (lists.some((x) => !x)) return false;
     const wrap = document.createElement("div");
     wrap.className = "c1-board"; wrap.hidden = true; wrap.setAttribute("aria-label", "Board and Ideas");
     lists.forEach((x) => wrap.appendChild(x));
@@ -186,12 +194,12 @@
       setBoard(false);
       if (!chat.classList.contains("act-hidden")) e.stopImmediatePropagation();  // the chat is already on: just show it
     });
-  })();
+  });
   // the Active bar's status rolls through what the owl does and what you can do here, 3 s each (owner, 2026-11-25).
   // The live state (Listening for news, Thinking it over…, 5 thoughts today) comes first, and Thinking holds still.
-  (function roll() {
+  labOnce(function roll() {
     const st = document.getElementById("act-st"), bar = document.getElementById("act-bar");
-    if (!st || !bar || !document.documentElement.classList.contains("pa-active")) return;
+    if (!st || !bar || !document.documentElement.classList.contains("pa-active")) return false;
     const TIPS = ["Reading your mail", "Watching your day", "Tracking markets", "Finding papers",  // short: they share the row with the switch
       "Photo to event", "Tap a reply to rate", "Ask for a new look"];
     const box = document.createElement("span"); box.className = "act-roll"; box.setAttribute("aria-hidden", "true");
@@ -211,10 +219,10 @@
     new MutationObserver(() => { if (still() || i === 0) { show(live()); i = 0; } }).observe(st, { childList: true, characterData: true, subtree: true });
     const start = () => { clearInterval(timer); timer = setInterval(tick, 3000); };
     start(); document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(timer); else start(); });
-  })();
+  });
   // the model switch shows only the current choice (Auto, or the model with its version and effort), sized to it; the
   // full list (Auto · Opus or Sonnet …) opens from the real select laid over it (owner, 2026-11-25)
-  (function pickLabel() {
+  labOnce(function pickLabel() {
     const sel = document.getElementById("act-pick"); if (!sel || sel.parentElement.classList.contains("act-pickwrap")) return;
     const wrap = document.createElement("span"), lab = document.createElement("span");
     wrap.className = "act-pickwrap"; lab.className = "act-picklab"; lab.setAttribute("aria-hidden", "true");
@@ -223,11 +231,11 @@
     sel.addEventListener("change", paint); paint();
     new MutationObserver(paint).observe(sel, { attributes: true, childList: true, subtree: true });
     let v = sel.value; setInterval(() => { if (sel.value !== v) { v = sel.value; paint(); } }, 500);  // briefing.js sets the value without an event
-  })();
+  });
   // History and past chats on the lab show where the messages are; the composer and the bar stay, and a pill at the top
   // (or sending, or New) goes back to the live chat (owner, 2026-11-25)
-  (function back() {
-    const chat = scene.querySelector(":scope>.brief.act"); if (!chat) return;
+  labOnce(function back() {
+    const chat = scene.querySelector(":scope>.brief.act"); if (!chat) return false;
     const log = document.getElementById("brief-log"), hist = document.getElementById("brief-hist"), backBtn = document.getElementById("act-back");
     const pill = document.createElement("button"); pill.type = "button"; pill.className = "act-backpill"; pill.textContent = "× Back to chat";
     const bq = chat.querySelector(".bq"); if (bq && log) bq.insertBefore(pill, bq.firstChild);
@@ -238,7 +246,7 @@
     pill.addEventListener("click", leave);
     const form = document.getElementById("brief-form"); if (form) form.addEventListener("submit", () => { if (chat.classList.contains("past") || chat.classList.contains("hist-open")) leave(); }, true);
     const nw = document.getElementById("act-refresh"); if (nw) nw.addEventListener("click", () => { if (chat.classList.contains("past")) leave(); }, true);
-  })();
+  });
   // Active mode stretches the lab down to the section bar (scene.css); it needs to know where the lab starts
   // Active mode fills the screen between the tabs and the section bar with the lab (scene.css): where it starts, and
   // how much the bottom bar keeps
