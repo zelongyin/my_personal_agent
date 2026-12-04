@@ -42,6 +42,11 @@ items:
   role: backend
   since: '2026-12-04'
   note: Switch it off in Settings, Agent, Home feed. The design is in Dev, Notes, Home feed.
+  replies:
+  - text: Yes I tried it looks good. I’ll update in Claude code
+    'on': '2026-12-04'
+    now: true
+    at: '12:55'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack
