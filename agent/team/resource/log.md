@@ -299,3 +299,11 @@ measuring computed styles is genuinely needed, under `timeout 600`, killing the 
 **Mine to own:** every one of those browsers came from this role's verification work in this session.
 **Open:** the 161 still running are not stopped. The architect asked that the owner approve clearing them;
 the command is in the owner's hands, not mine.
+
+## 2026-12-04 · resource — the leaked browsers cleared, on the owner's word
+**Did:** stopped all 161 orphaned chrome-headless processes. Matched on the process name (`comm ==
+chrome-headless`), not on a command-line string, because `pkill -f chrome-headless-shell` would have matched
+the shell running it; SIGTERM was enough, none needed SIGKILL. Free memory 413 MB → 998 MB, used 2443 → 1846,
+available 1471 → 2069. The six timers stayed armed and the fridges snapshot kept refreshing throughout.
+**Why:** owner: "Yes please keep the server usable for now."
+**Told:** the architect, as agreed, since we had both asked.
