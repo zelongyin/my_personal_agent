@@ -61,3 +61,8 @@ items:
   role: architect
   since: '2026-12-04'
   note: The tests run from ~/life (check_connectors.py); sessions in ~/pa keep the private-data connectors blocked.
+  replies:
+  - text: done, check
+    'on': '2026-12-04'
+    now: true
+    at: '11:37'
