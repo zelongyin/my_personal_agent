@@ -22,3 +22,4 @@
 - Chain commits after tests with && (never ;): twice a failing test slipped into a commit (2026-11-16/17).
 - Replies that end a task (CLAUDE.md, owner 2026-11-25): details first in short sections, then a 50–100 word summary at the very end (short bullets allowed): what the owner must decide/do, then what changed, then what failed or is open. Under 100 words is its own summary.
 - Page checks (2026-12-04): Playwright scripts that close their browser (b.close()), under `timeout`; start a preview server (stubserve) under `timeout 900` or stop it when done. 42 of mine had been left running since Nov 12 (38 MB; stopped). Debugging-port browsers are not mine; leave them for the owner's OK.
+- app.js section memory: bump KEY (now pa.sect2.) whenever pages move between sections; root pages of a section go in DEV_PAGES/LAB_PAGES.

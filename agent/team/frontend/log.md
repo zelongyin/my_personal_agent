@@ -211,3 +211,9 @@
 - Noted: a Lab bottom section (games, 5f7a631) changed base.html and .sections sizing.
 - 2026-12-04: Raise sheet (#raise-dlg, the back end's): .rz-kind as a two-part switch in app.css. Checked in Swiss light, Pixel-tech dark and Triage dark at 393px.
 - 2026-12-04: Board list width (the #bb-new float in the h2 narrowed the list; app.css #board>h2 flex). Lab Board colours follow --ob-* (labels, replies, lock). The reply form wraps.
+
+## 2026-12-04 — Wiki button opened Lab
+- Did: app.js section memory key pa.sect2., old pa.section./pa.sect. keys cleared; Home no longer owns lab/ or fridges.html (LAB_PAGES, like DEV_PAGES). Checked with a stale memory: Wiki opens wiki/devices, Lab opens fridges.
+- Why: a remembered wiki/recipes page (moved to Lab) made the Wiki button forward to Lab.
+- Open: none. Wiki already shows only Devices (ATS); Google Docs later.
+- Owner said: "wiki tab doesn't work, it switch back to lab" (via the architect).
