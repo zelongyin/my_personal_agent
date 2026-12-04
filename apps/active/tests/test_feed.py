@@ -121,3 +121,19 @@ def test_an_owl_post_push_is_not_copied_into_the_chat_again(conn):
     out = act_signals.push_sent(conn, [sig])
     assert out[0].status == "skipped" and not [m for m in store.thread(conn) if m["model"] == act_signals.PUSH]
     assert Signal  # the type the frame hands over
+
+
+def test_an_older_post_gets_a_headline_and_its_article_picture(conn):
+    from apps.active import feedview
+    h = lambda text: store.headline_of({"text": text})  # noqa: E731
+    assert h("heads up: the Winter 2027 funding form is due at noon, same time as group meeting. it needs your login.") \
+        == "The Winter 2027 funding form is due at noon"
+    assert h("oof, NVDA's down 7.3% early to 139.59 and dragging the AI complex: MU −5.9%, CEG −3.2%.") \
+        == "NVDA's down 7.3% early to 139.59 and dragging the AI complex"
+    assert h("qibocal-mcp just dropped: an open MCP server that lets LLM agents drive qibocal calibration on hardware.") \
+        == "qibocal-mcp just dropped: an open MCP server"
+    assert h("Today's briefing: chips wobble\n\n1. The paper to read first.") == "Today's briefing: chips wobble"
+    assert h("a b c d e f g h i j k l m n o.").endswith("j…")
+    mid = store.add_message(conn, "agent", "also worth a look: robot dogs won the triage challenge.", refs=["item:7"])
+    [p] = [feedview.dress(conn, p) for p in store.feed(conn) if p["id"] == mid]
+    assert p["headline"] == "Robot dogs won the triage challenge" and p["pic"] == "https://cdn.test/robot.jpg"

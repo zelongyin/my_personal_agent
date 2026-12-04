@@ -32,7 +32,8 @@ def briefing_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) ->
         if conn.execute("SELECT 1 FROM active_messages WHERE model = ? AND text = ?", (MODEL, said)).fetchone():
             out.append(Outcome("skipped", "already said in the chat"))
             continue
-        mid = store.add_message(conn, "agent", said, topic=f"briefing:{day}", model=MODEL)
+        mid = store.add_message(conn, "agent", said, topic=f"briefing:{day}", model=MODEL,
+                                headline=f"Today's briefing: {head}" if head else "Today's briefing")
         log(f"  active: said the briefing for {day} (message #{mid})")
         out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
     return out

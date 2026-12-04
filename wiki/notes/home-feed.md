@@ -65,9 +65,10 @@ The owl marks a post to push when you should see it within the hour, such as a m
 ## Where it lives
 
 - **The owl (`apps/active`)** makes posts and threads: new fields on `active_messages` (`headline`, `pic`, `pushed_at`, `parent_id`, `asks`), prompt think.v5, and the routes under `/api/active/feed` and `/api/active/posts`.
-- **Home** gets the feed when Settings, Home, Feed (beta) is on. The old Home stays the default until you switch.
+- **Home** shows the feed when Settings, Agent, **Home feed** is on (`apps/briefing/pages/_feed.html`, `feed.js`). Switch it off there for the old Home.
 - **The chat** opens from the button at the top right, as before.
 
 ## Log
 
 - 2026-12-04: the owl is the default, no longer beta. This plan written.
+- 2026-12-04: built and switched on. Posts carry a headline, picture, sources, a price line for market moves, asks and 🔔; the thread has 👍 👎, Remind me, Less like this, Listen and Share, and the owl answers there with the chat's tools. Posts made before today get a headline cut from their first sentence and their article's picture.

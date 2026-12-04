@@ -46,7 +46,17 @@ def chart(conn: sqlite3.Connection, refs: list[str], days: int = 30) -> dict | N
     return {"symbol": sym, "dates": [r["date"] for r in rows], "closes": [round(float(r["close"]), 4) for r in rows]}
 
 
+def picture(conn: sqlite3.Connection, keys: list[str]) -> str | None:
+    """The preview picture of the first article a post rests on (apps/digest/images.py fills items' extra.image)."""
+    for k in keys:
+        if k.startswith("item:"):
+            r = conn.execute("SELECT json_extract(raw, '$.extra.image') FROM items WHERE id = ?", (k[5:],)).fetchone()
+            if r and r[0] and str(r[0]).startswith("https://"):
+                return str(r[0])
+    return None
+
+
 def dress(conn: sqlite3.Connection, p: dict) -> dict:
     """A post with its sources and chart, for the feed and its thread."""
     refs = p.get("refs") or []
-    return {**p, "sources": sources(conn, refs), "chart": chart(conn, refs)}
+    return {**p, "pic": p.get("pic") or picture(conn, refs), "sources": sources(conn, refs), "chart": chart(conn, refs)}

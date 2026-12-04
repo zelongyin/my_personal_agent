@@ -20,7 +20,7 @@ from core.items import clean
 from core.llm.prompts import load_prompt
 from core.llm.reader import DATA_PREAMBLE
 
-from . import sources, store
+from . import feedview, sources, store
 
 PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v5.md"  # v5: a headline, a push and two asks (the Home feed)
 SCHEMA = {
@@ -500,16 +500,6 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
             "cost_usd": call.cost_usd + (s_call.cost_usd if shadow is not None and s_call else 0.0), "model": call.model}
 
 
-def picture(conn, keys: list[str]) -> str | None:
-    """The preview picture of the first article a post rests on (apps/digest/images.py fills items' extra.image)."""
-    for k in keys:
-        if k.startswith("item:"):
-            r = conn.execute("SELECT json_extract(raw, '$.extra.image') FROM items WHERE id = ?", (k[5:],)).fetchone()
-            if r and r[0] and str(r[0]).startswith("https://"):
-                return str(r[0])
-    return None
-
-
 def post(conn, t: Thought, keys: list[str], update_id: int, call: Call, c: dict) -> int:
     """Write what the owl says as a post on the feed (headline, details, picture, asks) and push it when it asked and
     today's pushes allow. With the feed on, news on a topic it raised in the last three days becomes a comment on that
@@ -525,7 +515,7 @@ def post(conn, t: Thought, keys: list[str], update_id: int, call: Call, c: dict)
         mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=update_id, parent_id=parent, **meter)
     else:
         mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=update_id, headline=t.headline or t.title,
-                                pic=picture(conn, keys), asks=t.asks, **meter)
+                                pic=feedview.picture(conn, keys), asks=t.asks, **meter)
     if t.push and store.pushes_today(conn) < int(store.sub(c, "limits").get("pushes_per_day", 3)):
         from core.notify import push
         target = parent or mid

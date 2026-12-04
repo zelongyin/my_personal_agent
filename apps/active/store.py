@@ -220,13 +220,32 @@ def feed_on(conn: sqlite3.Connection) -> bool:
         return False
 
 
+LEAD = re.compile(r"^(?:(?:heads up|also worth an? (?:read|look)|worth an? (?:read|look)|fyi|btw|quick one|update|ok(?:ay)?|oof|nice|"
+                  r"hmm+|whoa|wow|ooh)\s*[:,!.\u2014\u2013-]+\s*)+", re.I)
+JOIN = {"and", "but", "so", "with", "which", "that", "while", "since", "because", "after"}
+SMALL = {"to", "a", "an", "the", "of", "on", "in", "for", "at", "by", "and", "or"}
+
+
 def headline_of(m: dict) -> str:
-    """The post's headline; an older post without one gets its first sentence, cut at ten words."""
+    """The post's headline. An older post without one gets its first sentence without a lead-in such as "heads up:",
+    cut at the last comma or clause within twelve words."""
     if m.get("headline"):
         return m["headline"]
-    first = re.split(r"(?<=[.!?:])\s", (m.get("text") or "").strip(), maxsplit=1)[0]
-    words = first.split()
-    return " ".join(words[:10]).rstrip(",;:") + ("…" if len(words) > 10 else "")
+    text = LEAD.sub("", (m.get("text") or "").strip().split("\n", 1)[0])
+    words = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0].rstrip(".!").split()
+    if len(words) > 12:
+        punct = [i for i in range(4, 13) if re.search(r"[,;:\u2014\u2013]$", words[i - 1])]
+        joins = [i for i in range(4, 12) if words[i].lower() in JOIN]
+        cut = (punct or joins or [0])[-1]
+        if cut:
+            words = words[:cut]
+        else:
+            words = words[:10]
+            while len(words) > 4 and words[-1].lower() in SMALL:
+                words.pop()
+            words[-1] += "\u2026"
+    h = " ".join(words).rstrip(",;:\u2014\u2013")
+    return h[:1].upper() + h[1:] if words and re.fullmatch(r"[a-z]+", words[0]) else h  # not a name like qibocal-mcp
 
 
 def comments(conn: sqlite3.Connection, post_id: int) -> list[dict]:
