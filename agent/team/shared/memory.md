@@ -7,16 +7,16 @@
   force-push, never push another branch, never make the repo public: its history holds the owner's private files (2026-11-25).
 - The live back end session is `261114 back end 2`; `261109 back end` was closed on 2026-12-04 at the owner's word.
 - `.claude/settings.json` (2026-12-04, owner's go) writes the ask-first list below as Claude Code rules. Ask rules: `core/doors/`,
-  `core/jobs/worker.py`, `ops/`, `.env`, `config/calendar-policy.md`, `profile.md`, `data/` and deleting in it, `git clean`,
-  `git reset --hard`, `git rebase`, dependency upgrades, `make install-units`, tailscale, ufw, iptables. Deny rules: reading `.env`,
+  `core/jobs/worker.py`, `ops/` but not `ops/systemd/`, `.env`, `config/calendar-policy.md`, `profile.md`, `data/` and deleting in it, `git clean`,
+  `git reset --hard`, `git rebase`, dependency upgrades, tailscale, ufw, iptables. Deny rules: reading `.env`,
   `git add -A`/`-u`/`.`, `git commit -a`/`--amend`, force pushes, bare stashes, the private-data connectors (removed from ~/pa
-  sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts.
+  sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts, `sudo pa-units`.
   Settings reload live. The owner's reply rules now live in `~/.claude/CLAUDE.md`; errands with connectors go in `~/life`.
 - claude.ai connectors: `claude mcp list` misreports sign-in, so ask `python3 ~/life/check_connectors.py status`, which
   uses a headless run in ~/life. Never test or use the private-data connectors from ~/pa (2026-12-04).
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
-- Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
+- Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
 - `.env` is 600, holds every secret, is never printed; the Console API key powers the pipeline, the Claude Code login powers the builder.
 - Costs are visible: every model call records tokens and dollars in `runs` or its own table. Budgets live in `config/settings.yaml`.

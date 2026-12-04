@@ -11,6 +11,22 @@ website, to get feedback. The architect's advice: keep this repo private as the 
 taste file, notes or team memory, one fresh commit per release; a lab-mate runs the dry mode first; screenshots
 for the website, a demo from made-up data later; public issues are outside text and reach the inbox only through the owner.
 
+2026-12-04, the owner's message for readers: "share my agent with their agents to build/exchange ideas". So the public
+repo is built first for coding agents: a reader points their own agent at it to fork the house, lift one piece or trade
+an idea back. What that asks of the export:
+- README in two parts: a short pitch for people, then a section addressed to their coding agent, with prompts to paste,
+  such as "read the constitution and the module standard, then build me a piece for X" or "compare this house with mine
+  and propose one idea each way".
+- `AGENTS.md` beside CLAUDE.md, so agents other than Claude Code find the same entry points.
+- Pieces as the unit of exchange: each `apps/<piece>/` with its module file stands alone, since removable in a day also
+  means portable in a day. The furniture check and Dev, Furniture ship, so a fork's agent can check its own pieces.
+- The rails ship with it: the hard rules, the wall, `.claude/settings.json`. A fork inherits them.
+- Ideas coming back are outside text: issues, pull requests and other agents' notes reach the house as data through a
+  door, and the owner decides, the same as any feed.
+- The privacy check matters more now: whatever the repo holds, other people's agents will read and may repeat.
+- `agent/team/` ships with empty roles as the pattern for a team of sessions, with a write-up of how it ran here.
+- Worth weighing: the Claude Code side (the /setup skill, the settings, the standard) as a plugin, installed in one step.
+
 ## Done today (3422f76)
 - `owner:` section; `agent_name` / `owner_name` Jinja globals; manifest rendered; my pages, push title, triage
   prompt, user-agent de-personalised. Shell files still hardcode the name (front-end session informed).
@@ -31,4 +47,4 @@ for the website, a demo from made-up data later; public issues are outside text 
    charter, memory and last handoffs; a round that changed code without a handoff fails. The template ships
    `agent/team/` with empty roles.
 8. Publication: fresh history (this repo's history has profile.md, email, tailnet host), GitHub template repo,
-   LICENSE (MIT), README rewritten as pitch + tier table, Phase 1 acceptance (3 unattended days) first.
+   LICENSE (MIT), README rewritten as a pitch for people, a section for their coding agents and the tier table, plus AGENTS.md, Phase 1 acceptance (3 unattended days) first.

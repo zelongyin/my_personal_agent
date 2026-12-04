@@ -25,7 +25,9 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
 - Official APIs and feeds only: no scraping, no browser user-agent spoofing.
 - The public build never contains `profile.md`, feedback, mail, notes or anything from `.env`.
 - Ask the owner before: deleting data, changing firewall/Tailscale/proxy, upgrading pinned deps, spending over
-  $1 of API in one go, editing `.env`, or touching `core/doors/`, `core/jobs/worker.py`, `ops/`.
+  $1 of API in one go, editing `.env`, or touching `core/doors/`, `core/jobs/worker.py`, `ops/`. One exception: agents
+  may add timers in `ops/systemd/` and switch them on with `sudo pa-units` (owner, 2026-12-04); a schedule the owner set
+  stays theirs.
 - Keep costs visible: every model call records tokens and dollars in `runs` (or its own table).
 
 ## The constitution (agent/CONSTITUTION.md)
@@ -64,7 +66,9 @@ machine loads, so sessions in any folder follow them (moved there on 2026-12-04)
 The ask-first list above is also written as Claude Code permission rules: ask rules make a session stop for the
 owner's tap, even in auto mode, and deny rules refuse what is never done here (reading `.env`, `git add -A`, amending,
 force-pushing, bare stashes, the mail, calendar and drive connectors). A refusal means find another way or ask the owner.
-Change the file only with the owner's yes (2026-12-04).
+Path rules follow gitignore, so `Edit(/ops/*)` would also cover `ops/systemd/`, and a `!` exception did not work in ask
+rules when tested: the ask rules name `ops/`'s folders one by one, and a new folder there needs its own rule. Change the
+file only with the owner's yes (2026-12-04).
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,

@@ -322,3 +322,9 @@
 **Why:** The watcher could not keep running; the owner should not wait on it.
 **Open:** The owner's sign-ins and reply; the memory headroom, which is the owner's call (close quiet sessions or resize the droplet); the pa-units question.
 **Owner said:** Nothing new.
+
+## 2026-12-04 · architect — timers by agents, and the public pitch
+**Did:** At the owner's yes, agents may add timers in `ops/systemd/` and switch them on with `sudo pa-units`: CLAUDE.md's hard rule names the exception, the ask rules now cover `ops/`'s other folders one by one, and the helper runs without asking. Tested in a scratch folder first: `/ops/*` also covers `ops/systemd/` (gitignore's parent rule) and `!` exceptions did not work in ask rules, so `ops/*.*` plus each folder. Wrote the owner's message for readers into the template plan, "share my agent with their agents to build/exchange ideas", with what it asks of the export: a README section for coding agents, AGENTS.md, pieces as the unit of exchange, the rails shipped, ideas coming back as outside text.
+**Why:** The owner said yes to agents arming timers, and asked for the pitch in the GitHub planning.
+**Open:** The owner is connecting connectors and will report; Idea `piece-phases` waits for their tap; the memory headroom.
+**Owner said:** "Yes"; "I'm connecting to connectors - update soon"; "Add to github planning: the main thing to advocate is for readers to "share my agent with their agents to build/exchange ideas", so the repo is built for others to fork or share with coding agents."
