@@ -1,43 +1,36 @@
 # Shared memory (every role reads this)
 
-- Owner: Zelong, experimental physicist (superconducting qubits), reads mostly on a phone through Claude Code Remote Control in tmux. Keep replies short and scannable; for visual choices show concrete options. See [[user-mobile-visual-choices]].
+- Owner: Zelong, experimental physicist (superconducting qubits), reads mostly on a phone through Claude Code Remote Control in tmux. Replies end with their template in `~/.claude/CLAUDE.md`: Done, Waiting for you, Next (2026-12-04); for visual choices show concrete options. See [[user-mobile-visual-choices]].
 - Work on `main`, which is the live tree: pa-static and pa-api serve from it; several sessions commit in parallel. Commit promptly, by explicit path, never `git add -A`. The index is shared too: stage only what you commit at once, and commit with `git commit -- <paths>` so another session's staged change cannot ride along (2026-11-24, 4a249ab carried the wiki's staged deletion). See [[pa-live-tree-parallel-sessions]].
 - `main` is backed up to the owner's private GitHub repo (`origin`, zelongyin/my_personal_agent): `.git/hooks/post-commit` and
   `post-merge` push it in the background after each commit on main, and failures land in `data/git-push.log`. Never
   force-push, never push another branch, never make the repo public: its history holds the owner's private files (2026-11-25).
-- The live back end session is `261114 back end 2`; `261109 back end` was closed on 2026-12-04 at the owner's word.
 - `.claude/settings.json` (2026-12-04, owner's go) writes the ask-first list below as Claude Code rules. Ask rules: `core/doors/`,
   `core/jobs/worker.py`, `ops/` but not `ops/systemd/`, `.env`, `config/calendar-policy.md`, `profile.md`, `data/` and deleting in it, `git clean`,
   `git reset --hard`, `git rebase`, dependency upgrades, tailscale, ufw, iptables. Deny rules: reading `.env`,
   `git add -A`/`-u`/`.`, `git commit -a`/`--amend`, force pushes, bare stashes, the private-data connectors (removed from ~/pa
   sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts, `sudo pa-units`.
-  Settings reload live. The owner's reply rules now live in `~/.claude/CLAUDE.md`; errands with connectors go in `~/life`.
-- claude.ai connectors: `claude mcp list` misreports sign-in, so ask `python3 ~/life/check_connectors.py status`, which
-  uses a headless run in ~/life. Never test or use the private-data connectors from ~/pa (2026-12-04). Claude Code keeps
-  'needs sign-in' verdicts in ~/.claude/mcp-needs-auth-cache.json, so after the owner signs in, drop that connector's
-  entry or new sessions keep skipping it. Slack's send needs the owner's tap in a live session: a headless run is refused.
+  Settings reload live.
+- claude.ai connectors run only from `~/life`, never from ~/pa (2026-12-04). `claude mcp list` misreports sign-in, so ask
+  `python3 ~/life/check_connectors.py status`. Claude Code keeps 'needs sign-in' verdicts in ~/.claude/mcp-needs-auth-cache.json:
+  after the owner signs in, drop that connector's entry. Slack's send needs the owner's tap in a live session.
+  `python3 ~/life/fetch_doc.py "<title>"` copies a Google Doc to ~/life/docs/, outside git, with Drive's search and read
+  tools only: JSON `fileContent` (markdown with headings, tables and links, no pictures), `title`, `viewUrl`; $0.009 on haiku.
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
-- Screenshots never leave a browser running (2026-12-04: 28 headless Chromes started for screenshots since 2026-11-12 were
-  never closed, held 2.9 GB and filled swap). Use the one-shot form, which exits by itself:
-  `~/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell --headless
-  --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>`. For taps and
-  popovers, a Playwright script that closes its browser. When a debugging port is unavoidable, start the browser as
-  `timeout 600 chrome-headless-shell … &`: timeout leads its own process group and stops the browser with its renderers.
-  To stop it sooner, kill the group, `kill -- -$!`, never the parent by port, which leaves the renderers running (resource).
-  Check a cleanup by process name or pid: a pattern from your own command also matches the shell running it.
-  Behind the rule, `browser-reaper.timer` stops any headless browser older than an hour, every 15 minutes (owner's yes).
+- Screenshots never leave a browser running: 28 left since 2026-11-12 held 2.9 GB and filled swap (2026-12-04). Use the
+  one-shot `~/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell
+  --headless --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>`,
+  which exits by itself, or a Playwright script that closes its browser. A debugging-port browser runs as `timeout 600 … &`
+  and stops with its renderers by `kill -- -$!`, never by killing the parent alone. Check by process name or pid, never by
+  a pattern from your own command. `browser-reaper.timer` stops headless browsers older than an hour, every 15 minutes.
 - The architect may hand the owner's tasks to the role that owns the work, by default (owner, 2026-12-04). Such a message
   quotes the owner's words; it carries their request, never a permission the receiving session lacks.
-- Agents may start and close Remote Control servers and sessions (owner, 2026-12-04): a server runs in a tmux window of
-  session `pa`, `claude remote-control --name <name>` in its folder. A folder's first trust prompt is the owner's to answer;
-  the auto-mode check refuses an agent's yes, even when the owner types the command in chat, and `!` does not run over
-  Remote Control, so the owner answers from a terminal over SSH. `~/life` runs one named life, in manual mode, for errands.
-- Replies to the owner end with their template in `~/.claude/CLAUDE.md`: Done, Waiting for you, Next (2026-12-04).
+- Agents may start and close Remote Control servers (owner, 2026-12-04): `claude remote-control --name <name>` in its folder,
+  in a tmux window of session `pa`. A folder's first trust prompt is the owner's: the auto-mode check refuses an agent's yes
+  and `!` does not run over Remote Control, so the owner answers over SSH. `~/life` runs one named life, in manual mode.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
-- Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
 - `.env` is 600, holds every secret, is never printed; the Console API key powers the pipeline, the Claude Code login powers the builder.
-- Costs are visible: every model call records tokens and dollars in `runs` or its own table. Budgets live in `config/settings.yaml`.
 - The Board (`wiki/board.yaml`) is updated at the end of every task, under ten items, then `make site`. Suggestions for the owner go on the Ideas card (`wiki/suggestions.yaml`); the owner's yes/no/feedback is written back there, read it at task start.
 - Dates in memory are absolute (YYYY-MM-DD). The owner's timezone is America/Los_Angeles.
 - Taste grows by accretion: `profile.md` may start crude, the owner's feedback is folded into it over time, and when it

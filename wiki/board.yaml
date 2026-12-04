@@ -26,14 +26,14 @@ items:
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
     optional: true
 - id: school-gdocs-wiki
-  title: Google Docs from your school account, on the shelf
-  text: You want some Google Docs from your school account added to the Wiki; shelved at your request until you pick it up.
+  title: Google Docs on the Wiki
+  text: 'You want your Google Docs on the Wiki. The first, My SOP for Nanofab, copies whole from your Drive: say whether the
+    Wiki should show it under Docs, refreshed daily, and name any others.'
   who: owner
   role: architect
   since: '2026-11-12'
-  note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
-    to share them to your Gmail. If the school blocks the house's own sign-in, a large vendor's verified connector may get
-    through (Dev, Notes, Similar apps).
+  note: 'Fetched on 2026-12-04 with Drive''s search and read tools only: 4,583 words with headings, tables and links, no pictures,
+    for $0.009. The copy waits in ~/life/docs, outside git.'
   replies:
   - text: Try Claude connectors
     'on': '2026-12-04'
@@ -44,6 +44,11 @@ items:
     'on': '2026-12-04'
     by: architect
     at: '13:04'
+  - text: 'Your SOP came in whole: 4,583 words, 38 headings, 47 table rows and 53 links, no pictures. It waits in ~/life/docs.
+      Say yes and the Wiki shows it under Docs, refreshed daily.'
+    'on': '2026-12-04'
+    by: architect
+    at: '14:42'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack
@@ -63,13 +68,3 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
-- id: fridge-warm-sensors
-  title: Four warm fridges report a cold base sensor
-  text: The fleet API reports a sub-room-temperature base reading on four of the five warm cryostats, so tell me
-    whether the Lab page should lead with a different stage when a fridge is warm.
-  who: owner
-  role: resource
-  since: '2026-12-04'
-  note: 'Whistler reads 120.6 mK on "Still (cal)" while its plates are at 295 K and the vacuum can is at atmosphere;
-    BF4 101 K, LINQS_BF4 102 K, BFG1 98.9 K do the same. A thermometer out of its calibrated range, passed through
-    by the API. The page now names the channel under the number rather than guessing which one is right.'
