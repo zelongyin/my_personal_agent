@@ -316,3 +316,9 @@
 **Why:** The owner said yes to trial pieces, with their amendment.
 **Open:** The owner's tap on `piece-phases`; then a round builds the field, the page and the revoke switch. Fridges, the resource role's new piece, would start as a trial.
 **Owner said:** "Yes it could be good to know which piece is stable workhorses and which are still trial phase which can be revoked. But keep them together, don't automatically remove features."
+
+## 2026-12-04 · architect — the connector watcher was stopped
+**Did:** Claude Code stopped the background watcher because the server ran low on memory: 3.9 GB in all, 220 MB free, swap full, the Claude Code sessions about 1.6 GB. Not restarted, as the notice asks. Board `connectors-signin` now asks the owner to reply when they have signed in, and I run the test then.
+**Why:** The watcher could not keep running; the owner should not wait on it.
+**Open:** The owner's sign-ins and reply; the memory headroom, which is the owner's call (close quiet sessions or resize the droplet); the pa-units question.
+**Owner said:** Nothing new.

@@ -55,8 +55,8 @@ items:
 - id: connectors-signin
   title: Sign in to the Claude connectors
   text: Connect Gmail, Calendar, Drive, Slack, Microsoft 365, Zoom and the research connectors at claude.ai/customize/connectors
-    with the account Claude Code uses on this server; a watcher then tests each new one with a read-only call, and the architect
-    reports which work.
+    with the account Claude Code uses on this server, then reply here; the architect tests each one with a read-only call
+    and reports which work.
   who: owner
   role: architect
   since: '2026-12-04'
