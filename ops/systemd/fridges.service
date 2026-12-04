@@ -1,0 +1,13 @@
+[Unit]
+Description=pa fridges: read the lab's cryostat fleet and rebuild the Fridges page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.fridges.run
+TimeoutStartSec=180
+Nice=10

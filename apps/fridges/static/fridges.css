@@ -1,0 +1,22 @@
+/* The fridges piece's own styles (module standard: a piece's styles live in its folder). Tokens only. */
+.fr-list{list-style:none;margin:.4rem 0 0;padding:0}
+.fr{border-bottom:1px solid var(--line)}
+.fr>details>summary{cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:.15rem .6rem;align-items:baseline;padding:.6rem .25rem;list-style:none}
+.fr>details>summary::-webkit-details-marker{display:none}
+.fr .nm{font:600 .9375rem/1.3 var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .loc{font:400 .75rem/1 var(--ui);color:var(--muted);margin-left:.3rem}
+.fr .t{font:700 1rem/1.2 var(--ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fr .ago{grid-column:3;font:400 .75rem/1.3 var(--ui);color:var(--muted);white-space:nowrap}
+.fr .ph{grid-column:1;justify-self:start;font:600 .6875rem/1 var(--ui);text-transform:uppercase;letter-spacing:.04em;
+  border:1px solid var(--line);border-radius:.5rem;padding:.15rem .4rem;color:var(--muted)}
+.fr .ph-base{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 55%,transparent)}
+.fr .ph-warm{color:var(--muted)}
+.fr .ph-cooling,.fr .ph-precool,.fr .ph-warming{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 55%,transparent)}
+.fr.bad .nm{color:var(--bad)}
+.fr.stale .t{color:var(--muted);text-decoration:line-through}
+.fr-bad{color:var(--bad)}
+.fr-more{padding:0 .25rem .7rem}
+.fr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.4rem .8rem;margin:.3rem 0}
+.fr-grid div{min-width:0}
+.fr-grid dt{font:500 .6875rem/1.3 var(--ui);color:var(--muted)}
+.fr-grid dd{margin:0;font:600 .875rem/1.3 var(--ui);font-variant-numeric:tabular-nums}

@@ -1,0 +1,11 @@
+[Unit]
+Description=pa fridges every 10 minutes (apps/fridges/app.yaml)
+
+[Timer]
+# One GET of the lab's own API per firing. The fleet site updates about once a minute; ten is plenty.
+OnCalendar=*-*-* *:00/10:00
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

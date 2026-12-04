@@ -46,4 +46,4 @@ update-check:     ## list upgradable deps/skills; do nothing
 install-units:    ## install new or changed units from ops/systemd and switch on timers, through the owner-installed helper (ops/deploy/pa-units)
 	@test -x /usr/local/sbin/pa-units || { echo "!! the helper is not installed yet: see the Board item 'units-helper'"; exit 1; }
 	sudo /usr/local/sbin/pa-units 2>&1 | tee -a data/units.log
-	systemctl list-timers digest.timer digest-retry.timer markets.timer markets-intraday.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer --no-pager
+	systemctl list-timers digest.timer digest-retry.timer markets.timer markets-intraday.timer fridges.timer mailbox.timer briefing.timer diary.timer construction.timer calendar.timer --no-pager

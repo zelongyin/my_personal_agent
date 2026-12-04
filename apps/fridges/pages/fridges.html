@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Fridges · {{ agent_name }}{% endblock %}
+{% block body %}
+<h1>Fridges</h1>
+<p class="sub">{{ sum.at_base }} of {{ sum.n }} at base{% if sum.alarms %} · <b class="fr-bad">{{ sum.alarms }} alarm{{ '' if sum.alarms == 1 else 's' }}</b>{% endif %}{% if sum.stale %} · {{ sum.stale }} not reporting{% endif %}.</p>
+{% if not rows %}<p class="empty">No reading yet. The next check is in a few minutes.</p>{% endif %}
+<ol class="fr-list">
+{% for r in rows %}
+  <li class="fr{{ ' bad' if r.n_alarms or r.error }}{{ ' stale' if r.stale }}">
+    <details>
+      <summary>
+        <span class="nm">{{ r.name }}{% if r.location %} <span class="loc">{{ r.location }}</span>{% endif %}</span>
+        <span class="ph ph-{{ r.phase or 'unknown' }}">{{ r.phase or 'unknown' }}</span>
+        <span class="t">{{ r.base.text if r.base else '–' }}</span>
+        <span class="ago">{{ r.age_min|agetext }}</span>
+      </summary>
+      <div class="fr-more">
+        {% if r.n_alarms %}<p class="fr-bad">{{ r.n_alarms }} alarm{{ '' if r.n_alarms == 1 else 's' }} on the fleet page.</p>{% endif %}
+        {% if r.error %}<p class="fr-bad">{{ r.error }}</p>{% endif %}
+        {% if r.message %}<p class="muted">{{ r.message }}</p>{% endif %}
+        {% if r.others %}<dl class="fr-grid">{% for o in r.others %}<div><dt>{{ o.label }}</dt><dd>{{ o.text }}</dd></div>{% endfor %}</dl>{% endif %}
+        <p class="muted small">{{ r.type }}{% if r.base %} · {{ r.base.label }} is the base sensor{% endif %} · <a href="{{ base_url }}/#/" target="_blank" rel="noopener">open on the fleet site</a></p>
+      </div>
+    </details>
+  </li>
+{% endfor %}
+</ol>
+<p class="stats">Read from the lab's own fleet API{% if taken %} at {{ taken }}{% endif %}; the house only lays the numbers out. The logbook needs a sign-in and is not read.{% if failed %} <b class="fr-bad">Last check failed: {{ failed }}</b>{% endif %}</p>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}fridges.css">{% endblock %}

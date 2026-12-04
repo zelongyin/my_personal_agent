@@ -248,3 +248,24 @@ to tighten it.
 which said 9. The settings are one line each, so it is cheap to change, but the number I gave was wrong.
 **Also:** fixed a ruff finding in `apps/active/store.py` (extraneous parentheses) that was failing `make lint`
 on main. Not my file; back end had just fixed one of mine, so I returned it. One character.
+
+## 2026-12-04 · resource — the lab's cryostat fleet as a piece
+**Did:** new piece `apps/fridges/`. The lab site (fleet.circuitqed.com) is a single-page app over an open
+JSON API, so the house reads `/api/fleet` itself and lays the numbers out rather than embedding the page, as
+the owner wanted. `run.py` makes one GET every 10 minutes and writes `data/fridges.json`; `build.py` only
+reads that file, so a site build does no network work. Rows are sorted worst news first: alarms, then errors,
+then not reporting (20 min), then furthest from base, then name. Opened, a row shows still, 4 K, 50 K, OVC
+and still pressures, flow and compressor. Own stylesheet in the piece's folder; 16 tests; timer installed and
+running through the owner's `pa-units` helper, so nothing was left for them to run.
+**Why:** owner: "This is our fridge website... Can you put it on wiki? ... rework the layout or appearance
+(that would be ideal since it's just a data source)."
+**What the API gives:** /api/fleet (13 cryostats, phases, roles, alarms, collector health), /api/fleet/sparks
+(history per fridge), /api/fleet/uptime, /api/events, /api/maintenance — all open to a plain client.
+/api/logbook returns 401 and is left alone. Nothing is written back; read-only.
+**Placement:** a Fridges tab in the Agent row beside Markets, not the Wiki, because the Wiki section's tabs
+are built from markdown files in `wiki/<kind>/` and this is live data on a timer. Told the owner it can move.
+**Caught by the house:** the first version imported `apps.digest.sources.base.http_client` (piece importing a
+piece) and wrote `runs` directly; now it has its own client and uses `core.runs`. The new tab is one more
+instance of the frame naming a piece, recorded in `apps/debt.yaml` at the checker's own count of 1 line.
+**Open:** sparks, events and maintenance are fetched by nobody yet — a small chart per fridge is the obvious
+next step if the owner wants it.

@@ -1,0 +1,3 @@
+# The lab's cryostat fleet (apps/fridges). The site is the owner's own; its JSON API is open to a plain client.
+base_url: https://fleet.circuitqed.com
+stale_minutes: 20               # no fresh reading for this long → the row is marked stale

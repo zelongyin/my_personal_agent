@@ -101,6 +101,12 @@ debt:
   plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
 - piece: frame
   kind: frame-names-piece
+  subject: fridges
+  lines: 1
+  since: '2026-12-04'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).
+- piece: frame
+  kind: frame-names-piece
   subject: games
   lines: 1
   since: '2026-11-14'

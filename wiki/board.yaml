@@ -44,18 +44,19 @@ items:
   note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
 - id: owl-requests-after-8
   title: Round 10 built three owl requests; check them
-  text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was
-    left for its own round. After Deploy, ask the owl to exempt Plassys maintenance from the calendar filter, tap Save,
-    then ask it to list the calendar rules.'
+  text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was left
+    for its own round. After Deploy, ask the owl to exempt Plassys maintenance from the calendar filter, tap Save, then ask
+    it to list the calendar rules.'
   who: owner
   role: construction
   since: '2026-11-28'
-  note: 'Calendar events re-rank at the next sync, within 15 minutes. Web questions need web search on in the Claude Console (Settings, Capabilities).'
+  note: Calendar events re-rank at the next sync, within 15 minutes. Web questions need web search on in the Claude Console
+    (Settings, Capabilities).
 - id: connectors-signin
   title: Sign in to the Claude connectors
   text: Connect Gmail, Calendar, Drive, Slack, Microsoft 365, Zoom and the research connectors at claude.ai/customize/connectors
-    with the account Claude Code uses on this server; a watcher then tests each new one with a read-only call, and the
-    architect reports which work.
+    with the account Claude Code uses on this server; a watcher then tests each new one with a read-only call, and the architect
+    reports which work.
   who: owner
   role: architect
   since: '2026-12-04'

@@ -1,0 +1,11 @@
+name: fridges
+title: Fridges
+schedule: "*:00/10"             # every 10 minutes; the fleet site updates about once a minute
+entry: apps.fridges.run:main
+pages:
+  - route: /fridges.html         # private only
+    template: pages/fridges.html
+    private_only: true
+config: config/fridges.yaml
+budgets:
+  run_cost_cap_usd: 0           # no model calls
