@@ -13,5 +13,6 @@ items:
   since: '2026-12-04'
   note: 'From your answer in the architect''s chat on Dec 4: keep them together, never remove features automatically. The
     rule is in the module standard, under phase. A yes here files it for a build round.'
-  status: open
+  status: 'yes'
   reply: ''
+  replied: '2026-12-04'
