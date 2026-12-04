@@ -13,7 +13,9 @@
   sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts, `sudo pa-units`.
   Settings reload live. The owner's reply rules now live in `~/.claude/CLAUDE.md`; errands with connectors go in `~/life`.
 - claude.ai connectors: `claude mcp list` misreports sign-in, so ask `python3 ~/life/check_connectors.py status`, which
-  uses a headless run in ~/life. Never test or use the private-data connectors from ~/pa (2026-12-04).
+  uses a headless run in ~/life. Never test or use the private-data connectors from ~/pa (2026-12-04). Claude Code keeps
+  'needs sign-in' verdicts in ~/.claude/mcp-needs-auth-cache.json, so after the owner signs in, drop that connector's
+  entry or new sessions keep skipping it. Slack's send needs the owner's tap in a live session: a headless run is refused.
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
 - Screenshots never leave a browser running (2026-12-04: 28 headless Chromes started for screenshots since 2026-11-12 were
   never closed, held 2.9 GB and filled swap). Use the one-shot form, which exits by itself:
@@ -22,6 +24,7 @@
   popovers, a Playwright script that closes its browser. When a debugging port is unavoidable, start the browser as
   `timeout 600 chrome-headless-shell … &`: timeout leads its own process group and stops the browser with its renderers.
   To stop it sooner, kill the group, `kill -- -$!`, never the parent by port, which leaves the renderers running (resource).
+  Check a cleanup by process name or pid: a pattern from your own command also matches the shell running it.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.

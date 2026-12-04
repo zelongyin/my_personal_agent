@@ -347,3 +347,9 @@
 **Open:** The owner's OK to stop the 28 browsers; a reaper timer that stops headless browsers older than an hour, for their yes; optionally, protect pa-api and pa-static from the kernel's out-of-memory killer.
 **Owner said:** "Can you check the memory outage and see if it can be prevented?"
 **Correction, same day:** all 28 debugging ports appear in the resource session's transcript, which follows the recipe in its memory line 11; the front end's page checks are Playwright scripts that close their browser. The front end found and stopped 42 small preview servers of its own (stubserve.py, about 38 MB, since 2026-11-12).
+
+## 2026-12-04 · architect — two sessions closed, Slack and Zoom, a Slack send refused
+**Did:** At the owner's word, closed the idle wiki manager and feedback manager sessions (SIGTERM, no unsaved work in their areas); memory available went to about 1.4 GB. Found why Slack and Zoom still read as needing sign-in after the owner signed in: a stale entry from 11:16 in ~/.claude/mcp-needs-auth-cache.json; dropped those two entries (backup kept beside it) and both became usable. Tried the owner's test message to themselves on Slack: the user lookup worked, and the send was refused in a headless run even with the tool allowed, so a send needs the owner's tap in a live session. PubMed, bioRxiv, alphaXiv, Scite, Elicit, Consensus, the Stanford ones and the account-only ones still read as not signed in.
+**Why:** The owner said to close the quiet sessions, asked me to send them a Slack message, and thought every connector was signed in.
+**Open:** The 28 leftover browsers and the reaper timer wait for the owner's word; the owner is looking at a bigger droplet; the connector design.
+**Owner said:** "Yes maybe close for now. I'll go look about the upgrades. Can you confirm if this shutdown is caused by agent swarm?"; "can you try sending a slack message to myself (Zelong Yin)?"; "Can you explain in really simple words?"
