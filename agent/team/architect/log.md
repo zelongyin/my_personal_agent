@@ -378,3 +378,9 @@
 **Why:** The owner reported the bug and said what the Wiki should hold.
 **Open:** The front end's fix; the school Google Docs land in the Wiki later.
 **Owner said:** "Ok - wiki tab doesn't work, it switch back to lab. Wiki now should only have a note with an ATS page. It will be the place for Google Docs later on"
+
+## 2026-12-04 · architect — Remote Control for ~/life
+**Did:** At the owner's yes, started `claude remote-control --name life --permission-mode default` in tmux window pa:life, so errands with connectors can run from the phone with approval prompts. It waits on the folder's first trust prompt, which the auto-mode check would not let me answer; the owner can answer with `! tmux send-keys -t pa:life y Enter`. Recorded the owner's standing permission: agents may start and close Remote Control servers and sessions. The front end fixed the Wiki button (6009cee).
+**Why:** The owner cannot see a session on the phone unless it runs under Remote Control, and Slack sends need their tap in a live session.
+**Open:** The trust answer; then the owner's Slack test from the life session.
+**Owner said:** "Yes I can't see the session (on my phone) unless remoted. I think agents should have permission to turn on and close remote sessions."
