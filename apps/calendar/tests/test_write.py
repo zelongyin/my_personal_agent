@@ -239,3 +239,39 @@ def test_identical_events_on_one_calendar_show_once_and_spans_say_which_day(conn
     flights = [e for e in evs if e["summary"] == "Flight DL1732"]
     assert [(e["calendar"], e.get("copies")) for e in flights] == [("Google · From the agent", 2), ("Google · Gmail", None)]  # other calendars stay
     assert next(e for e in evs if e["summary"] == "Away")["when"] == "day 3 of 5"
+
+
+
+def test_an_all_day_event_given_a_time_clears_its_date(conn):
+    """The owner's Save change did nothing (2026-12-04): Google merges an edit into the stored event, so an all-day event
+    given a time kept its date beside it and Google answered HTTP 400. The edit clears the other kind of time."""
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=5)).isoformat()
+    nxt = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u9', 'Nelson and Pau party', 1, ?, ?, 'ev-9')", (day, nxt))
+    conn.commit()
+    eid = conn.execute("SELECT id FROM events WHERE uid = 'u9'").fetchone()[0]
+    write.apply(conn, {"action": "edit", "ref": eid, "title": "Send-off", "date": day, "start": "17:30", "end": "20:30",
+                       "location": "Alpine Inn"})
+    method, _, body = write.CLIENT.calls[-1]
+    assert method == "PATCH" and body["start"] == {"dateTime": f"{day}T17:30:00", "timeZone": "America/Los_Angeles", "date": None}
+    assert body["end"]["date"] is None and body["summary"] == "Send-off" and body["location"] == "Alpine Inn"
+    write.apply(conn, {"action": "edit", "ref": eid, "date": day, "all_day": True})
+    body = write.CLIENT.calls[-1][2]
+    assert body["start"] == {"date": day, "dateTime": None} and body["end"] == {"date": nxt, "dateTime": None}
+    write.apply(conn, {"action": "add", "title": "Fridge check", "date": day, "start": "14:00"})
+    assert "date" not in write.CLIENT.calls[-1][2]["start"]  # a new event sends only its own kind of time
+
+
+def test_a_refused_write_says_googles_reason():
+    from apps.calendar import google
+
+    class R:
+        def __init__(self, status, body):
+            self.status_code, self._b = status, body
+
+        def json(self):
+            return self._b
+
+    assert google._why(R(400, {"error": {"message": "Invalid start time."}})) == " (Invalid start time.)"
+    assert google._why(R(400, {})) == ""

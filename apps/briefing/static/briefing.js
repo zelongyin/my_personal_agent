@@ -241,7 +241,12 @@
           draftDone(mid, kind);
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })
-        .catch(function (err) { li.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); cnote.textContent = "Not written: " + err.message; });
+        .catch(function (err) {  // said on the card itself, where the tap was (owner, 2026-12-04: "no reaction")
+          li.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+          var er = li.querySelector(".bq-err");
+          if (!er) { er = document.createElement("p"); er.className = "bq-err small"; er.setAttribute("role", "alert"); li.appendChild(er); }
+          er.textContent = "⚠ Not saved: " + err.message; cnote.textContent = "";
+        });
     });
     li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }

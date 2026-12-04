@@ -88,13 +88,18 @@ def _last(d: dict) -> str:
     return d.get("end_date") or d["date"]
 
 
-def _body(d: dict, tz: ZoneInfo) -> dict:
+def _body(d: dict, tz: ZoneInfo, patch: bool = False) -> dict:
+    """The event's fields for Google. `patch`: an edit, which Google merges into the stored event, so the other kind of
+    time is cleared; else an all-day event given a time keeps its date beside it, which Google refuses (HTTP 400)."""
     last = dt.date.fromisoformat(_last(d))
     if d["all_day"]:  # Google's all-day end date is exclusive
         when = {"start": {"date": d["date"]}, "end": {"date": (last + dt.timedelta(days=1)).isoformat()}}
     else:
         when = {"start": {"dateTime": f"{d['date']}T{d['start']}:00", "timeZone": str(tz)},
                 "end": {"dateTime": f"{_last(d)}T{d['end']}:00", "timeZone": str(tz)}}
+    if patch:
+        for side in when.values():
+            side.update({"dateTime": None} if d["all_day"] else {"date": None})
     body = {**when}
     if d["title"]:
         body["summary"] = d["title"]
@@ -130,7 +135,7 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "", source: str = 
                 d["title"] = row["summary"] or ""
                 d["date"] = str(draft.get("date") or "") if DATE.match(str(draft.get("date") or "")) else str(row["start_utc"])[:10]  # the card's local date
             else:
-                res = client.write("PATCH", path, _body(d, tz))
+                res = client.write("PATCH", path, _body(d, tz, patch=True))
         else:
             name = d["calendar"] or "Gmail"
             if name not in cals:

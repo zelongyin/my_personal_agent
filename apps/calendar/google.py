@@ -60,7 +60,7 @@ class Client:
         if r.status_code == 403:
             raise CalDAVError("Google refused the change: the calendar is read-only, or the sign-in lacks calendar.events")
         if r.status_code not in (200, 201):
-            raise CalDAVError(f"Google Calendar API {method} {path.split('/events')[0]}: HTTP {r.status_code}")
+            raise CalDAVError(f"Google Calendar API {method} {path.split('/events')[0]}: HTTP {r.status_code}" + _why(r))
         return r.json()
 
     def calendars(self) -> list[Calendar]:
@@ -113,3 +113,12 @@ def _parse(v: str | None, tz: ZoneInfo) -> dt.datetime:
 def quote(s: str) -> str:
     """A calendar or event id for a Calendar API path."""
     return urllib.parse.quote(s, safe="")
+
+
+def _why(r) -> str:
+    """Google's own reason for a refused write, short ("" when it gave none), so the card can say what to fix."""
+    try:
+        msg = str(((r.json() or {}).get("error") or {}).get("message") or "")
+    except ValueError:
+        return ""
+    return f" ({msg[:120]})" if msg else ""
