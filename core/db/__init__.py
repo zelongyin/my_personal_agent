@@ -44,6 +44,11 @@ MIGRATIONS = [
     ("active_memory", "retired_by", "INTEGER"),
     ("active_messages", "drafts", "TEXT"),  # drafts waiting for the owner's tap, redrawn until answered (2026-11-16)
     ("active_messages", "route", "TEXT"),  # why this model answered (apps/active/route.py, 2026-11-25)
+    ("active_messages", "headline", "TEXT"),  # the Home feed (2026-12-04): a post's headline, picture, asks and push
+    ("active_messages", "pic", "TEXT"),
+    ("active_messages", "asks", "TEXT"),
+    ("active_messages", "pushed_at", "TEXT"),
+    ("active_messages", "parent_id", "INTEGER"),  # a comment in a post's thread
     ("active_calls", "answer", "TEXT"),  # apps/active traces (2026-11-14): the whole answer and a summary of the reasoning
     ("active_calls", "thought", "TEXT"),
     ("mail", "rules", "TEXT"),  # apps/mailbox/rules.py (2026-11-15): the owner's rules this message matched (JSON ids)

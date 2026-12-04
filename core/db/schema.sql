@@ -381,7 +381,12 @@ CREATE TABLE IF NOT EXISTS active_messages (          -- the stacked chat over t
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   archived_at TEXT,                          -- set by Refresh: kept, out of the chat
   drafts      TEXT,                          -- JSON {kind: draft} waiting for the owner's tap (event_draft, mail_rule_draft, draft)
-  route       TEXT                           -- for an answer: why this model answered (apps/active/route.py), shown under it
+  route       TEXT,                          -- for an answer: why this model answered (apps/active/route.py), shown under it
+  headline    TEXT,                          -- a post's headline: the point in up to ten words (the Home feed, 2026-12-04)
+  pic         TEXT,                          -- a post's picture: the preview image of the article it rests on
+  asks        TEXT,                          -- JSON: up to two follow-ups the owner can tap under a post
+  pushed_at   TEXT,                          -- when a post was also pushed to the phone (the feed shows a bell)
+  parent_id   INTEGER                        -- a comment in a post's thread: the post's id; NULL in the chat
 );
 CREATE INDEX IF NOT EXISTS active_messages_live ON active_messages (archived_at, id);
 CREATE TABLE IF NOT EXISTS active_topics (            -- what the owl has already raised, so it does not say it twice

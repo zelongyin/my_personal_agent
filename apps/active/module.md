@@ -11,7 +11,7 @@ sources:
   web: {origin: outside, access: "Anthropic's web search and fetch, through a separate reader that sees no owner data (web.py)"}
 goal:
   does: "Decide what new data is worth telling you, and fold your ratings into its notes"
-  prompt: [prompts/think.v4.md, prompts/distill.v1.md, prompts/route.v1.md]
+  prompt: [prompts/think.v5.md, prompts/distill.v1.md, prompts/route.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
@@ -40,6 +40,11 @@ routes:
   - POST /api/active/voice
   - POST /api/active/answer-model
   - POST /api/active/redo
+  - GET /api/active/feed
+  - POST /api/active/feed
+  - GET /api/active/posts/{post_id}
+  - POST /api/active/posts/{post_id}/comment
+  - POST /api/active/posts/{post_id}/act
 budget: {day_usd: 0.30, replies_day_usd: 1.00, web_day_usd: 0.50, trial_usd: 3.00}
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
@@ -63,6 +68,8 @@ flow:
 The owl volunteers short pieces about new mail, events, to-dos, the digest's picks and big market moves, at most eight a day and never in quiet hours. Off by default; Settings, Agent switches it on.
 
 Its answers come from the model you pick under the chat: Opus, Sonnet or Auto, where Haiku reads only your new message and picks Opus for judgment and Sonnet for quick things (and Opus while only Opus still has the chat cached, since that costs less); each answer says which model gave it, and a Sonnet answer can be redone on Opus (`route.py`).
+
+Every message is also a post for the Home feed (wiki/notes/home-feed.md): a headline of up to ten words, the details, the picture of the article it rests on, two asks to tap, and a bell when it was also pushed (three a day at most). Each post has a thread: the owner comments or taps Remind me or Less like this, and the owl answers there; with the feed on, its news on a topic it raised in the last three days goes into that thread instead of a new post.
 
 It writes in the voice you pick under Settings, Agent, Voice (app.yaml `voices`: as built, a texting labmate, a warm assistant, a wry colleague or a gentle owl), in its own messages and its answers alike; the voice changes how it sounds, never what is true.
 

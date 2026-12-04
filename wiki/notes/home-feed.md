@@ -1,0 +1,73 @@
+# Home feed (beta): the owl posts, you react
+
+*December 4, 2026. The owner asked for a Twitter-like Home: the owl's messages become posts with a headline and a picture, each with its own thread where you and the agents talk. The chat moves behind the button at the top right. This note is the plan; the log at the end says what is built.*
+
+<div class="fig">
+<svg viewBox="0 0 640 300" role="img" aria-label="The feed, a post's thread, and how a post is made" style="max-width:100%;height:auto;font-family:system-ui,sans-serif">
+  <rect x="0" y="0" width="640" height="300" fill="none"/>
+  <text x="10" y="18" font-size="13" font-weight="700">Feed (Home)</text>
+  <rect x="10" y="28" width="190" height="122" rx="10" fill="#fff" stroke="#c9c2b8"/>
+  <rect x="20" y="38" width="170" height="52" rx="6" fill="#d9e4ef"/>
+  <text x="105" y="69" font-size="10" text-anchor="middle" fill="#56708a">article picture</text>
+  <text x="20" y="106" font-size="11" font-weight="700">EBPG 2 down: 3 pm slot off</text>
+  <text x="185" y="106" font-size="11" text-anchor="end">🔔</text>
+  <text x="20" y="121" font-size="9.5" fill="#666">No fix time yet; Stanley owns it.</text>
+  <text x="20" y="140" font-size="10" fill="#8a5a2b">👍  👎  💬 2   ⏰ Remind</text>
+  <rect x="10" y="158" width="190" height="40" rx="10" fill="#fff" stroke="#c9c2b8"/>
+  <text x="20" y="176" font-size="11" font-weight="700">Bogaerts talk at 2: worth it</text>
+  <text x="20" y="190" font-size="9.5" fill="#666">Clashes with your Ox-gen slot.</text>
+  <text x="10" y="216" font-size="9.5" fill="#888">tap a post to open its thread</text>
+  <text x="230" y="18" font-size="13" font-weight="700">Thread</text>
+  <rect x="230" y="28" width="190" height="200" rx="10" fill="#fff" stroke="#c9c2b8"/>
+  <text x="240" y="48" font-size="11" font-weight="700">EBPG 2 down: 3 pm slot off</text>
+  <text x="240" y="63" font-size="9.5" fill="#666">Injector time-out, hook stuck…</text>
+  <rect x="240" y="74" width="170" height="20" rx="10" fill="#f3ede6"/>
+  <text x="250" y="88" font-size="9.5">Move my dose test?  ·  Who to ask?</text>
+  <rect x="290" y="104" width="120" height="22" rx="8" fill="#b4532a"/>
+  <text x="350" y="119" font-size="9.5" text-anchor="middle" fill="#fff">Move it to Friday?</text>
+  <rect x="240" y="134" width="150" height="34" rx="8" fill="#e8eef5"/>
+  <text x="248" y="149" font-size="9.5">🦉 Friday 10:30 is free.</text>
+  <text x="248" y="162" font-size="9.5">Drafted it below.</text>
+  <rect x="240" y="176" width="170" height="26" rx="8" fill="none" stroke="#b4532a" stroke-dasharray="3 2"/>
+  <text x="325" y="193" font-size="9.5" text-anchor="middle" fill="#b4532a">Calendar card: Save</text>
+  <text x="240" y="220" font-size="9" fill="#888">— house: reminder booked 16:00</text>
+  <text x="450" y="18" font-size="13" font-weight="700">How a post is made</text>
+  <g font-size="10">
+    <rect x="450" y="30" width="180" height="26" rx="6" fill="#f3ede6"/><text x="540" y="47" text-anchor="middle">new mail, events, papers, prices</text>
+    <rect x="450" y="70" width="180" height="40" rx="6" fill="#e8eef5"/><text x="540" y="87" text-anchor="middle">owl look: headline, details,</text><text x="540" y="101" text-anchor="middle">push?, two follow-up asks</text>
+    <rect x="450" y="124" width="85" height="34" rx="6" fill="#f3ede6"/><text x="492" y="145" text-anchor="middle">post + picture</text>
+    <rect x="545" y="124" width="85" height="34" rx="6" fill="#fbe3d6"/><text x="587" y="145" text-anchor="middle">🔔 push, ≤3/day</text>
+    <rect x="450" y="172" width="180" height="40" rx="6" fill="#e8eef5"/><text x="540" y="189" text-anchor="middle">thread: your comment, a tap,</text><text x="540" y="203" text-anchor="middle">the owl's reply or follow-up</text>
+    <path d="M540 56v14M492 110v14M587 110v14M540 158v14" stroke="#8a5a2b" fill="none" marker-end="url(#a)"/>
+  </g>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="4" refY="7" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l4 8 4-8z" fill="#8a5a2b"/></marker></defs>
+</svg>
+</div>
+
+## A post
+
+| Part | What it is |
+|---|---|
+| Headline | Up to ten words that carry the point, so a glance is enough |
+| Details | One to three sentences, shown in full in the thread |
+| Picture | The article's own preview picture when the post rests on one; a price line for a market move |
+| 🔔 | The post was also pushed to your phone |
+| Asks | Two short follow-ups the owl offers, one tap each |
+
+## The thread
+
+Tap a post to open it. You can rate it, comment, or tap an action: **Remind me**, **Less like this**, or one of the asks. The owl answers in the thread with the chat's tools, so a card such as a calendar entry or a reminder appears right there. When the owl learns more about the same topic later, it adds a comment to that post instead of a new one.
+
+## Pushes
+
+The owl marks a post to push when you should see it within the hour, such as a moved slot, a deadline today or a security alert. At most three a day, and none in quiet hours unless it is urgent. The push opens the post's thread.
+
+## Where it lives
+
+- **The owl (`apps/active`)** makes posts and threads: new fields on `active_messages` (`headline`, `pic`, `pushed_at`, `parent_id`, `asks`), prompt think.v5, and the routes under `/api/active/feed` and `/api/active/posts`.
+- **Home** gets the feed when Settings, Home, Feed (beta) is on. The old Home stays the default until you switch.
+- **The chat** opens from the button at the top right, as before.
+
+## Log
+
+- 2026-12-04: the owl is the default, no longer beta. This plan written.

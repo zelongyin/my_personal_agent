@@ -45,6 +45,7 @@ limits:
   cost_cap_usd_day: 0.30         # all thinking steps of a local day
   reply_cost_cap_usd_day: 1.00   # all answers to the owner's follow-ups of a local day (owner, 2026-11-24, with request #36: $1)
   max_words: 35                  # a piece longer than this is cut to its first two sentences, or dropped
+  pushes_per_day: 3              # posts the owl may also push to the phone in a day (the Home feed shows a bell on them)
 packet:                          # what one step sees: a line per new item, never whole mailboxes
   max_lines: 16
   mail_hours: 24

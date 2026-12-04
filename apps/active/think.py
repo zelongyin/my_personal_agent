@@ -22,7 +22,7 @@ from core.llm.reader import DATA_PREAMBLE
 
 from . import sources, store
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v4.md"  # v4: the owner's pick of voice
+PROMPT_FILE = Path(__file__).with_name("prompts") / "think.v5.md"  # v5: a headline, a push and two asks (the Home feed)
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -35,8 +35,11 @@ SCHEMA = {
         "next": {"type": "string", "enum": ["now", "later", "done"]},
         "minutes": {"type": "integer", "description": "With next=later: minutes to wait, 2 to 10."},
         "left": {"type": "array", "items": {"type": "string"}, "description": "Short notes for your next step on what is still worth saying."},
+        "headline": {"type": "string", "description": "The point in up to ten words, shown first on the Home feed."},
+        "push": {"type": "boolean", "description": "True only when they should see it within the hour."},
+        "asks": {"type": "array", "items": {"type": "string"}, "description": "Up to two follow-ups they might tap, six words each at most."},
     },
-    "required": ["say", "topic", "title", "refs", "changed", "look", "next", "minutes", "left"],
+    "required": ["say", "topic", "title", "refs", "changed", "look", "next", "minutes", "left", "headline", "push", "asks"],
     "additionalProperties": False,
 }
 SLUG = re.compile(r"[^a-z0-9]+")
@@ -53,6 +56,26 @@ class Thought(BaseModel):
     next: str = "done"
     minutes: int = 0
     left: list[str] = Field(default_factory=list)
+    headline: str = ""
+    push: bool = False
+    asks: list[str] = Field(default_factory=list)
+
+    @field_validator("headline", mode="before")
+    @classmethod
+    def _headline(cls, v: Any) -> str:
+        words = clean(str(v or "")).strip().strip('"').split()
+        return " ".join(words[:14])[:120]
+
+    @field_validator("asks", mode="before")
+    @classmethod
+    def _asks(cls, v: Any) -> list[str]:
+        v = [v] if isinstance(v, str) else (v or [])
+        return [" ".join(clean(str(x)).split()[:8])[:60] for x in v if clean(str(x)).strip()][:2]
+
+    @field_validator("push", mode="before")
+    @classmethod
+    def _push(cls, v: Any) -> bool:
+        return v is True or str(v).strip().lower() == "true"
 
     @field_validator("say", "title", "changed", mode="before")
     @classmethod
@@ -447,8 +470,7 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
     mid = None
     if outcome == "said":
         keys = [refs[r]["key"] for r in t.refs]
-        mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=u["id"], model=call.model,
-                                tokens_in=call.tokens_in, tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+        mid = post(conn, t, keys, u["id"], call, c)
         if why.startswith(CLEARED_NEW):  # raised again for a real change: no longer cleared, until the owner says so again
             store.lift(conn, why[len(CLEARED_NEW):], by=f"change: {t.changed}")
         store.remember_topic(conn, t.topic, t.title or t.topic, t.say, keys)
@@ -476,6 +498,43 @@ def step(conn, u: dict, thinker, c: dict | None = None, now: dt.datetime | None 
         store.save_update(conn, u)
     return {"outcome": outcome, "say": t.say if outcome == "said" else "", "why": why, "next": nxt, "message_id": mid,
             "cost_usd": call.cost_usd + (s_call.cost_usd if shadow is not None and s_call else 0.0), "model": call.model}
+
+
+def picture(conn, keys: list[str]) -> str | None:
+    """The preview picture of the first article a post rests on (apps/digest/images.py fills items' extra.image)."""
+    for k in keys:
+        if k.startswith("item:"):
+            r = conn.execute("SELECT json_extract(raw, '$.extra.image') FROM items WHERE id = ?", (k[5:],)).fetchone()
+            if r and r[0] and str(r[0]).startswith("https://"):
+                return str(r[0])
+    return None
+
+
+def post(conn, t: Thought, keys: list[str], update_id: int, call: Call, c: dict) -> int:
+    """Write what the owl says as a post on the feed (headline, details, picture, asks) and push it when it asked and
+    today's pushes allow. With the feed on, news on a topic it raised in the last three days becomes a comment on that
+    post instead, which brings the post back up. Returns the message id."""
+    meter = dict(model=call.model, tokens_in=call.tokens_in, tokens_out=call.tokens_out, cost_usd=call.cost_usd)
+    parent = None
+    if t.changed and store.feed_on(conn):
+        since = store.iso(store.utcnow() - dt.timedelta(days=3))
+        r = conn.execute("SELECT id FROM active_messages WHERE role = 'agent' AND parent_id IS NULL AND topic = ? AND created_at >= ?"
+                         " ORDER BY id DESC LIMIT 1", (t.topic, since)).fetchone()
+        parent = int(r["id"]) if r else None
+    if parent:
+        mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=update_id, parent_id=parent, **meter)
+    else:
+        mid = store.add_message(conn, "agent", t.say, topic=t.topic, refs=keys, update_id=update_id, headline=t.headline or t.title,
+                                pic=picture(conn, keys), asks=t.asks, **meter)
+    if t.push and store.pushes_today(conn) < int(store.sub(c, "limits").get("pushes_per_day", 3)):
+        from core.notify import push
+        target = parent or mid
+        try:
+            push.send(conn, "🦉 " + (t.headline or t.title or "From the owl"), t.say[:180], url=f"index.html#post-{target}", tag=f"post-{mid}")
+            store.set_pushed(conn, mid)
+        except Exception:  # noqa: BLE001  (a push that fails leaves the post as it is)
+            pass
+    return mid
 
 
 def _record_shadow(conn, u: dict, call: Call | None, read: tuple, pair_id: int, version: str, model: str, kind: str = "shadow") -> None:

@@ -120,13 +120,17 @@ def set_on(conn: sqlite3.Connection, on: bool) -> bool:
 
 def add_message(conn: sqlite3.Connection, role: str, text: str, *, topic: str | None = None, refs: list[str] | None = None,
                 update_id: int | None = None, image: str | None = None, model: str | None = None, tokens_in: int = 0,
-                tokens_out: int = 0, cost_usd: float = 0.0, route: str | None = None) -> int:
+                tokens_out: int = 0, cost_usd: float = 0.0, route: str | None = None, headline: str | None = None,
+                pic: str | None = None, asks: list[str] | None = None, parent_id: int | None = None) -> int:
+    """One line in the chat, or with `parent_id` a comment in that post's thread. An owl post also carries a headline,
+    a picture and up to two asks (the Home feed)."""
     if role not in ROLES:
         raise ValueError(role)
-    mid = conn.execute("INSERT INTO active_messages(role, text, topic, refs, update_id, image, model, tokens_in, tokens_out, cost_usd, route)"
-                       " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+    mid = conn.execute("INSERT INTO active_messages(role, text, topic, refs, update_id, image, model, tokens_in, tokens_out, cost_usd, route,"
+                       " headline, pic, asks, parent_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        (role, text, topic, json.dumps(refs) if refs else None, update_id, image, model, tokens_in, tokens_out,
-                        round(cost_usd, 6), route)).lastrowid
+                        round(cost_usd, 6), route, headline or None, pic or None, json.dumps(asks[:2]) if asks else None,
+                        parent_id)).lastrowid
     conn.commit()
     return int(mid)
 
@@ -138,6 +142,15 @@ def _msg(r: sqlite3.Row) -> dict:
     d = {"id": r["id"], "role": r["role"], "text": r["text"], "topic": r["topic"], "reaction": r["reaction"],
          "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"],
          "route": r["route"] if "route" in r.keys() else None}
+    keys = r.keys()
+    for k in ("headline", "pic", "pushed_at", "parent_id"):
+        if k in keys and r[k] is not None:
+            d[k] = r[k]
+    if "asks" in keys and r["asks"]:
+        try:
+            d["asks"] = [str(a) for a in json.loads(r["asks"])][:2]
+        except (ValueError, TypeError):
+            pass
     if "cleared" in r.keys() and r["cleared"]:  # its topic is marked cleared (request #30)
         d["cleared"] = True
     if "fb_verdict" in r.keys() and (r["fb_verdict"] or r["fb_note"]):  # 0 with no comment = taken back
@@ -188,8 +201,80 @@ MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note, (m.role = 'a
 
 def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[dict]:
     """The current chat (Refresh puts it away), oldest first; only messages after `after` when given."""
-    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.id > ? ORDER BY m.id DESC LIMIT ?", (after, limit)).fetchall()
-    return [_msg(r) for r in reversed(rows)]
+    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.parent_id IS NULL AND m.id > ? ORDER BY m.id DESC LIMIT ?",
+                        (after, limit)).fetchall()
+    return [_msg(r) for r in reversed(rows)]  # a post's comments live in its thread (post()), not in the chat
+
+
+# ---- the Home feed: the owl's posts, each with its thread (owner 2026-12-04; wiki/notes/home-feed.md) -------------------
+
+FEED_KEY = "active.feed"  # "1": Home shows the feed (Settings, Home); the owl then also adds a topic's updates as comments
+NOT_POSTS = ("preview", "push")  # a placed preview, and a copy of a push notification, are chat lines, not posts
+
+
+def feed_on(conn: sqlite3.Connection) -> bool:
+    from core.db import kv_get
+    try:
+        return kv_get(conn, FEED_KEY) == "1"
+    except sqlite3.OperationalError:
+        return False
+
+
+def headline_of(m: dict) -> str:
+    """The post's headline; an older post without one gets its first sentence, cut at ten words."""
+    if m.get("headline"):
+        return m["headline"]
+    first = re.split(r"(?<=[.!?:])\s", (m.get("text") or "").strip(), maxsplit=1)[0]
+    words = first.split()
+    return " ".join(words[:10]).rstrip(",;:") + ("…" if len(words) > 10 else "")
+
+
+def comments(conn: sqlite3.Connection, post_id: int) -> list[dict]:
+    return [_msg(r) for r in conn.execute(MSG_SQL + " WHERE m.parent_id = ? ORDER BY m.id", (post_id,))]
+
+
+def _post_row(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
+    d = _msg(r)
+    d["headline"] = headline_of(d)
+    d["refs"] = json.loads(r["refs"]) if r["refs"] else []
+    n, last = conn.execute("SELECT COUNT(*), MAX(created_at) FROM active_messages WHERE parent_id = ?", (r["id"],)).fetchone()
+    d["comments"], d["active_at"] = int(n), max(last or "", d["created_at"])
+    d["pushed"] = bool(d.get("pushed_at"))
+    d["pinned"] = r["model"] == "briefing"
+    return d
+
+
+def feed(conn: sqlite3.Connection, days: int = 3, limit: int = 30) -> list[dict]:
+    """The owl's posts of the last `days`: the newest briefing pinned first, then by latest activity (a new comment
+    brings a post back up)."""
+    since = iso(utcnow() - dt.timedelta(days=days))
+    rows = conn.execute(MSG_SQL + " WHERE m.role = 'agent' AND m.parent_id IS NULL AND m.created_at >= ?"
+                        f" AND COALESCE(m.model, '') NOT IN ({','.join('?' * len(NOT_POSTS))}) ORDER BY m.id DESC LIMIT ?",
+                        (since, *NOT_POSTS, limit * 2)).fetchall()
+    posts = [_post_row(conn, r) for r in rows]
+    brief = next((p for p in posts if p["pinned"]), None)
+    rest = sorted((p for p in posts if p is not brief), key=lambda p: p["active_at"], reverse=True)
+    return ([brief] if brief else []) + [p for p in rest if not p["pinned"]][: limit - (1 if brief else 0)]
+
+
+def post(conn: sqlite3.Connection, post_id: int) -> dict | None:
+    """One post with its thread. None when it is not an owl post."""
+    r = conn.execute(MSG_SQL + " WHERE m.id = ? AND m.role = 'agent' AND m.parent_id IS NULL", (int(post_id),)).fetchone()
+    if r is None:
+        return None
+    d = _post_row(conn, r)
+    d["thread"] = comments(conn, d["id"])
+    return d
+
+
+def set_pushed(conn: sqlite3.Connection, mid: int) -> None:
+    conn.execute("UPDATE active_messages SET pushed_at = ? WHERE id = ?", (iso(utcnow()), mid))
+    conn.commit()
+
+
+def pushes_today(conn: sqlite3.Connection) -> int:
+    start = dt.datetime.now(tz()).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.UTC)
+    return int(conn.execute("SELECT COUNT(*) FROM active_messages WHERE pushed_at >= ?", (iso(start),)).fetchone()[0])
 
 
 # ---- the owner's ratings: appended, never changed ---------------------------------------------------------------------

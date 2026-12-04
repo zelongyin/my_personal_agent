@@ -151,3 +151,88 @@ def redo(m: RedoIn, login: str = Depends(owner_login), c=Depends(conn)):
         return reply.redo(c, m.message_id)
     except reply.ReplyError as e:
         raise HTTPException(422, str(e)) from e
+
+
+# ---- the Home feed: posts and their threads (feedview.py, wiki/notes/home-feed.md) -------------------------------------
+
+class FeedOn(BaseModel):
+    on: bool
+
+
+@router.get("/api/active/feed")
+def feed(login: str = Depends(owner_login), c=Depends(conn)):
+    """The owl's posts for the Home feed (the briefing pinned first), with their sources and price lines."""
+    from . import feedview
+
+    return {"on": store.feed_on(c), "posts": [feedview.dress(c, p) for p in store.feed(c)]}
+
+
+@router.post("/api/active/feed")
+def feed_switch(m: FeedOn, login: str = Depends(owner_login), c=Depends(conn)):
+    """Settings, Home, Feed (beta): Home shows the owl's posts, and the chat opens from the button at the top right."""
+    from core.db import kv_set
+
+    kv_set(c, store.FEED_KEY, "1" if m.on else "0")
+    return {"on": m.on}
+
+
+@router.get("/api/active/posts/{post_id}")
+def post_view(post_id: int, login: str = Depends(owner_login), c=Depends(conn)):
+    from . import feedview
+
+    p = store.post(c, post_id)
+    if p is None:
+        raise HTTPException(404, "no such post")
+    return feedview.dress(c, p)
+
+
+class CommentIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/active/posts/{post_id}/comment")
+def post_comment(post_id: int, m: CommentIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's comment under a post; the owl answers in the thread (reply.say with thread_of)."""
+    from . import feedview, reply
+
+    try:
+        out = reply.say(c, m.text, login=login, thread_of=post_id)
+    except reply.ReplyError as e:
+        raise HTTPException(422, str(e)) from e
+    if out.get("post"):
+        out["post"] = feedview.dress(c, out["post"])
+    return out
+
+
+class ActIn(BaseModel):
+    action: str = Field(pattern="^(remind|less)$")
+    when: str = Field(default="1h", pattern="^(1h|tonight|tomorrow)$")
+
+
+@router.post("/api/active/posts/{post_id}/act")
+def post_act(post_id: int, m: ActIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """One tap under a post that acts at once: Remind me (a reminder with the headline, booked on this tap) or Less like
+    this (the topic goes quiet and the owl's ratings learn it). Said in the thread, so the owl's next answer knows."""
+    import datetime as dt
+
+    from . import feedview
+
+    p = store.post(c, post_id)
+    if p is None:
+        raise HTTPException(404, "no such post")
+    if m.action == "remind":
+        now = dt.datetime.now(store.tz())
+        at = {"1h": now + dt.timedelta(hours=1),
+              "tonight": now.replace(hour=20, minute=0, second=0, microsecond=0) + (dt.timedelta(days=1) if now.hour >= 20 else dt.timedelta(0)),
+              "tomorrow": (now + dt.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)}[m.when]
+        try:
+            r = reminders.add(c, at.strftime("%Y-%m-%dT%H:%M"), p["headline"], "app")
+        except reminders.ReminderError as e:
+            raise HTTPException(422, str(e)) from e
+        store.add_message(c, "house", f"⏰ Reminder booked for {r['when']}: {r['text']} (reminder #{r['id']}).", parent_id=post_id)
+    else:
+        if p.get("topic"):
+            store.clear(c, post_id, source="feed")
+        store.set_feedback(c, post_id, -1, "less like this")
+        store.add_message(c, "house", "The owner asked for less like this: the topic goes quiet unless it really changes.", parent_id=post_id)
+    return feedview.dress(c, store.post(c, post_id))

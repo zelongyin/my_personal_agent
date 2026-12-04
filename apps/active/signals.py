@@ -69,6 +69,9 @@ def push_sent(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[O
         if str(p.get("tag") or "").startswith("reminder-"):
             out.append(Outcome("skipped", "a reminder: reminders.py says it in the chat"))
             continue
+        if str(p.get("tag") or "").startswith("post-"):
+            out.append(Outcome("skipped", "the owl's own post: it is already in the chat and on the feed, with a bell"))
+            continue
         said = push_said(p.get("title"), p.get("body"), int(p.get("delivered") or 0))
         if not said:
             out.append(Outcome("skipped", "an empty push"))

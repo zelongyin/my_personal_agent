@@ -205,14 +205,19 @@ def _conversation(msgs: list[dict], tz) -> list[dict]:
 
 
 def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | None = None,
-                image: tuple[str, bytes] | None = None, before_id: int | None = None) -> tuple[list[dict], list[dict]]:
+                image: tuple[str, bytes] | None = None, before_id: int | None = None,
+                thread_of: int | None = None) -> tuple[list[dict], list[dict]]:
     """(system, messages) for answering `q`: the chat's own prompt and taste file, today's briefing (cached), then the
     device, the active-mode note, the memory and what the chat's messages rested on; the chat so far, then the question.
     `before_id` (a redo) takes the chat as it was before that message, so the first answer is not in it."""
     from apps.briefing import chat as bchat
     from apps.briefing import context
 
-    hist = [m for m in store.thread(conn) if before_id is None or m["id"] < before_id][-int(store.sub(c, "reply").get("thread", 16)):]
+    if thread_of is not None:  # a post's thread: the post itself, then its comments, is the conversation
+        p = store.post(conn, thread_of) or {}
+        hist = [m for m in [p, *p.get("thread", [])] if m and (before_id is None or m["id"] < before_id)][-int(store.sub(c, "reply").get("thread", 16)):]
+    else:
+        hist = [m for m in store.thread(conn) if before_id is None or m["id"] < before_id][-int(store.sub(c, "reply").get("thread", 16)):]
     prompt = load_prompt(bchat.PROMPT_FILE)
     device = ("<device>\nThis device's current look: " + ", ".join(f"{k}={(appearance or {}).get(k, '') or '(default)'}" for k in bchat.APPEARANCE_KEYS)
               + "\nYour welcome line is hidden in active mode.\n</device>\n\n" + ACTIVE_NOTE + voice_note(conn, c) + memo_block(conn) + _pieces(conn, hist))
@@ -271,22 +276,28 @@ def redo(conn: sqlite3.Connection, reply_id: int, dry: bool = False) -> dict:
 
 
 def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dict | None = None,
-        image: tuple[str, bytes] | None = None, dry: bool = False, redo_of: tuple[int, int] | None = None) -> dict:
+        image: tuple[str, bytes] | None = None, dry: bool = False, redo_of: tuple[int, int] | None = None,
+        thread_of: int | None = None) -> dict:
     """The owner wrote `text` in the active chat. Returns the chat's state plus what the page should show. `redo_of`
-    (answer id, question id) asks an earlier question again on Opus, without writing the question a second time."""
+    (answer id, question id) asks an earlier question again on Opus, without writing the question a second time.
+    `thread_of` (a post's id) is a comment in that post's thread on the Home feed: the owl answers there, with the post
+    and its thread as the conversation, and the page gets the post back (`post`)."""
     from apps.briefing import chat as bchat
 
+    if thread_of is not None and store.post(conn, thread_of) is None:
+        raise ReplyError("that post is gone")
+    pid = thread_of
     q = clean_lines(text)[: bchat.MAX_QUESTION]
     if not q and image:
         q = "(a picture)"
     if not q:
         raise ReplyError("say something first")
     if not redo_of and not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
-        mid = store.add_message(conn, "owner", q)
+        mid = store.add_message(conn, "owner", q, parent_id=pid)
         emoji = feeling(q)
         store.set_reaction(conn, mid, emoji)
         store.record_call(conn, "reply", "react", message_id=mid, note="acknowledgement, no model call", said=emoji)
-        return {**store.state(conn), "reaction": {"id": mid, "emoji": emoji}}
+        return {**_where(conn, pid), "reaction": {"id": mid, "emoji": emoji}}
     c, chat_cfg = store.cfg(), bchat.cfg()
     lim = store.sub(c, "limits")
     from . import compare
@@ -303,7 +314,8 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     cap = float((trial or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
     if store.today(conn)["reply_usd"] >= cap and not free:
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; tap No cap today under the chat to go on today")
-    system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else None)
+    system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else None,
+                                   thread_of=pid)
     path = bchat.save_image(*image) if image else None
     reader = house.HouseReader(conn, q, dry=dry)  # the whole house to search and open, and the web reader (#36, #37)
     try:
@@ -311,7 +323,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
                                                                   reminders=bchat.reminders_ready(conn), reader=reader)
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
-    mid = redo_of[1] if redo_of else store.add_message(conn, "owner", q, image=path)
+    mid = redo_of[1] if redo_of else store.add_message(conn, "owner", q, image=path, parent_id=pid)
     meter = dict(model=r.model, tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
     out: dict = {"reply": None, "reaction": None, "message_id": None}
     memos, answer = split_memos(r.text)
@@ -323,7 +335,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         lid = store.record_call(conn, "reply", "react", message_id=mid, note="the model chose only to react", said=r.text.strip(), prompt=q,
                                 answer=r.text, thought=r.thought, **meter)
     else:
-        rid = store.add_message(conn, "reply", text or answer, route=why, **meter)
+        rid = store.add_message(conn, "reply", text or answer, route=why, parent_id=pid, **meter)
         out["message_id"] = rid
         lid = store.record_call(conn, "reply", "reply", message_id=rid, said=r.text, prompt=q, answer=r.text, thought=r.thought,
                                 note=f"redo of #{redo_of[0]}" if redo_of else why, **meter)
@@ -346,15 +358,24 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         from core.db import kv_set
         kv_set(conn, "agent.welcome", r.welcome)
     for line in done_lines(r, saved, kept_picture=bool(r.note and r.keep_picture and path)):
-        store.add_message(conn, "house", line)  # the next answer sees what this one did (as data, core/llm/turns.py)
+        store.add_message(conn, "house", line, parent_id=pid)  # the next answer sees what this one did (as data, core/llm/turns.py)
     if reader.sources:  # the web reader's sources, from the API's citations, under the answer
-        store.add_message(conn, "house", "From the web: " + " · ".join(f"{s['title']} {s['url']}" for s in reader.sources), model="web")
+        store.add_message(conn, "house", "From the web: " + " · ".join(f"{s['title']} {s['url']}" for s in reader.sources), model="web",
+                          parent_id=pid)
     drafts = {"draft": {"question": q, "summary": r.request, "test_steps": r.test_steps} if r.request else None,
               **bchat.event_drafts(r, conn), "mail_rule_draft": bchat.mail_rule_draft(r.mail_rule, conn),
               "reminder_draft": bchat.reminder_draft(r.reminder, conn), "calendar_rule_draft": bchat.calendar_rule_draft(r.calendar_rule)}
     if out["message_id"]:  # kept with the answer, so they are shown again until the owner taps one of their buttons
         store.set_drafts(conn, out["message_id"], drafts)
-    return {**store.state(conn), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}
+    return {**_where(conn, pid), **out, "cost_usd": round(r.cost_usd, 4), "note_saved": saved, "settings": r.settings, **drafts}
+
+
+def _where(conn: sqlite3.Connection, post_id: int | None) -> dict:
+    """What the page needs back: the chat's state, plus the post and its thread when the owner spoke in one."""
+    st = store.state(conn)
+    if post_id is not None:
+        st["post"] = store.post(conn, post_id)
+    return st
 
 
 def file_draft(conn: sqlite3.Connection, login: str, question: str, summary: str, test_steps: str = "", now: bool = False) -> dict:
