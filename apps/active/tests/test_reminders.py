@@ -65,6 +65,7 @@ def test_the_loop_sends_them_with_the_mode_off(conn, monkeypatch, tmp_path):
     """Every wake of the owl's loop sends what is due, before it even looks whether the mode is on."""
     from core import db as core_db
 
+    store.set_on(conn, False)
     assert not store.is_on(conn)
     calls = []
     monkeypatch.setattr(reminders, "send_due", lambda c, now=None, log=print, push_send=None: calls.append(1) or 0)

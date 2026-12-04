@@ -98,6 +98,7 @@ def test_sources_lines_freshness_and_change(conn):
 
 
 def test_off_quiet_and_nothing_new(conn):
+    store.set_on(conn, False)
     assert loop.tick(conn, NOW, thinker=Scripted())["did"] == "off"
     on(conn)
     night = NOW - dt.timedelta(hours=8)  # 02:00 local
@@ -273,7 +274,8 @@ OWNER = {"Tailscale-User-Login": "owner@example.com"}
 
 def test_api_mode_say_refresh_and_log(client):
     assert client.get("/api/active").status_code == 403
-    assert client.get("/api/active", headers=OWNER).json()["enabled"] is False
+    assert client.get("/api/active", headers=OWNER).json()["enabled"] is True  # the default since 2026-12-04
+    assert client.post("/api/active/mode", json={"enabled": False}, headers=OWNER).json()["enabled"] is False
     assert client.post("/api/active/mode", json={"enabled": True}, headers=OWNER).json()["enabled"] is True
     j = client.post("/api/active/say", json={"text": "thanks!"}, headers=OWNER).json()
     assert j["reaction"]["emoji"] == "🙏"
@@ -688,8 +690,7 @@ def test_the_owl_says_the_morning_briefing_by_signal(conn, monkeypatch):
     from apps.briefing import run as brun
     from core import signals
     day = store.utcnow().astimezone(store.tz()).date().isoformat()
-    conn.execute("DELETE FROM kv WHERE key = 'active.enabled'")
-    conn.commit()
+    store.set_on(conn, False)  # the owner switched the owl off
     brun.announce(conn, day, "Check your Google account", "1. A takeover-looking alert.\n2. A recruiter.", log=lambda *_: None)
     said = lambda: [m for m in store.thread(conn) if m.get("topic") == f"briefing:{day}"]  # noqa: E731
     assert said() == []  # mode off: the card shows it, the signal waits
@@ -888,3 +889,12 @@ def test_voice_routes(client):
     assert client.get("/api/active/voices", headers=OWNER).json()["current"] == "wry"
     lines = [m["text"] for m in store.thread(db.connect()) if m["role"] == "house"]
     assert lines[-1] == "The owner switched the owl's voice to “Wry colleague”."
+
+
+def test_the_owl_is_on_by_default(tmp_path):
+    """The owner made the owl the default (2026-12-04): a fresh house has it on; Settings can still switch it off."""
+    c = db.connect(tmp_path / "fresh.sqlite")
+    db.init(c)
+    assert store.is_on(c)
+    store.set_on(c, False)
+    assert not store.is_on(c)

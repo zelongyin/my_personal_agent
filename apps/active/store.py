@@ -101,11 +101,13 @@ def set_uncapped(conn: sqlite3.Connection, on: bool) -> None:
 
 
 def is_on(conn: sqlite3.Connection) -> bool:
+    """The owl is the default since 2026-12-04 (the owner: "make the beta version the default"): on unless the owner
+    switched it off in Settings, Agent."""
     from core.db import kv_get
     try:
-        return kv_get(conn, MODE_KEY) == "1"
-    except sqlite3.OperationalError:  # no kv table yet: a fresh database is off
-        return False
+        return kv_get(conn, MODE_KEY) != "0"
+    except sqlite3.OperationalError:  # no kv table yet: on, like a fresh house
+        return True
 
 
 def set_on(conn: sqlite3.Connection, on: bool) -> bool:
@@ -531,7 +533,7 @@ def today(conn: sqlite3.Connection, now: dt.datetime | None = None) -> dict:
 
 
 def notebook(conn: sqlite3.Connection, limit: int = 40) -> list[dict]:
-    """The latest model calls with what came of them, for Settings → Agent (beta) and the experiment's review."""
+    """The latest model calls with what came of them, for Settings → Agent and the trial's review."""
     rows = conn.execute("SELECT c.*, COALESCE(m.text, c.said) AS said FROM active_calls c LEFT JOIN active_messages m ON m.id = c.message_id"
                         " ORDER BY c.id DESC LIMIT ?", (limit,)).fetchall()
     return [{"id": r["id"], "at": r["created_at"], "kind": r["kind"], "outcome": r["outcome"], "topic": r["topic"], "note": r["note"],

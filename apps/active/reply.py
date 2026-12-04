@@ -42,7 +42,7 @@ ACK_EMOJI = "👍🙏👌🙂😀😊😄😂🤣🤩😮❤️♥✅👏🙌�
 ACK = re.compile(rf"^(?:(?:{ACK_WORDS})|[{ACK_EMOJI}️])(?:[\s,.!~]+(?:(?:{ACK_WORDS})|[{ACK_EMOJI}️]))*[\s,.!~]*$", re.I)
 EMOJI_ONLY = re.compile(r"^[\U0001F300-\U0001FAFF☀-➿️‍\s]{1,8}$")
 ACTIVE_NOTE = (
-    "Active mode (beta) is on. Here the assistant turns marked [unprompted] are short messages you volunteered when new "
+    "Active mode is on. Here the assistant turns marked [unprompted] are short messages you volunteered when new "
     "data came in, and the owner is now talking to you about them. Keep the same voice: short (one to three sentences "
     "unless they ask for more), specific and opinionated: say what you think and what you would do. When they ask for "
     "background you offered, give it from what you know and from <pieces>. You have feelings and may show them: to react "

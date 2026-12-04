@@ -1,8 +1,8 @@
 name: active
-title: Active agent (beta)
+title: Active agent
 entry: apps.active.run          # python -m apps.active.run --dry | --once | --show  (the loop itself runs inside pa-api)
 pages: []                        # renders into Home's Agent chat (apps/briefing/pages/_brief.html), private only
-# On/off is the kv flag active.enabled (Settings → Agent, beta). Off = the Agent chat exactly as before; this piece's
+# On by default since 2026-12-04; off is the kv flag active.enabled = 0 (Settings → Agent). Off = the Agent chat as before; this piece's
 # tables (active_*) are its own, so switching it off or on never touches briefing_chat.
 model: claude-opus-5-5           # the thinking step (think.py): no tools, JSON out, validated with pydantic
 effort: low

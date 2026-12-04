@@ -31,6 +31,7 @@ def pushes(conn):
 
 
 def test_a_mail_push_shows_in_the_chat_marked_as_a_notification(conn):
+    store.set_on(conn, False)
     assert not store.is_on(conn)  # mode off: the record is kept all the same
     push.send(conn, "⚡ Lab manager: fridge warm-up", "The BlueFors will warm up Friday", url="mailbox.html#m1", tag="mail-1",
               log=lambda *_: None)
