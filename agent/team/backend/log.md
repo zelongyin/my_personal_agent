@@ -492,3 +492,9 @@
 **Why:** the owner's screenshot: "I cannot push save change, no reaction".
 **Open:** the owner taps Save change again (the card is still there). The flight time-zone bug (inbox, 11-28).
 **Owner said:** "I cannot push save change, no reaction"
+
+## 2026-12-04 · back end ("261114 back end 2"): event numbers stay put
+**Did:** Every calendar sync deleted and re-inserted a calendar's rows, so every event got a new id every 15 minutes; the owl's card and its retry pointed at #106443 after a sync made it #106689 ("that event is not on the calendar"). `store.replace` now upserts in place and deletes only rows the sync did not stamp; a live sync kept all 72 ids. Cards keep the event's Google id (`gid`, `on`); `write.find` resolves a card by id, then gid, then its title and day. The chat loop's `stale_ref` tells the owl at once when an edit or delete names no event, so it looks again in the same answer (chat.py is construction's: told in its inbox). The 1:30 PM card now finds the event.
+**Why:** the owner's screenshot: "Check again".
+**Open:** the owner taps Save change on the 1:30 PM card or asks the owl again; request #45 (filed by the owl for this) is fixed, construction told. The flight time-zone bug (inbox, 11-28).
+**Owner said:** "Check again"
