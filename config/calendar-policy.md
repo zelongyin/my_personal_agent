@@ -12,8 +12,7 @@ next sync re-applies a changed policy to everything.
   Low events are folded at the bottom of the tab and left out of the morning briefing.
 
 ## My rules
-1. The Plassys calendar is a shared tool booking. A run is mine only when the title names me: "Zelong" or "ZY". Other
-   people's runs ("NYA Al", "OAH Ti 10nm", "LW Ti 20 nm") and nameless entries like "xx nm" are low (2–3).
+1. The Plassys calendar is a shared tool booking. A run is mine only when the title names me: "Zelong" or "ZY". Other people's runs ("NYA Al", "OAH Ti 10nm", "LW Ti 20 nm") and nameless entries like "xx nm" are low (2–3). Plassys maintenance events are exempt from this filter: always show them, never fold them away.
 2. The Wednesday group meetings on the Gmail calendar are low (3): the entries are often out of date, and I check
    Slack or the mailing list for the real time and room.
 3. US holidays are normal (5): worth seeing, nothing to do.
