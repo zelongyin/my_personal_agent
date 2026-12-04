@@ -205,3 +205,7 @@
 **Open:** check the look in all seven styles, light and dark, and on the lab scene (scene.css sets li.note's size in active mode). Memory read: shared, frontend (from the brief); nothing stale.
 **Owner said:** "Let notifications appear in this chat too".
 - 2026-11-28: calendar folds same-calendar identical events (days(): twin key calendar, summary, start, end; e.copies shows ×N); span label is "day N of M". Reported the mail pipeline time-zone/duplicate bug to backend.
+
+## 2026-12-04 — feed cards refined; lab set-up on new browsers
+- Did: #feed card layout in app.css (edge-to-edge capped picture: the site img max-width had cut it short; even padding; inset spark; hairline action row). These landed in the games commit 5f7a631. scene.js: board/roll/pickLabel/back run through labOnce(), again on pa:active (a browser new to the mode had no Board button; the back end caught it).
+- Noted: a Lab bottom section (games, 5f7a631) changed base.html and .sections sizing.
