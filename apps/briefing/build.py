@@ -22,4 +22,5 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     out = [web_build.write(priv / "briefing.json", json.dumps(latest(conn) or {}, ensure_ascii=False))]
     out.append(web_build.write(priv / "briefing.js", (STATIC_DIR / "briefing.js").read_text(encoding="utf-8")))
     out.append(web_build.write(priv / "voice.js", (STATIC_DIR / "voice.js").read_text(encoding="utf-8")))  # the speaking voice
+    out.append(web_build.write(priv / "feed.js", (STATIC_DIR / "feed.js").read_text(encoding="utf-8")))  # the Home feed (beta)
     return out

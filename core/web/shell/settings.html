@@ -306,7 +306,24 @@
   <h2 class="set-h">Agent</h2>
   <ul class="sch"><li class="sch-it" id="am-it"><label class="sch-sw"><input type="checkbox" id="am-on" aria-label="Active agent on"><span></span></label>
     <div class="sch-b"><div class="sch-t"><b>Active agent</b></div>
-    <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li></ul>
+    <p class="sch-what">The owl speaks up on its own when mail, events, papers or prices come in: short thoughts stacked on the Home scene, at most five per batch of news. Off brings back the usual Agent card as it was; nothing is lost either way.</p></div></li>
+    <li class="sch-it" id="am-feed-it"><label class="sch-sw"><input type="checkbox" id="am-feed" aria-label="Home feed on"><span></span></label>
+    <div class="sch-b"><div class="sch-t"><b>Home feed</b> <span class="small muted">beta</span></div>
+    <p class="sch-what">Home shows the owl's posts as cards: a headline, a picture, a bell when it also reached your phone. Tap one to open its thread, rate it, comment or act; the chat opens from the button at the top right. <a href="{{ root }}dev/notes/home-feed.html">The plan</a></p></div></li></ul>
+  <script>
+  (function () {  // the Home feed switch (api/active/feed, kv active.feed); this device remembers it for the first paint
+    var cb = document.getElementById("am-feed"), api = (document.body.dataset.root || "") + "api/";
+    fetch(api + "active/feed", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) cb.checked = !!j.on; }).catch(function () {});
+    cb.addEventListener("change", function () {
+      cb.disabled = true;
+      fetch(api + "active/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: cb.checked }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { try { localStorage.setItem("pa.feed", j.on ? "1" : "0"); } catch (e) { /* private mode */ } })
+        .catch(function () { cb.checked = !cb.checked; })
+        .then(function () { cb.disabled = false; });
+    });
+  })();
+  </script>
   <p class="am-line" id="am-line"></p>
   <div class="am-acts"><button type="button" id="am-look">Look now</button><button type="button" id="am-uncap" data-on="1">No cap today</button><a class="small" href="{{ root }}dev/notes/active-agent.html">The experiment, its plan and its prompt</a></div>
   <details id="am-speak"><summary>Speaking voice: <b id="am-speak-now">…</b></summary>

@@ -677,5 +677,9 @@
     }).catch(function () {});
   // For the scene's bubble: today's briefing, if any.
   window.paBriefing = { get: function () { return brief; }, speak: speak, stop: stop, speaking: function () { return canSpeak && speechSynthesis.speaking; } };
+  // for the Home feed (feed.js): the owl's drafted cards drawn into a post's thread with the chat's own card code, and
+  // the chat put behind its button when the feed takes Home
+  window.paCards = { draw: function (container, m) { var keep = logEl; logEl = container; try { pendingCards(m); } finally { logEl = keep; } } };
+  window.paChat = { hide: function (h) { if (eye) hideChat(h); } };
   if (canSpeak) speechSynthesis.onvoiceschanged = function () {};
 })();

@@ -1,0 +1,96 @@
+{# Home feed (beta, wiki/notes/home-feed.md): the owl's posts as cards under the scene; a tap opens a post's thread in a
+   sheet, where the owner rates, comments, taps an ask or an action, and the owl answers. feed.js fills it from
+   api/active/feed; Settings, Agent switches it on (kv active.feed). Private only. #}
+<script>(function(){try{if(localStorage.getItem("pa.feed")!=="1")return}catch(e){return}document.documentElement.classList.add("pa-feed");
+var b=document.getElementById("brief"),k=document.getElementById("act-eye");  /* the chat waits behind its button: no flash before feed.js */
+if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttribute("aria-pressed","true");k.setAttribute("aria-label","Show the chat");k.title="Show the chat"}}})();</script>
+<style>
+  .feed{display:none}
+  html.pa-feed #feed{display:block;margin:1rem 0 1.5rem}  /* ids: Home in the owl's mode hides all but the scene (scene.css) */
+  html.pa-feed #post-dlg[open]{display:block}
+  html.pa-feed .hero,html.pa-feed #today,html.pa-feed .top-sec,html.pa-feed #today~ol.rows,html.pa-feed .stats,
+  html.pa-feed h2.band:has(+ nav.runs),html.pa-feed nav.runs{display:none}
+  .feed-hd{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .6rem}
+  .feed-hd b{font:700 1.0625rem/1.2 var(--font)}
+  .feed-list{list-style:none;margin:0;padding:0;display:grid;gap:.7rem}
+  .post{position:relative;border:1px solid var(--line);border-radius:.9rem;background:var(--card);overflow:hidden}
+  .post.unseen{border-color:var(--accent)}
+  .post.pinned{border-width:2px}
+  .post-open{all:unset;box-sizing:border-box;display:grid;gap:.3rem;width:100%;padding:.75rem .85rem .55rem;cursor:pointer}
+  .post-open:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .post-pic{display:block;width:calc(100% + 1.7rem);margin:-.75rem -.85rem .35rem;aspect-ratio:16/8;object-fit:cover;background:var(--soft)}
+  .post-kind{font:600 .6875rem/1.2 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .post-h{font:700 1.0625rem/1.3 var(--font);color:var(--fg)}
+  .post-h .bell{margin-left:.3rem;font-size:.9em}
+  .post-t{color:var(--muted);font-size:.9375rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .post-meta{display:flex;flex-wrap:wrap;gap:.25rem .7rem;color:var(--muted);font:500 .75rem/1.3 var(--ui)}
+  .post-quick{display:flex;gap:.3rem;padding:0 .7rem .6rem}
+  .post-quick button,.pd-acts button,.pd-asks button{min-height:2rem;padding:0 .65rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);
+    color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
+  .post-quick button[aria-pressed=true],.pd-acts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+  .spark{display:block;width:100%;height:2.6rem}
+  .spark path{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+  .spark.down path{stroke:var(--bad)}
+  .post-dlg{width:min(100% - 1rem,40rem);max-height:92vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--fg);
+    box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
+  .post-dlg::backdrop{background:rgba(0,0,0,.5)}
+  .pd-x{all:unset;position:absolute;z-index:2;top:.45rem;right:.45rem;width:2.2rem;height:2.2rem;border-radius:999px;text-align:center;
+    font:400 1.4rem/2.2rem var(--ui);background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--fg);cursor:pointer}
+  .pd-body{max-height:92vh;overflow:auto;padding:.9rem 1rem 1rem}
+  .pd-pic{display:block;width:calc(100% + 2rem);margin:-.9rem -1rem .7rem;max-height:14rem;object-fit:cover}
+  .pd-body h2{margin:.2rem 2rem .4rem 0;font:700 1.25rem/1.3 var(--font)}
+  .pd-text{margin:0 0 .5rem;font-size:1rem;line-height:1.5}
+  .pd-src{display:flex;flex-wrap:wrap;gap:.3rem .7rem;margin:0 0 .6rem;font:500 .8125rem/1.35 var(--ui)}
+  .pd-src a{color:var(--accent)}
+  .pd-acts,.pd-asks{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .55rem}
+  .pd-asks button{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+  .pd-menu{display:flex;gap:.3rem;flex-wrap:wrap;margin:-.2rem 0 .55rem}
+  .pd-menu[hidden]{display:none}
+  .pd-thread{list-style:none;margin:.3rem 0 .6rem;padding:0;display:flex;flex-direction:column;gap:.4rem}
+  .pd-thread>li{max-width:88%;padding:.45rem .65rem;border-radius:.8rem;font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
+  .pd-thread>li.me{align-self:flex-end;background:var(--accent);color:var(--on-acc)}
+  .pd-thread>li.ai{align-self:flex-start;background:var(--soft,var(--bg));border:1px solid var(--line)}
+  .pd-thread>li.note{align-self:center;max-width:100%;padding:0;color:var(--muted);font:500 .75rem/1.35 var(--ui);text-align:center}
+  .pd-thread>li.wait{color:var(--muted);font-style:italic}
+  .pd-thread>li .by{display:block;margin-top:.15rem;color:var(--muted);font:500 .6875rem/1.3 var(--ui)}
+  .pd-thread>li.draft{max-width:100%;align-self:stretch}
+  .pd-form{display:flex;gap:.4rem;align-items:flex-end;position:sticky;bottom:-1rem;padding:.5rem 0 .2rem;background:var(--card)}
+  .pd-form textarea{flex:1;min-width:0;min-height:2.4rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);color:var(--fg);
+    font:inherit;font-size:16px;resize:none}
+  .pd-form button{min-height:2.4rem;padding:0 1rem;border:0;border-radius:.8rem;background:var(--accent);color:var(--on-acc);font:600 .9375rem/1 var(--ui);cursor:pointer}
+  .pd-st{margin:0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.pd-st:empty{display:none}
+</style>
+<section class="feed" id="feed" aria-label="The owl's posts">
+  <div class="feed-hd"><b>From the owl</b><span class="small muted" id="feed-st"></span></div>
+  <ol class="feed-list" id="feed-list"></ol>
+  <p class="small muted" id="feed-empty" hidden>Nothing new. The owl posts here when something deserves your eyes; the chat opens from the button at the top right.</p>
+</section>
+<dialog class="post-dlg" id="post-dlg" aria-labelledby="pd-h">
+  <button type="button" class="pd-x" id="pd-x" aria-label="Close">×</button>
+  <div class="pd-body" id="pd-body">
+    <img class="pd-pic" id="pd-pic" alt="" hidden>
+    <span class="post-kind" id="pd-kind"></span>
+    <h2 id="pd-h"></h2>
+    <p class="pd-text" id="pd-text"></p>
+    <div id="pd-chart"></div>
+    <p class="pd-src" id="pd-src"></p>
+    <div class="pd-acts" id="pd-acts" role="group" aria-label="Act on this post">
+      <button type="button" data-a="up" aria-pressed="false" aria-label="Useful">👍</button>
+      <button type="button" data-a="down" aria-pressed="false" aria-label="Not useful">👎</button>
+      <button type="button" data-a="remind" aria-expanded="false">⏰ Remind me</button>
+      <button type="button" data-a="less">🔕 Less like this</button>
+      <button type="button" data-a="listen" aria-pressed="false" aria-label="Listen">🔊</button>
+      <button type="button" data-a="share" aria-label="Share">↗</button>
+    </div>
+    <div class="pd-menu" id="pd-menu" hidden>
+      <button type="button" data-when="1h">In an hour</button><button type="button" data-when="tonight">Tonight, 8 pm</button><button type="button" data-when="tomorrow">Tomorrow, 9 am</button>
+    </div>
+    <div class="pd-asks" id="pd-asks"></div>
+    <ol class="pd-thread" id="pd-thread" aria-live="polite"></ol>
+    <form class="pd-form" id="pd-form" autocomplete="off">
+      <textarea id="pd-q" rows="1" maxlength="2000" placeholder="Comment, or ask the owl…" aria-label="Comment on this post"></textarea>
+      <button type="submit">Send</button>
+    </form>
+    <p class="pd-st" id="pd-st" aria-live="polite"></p>
+  </div>
+</dialog>
