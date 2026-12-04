@@ -594,7 +594,14 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
 #feed .post-kind{display:block;font:650 .6875rem/1.2 var(--ui);letter-spacing:.06em}
 #feed .post-kind::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin-right:.4rem;vertical-align:.1em;border-radius:50%;background:currentColor;opacity:.7}
 #feed .post-h{margin-top:.25rem;font:700 1rem/1.28 var(--font);letter-spacing:-.005em;text-wrap:pretty}
-#feed .post-open>.spk{margin-top:.4rem;margin-bottom:.1rem}
+/* a market post: the price tile sits at the right of the headline and the text */
+#feed .post.has-chart .post-open{display:grid;grid-template-columns:minmax(0,1fr) 7.6rem;grid-template-areas:"pic pic" "top top" "h c" "t c";align-items:start}
+#feed .post.has-chart .post-pic{grid-area:pic}
+#feed .post.has-chart .post-top{grid-area:top}
+#feed .post.has-chart .post-h{grid-area:h;margin-right:.65rem}
+#feed .post.has-chart .post-t{grid-area:t;margin-right:.65rem;-webkit-line-clamp:3}
+#feed .post.has-chart .post-open>.spk{grid-area:c;margin:.3rem .85rem .55rem 0}
+#feed .post.has-chart .post-open>.post-t:last-child{margin-bottom:.55rem}
 #feed .post-t{margin-top:.25rem;font-size:.9rem;line-height:1.38;-webkit-line-clamp:2}
 #feed .post-meta{margin:0;font:500 .75rem/1.2 var(--ui)}
 #feed .post-quick{align-items:center;gap:.3rem;padding:.35rem .6rem .4rem .85rem;border-top:1px solid color-mix(in oklab,currentColor 12%,transparent)}

@@ -52,7 +52,10 @@
     var specs = '<span class="sp-px">' + num(last) + "</span>" +
       '<span class="sp-ch ' + (d1 < 0 ? "down" : "up") + '">' + sgn(d1) + "</span>" +
       '<span class="sp-pd">' + per + " " + sgn(dn, 0).replace(/[▲▼] /, dn < 0 ? "−" : "+") + "</span>";
-    if (!tall) return '<span class="spk ' + dir + '" role="img" aria-label="' + esc(label) + '"><span class="sp-plot">' + svg + '</span><span class="sp-specs">' + specs + "</span></span>";
+    if (!tall)  // the card's tile beside the text (owner, 2026-12-04: "less horizontally and more vertically"): price and move, the line, the period
+      return '<span class="spk ' + dir + '" role="img" aria-label="' + esc(label) + '"><span class="sp-top"><span class="sp-px">' + num(last) + "</span>" +
+        '<span class="sp-ch">' + sgn(d1).replace(" ", "") + '</span></span><span class="sp-plot">' + svg + '</span><span class="sp-pd">' + per + " " +
+        sgn(dn, 0).replace(/[▲▼] /, dn < 0 ? "−" : "+") + "</span></span>";
     var vol = c.volume && c.volume_avg ? c.volume / c.volume_avg : 0, extra = [];
     if (c.high && c.low) extra.push("Day " + num(c.low) + "–" + num(c.high));
     if (vol >= 1.5 || (vol && vol <= 0.5)) extra.push("Vol " + vol.toFixed(1) + "× avg");
@@ -109,7 +112,8 @@
   function verdict(p) { return (p.feedback && p.feedback.verdict) || 0; }
   function card(p, seen) {
     var li = document.createElement("li");
-    li.className = "post" + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (p.id > seen && !p.pinned && !p.mine ? " unseen" : "");
+    var sp = spark(p.chart);
+    li.className = "post" + (sp ? " has-chart" : "") + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (p.id > seen && !p.pinned && !p.mine ? " unseen" : "");
     li.dataset.id = p.id;
     // compact (owner, 2026-12-04): the age sits on the kind line, the links and the actions share the last row
     li.innerHTML = '<button type="button" class="post-open">' +
@@ -117,7 +121,7 @@
       '<span class="post-top"><span class="post-kind">' + esc(kind(p)) + '</span><span class="post-meta">' + esc(ago(p.created_at)) +
       (p.cleared ? " · 🔕" : "") + "</span></span>" +
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
-      spark(p.chart) +
+      sp +
       '<span class="post-t">' + esc(p.teaser || p.text) + "</span></button>" +
       '<div class="post-quick"><span class="post-links">' + links(p, 2) + "</span>" +
       '<button type="button" data-q="1" aria-pressed="' + (verdict(p) > 0) + '" aria-label="Useful">👍</button>' +

@@ -44,7 +44,10 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
   .post-quick button[aria-pressed=true],.pd-acts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
   /* the price line (feed.js spark): line, soft fill, dashed start level, end dot; specs beside it in text colours */
-  .spk{display:flex;align-items:center;gap:.75rem;min-width:0}
+  .spk{display:grid;gap:.25rem;min-width:0;padding:.45rem .5rem .4rem;border-radius:.65rem;background:color-mix(in oklab,currentColor 9%,transparent)}
+  .sp-top{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;font-variant-numeric:tabular-nums}
+  .spk>.sp-pd{text-align:right;font-variant-numeric:tabular-nums}
+  .spk:not(.tall) .sp-plot{height:2.9rem;flex:none}
   .spk.up{color:var(--ok,#1f8a4c)}.spk.down{color:var(--bad)}
   .sp-plot{position:relative;flex:1;min-width:0;height:2.1rem}
   .sp-svg{display:block;width:100%;height:100%;overflow:visible}
@@ -53,9 +56,9 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .sp-dot{position:absolute;width:.5rem;height:.5rem;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card);pointer-events:none}
   .sp-specs{flex:none;display:grid;justify-items:end;gap:.1rem;font-family:var(--ui);font-variant-numeric:tabular-nums}
   .sp-px{font:700 .9375rem/1.1 var(--ui);color:var(--fg)}
-  .sp-ch{font:650 .75rem/1.1 var(--ui)}
+  .sp-ch{font:650 .75rem/1.1 var(--ui);white-space:nowrap}
   .sp-pd{font:500 .6875rem/1.1 var(--ui);color:var(--muted)}
-  .spk.tall{display:block;margin:.2rem 0 .7rem}
+  .spk.tall{display:block;margin:.2rem 0 .7rem;padding:0;background:none}
   .sp-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .6rem;font-variant-numeric:tabular-nums}
   .sp-head .sp-sym{font:700 .8125rem/1.2 var(--ui);letter-spacing:.04em;color:var(--muted)}
   .sp-head .sp-px{font-size:1.25rem}.sp-head .sp-ch{font-size:.875rem}.sp-head .sp-pd{font-size:.8125rem}
