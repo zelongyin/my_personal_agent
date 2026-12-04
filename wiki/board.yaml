@@ -42,6 +42,11 @@ items:
   role: backend
   since: '2026-11-22'
   note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
+  replies:
+  - text: slack is connected via claude connectors
+    'on': '2026-12-04'
+    now: true
+    at: '11:39'
 - id: owl-requests-after-8
   title: Round 10 built three owl requests; check them
   text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was left
