@@ -210,3 +210,4 @@
 - Did: #feed card layout in app.css (edge-to-edge capped picture: the site img max-width had cut it short; even padding; inset spark; hairline action row). These landed in the games commit 5f7a631. scene.js: board/roll/pickLabel/back run through labOnce(), again on pa:active (a browser new to the mode had no Board button; the back end caught it).
 - Noted: a Lab bottom section (games, 5f7a631) changed base.html and .sections sizing.
 - 2026-12-04: Raise sheet (#raise-dlg, the back end's): .rz-kind as a two-part switch in app.css. Checked in Swiss light, Pixel-tech dark and Triage dark at 393px.
+- 2026-12-04: Board list width (the #bb-new float in the h2 narrowed the list; app.css #board>h2 flex). Lab Board colours follow --ob-* (labels, replies, lock). The reply form wraps.
