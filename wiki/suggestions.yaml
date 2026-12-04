@@ -4,41 +4,6 @@
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
 items:
-- id: owl-reads-house
-  title: The owl reads the whole house
-  text: Give the owl's answers one search across the whole house (mail in full, the calendar past and future, notes, briefings,
-    the wiki and diary, module files, the to-do list, prices and its own chat) and a way to open any hit in full. The plan
-    is step 1 of Dev, Notes, The owl's reading; the answers' daily cap of $0.30 then covers five or six answers, so name a
-    new cap with your yes.
-  who: architect
-  since: '2026-11-20'
-  status: 'yes'
-  reply: 'Yes on both, in the architect''s chat on 2026-11-24. Daily cap for answers: $1.00, the architect''s suggestion,
-    which the owner did not change.'
-  replied: '2026-11-24'
-- id: owl-asks-web
-  title: The owl asks the web
-  text: Let the owl's answers ask the web through a separate reader that holds only Anthropic's web search and fetch and sees
-    none of your data; code cleans each question, every question is logged with its cost, and the sources show as links under
-    the answer. The plan is step 2 of Dev, Notes, The owl's reading; a yes also approves the new wording of the first hard
-    rule written there, and a web question costs roughly 10 to 15 cents on Opus.
-  who: architect
-  since: '2026-11-20'
-  status: 'yes'
-  reply: 'Yes on both, in the architect''s chat on 2026-11-24. Daily cap for web questions: $0.50, the architect''s suggestion,
-    which the owner did not change.'
-  replied: '2026-11-24'
-- id: owl-settings
-  title: The owl changes any setting
-  text: 'Grow the merged settings tool so the owl finds any setting from your words in a list each piece declares, changes
-    the look and voices at once with Undo, and drafts anything that changes what the house does, spending caps included, for
-    your tap. Each change writes a chat line naming its place in Settings with the before and after, an Undo and a link there;
-    it comes after request #41, and the design is in Dev, Notes, The owl''s reading, One settings tool.'
-  who: architect
-  since: '2026-11-25'
-  status: 'yes'
-  reply: “Yes the settings tool you proposed sounds good.” The owner, in the architect's chat, 2026-11-25.
-  replied: '2026-11-25'
 - id: piece-phases
   title: Trials and workhorses
   text: Mark each piece as a trial or a workhorse and list them together on Dev, Furniture with how much you used each lately,
@@ -46,6 +11,7 @@ items:
     and data, and nothing is switched off or removed by itself.
   who: architect
   since: '2026-12-04'
-  status: open
   note: 'From your answer in the architect''s chat on Dec 4: keep them together, never remove features automatically. The
     rule is in the module standard, under phase. A yes here files it for a build round.'
+  status: open
+  reply: ''

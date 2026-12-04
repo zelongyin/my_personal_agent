@@ -360,3 +360,9 @@
 **Why:** The owner said yes so a browser leak cannot build up again.
 **Open:** The owner is trying a reply format, short lists with strict lengths; if it helps, it goes into ~/.claude/CLAUDE.md.
 **Owner said:** "Yes"; "Can you try briefly summarizing the updates and things waiting for me, with bullet points with strict length requirements? I'm trying if this help - I'm currently getting too much update summary interleaved with agent thinking traces - very hard to read."
+
+## 2026-12-04 · architect — a house-wide summary, and tidying
+**Did:** Answered the owner's "Try Claude connectors" on Board `school-gdocs-wiki`: Drive and Docs work on stanford.edu; asked which documents; copies wait for the connector door. Removed Board `connectors-signin` (signed in) and `owl-requests-after-8` (owner: "checked good - closing"; construction's session is closed), and the three Ideas deployed in round 10. Gave the owner a house-wide summary in the trial format.
+**Why:** The owner asked for the summary "From all sections".
+**Open:** The owner's list of school documents; request #43 waits for a round; DigitalOcean Backups; Idea `piece-phases`.
+**Owner said:** "From all sections"

@@ -39,6 +39,11 @@ items:
     'on': '2026-12-04'
     now: true
     at: '12:56'
+  - text: Claude's Drive and Docs connectors now work on your stanford.edu account. Tell me which documents, by name or link,
+      here. Copies reach the Wiki through the connector door, once you approve its design, which I am writing next.
+    'on': '2026-12-04'
+    by: architect
+    at: '13:04'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack
@@ -58,39 +63,3 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
-- id: owl-requests-after-8
-  title: Round 10 built three owl requests; check them
-  text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was left
-    for its own round. After Deploy, ask the owl to exempt Plassys maintenance from the calendar filter, tap Save, then ask
-    it to list the calendar rules.'
-  who: owner
-  role: construction
-  since: '2026-11-28'
-  note: Calendar events re-rank at the next sync, within 15 minutes. Web questions need web search on in the Claude Console
-    (Settings, Capabilities).
-  replies:
-  - text: checked good - closing
-    'on': '2026-12-04'
-    now: true
-    at: '11:39'
-- id: connectors-signin
-  title: Sign in to the Claude connectors
-  text: Connect Gmail, Calendar, Drive, Slack, Microsoft 365, Zoom and the research connectors at claude.ai/customize/connectors
-    with the account Claude Code uses on this server, then reply here; the architect tests each one with a read-only call
-    and reports which work.
-  who: owner
-  role: architect
-  since: '2026-12-04'
-  note: The tests run from ~/life (check_connectors.py); sessions in ~/pa keep the private-data connectors blocked.
-  replies:
-  - text: done, check
-    'on': '2026-12-04'
-    now: true
-    at: '11:37'
-  - text: 'Checked 12:37 with one read-only lookup each (from ~/life, about $0.03). Working: Gmail and Google Calendar (your
-      gmail.com account), Google Drive and Microsoft 365 Outlook (your stanford.edu account), Google Slides, Claude Docs.
-      Google Docs and Sheets made no call: each needs a document to open, so they are likely fine but untested. Still to sign
-      in: Slack, Zoom, PubMed, alphaXiv, bioRxiv, Scite, Consensus, Elicit and the rest.'
-    'on': '2026-12-04'
-    by: construction
-    at: '12:38'
