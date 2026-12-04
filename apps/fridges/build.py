@@ -31,6 +31,10 @@ def snapshot(path: Path | None = None) -> dict:
         return {}
 
 
+def _series(snap: dict, fid: str, key: str) -> dict | None:
+    return ((snap.get("sparks") or {}).get(fid) or {}).get(key)
+
+
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
           snap_path: Path | None = None) -> list[Path]:
     s = settings()
@@ -42,10 +46,28 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.filters["agetext"] = fleet.age_text
     snap = snapshot(snap_path)
     raw = snap.get("fleet") or {}
-    rows = fleet.shape(raw, stale_minutes=int(c.get("stale_minutes", 20))) if raw else []
+    rows = fleet.shape(raw, stale_minutes=int(c.get("stale_minutes", 20)), sparks=snap.get("sparks") or {}) if raw else []
+    for r in rows:                                   # the stat tile's trend half, and the charts behind a tap
+        unit = (r["base"] or {}).get("unit", "")
+        r["change_text"] = fleet.change_text(r["spark"]["change"], unit, (r["base"] or {}).get("value")) if r["spark"] else ""
+        r["charts"] = []
+        for key, label, reading in (("spark", (r["base"] or {}).get("label") or "Base", r["base"]),
+                                    ("spark_4k", "4 K stage", None)):
+            sp = r.get(key)
+            if not sp:
+                continue
+            big = fleet.spark(_series(snap, r["id"], "base" if key == "spark" else "4k"),
+                              w=fleet.CHART_W, h=fleet.CHART_H, pad=4.0)
+            if not big:
+                continue
+            u = (reading or {}).get("unit", "K")
+            r["charts"].append({"label": label, "d": big["d"], "x2": big["x2"], "y2": big["y2"],
+                                "lo": fleet.temp(big["lo"], u), "hi": fleet.temp(big["hi"], u),
+                                "now": fleet.temp(big["last"], u)})
     now = dt.datetime.now(tz)
     ctx = {"rows": rows, "sum": fleet.summary(rows), "base_url": str(c.get("base_url", "")).rstrip("/"),
            "taken": fleet.taken_at(snap.get("taken_at"), tz), "failed": snap.get("error") or "",
+           "spark_w": fleet.SPARK_W, "spark_h": fleet.SPARK_H, "chart_w": fleet.CHART_W, "chart_h": fleet.CHART_H,
            "public": False, "tab": "fridges", "section": "lab", "root": "", "archived": False, "sections": None, "day": None,
            "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M")}
     out = [web_build.write(priv / "fridges.html", e.get_template("fridges.html").render(**ctx))]

@@ -16,6 +16,7 @@ acts: []
 emits: {}
 listens: {}
 shows: [Lab, Fridges]
+notes: [wiki/notes/fridges-page.md]
 budget: {run_cost_cap_usd: 0}
 flow:
   - fetch: "Every 10 minutes, reads the lab's own fleet API"

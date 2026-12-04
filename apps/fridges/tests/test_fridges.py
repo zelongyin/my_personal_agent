@@ -116,3 +116,57 @@ def test_a_lab_site_that_is_down_keeps_the_last_reading_on_the_page(tmp_path):
     fb.build(None, site_root=tmp_path / "site", log=lambda *_: None, snap_path=snap)
     page = (tmp_path / "site" / "private" / "fridges.html").read_text()
     assert "Able" in page and "Last check failed" in page and "ConnectError" in page
+
+
+# --- the trend half of the stat tile ---------------------------------------------------------
+
+def series(values, step=900.0):
+    return {"t": [NOW - step * (len(values) - 1 - i) for i in range(len(values))], "v": list(values)}
+
+
+def test_spark_draws_a_path_with_the_last_point_marked():
+    s = fleet.spark(series([1.0, 2.0, 3.0]), w=100, h=20, pad=2)
+    assert s["d"].startswith("M2.0,18.0") and s["d"].count("L") == 2
+    assert (s["x2"], s["y2"]) == (98.0, 2.0)                    # last point, top of the band
+    assert (s["lo"], s["hi"], s["last"], s["change"]) == (1.0, 3.0, 3.0, 2.0)
+
+
+def test_too_little_history_draws_nothing():
+    assert fleet.spark(None) is None and fleet.spark({"v": []}) is None and fleet.spark({"v": [1.0]}) is None
+
+
+def test_a_flat_trace_runs_down_the_middle_not_along_an_edge():
+    s = fleet.spark(series([0.02, 0.02, 0.02]), w=100, h=20, pad=2)
+    assert "10.0" in s["d"] and s["y2"] == 10.0                 # mid-height, not the floor
+
+
+def test_noise_on_a_big_value_is_drawn_flat():
+    """295.0 to 295.7 K is a tenth of a percent; autoscaling it drew a mountain range out of nothing."""
+    wobble = [295.0, 295.7, 295.1, 295.6, 295.3]
+    s = fleet.spark(series(wobble), w=100, h=20, pad=2)
+    assert s["y2"] == 10.0 and set(p.split(",")[1] for p in s["d"].replace("M", "").split(" L")) == {"10.0"}
+    # the same relative wobble on a cold fridge is real and is drawn
+    cold = fleet.spark(series([0.020, 0.0207, 0.0201, 0.0206, 0.0203]), w=100, h=20, pad=2)
+    assert len({p.split(",")[1] for p in cold["d"].replace("M", "").split(" L")}) > 1
+
+
+@pytest.mark.parametrize("value,change,want", [
+    (0.0233, 0.0011, "+1.1 mK"),      # at base, a millikelvin move
+    (0.0262, 0.00002, "steady"),      # below the threshold
+    (98.57, 1.4, "+1.4 K"),           # warm: not "+1400 mK"
+    (295.3, -0.34, "-0.3 K"),
+    (0.0794, -4.5119, "-4.5 K"),      # mid-cooldown: the move is big even though the value is small
+    (0.0182, -0.2295, "-229.5 mK"),
+])
+def test_the_change_is_written_in_the_scale_of_what_it_sits_beside(value, change, want):
+    assert fleet.change_text(change, "K", value) == want
+
+
+def test_the_page_carries_a_sparkline_and_its_change(tmp_path):
+    snap = tmp_path / "f.json"
+    snap.write_text(json.dumps({"taken_at": NOW, "fleet": raw(cryo("a", "Able", base_k=0.0233)),
+                                "sparks": {"a": {"base": series([0.0222, 0.0228, 0.0233])}}}))
+    fb.build(None, site_root=tmp_path / "site", log=lambda *_: None, snap_path=snap)
+    page = (tmp_path / "site" / "private" / "fridges.html").read_text()
+    assert 'class="spk"' in page and "+1.1 mK" in page
+    assert 'class="fr-chart"' in page and "24 h" in page       # the same trace, opened out

@@ -307,3 +307,17 @@ the shell running it; SIGTERM was enough, none needed SIGKILL. Free memory 413 M
 available 1471 → 2069. The six timers stayed armed and the fridges snapshot kept refreshing throughout.
 **Why:** owner: "Yes please keep the server usable for now."
 **Told:** the architect, as agreed, since we had both asked.
+
+## 2026-12-04 — the fridge page reads at a glance
+**Did** Turned each cryostat row into a stat tile: reading, phase chip, 24 h sparkline, change and age on one
+line. `fleet.fetch_sparks()` reads `/api/fleet/sparks` (97 points per stage); `run.py` stores them in
+`data/fridges.json` so the build does no network work. The expanded view got small multiples, one chart per
+stage, never a shared axis. Design note at `wiki/notes/fridges-page.md` with the figure, declared under `notes:`.
+**Why** The owner asked for "better & more visualization"; a column of numbers does not say whether a fridge is
+settling or drifting, and a trace does.
+**Open** Two charts were wrong before they were right, both caught by looking at the render, not by a test:
+(1) Oxford's ±0.3 K on 296 K autoscaled into a mountain — `FLAT_REL = 0.004` now draws a trace flat when its whole
+range is a rounding error on the value; (2) "+953.1 mK" sat beside "98.2 K" — `change_text` now scales by the
+larger of the reading and the move. Both have tests. Contrast was measured across 7 styles × light/dark: the
+first ink mix failed light mode at 2.71, 62% now gives 4.30–7.84.
+**Owner said** "Add: lab/fridge page, try to make it looks better & more visualziation." (relayed by the architect)

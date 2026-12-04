@@ -1,7 +1,8 @@
 /* The fridges piece's own styles (module standard: a piece's styles live in its folder). Tokens only. */
 .fr-list{list-style:none;margin:.4rem 0 0;padding:0}
 .fr{border-bottom:1px solid var(--line)}
-.fr>details>summary{cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:.15rem .6rem;align-items:baseline;padding:.6rem .25rem;list-style:none}
+.fr>details>summary{cursor:pointer;display:grid;grid-template-columns:auto minmax(2.5rem,1fr) auto;grid-template-areas:'nm nm t' 'ph spk ago';gap:.15rem .6rem;align-items:baseline;padding:.6rem .25rem;list-style:none}
+.fr .nm{grid-area:nm}.fr .t{grid-area:t}.fr .ph{grid-area:ph}.fr .ago{grid-area:ago}
 .fr>details>summary::-webkit-details-marker{display:none}
 .fr .nm{font:600 .9375rem/1.3 var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fr .loc{font:400 .75rem/1 var(--ui);color:var(--muted);margin-left:.3rem}
@@ -20,3 +21,18 @@
 .fr-grid div{min-width:0}
 .fr-grid dt{font:500 .6875rem/1.3 var(--ui);color:var(--muted)}
 .fr-grid dd{margin:0;font:600 .875rem/1.3 var(--ui);font-variant-numeric:tabular-nums}
+/* The trend half of each row's stat tile, and the same trace opened out behind a tap.
+   One series, so no legend: the row names it. The path is de-emphasised ink, the current value an end dot
+   with a surface ring, per the house's chart marks. */
+.fr .spk{grid-area:spk;width:100%;height:1.375rem;align-self:center;overflow:visible}
+.fr .spk path{stroke:color-mix(in oklab,var(--fg) 62%,transparent);vector-effect:non-scaling-stroke}
+.fr .spk .end,.fr-chart .end{fill:var(--accent);stroke:var(--card);stroke-width:2;vector-effect:non-scaling-stroke}
+.fr.bad .spk path{stroke:color-mix(in oklab,var(--bad) 60%,transparent)}
+.fr.stale .spk path{stroke:color-mix(in oklab,var(--fg) 38%,transparent)}
+.fr .spk-none{grid-area:spk}
+.fr-chart{margin:.5rem 0 .2rem;padding:0}
+.fr-chart figcaption{font:500 .75rem/1.4 var(--ui);color:var(--muted)}
+.fr-chart figcaption b{color:var(--fg);font-variant-numeric:tabular-nums}
+.fr-chart svg{width:100%;height:4rem;overflow:visible;margin:.15rem 0}
+.fr-chart svg path{stroke:var(--accent);vector-effect:non-scaling-stroke}
+.fr-ax{display:flex;justify-content:space-between;gap:.5rem;margin:0;font:400 .6875rem/1.3 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}

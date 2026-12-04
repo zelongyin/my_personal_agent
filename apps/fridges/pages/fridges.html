@@ -10,14 +10,32 @@
     <details>
       <summary>
         <span class="nm">{{ r.name }}{% if r.location %} <span class="loc">{{ r.location }}</span>{% endif %}</span>
-        <span class="ph ph-{{ r.phase or 'unknown' }}">{{ r.phase or 'unknown' }}</span>
         <span class="t">{{ r.base.text if r.base else '–' }}</span>
-        <span class="ago">{{ r.age_min|agetext }}</span>
+        <span class="ph ph-{{ r.phase or 'unknown' }}">{{ r.phase or 'unknown' }}</span>
+        {% if r.spark %}
+        <svg class="spk" viewBox="0 0 {{ spark_w }} {{ spark_h }}" preserveAspectRatio="none" role="img"
+             aria-label="Last 24 hours: {{ r.base.text if r.base else '' }}, {{ r.change_text or 'no change' }}">
+          <path d="{{ r.spark.d }}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="{{ r.spark.x2 }}" cy="{{ r.spark.y2 }}" r="2.6" class="end"/>
+        </svg>
+        {% else %}<span class="spk-none" aria-hidden="true"></span>{% endif %}
+        <span class="ago">{% if r.change_text %}{{ r.change_text }} · {% endif %}{{ r.age_min|agetext }}</span>
       </summary>
       <div class="fr-more">
         {% if r.n_alarms %}<p class="fr-bad">{{ r.n_alarms }} alarm{{ '' if r.n_alarms == 1 else 's' }} on the fleet page.</p>{% endif %}
         {% if r.error %}<p class="fr-bad">{{ r.error }}</p>{% endif %}
         {% if r.message %}<p class="muted">{{ r.message }}</p>{% endif %}
+        {% for c in r.charts %}
+        <figure class="fr-chart">
+          <figcaption>{{ c.label }} <span class="muted">24 h</span> <b>{{ c.now }}</b></figcaption>
+          <svg viewBox="0 0 {{ chart_w }} {{ chart_h }}" preserveAspectRatio="none" role="img"
+               aria-label="{{ c.label }} over 24 hours, {{ c.lo }} to {{ c.hi }}, now {{ c.now }}">
+            <path d="{{ c.d }}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="{{ c.x2 }}" cy="{{ c.y2 }}" r="3.2" class="end"/>
+          </svg>
+          <p class="fr-ax"><span>{{ c.hi }}</span><span class="muted">24 h ago → now</span><span>{{ c.lo }}</span></p>
+        </figure>
+        {% endfor %}
         {% if r.others %}<dl class="fr-grid">{% for o in r.others %}<div><dt>{{ o.label }}</dt><dd>{{ o.text }}</dd></div>{% endfor %}</dl>{% endif %}
         <p class="muted small">{{ r.type }}{% if r.base %} · {{ r.base.label }} is the base sensor{% endif %} · <a href="{{ base_url }}/#/" target="_blank" rel="noopener">open on the fleet site</a></p>
       </div>
