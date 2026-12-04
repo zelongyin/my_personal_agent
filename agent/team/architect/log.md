@@ -328,3 +328,9 @@
 **Why:** The owner said yes to agents arming timers, and asked for the pitch in the GitHub planning.
 **Open:** The owner is connecting connectors and will report; Idea `piece-phases` waits for their tap; the memory headroom.
 **Owner said:** "Yes"; "I'm connecting to connectors - update soon"; "Add to github planning: the main thing to advocate is for readers to "share my agent with their agents to build/exchange ideas", so the repo is built for others to fork or share with coding agents."
+
+## 2026-12-04 · architect — design notes in the constitution
+**Did:** The back end relayed the owner's request for a constitution rule on development docs. Checked the owner's own words in the back end's transcript (typed at 10:51), then merged it into rule 2, since the constitution stays one screen: a big change, such as a new piece, table, signal or way to interact, leaves a design note in `wiki/notes/` that the module file links, short, details folded, a figure where it explains better. The module standard gains a `notes:` field and two heuristic warnings for Dev, Furniture. Asked the back end to build the warnings.
+**Why:** The owner asked for it; I keep the constitution.
+**Open:** The back end's check; the owner may change the wording.
+**Owner said (in the back end's session):** "Check in the constitution if new big development rounds have relevant notes, planning docs, or architectural docs, etc. (just some heuristics with the purpose of maintaining the doc with agent's help). The requirements for the dev docs is to be concise, avoid being verbose, hide unnecessary details, and use illustrations, figures, charts where they work well."
