@@ -19,8 +19,9 @@
   never closed, held 2.9 GB and filled swap). Use the one-shot form, which exits by itself:
   `~/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell --headless
   --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>`. For taps and
-  popovers, a Playwright script that closes its browser. A browser on a debugging port runs under `timeout 600` and is
-  killed when done.
+  popovers, a Playwright script that closes its browser. When a debugging port is unavoidable, start the browser as
+  `timeout 600 chrome-headless-shell … &`: timeout leads its own process group and stops the browser with its renderers.
+  To stop it sooner, kill the group, `kill -- -$!`, never the parent by port, which leaves the renderers running (resource).
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`; agents may add timers in `ops/systemd/` and arm them with `sudo pa-units` (owner, 2026-12-04).
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
