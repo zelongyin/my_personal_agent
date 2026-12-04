@@ -217,7 +217,8 @@ def user_message(conn, u: dict, c: dict, now: dt.datetime) -> tuple[str, list[di
         who = {"agent": "you", "reply": "you", "owner": "owner", "house": "house"}
         cut = int(mem.get("thread_chars", 140))
         parts.append("<thread>\n" + "\n".join(f"{_when(m['created_at'], tz)} {who[m['role']]}: {m['text'][:cut]}{'…' if len(m['text']) > cut else ''}"
-                                               + (f" [{m['reaction']}]" if m.get("reaction") else "") for m in msgs) + "\n</thread>")
+                                               + (f" [{m['reaction']}]" if m.get("reaction") else "")
+                                               + (" [the owner marked this done]" if m.get("done_at") else "") for m in msgs) + "\n</thread>")
     cov = store.covered(conn, int(mem.get("topic_days", 14)), int(mem.get("topics", 24)))
     parts.append("<covered>\n" + ("\n".join(f"- {t['key']} · {t['title']} ({_when(t['last_at'], tz)})" for t in cov)
                                   or "nothing yet") + "\n</covered>")

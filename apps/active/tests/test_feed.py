@@ -141,3 +141,22 @@ def test_an_older_post_gets_a_headline_and_its_article_picture(conn):
     assert store.teaser("heads up: the form is due at noon, same time as group meeting.", "The form is due at noon") \
         == "Same time as group meeting."
     assert store.teaser("nvda's off 3% on a DOJ subpoena tied to the probe.", "nvda's off 3% on a DOJ…").startswith("nvda's off")
+
+
+def test_posts_come_newest_first_and_done_folds_one_away_with_undo(client, conn):
+    """The owner (2026-12-04): posts always newest first, the briefing too; Done hides a post in a folded list with Undo,
+    and the owl's next look sees it marked done."""
+    old = store.add_message(conn, "agent", "Yesterday's briefing.", model="briefing", headline="Today's briefing: old")
+    brief = store.add_message(conn, "agent", "Today's briefing.", model="briefing", headline="Today's briefing: chips wobble")
+    a = store.add_message(conn, "agent", "The funding form is due at noon.", topic="form", headline="Funding form due at noon")
+    b = store.add_message(conn, "agent", "The Plassys slot now runs to 17:00.", topic="plassys")
+    assert [p["id"] for p in store.feed(conn)] == [b, a, brief] and old not in [p["id"] for p in store.feed(conn)]
+    j = client.post(f"/api/active/posts/{a}/done", json={"done": True}, headers=OWNER).json()
+    assert j["id"] == a and j["done_at"]
+    f = client.get("/api/active/feed", headers=OWNER).json()
+    assert [p["id"] for p in f["posts"]] == [b, brief] and [(d["id"], d["headline"]) for d in f["done"]] == [(a, "Funding form due at noon")]
+    text, _ = think.user_message(conn, {"id": 1, "items": []}, store.cfg(), store.utcnow())
+    assert "The funding form is due at noon. [the owner marked this done]" in text
+    assert client.post(f"/api/active/posts/{a}/done", json={"done": False}, headers=OWNER).json().get("done_at") is None
+    assert [p["id"] for p in client.get("/api/active/feed", headers=OWNER).json()["posts"]] == [b, a, brief]
+    assert client.post("/api/active/posts/99999/done", json={"done": True}, headers=OWNER).status_code == 404

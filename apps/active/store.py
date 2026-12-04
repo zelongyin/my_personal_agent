@@ -143,7 +143,7 @@ def _msg(r: sqlite3.Row) -> dict:
          "image": r["image"], "created_at": r["created_at"], "preview": r["model"] == PREVIEW, "model": r["model"],
          "route": r["route"] if "route" in r.keys() else None}
     keys = r.keys()
-    for k in ("headline", "pic", "pushed_at", "parent_id"):
+    for k in ("headline", "pic", "pushed_at", "parent_id", "done_at"):
         if k in keys and r[k] is not None:
             d[k] = r[k]
     if "asks" in keys and r["asks"]:
@@ -272,21 +272,43 @@ def _post_row(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     n, last = conn.execute("SELECT COUNT(*), MAX(created_at) FROM active_messages WHERE parent_id = ?", (r["id"],)).fetchone()
     d["comments"], d["active_at"] = int(n), max(last or "", d["created_at"])
     d["pushed"] = bool(d.get("pushed_at"))
-    d["pinned"] = r["model"] == "briefing"
+    d["pinned"] = r["model"] == "briefing"  # the feed labels it Morning briefing; it sorts by time like the rest
     return d
 
 
-def feed(conn: sqlite3.Connection, days: int = 3, limit: int = 30) -> list[dict]:
-    """The owl's posts of the last `days`: the newest briefing pinned first, then by latest activity (a new comment
-    brings a post back up)."""
+def _posts(conn: sqlite3.Connection, days: int, done: bool, limit: int) -> list[dict]:
     since = iso(utcnow() - dt.timedelta(days=days))
     rows = conn.execute(MSG_SQL + " WHERE m.role = 'agent' AND m.parent_id IS NULL AND m.created_at >= ?"
+                        f" AND m.done_at IS {'NOT ' if done else ''}NULL"
                         f" AND COALESCE(m.model, '') NOT IN ({','.join('?' * len(NOT_POSTS))}) ORDER BY m.id DESC LIMIT ?",
                         (since, *NOT_POSTS, limit * 2)).fetchall()
-    posts = [_post_row(conn, r) for r in rows]
-    brief = next((p for p in posts if p["pinned"]), None)
-    rest = sorted((p for p in posts if p is not brief), key=lambda p: p["active_at"], reverse=True)
-    return ([brief] if brief else []) + [p for p in rest if not p["pinned"]][: limit - (1 if brief else 0)]
+    posts, brief = [], False
+    for r in rows:  # newest first; only the newest briefing, the older ones are stale
+        if r["model"] == "briefing" and not done:
+            if brief:
+                continue
+            brief = True
+        posts.append(_post_row(conn, r))
+    return posts[:limit]
+
+
+def feed(conn: sqlite3.Connection, days: int = 3, limit: int = 30) -> list[dict]:
+    """The owl's posts of the last `days`, newest first (the owner, 2026-12-04), without the ones the owner marked
+    done."""
+    return _posts(conn, days, False, limit)
+
+
+def feed_done(conn: sqlite3.Connection, days: int = 7, limit: int = 20) -> list[dict]:
+    """The posts the owner marked done, folded under the feed with Undo: the latest done first."""
+    return sorted(_posts(conn, days, True, limit), key=lambda p: p.get("done_at") or "", reverse=True)
+
+
+def set_done(conn: sqlite3.Connection, post_id: int, done: bool = True) -> bool:
+    """The owner's Done on a post (or Undo). False when it is not an owl post."""
+    cur = conn.execute("UPDATE active_messages SET done_at = ? WHERE id = ? AND role = 'agent' AND parent_id IS NULL",
+                       (iso(utcnow()) if done else None, int(post_id)))
+    conn.commit()
+    return cur.rowcount > 0
 
 
 def post(conn: sqlite3.Connection, post_id: int) -> dict | None:

@@ -27,6 +27,7 @@ shows: [Home, the Agent card, Dev, History]
 routes:
   - POST /api/brief/chat/reminder-noted
 budget: {run_cost_cap_usd: 0.25, chat_cost_cap_usd: 0.3}
+notes: [wiki/notes/home-feed.md]  # the feed's cards and threads are drawn by this piece's pages
 flow:
   - wait: "At 06:20, after the digest and the mail"
   - code: "Gathers the day: top papers and news, priority mail, today's events, market moves, open requests"

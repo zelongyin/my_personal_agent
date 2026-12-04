@@ -1,4 +1,6 @@
-// Home feed (beta, wiki/notes/home-feed.md): the owl's posts as cards; a tap opens a post's thread in a sheet. Reads
+// Home feed (beta, wiki/notes/home-feed.md): the owl's posts as cards, newest first, over the lab like the chat (the
+// buttons at the top right switch between the posts, the Board and the chat); a tap opens a post's thread in a sheet;
+// Done folds a post away under the feed, where Undo brings it back. Reads
 // api/active/feed and api/active/posts/<id>; comments, asks and actions post to the same place, and the owl answers in
 // the thread. A push opens index.html#post-<id>, which opens that post. Cards the owl drafts in a thread (a calendar
 // entry, a reminder, a mail rule) are drawn by briefing.js's own card code (window.paCards).
@@ -8,7 +10,8 @@
   var root = document.body.dataset.root || "", api = root + "api/", html = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
   var empty = $("feed-empty"), st = $("feed-st"), thread = $("pd-thread"), form = $("pd-form"), q = $("pd-q"), pst = $("pd-st");
-  var current = null, posts = [], poller = null, first = true;
+  var current = null, posts = [], poller = null, first = true, fresh = 0;
+  var scene = document.querySelector(".c1"), panelBtn = null, panelOn = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function ago(iso) {
@@ -35,12 +38,13 @@
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
       spark(p.chart) +
       '<span class="post-t">' + esc(p.teaser || p.text) + "</span>" +
-      '<span class="post-meta"><span>' + esc(ago(p.active_at || p.created_at)) + "</span>" +
+      '<span class="post-meta"><span>' + esc(ago(p.created_at)) + "</span>" +
       (p.comments ? "<span>💬 " + p.comments + "</span>" : "") + (verdict(p) > 0 ? "<span>👍</span>" : verdict(p) < 0 ? "<span>👎</span>" : "") +
       (p.cleared ? "<span>🔕 quiet</span>" : "") + "</span></button>" +
       '<div class="post-quick"><button type="button" data-q="1" aria-pressed="' + (verdict(p) > 0) + '" aria-label="Useful">👍</button>' +
       '<button type="button" data-q="-1" aria-pressed="' + (verdict(p) < 0) + '" aria-label="Not useful">👎</button>' +
-      '<button type="button" data-q="talk" aria-label="Comment">💬</button></div>';
+      '<button type="button" data-q="talk" aria-label="Comment">💬</button>' +
+      '<button type="button" class="q-done" data-q="done" aria-label="Done: fold it away">✓ Done</button></div>';
     var img = li.querySelector(".post-pic"); if (img) img.addEventListener("error", function () { img.remove(); });
     return li;
   }
@@ -50,19 +54,64 @@
     list.innerHTML = "";
     posts.forEach(function (p) { list.appendChild(card(p, seen)); });
     empty.hidden = posts.length > 0;
-    var fresh = posts.filter(function (p) { return p.id > seen && !p.pinned; }).length;
+    fresh = posts.filter(function (p) { return p.id > seen && !p.pinned; }).length;
     st.textContent = fresh ? fresh + " new" : "";
-    setTimeout(function () { if (!document.hidden) ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(function (p) { return p.id; }))))); }, 4000);
+    mark();
+    setTimeout(function () {  // seen once it has been in view a moment
+      if (document.hidden || (panelBtn && !panelOn)) return;
+      ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(function (p) { return p.id; })))));
+    }, 4000);
+  }
+  function renderDone(ds) {  // the posts marked done, folded under the feed, each with Undo
+    ds = ds || [];
+    $("feed-done").hidden = !ds.length; $("feed-done-s").textContent = "Done · " + ds.length;
+    $("feed-done-list").innerHTML = ds.map(function (p) {
+      return '<li data-id="' + p.id + '"><button type="button" class="fd-open">' + esc(p.headline) + "</button><small>" + esc(ago(p.done_at)) +
+        '</small><button type="button" class="fd-undo" aria-label="Undo: back on the feed">Undo</button></li>';
+    }).join("");
+  }
+  // ---- over the lab: one panel at a time (owner, 2026-12-04) -------------------------------------------------------
+  function mark() { if (panelBtn) panelBtn.classList.toggle("has-new", !panelOn && fresh > 0); }
+  function setPanel(on) {
+    if (on) {  // the Board and the chat step aside first, so their own switches never see the posts open
+      if (scene.classList.contains("board-open")) { var bb = scene.querySelector(".act-boardbtn"); if (bb) bb.click(); }
+      if (window.paChat) window.paChat.hide(true);
+    }
+    panelOn = on; feed.hidden = !on; scene.classList.toggle("feed-open", on);
+    panelBtn.setAttribute("aria-pressed", String(on)); panelBtn.setAttribute("aria-label", on ? "Hide the posts" : "Show the owl's posts");
+    panelBtn.title = panelBtn.getAttribute("aria-label");
+    if (on) { feed.scrollTop = 0; if (posts.length) render(posts); }  // render again so what shows now counts as seen
+    mark();
+  }
+  function setup() {  // in the owl's mode the posts move onto the lab, behind their own button beside the Board's and the chat's
+    if (panelBtn || !scene || !html.classList.contains("pa-active")) return;
+    var chat = scene.querySelector(":scope>.brief.act"); if (!chat) return;
+    scene.appendChild(feed);
+    panelBtn = document.createElement("button");
+    panelBtn.type = "button"; panelBtn.className = "act-feedbtn"; panelBtn.setAttribute("aria-pressed", "false");
+    panelBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.6"/><rect x="4" y="13.5" width="16" height="7" rx="1.6"/><path d="M7.5 7h6M7.5 17h4"/></svg>';
+    scene.appendChild(panelBtn);
+    panelBtn.addEventListener("click", function () { setPanel(!panelOn); });
+    scene.addEventListener("click", function (e) {  // the Board's or the chat's button: the posts step aside for it
+      if (panelOn && e.target.closest(".act-boardbtn, #act-eye")) setPanel(false);
+    }, true);
+    var aside = function () { if (panelOn && (!chat.classList.contains("act-hidden") || scene.classList.contains("board-open"))) setPanel(false); };
+    new MutationObserver(aside).observe(chat, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(aside).observe(scene, { attributes: true, attributeFilter: ["class"] });
+    feed.hidden = true;
   }
   function load() {
     return fetch(api + "active/feed", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return;
       var was = ls("pa.feed") === "1";
       html.classList.toggle("pa-feed", !!j.on); ls("pa.feed", j.on ? "1" : "0");
-      if (!j.on) return;
-      if ((first || !was) && window.paChat) window.paChat.hide(true);  // the feed takes Home; the chat waits behind its button
+      if (!j.on) { if (panelBtn && panelOn) setPanel(false); return; }
+      setup();
+      render(j.posts); renderDone(j.done);
+      if (first || !was) {  // the feed takes Home; the Board and the chat wait behind their buttons
+        if (panelBtn) setPanel(true); else if (window.paChat) window.paChat.hide(true);
+      }
       first = false;
-      render(j.posts);
       var m = /^#post-(\d+)$/.exec(location.hash); if (m && (!current || current.id !== +m[1])) open(+m[1]);
     }).catch(function () {});
   }
@@ -93,6 +142,8 @@
     $("pd-acts").querySelector('[data-a="up"]').setAttribute("aria-pressed", String(v > 0));
     $("pd-acts").querySelector('[data-a="down"]').setAttribute("aria-pressed", String(v < 0));
     $("pd-acts").querySelector('[data-a="less"]').disabled = !!p.cleared;
+    var db = $("pd-acts").querySelector('[data-a="done"]');
+    db.textContent = p.done_at ? "↩ Not done" : "✓ Done"; db.setAttribute("aria-pressed", String(!!p.done_at));
     $("pd-asks").innerHTML = (p.asks || []).map(function (a) { return '<button type="button" data-ask="' + esc(a) + '">' + esc(a) + "</button>"; }).join("");
     thread.innerHTML = "";
     (p.thread || []).forEach(function (m) { thread.appendChild(bubble(m)); if (m.drafts && window.paCards) window.paCards.draw(thread, m); });
@@ -137,9 +188,30 @@
       .then(function (x) { if (!x.ok) throw new Error((x.j && typeof x.j.detail === "string" && x.j.detail) || "failed"); if (current && current.id === id) draw(x.j); })
       .catch(function (e) { pst.textContent = "Couldn’t do that: " + e.message; });
   }
+  function done(id, on) {
+    return fetch(api + "active/posts/" + id + "/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: on }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  var undoTimer = 0;
+  function markDone(id) {  // the card fades, folds away under the feed, and an Undo waits at the top for a few seconds
+    var li = list.querySelector('li.post[data-id="' + id + '"]'), p = posts.find(function (x) { return x.id === id; }) || {};
+    if (li) li.classList.add("going");
+    done(id, true).then(function () {
+      var bar = $("feed-undo"); $("feed-undo-t").textContent = "Done: " + (p.headline || "the post"); bar.dataset.id = id; bar.hidden = false;
+      clearTimeout(undoTimer); undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+      return load();
+    }).catch(function () { if (li) li.classList.remove("going"); st.textContent = "Couldn’t mark that done."; });
+  }
+  $("feed-undo-b").addEventListener("click", function () { var bar = $("feed-undo"); bar.hidden = true; done(+bar.dataset.id, false).then(load).catch(function () {}); });
+  $("feed-done-list").addEventListener("click", function (e) {
+    var li = e.target.closest("li[data-id]"); if (!li) return;
+    if (e.target.closest(".fd-undo")) { done(+li.dataset.id, false).then(load).catch(function () {}); return; }
+    if (e.target.closest(".fd-open")) open(+li.dataset.id);
+  });
   list.addEventListener("click", function (e) {
     var li = e.target.closest("li.post"); if (!li) return;
     var id = +li.dataset.id, qb = e.target.closest("button[data-q]");
+    if (qb && qb.dataset.q === "done") { e.preventDefault(); markDone(id); return; }
     if (qb && qb.dataset.q !== "talk") { e.preventDefault(); rate(id, +qb.dataset.q).then(load).catch(function () {}); return; }
     open(id).then(function () { if (qb) q.focus(); });
   });
@@ -149,6 +221,12 @@
     if (a === "up" || a === "down") { rate(current.id, a === "up" ? 1 : -1).then(function () { return open(current.id); }).catch(function () { pst.textContent = "Couldn’t save that."; }); return; }
     if (a === "remind") { var m = $("pd-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
     if (a === "less") { act({ action: "less" }); return; }
+    if (a === "done") {
+      var on = !current.done_at, id = current.id;
+      done(id, on).then(function (p) { if (current && current.id === id) draw(p); pst.textContent = on ? "Done: it waits folded under the feed." : "Back on the feed."; })
+        .catch(function () { pst.textContent = "Couldn’t save that."; });
+      return;
+    }
     if (a === "listen") {
       if (!window.paVoice || !window.paVoice.ok) { pst.textContent = "This phone cannot speak."; return; }
       if (b.getAttribute("aria-pressed") === "true") { window.paVoice.stop(); return; }

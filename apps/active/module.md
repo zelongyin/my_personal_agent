@@ -45,7 +45,10 @@ routes:
   - GET /api/active/posts/{post_id}
   - POST /api/active/posts/{post_id}/comment
   - POST /api/active/posts/{post_id}/act
+  - POST /api/active/posts/{post_id}/done
 budget: {day_usd: 0.30, replies_day_usd: 1.00, web_day_usd: 0.50, trial_usd: 3.00}
+notes: [wiki/notes/active-agent.md, wiki/notes/home-feed.md, wiki/notes/owl-reading.md, wiki/notes/owl-voices.md,
+  wiki/notes/active-agent-context-trim.md, wiki/notes/owl-trial-report.md]
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
   - signal: "Also hears the morning briefing, and says it in the chat"
@@ -69,7 +72,7 @@ The owl volunteers short pieces about new mail, events, to-dos, the digest's pic
 
 Its answers come from the model you pick under the chat: Opus, Sonnet or Auto, where Haiku reads only your new message and picks Opus for judgment and Sonnet for quick things (and Opus while only Opus still has the chat cached, since that costs less); each answer says which model gave it, and a Sonnet answer can be redone on Opus (`route.py`).
 
-Every message is also a post for the Home feed (wiki/notes/home-feed.md): a headline of up to ten words, the details, the picture of the article it rests on, two asks to tap, and a bell when it was also pushed (three a day at most). Each post has a thread: the owner comments or taps Remind me or Less like this, and the owl answers there; with the feed on, its news on a topic it raised in the last three days goes into that thread instead of a new post.
+Every message is also a post for the Home feed (wiki/notes/home-feed.md): a headline of up to ten words, the details, the picture of the article it rests on, two asks to tap, and a bell when it was also pushed (three a day at most). Each post has a thread: the owner comments or taps Remind me or Less like this, and the owl answers there; with the feed on, its news on a topic it raised in the last three days goes into that thread instead of a new post. Posts come newest first; Done folds a post away under the feed, where Undo brings it back, and the owl's next look sees it marked done.
 
 It writes in the voice you pick under Settings, Agent, Voice (app.yaml `voices`: as built, a texting labmate, a warm assistant, a wry colleague or a gentle owl), in its own messages and its answers alike; the voice changes how it sounds, never what is true.
 

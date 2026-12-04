@@ -96,7 +96,7 @@ def test_the_standard_rules_find_each_kind_of_debt(tmp_path):
     assert ("status-optimistic", "3") in a  # it says standard but has debt
     assert ("no-module", "") in kinds(h, "beta") and ("writes-unowned", "beta_rows") not in kinds(h, "beta")
     assert {("frame-names-piece", "alpha"), ("frame-names-piece", "beta")} <= kinds(h, "frame")  # an import and an importlib path
-    assert kinds(h, "gamma") == set()  # declared reads, its own table, a matched signal
+    assert {k for k in kinds(h, "gamma") if k[0] not in f.NOTE_KINDS} == set()  # declared reads, its own table, a matched signal
     text = next(v["text"] for v in h["debt"] if v["key"] == "alpha:writes-unowned:runs")
     assert "the frame's `runs`" in text
 
@@ -220,3 +220,37 @@ def test_flows_settings_and_split_values(tmp_path):
     assert rows[2]["children"][0]["key"] == "run_cost_cap_usd"
     (tmp_path / "s.sql").write_text("-- The archive: every item. Kept.\nCREATE TABLE items (id);\nCREATE TABLE b (id); -- beside it\n")
     assert f.table_notes(tmp_path / "s.sql") == {"items": "The archive: every item.", "b": "beside it"}
+
+
+def test_design_notes_are_warnings_that_follow_tables_routes_and_signals(tmp_path):
+    """Rule 2's notes clause (owner, 2026-12-04): a piece with no note, a note that is not there, and a module file whose
+    tables, routes or signals changed with no note touched since are warnings, never debt."""
+    import subprocess
+    house_at(tmp_path)
+    apps = tmp_path / "apps"
+    paths = {"apps": apps, "core": tmp_path / "core", "schema": tmp_path / "schema.sql", "debt_path": tmp_path / "debt.yaml"}
+    warns = lambda: {(v["piece"], v["kind"], v["subject"]) for v in f.house(**paths)["warnings"] if v["kind"] in f.NOTE_KINDS}  # noqa: E731
+    assert ("alpha", "no-notes", "") in warns() and not [v for v in f.house(**paths)["debt"] if v["kind"] in f.NOTE_KINDS]
+    mod = apps / "alpha" / "module.md"
+    mod.write_text(mod.read_text().replace("budget: {run_cost_cap_usd: 0.1}\n", "budget: {run_cost_cap_usd: 0.1}\nnotes: [wiki/notes/alpha.md]\n"))
+    assert ("alpha", "note-missing", "wiki/notes/alpha.md") in warns()  # outside git the history check finds nothing
+    (tmp_path / "wiki" / "notes").mkdir(parents=True)
+    (tmp_path / "wiki" / "notes" / "alpha.md").write_text("# Alpha\n")
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null",
+                        "-c", "commit.gpgsign=false", *a], check=True, capture_output=True)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "alpha with its note")
+    assert not [w for w in warns() if w[0] == "alpha"]  # the first commit wrote the note with the module file
+    mod.write_text(mod.read_text().replace("emits: {event.found: {}}", "emits: {event.found: {}, links.found: {}}"))
+    git("commit", "-qam", "a new signal, no note")
+    [w] = [w for w in warns() if w[0] == "alpha"]
+    assert w[1] == "notes-behind" and w[2].startswith("signals in ")
+    mod.write_text(mod.read_text().replace("purpose: Fetch the alpha feed.", "purpose: Fetch the alpha feed, gently."))
+    git("commit", "-qam", "words only")  # a change that is not to tables, routes or signals does not hide the older one
+    assert [w for w in warns() if w[0] == "alpha"][0][1] == "notes-behind"
+    (tmp_path / "wiki" / "notes" / "alpha.md").write_text("# Alpha\n\nIt also sends links.found.\n")
+    git("commit", "-qam", "the note catches up")
+    assert not [w for w in warns() if w[0] == "alpha"]

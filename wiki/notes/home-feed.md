@@ -1,18 +1,20 @@
 # Home feed (beta): the owl posts, you react
 
-*December 4, 2026. The owner asked for a Twitter-like Home: the owl's messages become posts with a headline and a picture, each with its own thread where you and the agents talk. The chat moves behind the button at the top right. This note is the plan; the log at the end says what is built.*
+*December 4, 2026. The owner asked for a Twitter-like Home: the owl's messages become posts with a headline and a picture, each with its own thread where you and the agents talk. The posts lie over the lab like the chat, and the three buttons at the top right switch between the posts, the Board and the chat. This note is the plan; the log at the end says what is built.*
 
 <div class="fig">
 <svg viewBox="0 0 640 300" role="img" aria-label="The feed, a post's thread, and how a post is made" style="max-width:100%;height:auto;font-family:system-ui,sans-serif">
   <rect x="0" y="0" width="640" height="300" fill="none"/>
-  <text x="10" y="18" font-size="13" font-weight="700">Feed (Home)</text>
+  <text x="10" y="18" font-size="13" font-weight="700">Feed (over the lab)</text>
+  <circle cx="160" cy="14" r="7" fill="#b4532a"/><circle cx="177" cy="14" r="7" fill="#fff" stroke="#c9c2b8"/><circle cx="194" cy="14" r="7" fill="#fff" stroke="#c9c2b8"/>
+  <text x="177" y="27" font-size="7.5" text-anchor="middle" fill="#888">posts · board · chat</text>
   <rect x="10" y="28" width="190" height="122" rx="10" fill="#fff" stroke="#c9c2b8"/>
   <rect x="20" y="38" width="170" height="52" rx="6" fill="#d9e4ef"/>
   <text x="105" y="69" font-size="10" text-anchor="middle" fill="#56708a">article picture</text>
   <text x="20" y="106" font-size="11" font-weight="700">EBPG 2 down: 3 pm slot off</text>
   <text x="185" y="106" font-size="11" text-anchor="end">🔔</text>
   <text x="20" y="121" font-size="9.5" fill="#666">No fix time yet; Stanley owns it.</text>
-  <text x="20" y="140" font-size="10" fill="#8a5a2b">👍  👎  💬 2   ⏰ Remind</text>
+  <text x="20" y="140" font-size="10" fill="#8a5a2b">👍  👎  💬 2        ✓ Done</text>
   <rect x="10" y="158" width="190" height="40" rx="10" fill="#fff" stroke="#c9c2b8"/>
   <text x="20" y="176" font-size="11" font-weight="700">Bogaerts talk at 2: worth it</text>
   <text x="20" y="190" font-size="9.5" fill="#666">Clashes with your Ox-gen slot.</text>
@@ -53,10 +55,11 @@
 | Picture | The article's own preview picture when the post rests on one; a price line for a market move |
 | 🔔 | The post was also pushed to your phone |
 | Asks | Two short follow-ups the owl offers, one tap each |
+| ✓ Done | Folds the post away under the feed (Done · N) with Undo; the owl's next look sees it done |
 
 ## The thread
 
-Tap a post to open it. You can rate it, comment, or tap an action: **Remind me**, **Less like this**, or one of the asks. The owl answers in the thread with the chat's tools, so a card such as a calendar entry or a reminder appears right there. When the owl learns more about the same topic later, it adds a comment to that post instead of a new one.
+Posts come newest first, the briefing too. Tap a post to open it. You can rate it, comment, mark it **Done**, or tap an action: **Remind me**, **Less like this**, or one of the asks. The owl answers in the thread with the chat's tools, so a card such as a calendar entry or a reminder appears right there. When the owl learns more about the same topic later, it adds a comment to that post instead of a new one.
 
 ## Pushes
 
@@ -66,9 +69,10 @@ The owl marks a post to push when you should see it within the hour, such as a m
 
 - **The owl (`apps/active`)** makes posts and threads: new fields on `active_messages` (`headline`, `pic`, `pushed_at`, `parent_id`, `asks`), prompt think.v5, and the routes under `/api/active/feed` and `/api/active/posts`.
 - **Home** shows the feed when Settings, Agent, **Home feed** is on (`apps/briefing/pages/_feed.html`, `feed.js`). Switch it off there for the old Home.
-- **The chat** opens from the button at the top right, as before.
+- **Over the lab** (the owl's mode): the posts panel, the Board and the chat share the lab, one at a time, switched by the three buttons at the top right (`feed.js` adds the posts button; the Board's and the chat's are `scene.js`'s and `briefing.js`'s). With the owl off, the posts sit under the lab.
 
 ## Log
 
 - 2026-12-04: the owl is the default, no longer beta. This plan written.
 - 2026-12-04: built and switched on. Posts carry a headline, picture, sources, a price line for market moves, asks and 🔔; the thread has 👍 👎, Remind me, Less like this, Listen and Share, and the owl answers there with the chat's tools. Posts made before today get a headline cut from their first sentence and their article's picture.
+- 2026-12-04: the posts move onto the lab with their own button beside the Board's and the chat's; newest first; Done with Undo (`done_at`, `POST /api/active/posts/{id}/done`). The owner's asks.

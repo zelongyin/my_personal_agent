@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -72,7 +73,13 @@ WARNINGS = {
     "no-flow": "has no flow yet, so its page has no flowchart",
     "no-show-step": "builds pages, but its flow has no show step",
     "no-goal-words": "its goal has no does: line, so its page cannot say it in plain words",
+    "no-notes": "has no design note: list one under `notes:` (wiki/notes/)",
+    "note-missing": "lists the note `{subject}`, which is not there",
+    "notes-behind": "changed its {subject}, and none of its notes was touched since",
 }
+NOTE_KINDS = ("no-notes", "note-missing", "notes-behind")  # rule 2's notes clause (owner, 2026-12-04): only a reader can judge a note
+NOTES_SINCE = "2026-12-04"  # commits before the clause are not judged
+NOTE_FIELDS = {"record": "tables", "routes": "routes", "emits": "signals", "listens": "signals"}
 
 # SQL keywords are matched in capitals only: the code writes SQL that way, and `from apps.x import` must not read as a query.
 _WRITE = re.compile(r"\b(?:INSERT(?:\s+OR\s+[A-Z]+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_][a-z0-9_]*)")
@@ -352,6 +359,12 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
         out.append(_v(name, "no-show-step", level="warn"))
     if isinstance(goal, dict) and not goal.get("does"):
         out.append(_v(name, "no-goal-words", level="warn"))
+    notes = [str(n) for n in _as_list(h.get("notes"))]
+    if not notes:
+        out.append(_v(name, "no-notes", level="warn"))
+    for n in notes:
+        if not (p["dir"].parent.parent / n).is_file():
+            out.append(_v(name, "note-missing", n, level="warn"))
     for field in ("acts", "emits", "listens", "goal", "sources"):
         for key in _split_keys(h.get(field)):
             out.append(_v(name, "bad-field", f"{field}: a comma split a value at \"{key[:40]}\"; quote it"))
@@ -467,6 +480,67 @@ def _comment(rest: str) -> str:
         elif ch == "#" and (i == 0 or rest[i - 1] in " \t"):
             return rest[i + 1:].strip()
     return ""
+
+
+def _git(root: Path, *args: str, data: bytes | None = None) -> bytes | None:
+    try:
+        r = subprocess.run(["git", "-C", str(root), *args], input=data, capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _blobs(root: Path, specs: list[str]) -> dict[str, str]:
+    """Files at commits ("sha:path"), read by one `git cat-file --batch`; a spec git does not have is left out."""
+    raw = _git(root, "cat-file", "--batch", data="".join(x + "\n" for x in specs).encode()) if specs else None
+    out, i = {}, 0
+    for spec in specs if raw else []:
+        j = raw.index(b"\n", i)
+        head, i = raw[i:j].split(), j + 1
+        if len(head) == 3 and head[1] == b"blob":
+            n = int(head[2])
+            out[spec], i = raw[i:i + n].decode("utf-8", "replace"), i + n + 1
+    return out
+
+
+def _header(text: str | None) -> dict:
+    m = re.match(r"^---\n(.*?)\n---", text or "", re.S)
+    try:
+        h = yaml.safe_load(m.group(1)) if m else None
+    except yaml.YAMLError:
+        return {}
+    return h if isinstance(h, dict) else {}
+
+
+def notes_behind(root: Path, pieces: list[dict], since: str = NOTES_SINCE, depth: int = 60) -> list[dict]:
+    """Rule 2's second heuristic: a module file whose tables, routes or signals changed in a commit (since the clause)
+    after which none of the piece's notes was touched, the change itself included. Each piece's newest such change is
+    judged. It reads git; outside a checkout it finds nothing."""
+    log = _git(root, "log", f"--since={since}T00:00:00", f"-n{depth}", "--format=%x00%h", "--name-only", "--", "apps/*/module.md")  # a bare date is that day at the current hour
+    if not log:
+        return []
+    noted = {p["name"]: [str(n) for n in _as_list(p["module"].get("notes"))] for p in pieces if p["module"]}
+    changes = []  # (sha, piece, path), newest first
+    for chunk in log.decode().split("\0")[1:]:
+        sha, *files = [x for x in chunk.split("\n") if x.strip()]
+        for f in files:
+            m = re.fullmatch(r"apps/([a-z_0-9]+)/module\.md", f)
+            if m and noted.get(m.group(1)):  # a piece with no note at all is flagged as no-notes instead
+                changes.append((sha, m.group(1), f))
+    blobs = _blobs(root, [x for sha, _, f in changes for x in (f"{sha}^:{f}", f"{sha}:{f}")])
+    out, judged = [], set()
+    for sha, piece, f in changes:
+        if piece in judged:
+            continue
+        before, after = _header(blobs.get(f"{sha}^:{f}")), _header(blobs.get(f"{sha}:{f}"))
+        what = list(dict.fromkeys(w for k, w in NOTE_FIELDS.items() if before.get(k) != after.get(k)))
+        if not what:
+            continue
+        judged.add(piece)
+        since_it = f"{sha}^..HEAD" if _git(root, "rev-parse", "-q", "--verify", f"{sha}^") is not None else "HEAD"  # a first commit has no parent
+        if not (_git(root, "log", "-n1", "--format=%h", since_it, "--", *noted[piece]) or b"").strip():
+            out.append(_v(piece, "notes-behind", f"{' and '.join(what)} in {sha}", level="warn"))
+    return out
 
 
 def check_house(pieces: list[dict], known: list[str], framed: dict[str, int], frame_routes: list[str] | None = None) -> list[dict]:
@@ -597,6 +671,9 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
         p["violations"] = vs
         found += vs
     found += check_house(pieces, known, framed, routes_in(core / "web" / "api.py", owner="app"))
+    for w in notes_behind(apps.parent, pieces):
+        next(p for p in pieces if p["name"] == w["piece"])["violations"].append(w)
+        found.append(w)
     for t in sorted(frame_writes(core, kset)):  # the frame doing a piece's job: writing a table a piece owns
         who = [o for o in owners.get(t, []) if o != "frame"]
         if who:
@@ -685,6 +762,9 @@ def main(argv: list[str]) -> int:
             print(f"  new  {v['piece']}: {v['text']}")
     for e in h["fixed"]:
         print(f"  {e['state']} {e['key']}: " + (e.get("note") or "delete its entry in apps/debt.yaml"))
+    for v in h["warnings"]:
+        if v["kind"] in NOTE_KINDS:
+            print(f"  note {v['piece']}: {v['text']}")
     return 0
 
 

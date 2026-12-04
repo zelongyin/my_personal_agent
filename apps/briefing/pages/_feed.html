@@ -1,17 +1,13 @@
-{# Home feed (beta, wiki/notes/home-feed.md): the owl's posts as cards under the scene; a tap opens a post's thread in a
-   sheet, where the owner rates, comments, taps an ask or an action, and the owl answers. feed.js fills it from
-   api/active/feed; Settings, Agent switches it on (kv active.feed). Private only. #}
+{# Home feed (beta, wiki/notes/home-feed.md): the owl's posts as cards over the lab, like the chat (beneath it when the
+   owl is off); a tap opens a post's thread in a sheet, where the owner rates, comments, taps an ask or an action, marks
+   it done, and the owl answers. feed.js fills it from api/active/feed; Settings, Agent switches it on (kv active.feed). #}
 <script>(function(){try{if(localStorage.getItem("pa.feed")!=="1")return}catch(e){return}document.documentElement.classList.add("pa-feed");
 var b=document.getElementById("brief"),k=document.getElementById("act-eye");  /* the chat waits behind its button: no flash before feed.js */
 if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttribute("aria-pressed","true");k.setAttribute("aria-label","Show the chat");k.title="Show the chat"}}})();</script>
 <style>
   .feed{display:none}
-  html.pa-feed #feed{display:block;margin:1rem 0 1.5rem}  /* ids: Home in the owl's mode hides all but the scene (scene.css) */
+  html.pa-feed:not(.pa-active) #feed{display:block;margin:1rem 0 1.5rem}  /* the owl off: the posts sit under the lab */
   html.pa-feed #post-dlg[open]{display:block}
-  /* While the chat waits behind its button, the lab shrinks to a framed picture so the top posts show on the first
-     screen (owner's pick, 2026-12-04); opening the chat brings the full lab back (scene.css). */
-  :root.pa-feed.pa-active .c1:has(>.brief.act.act-hidden){--c1h:min(46svh,calc(100vw * 1448 / 1086));--c1w:calc(var(--c1h) * 1086 / 1448);
-    --c1crop:0px;margin:.35rem auto .2rem;border-radius:.9rem;box-shadow:0 0 0 1px var(--line)}
   html.pa-feed .hero,html.pa-feed #today,html.pa-feed .top-sec,html.pa-feed #today~ol.rows,html.pa-feed .stats,
   html.pa-feed h2.band:has(+ nav.runs),html.pa-feed nav.runs{display:none}
   .feed-hd{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .6rem}
@@ -63,11 +59,56 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     font:inherit;font-size:16px;resize:none}
   .pd-form button{min-height:2.4rem;padding:0 1rem;border:0;border-radius:.8rem;background:var(--accent);color:var(--on-acc);font:600 .9375rem/1 var(--ui);cursor:pointer}
   .pd-st{margin:0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.pd-st:empty{display:none}
+  .q-done{margin-left:auto}
+  .post.going{opacity:.35;transition:opacity .2s}
+  .feed-undo{display:flex;align-items:center;gap:.6rem;margin:0 0 .6rem;padding:.4rem .5rem .4rem .75rem;border:1px solid var(--line);border-radius:.8rem;
+    background:var(--card);font:500 .8125rem/1.3 var(--ui)}
+  .feed-undo[hidden]{display:none}
+  .feed-undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .feed-undo button,.fd-undo{flex:none;min-height:1.9rem;padding:0 .75rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);
+    font:600 .8125rem/1 var(--ui);cursor:pointer}
+  .feed-done{margin:.9rem 0 0}
+  .feed-done[hidden]{display:none}
+  .feed-done>summary{cursor:pointer;color:var(--muted);font:600 .8125rem/1.3 var(--ui)}
+  .feed-done ol{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.35rem}
+  .feed-done li{display:flex;align-items:center;gap:.55rem;padding:.35rem .4rem .35rem .7rem;border:1px solid var(--line);border-radius:.8rem}
+  .fd-open{all:unset;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font:500 .875rem/1.3 var(--ui);
+    text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+  .fd-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .feed-done small{flex:none;color:var(--muted);font:500 .75rem/1 var(--ui)}
+  /* The owl's mode (owner, 2026-12-04): the posts lie over the lab like the chat and scroll inside it, and the buttons at
+     the top right switch between the posts, the Board and the chat, one at a time (feed.js adds the posts button). The
+     panel, the shade and the glass cards copy the Board's and the chat's rules in scene.css. */
+  .act-feedbtn{display:none}
+  :root.pa-feed.pa-active .c1>#feed{display:block;position:absolute;z-index:5;top:0;bottom:0;left:var(--c1crop,0px);right:var(--c1crop,0px);margin:0;
+    overflow-y:auto;overscroll-behavior:contain;padding:3.4rem .7rem 1rem;color:var(--ob-t);
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3rem);mask-image:linear-gradient(to bottom,transparent 0,#000 3rem)}
+  :root.pa-feed.pa-active .c1>#feed[hidden]{display:none}
+  :root.pa-feed.pa-active .c1.feed-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:linear-gradient(to bottom,rgba(3,7,9,.62),rgba(3,7,9,.74))}
+  :root.pa-active .c1>#feed .feed-hd b{color:#fff}
+  :root.pa-active .c1>#feed :is(.feed-hd span,#feed-empty,.feed-done>summary){color:rgba(244,239,228,.72)}
+  :root.pa-active .c1>#feed :is(.post,.feed-undo,.feed-done li){border:1px solid var(--ob-line);border-radius:1rem;background:var(--ob);color:var(--ob-t);
+    -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+  :root.pa-active .c1>#feed .post.unseen{border-color:var(--ob-a)}
+  :root.pa-active .c1>#feed .post-h{color:var(--ob-t)}
+  :root.pa-active .c1>#feed :is(.post-t,.post-meta,.post-kind,.feed-done small){color:var(--ob-m)}
+  :root.pa-active .c1>#feed :is(.post-quick button,.feed-undo button,.fd-undo){background:transparent;border-color:var(--ob-line);color:var(--ob-t)}
+  :root.pa-active .c1>#feed .post-quick button[aria-pressed=true]{border-color:var(--ob-a);color:var(--ob-a)}
+  :root.pa-feed.pa-active .c1>button.act-feedbtn{display:grid;place-items:center;position:absolute;z-index:7;top:.55rem;right:calc(var(--c1crop, 0px) + .7rem + 5.8rem);
+    width:2.4rem;height:2.4rem;margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);
+    box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
+  :root.pa-active .c1>button.act-feedbtn svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  :root.pa-active .c1>button.act-feedbtn[aria-pressed=true]{background:var(--accent);color:var(--on-acc)}
+  :root.pa-active .c1>button.act-feedbtn.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 2px var(--card)}
 </style>
 <section class="feed" id="feed" aria-label="The owl's posts">
   <div class="feed-hd"><b>From the owl</b><span class="small muted" id="feed-st"></span></div>
+  <p class="feed-undo" id="feed-undo" role="status" hidden><span id="feed-undo-t"></span><button type="button" id="feed-undo-b">Undo</button></p>
   <ol class="feed-list" id="feed-list"></ol>
-  <p class="small muted" id="feed-empty" hidden>Nothing new. The owl posts here when something deserves your eyes; the chat opens from the button at the top right.</p>
+  <p class="small muted" id="feed-empty" hidden>Nothing new. The owl posts here when something deserves your eyes; the buttons at the top right switch to the Board and the chat.</p>
+  <details class="feed-done" id="feed-done" hidden><summary id="feed-done-s">Done</summary><ol id="feed-done-list"></ol></details>
 </section>
 <dialog class="post-dlg" id="post-dlg" aria-labelledby="pd-h">
   <button type="button" class="pd-x" id="pd-x" aria-label="Close">×</button>
@@ -79,6 +120,7 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     <div id="pd-chart"></div>
     <p class="pd-src" id="pd-src"></p>
     <div class="pd-acts" id="pd-acts" role="group" aria-label="Act on this post">
+      <button type="button" data-a="done" aria-pressed="false">✓ Done</button>
       <button type="button" data-a="up" aria-pressed="false" aria-label="Useful">👍</button>
       <button type="button" data-a="down" aria-pressed="false" aria-label="Not useful">👎</button>
       <button type="button" data-a="remind" aria-expanded="false">⏰ Remind me</button>

@@ -161,10 +161,12 @@ class FeedOn(BaseModel):
 
 @router.get("/api/active/feed")
 def feed(login: str = Depends(owner_login), c=Depends(conn)):
-    """The owl's posts for the Home feed (the briefing pinned first), with their sources and price lines."""
+    """The owl's posts for the Home feed, newest first, with their sources and price lines; and the ones the owner
+    marked done, folded underneath."""
     from . import feedview
 
-    return {"on": store.feed_on(c), "posts": [feedview.dress(c, p) for p in store.feed(c)]}
+    done = [{k: p.get(k) for k in ("id", "headline", "created_at", "done_at", "comments")} for p in store.feed_done(c)]
+    return {"on": store.feed_on(c), "posts": [feedview.dress(c, p) for p in store.feed(c)], "done": done}
 
 
 @router.post("/api/active/feed")
@@ -202,6 +204,21 @@ def post_comment(post_id: int, m: CommentIn, login: str = Depends(owner_login), 
     if out.get("post"):
         out["post"] = feedview.dress(c, out["post"])
     return out
+
+
+class DoneIn(BaseModel):
+    done: bool = True
+
+
+@router.post("/api/active/posts/{post_id}/done")
+def post_done(post_id: int, m: DoneIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's Done on a post: it folds away under the feed (Done), and Undo brings it back. The owl's next look
+    sees it marked done."""
+    from . import feedview
+
+    if not store.set_done(c, post_id, m.done):
+        raise HTTPException(404, "no such post")
+    return feedview.dress(c, store.post(c, post_id))
 
 
 class ActIn(BaseModel):
