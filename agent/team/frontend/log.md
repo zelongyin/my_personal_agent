@@ -217,3 +217,9 @@
 - Why: a remembered wiki/recipes page (moved to Lab) made the Wiki button forward to Lab.
 - Open: none. Wiki already shows only Devices (ATS); Google Docs later.
 - Owner said: "wiki tab doesn't work, it switch back to lab" (via the architect).
+
+## 2026-12-04 — links on posts
+- Did: feed.js chips under each card (.post-links .lk; site name for articles, ✉ Mail, 📈 SYM, 📅/☑ house pages; 3 max with +N that opens the sheet); the sheet lists all with titles; URLs in post text and thread bubbles linked via text nodes (linked()). feedview: Markets links carry #SYM. Sheet picture max-width:none. Checked at 393px with live posts in Swiss and Pixel-tech owl mode. API restarted.
+- Why: owner asked for links to the matching page or other links on posts.
+- Open: calendar refs link to the Calendar page, not the event.
+- Owner said: "add: link to corresponding page or other links in general for posts, if available."
