@@ -1,14 +1,14 @@
 # wiki/ — the owner's pages
 
 Owner content, versioned with the home. The `wiki` furniture (`apps/wiki/`) renders every file here into the private
-site. The bottom bar has two buttons for it: **Wiki** (knowledge documents: recipes, devices, more kinds later) and **Dev** (the
+site. The bottom bar has two buttons for it: **Lab** (recipes, beside the fridges), **Wiki** (knowledge documents: devices, more kinds later) and **Dev** (the
 house's own writing and records: blog, notes, diary, history, team). Each sub-folder is a tab in its section; a tab appears
 once its folder has a file. Which section a kind belongs to is `SECTION` in `apps/wiki/content.py`; pages live at
 `<section>/<kind>/`.
 
 | folder | section · tab | file | renders as |
 |---|---|---|---|
-| `recipes/` | Wiki · Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
+| `recipes/` | Lab · Recipes | `<slug>.yaml` | a process recipe: step cards (what each step sets) + the full step × parameter grid |
 | `devices/` | Wiki · Devices | `<slug>.md` + pictures | a device page in Markdown; the first `# heading` is its title; pictures beside it (`ats-flux-map.png`) are copied next to the page, so `<img src="ats-flux-map.png">` works; a `<figure class="fig">` gets a white backdrop and opens full size on a tap |
 | `blog/` | Dev · Blog | `<YYYY-MM-DD>-<slug>.md` | an article: YAML frontmatter `title`, `date`, `author`, `summary`, then one `# H1` and `##` sections; the index lists newest first; the page links Notes the text mentions by title |
 | `notes/` | Dev · Notes | `<slug>.md` | a Markdown page; the first `# heading` is its title. Notes are grouped into sub tabs by `notes/groups.yaml`, or by `group: <Name>` in a note's own frontmatter (a first block between `---` lines); unlisted notes go under Other. Code blocks get a Copy button, for prompt templates |

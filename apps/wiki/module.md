@@ -32,7 +32,7 @@ notes: [wiki/notes/furniture.md]
 flow:
   - wait: "On every site build, and when another piece says a page was written"
   - code: "Reads wiki/, the team's memory, every piece's module file and the house's history"
-  - show: "Builds Wiki (Recipes, Devices) and the Dev tabs: Furniture, Blog, Notes (in groups), Diary (by week), History (Changes and Briefings), Team"
+  - show: "Builds Lab (Recipes; Fridges is apps/fridges), Wiki (Devices) and the Dev tabs: Furniture, Blog, Notes (in groups), Diary (by week), History (Changes and Briefings), Team"
   - wait: "Your pin on a note: Notes lists pinned ones first, then newest first"
   - save: "Keeps the pins in the house's key-value store and rebuilds the pages"
   - wait: "Your edit of a recipe on its page, or Bring back on one of its versions"

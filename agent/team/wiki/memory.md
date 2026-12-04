@@ -25,3 +25,4 @@
 - Never `git rm --cached` in the shared tree: a staged deletion was swept into another session's commit (4a249ab) and left main referencing a missing template until d20aaa4.
 - A `<summary>` laid out as a grid with nowrap/ellipsis children needs `grid-template-columns:minmax(0,1fr)` and `min-width:0`, or iPhone Safari widens it past its card (History, 2026-11-25); Chromium screenshots do not show this.
 - Diary pages commit themselves (2026-11-25, back end, 733c2a7): apps/diary saves wiki/diary/<day>.md through `core/gitsave.commit` (path-only commit on main), so the wiki never commits diary pages.
+- Lab section (2026-12-04, 5f7a631, games-and-resource role at the owner's ask): Recipes is filed under "lab" in content.KINDS, pages at lab/recipes/, old wiki/recipes/ addresses redirect; `lab_row()` puts Fridges first; Devices is now Wiki's only kind. Any redirect loop over a section's pages must skip that section's own index.html (it once overwrote wiki/index.html).
