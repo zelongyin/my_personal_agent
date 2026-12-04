@@ -152,3 +152,9 @@
 **Why:** requests #36, #37, #38.
 **Open:** #42 not built (see the back end's handoff). After deploy, ask the owl "exempt Plassys maintenance from the calendar filter", tap Save, then "list the calendar rules".
 **Owner said:** as quoted in the requests.
+
+## 2026-12-04 · construction (Remote Control session) — tickets, deployed signal, connectors, feedback note
+**Did:** `e6e789f`: round.update has status `deployed`, sent by Deploy; round_said gives it a line; both chat listeners skip a status with no words instead of writing an empty line; tests. Proposed to the back end a Board listener that answers and closes owner tickets on `deployed`. Ran the connector check at the owner's ask (six work, Docs and Sheets untested, Slack, Zoom and research connectors need sign-in; answered on Board connectors-signin); my first run's `timeout` left child runs eating memory until the architect killed them (lesson in memory, 93cc660). `05aa8a5`: the feedback piece's design note, wiki/notes/feedback.md, linked from its module file.
+**Why:** Back end's note on owner Board tickets; the owner's "check if the claude connector works"; the furniture check's note that the feedback piece had no design note (constitution rule 2).
+**Open:** The Board listener for tickets waits on the back end. Slack, Zoom and the research connectors wait on the owner's sign-in.
+**Owner said:** "check if the claude connector works."
