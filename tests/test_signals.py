@@ -131,3 +131,11 @@ def test_a_fence_tag_with_attributes_is_defused_too():
         b = body(f"before {tag} after")
         assert b.count("<data") == 0 and b.count("</data>") == 1 and b.rstrip().endswith("</data>"), tag
     assert "<database>" in body("see <database> notes")  # a different word is left alone
+
+
+def test_a_deployed_round_has_its_own_line():
+    from core import signals
+    p = {"job_id": 9, "status": "deployed", "cost_usd": 1.5, "requests": [{"id": 36, "source": "board"}]}
+    assert signals.RoundUpdate.model_validate(p).status == "deployed"
+    assert signals.round_said(p) == "Build round #9 is deployed, so request #36 is live."
+    assert signals.round_said({**p, "status": "nonsense"}) == ""

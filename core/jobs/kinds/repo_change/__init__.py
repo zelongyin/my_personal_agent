@@ -506,6 +506,7 @@ def deploy(conn: sqlite3.Connection, job_id: int, log=print) -> dict:
     # an empty range)
     _save(conn, job_id, p, status=STATUS_DONE, finished_at=_now())
     log(f"  round #{job_id}: deployed {main_now[:7]}..{head[:7]}")
+    tell(conn, job_id, p, "deployed", float(job["cost_usd"] or 0), log=log)  # a chat or a Board ticket can say it is live
     problems = _after(p["deploy"], [("deps_synced", (SYNC or _sync)) if deps else None,
                                     ("cleanup", lambda: _cleanup(tree, branch)), ("rebuild", REBUILD or _rebuild)])
     if problems:

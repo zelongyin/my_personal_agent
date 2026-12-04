@@ -46,7 +46,11 @@ def round_update(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> lis
         if not any(r.get("source") == "active-chat" for r in s.payload.get("requests") or []):
             out.append(Outcome("skipped", "no request from the owl's chat"))
             continue
-        mid = store.add_message(conn, "house", round_said(s.payload))
+        line = round_said(s.payload)
+        if not line:  # a status this chat has no words for
+            out.append(Outcome("skipped", f"nothing to say for {s.payload.get('status')}"))
+            continue
+        mid = store.add_message(conn, "house", line)
         out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
     return out
 

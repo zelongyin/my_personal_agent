@@ -21,7 +21,11 @@ def round_update(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> lis
         if row is None:
             out.append(Outcome("skipped", "no briefing, so no chat to say it in"))
             continue
-        conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (row["day"], round_said(s.payload)))
+        line = round_said(s.payload)
+        if not line:  # a status this chat has no words for
+            out.append(Outcome("skipped", f"nothing to say for {s.payload.get('status')}"))
+            continue
+        conn.execute("INSERT INTO briefing_chat(day, role, text, model) VALUES (?, 'agent', ?, 'house')", (row["day"], line))
         conn.commit()
         out.append(Outcome("acted", f"said in the chat of {row['day']}"))
     return out

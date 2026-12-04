@@ -91,7 +91,7 @@ class RoundUpdate(BaseModel):
     """A construction round started building or finished. A piece that holds a chat may say so to the owner where the
     request was filed. Written by the round runner; the error text may quote the builder's output."""
     job_id: int
-    status: str = Field(pattern=r"^(building|awaiting_approval|done|failed)$")
+    status: str = Field(pattern=r"^(building|awaiting_approval|done|failed|deployed)$")  # deployed: the owner tapped Deploy
     cost_usd: float = 0.0
     cost_label: str = Field(default="", max_length=120)
     error: str = Field(default="", max_length=300)
@@ -128,7 +128,8 @@ def round_said(p: dict) -> str:
     return {"building": f"Build round #{jid} started on request {reqs}. I'll say here when it is done.",
             "awaiting_approval": f"Build round #{jid} is done and ready to review ({cost}). Deploy, Discard or Undo it under Feedback, Construction.",
             "done": f"Build round #{jid} finished with nothing to change ({cost}).",
-            "failed": f"Build round #{jid} failed; see Feedback, Construction."}.get(p.get("status"), "")
+            "failed": f"Build round #{jid} failed; see Feedback, Construction.",
+            "deployed": f"Build round #{jid} is deployed, so request {reqs} is live."}.get(p.get("status"), "")
 
 
 # Kinds the frame itself sends, not a piece: the construction round runner (core/jobs/kinds/repo_change) says when a

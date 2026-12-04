@@ -247,3 +247,13 @@ def test_undo_refuses_an_empty_range_and_a_clash(house, monkeypatch):  # noqa: F
     c.commit()
     with pytest.raises(rc.RoundError, match="no commits recorded"):
         rc.undo(c, jid)
+
+
+def test_deploy_announces_the_round_as_deployed(house, monkeypatch):  # noqa: F811  (the house fixture, imported)
+    """So a chat, or the Board for an owner's ticket, can say the request is live."""
+    c, jid = house["conn"], house["job_id"]
+    monkeypatch.setattr(rc, "BUILDER", builder({"README.md": "x\n", "agent/team/x.md": "h\n"}))
+    worker.run_one(c, worker.claim_next(c))
+    rc.deploy(c, jid)
+    rows = [json.loads(r["payload"]) for r in c.execute("SELECT payload FROM signals WHERE kind = 'round.update' ORDER BY id")]
+    assert [r["status"] for r in rows] == ["building", "awaiting_approval", "deployed"] and rows[-1]["job_id"] == jid
