@@ -39,3 +39,13 @@ items:
   status: 'yes'
   reply: “Yes the settings tool you proposed sounds good.” The owner, in the architect's chat, 2026-11-25.
   replied: '2026-11-25'
+- id: piece-phases
+  title: Trials and workhorses
+  text: Mark each piece as a trial or a workhorse and list them together on Dev, Furniture with how much you used each lately,
+    new pieces starting as trials. Only your tap promotes or revokes a trial; revoking switches it off and keeps its code
+    and data, and nothing is switched off or removed by itself.
+  who: architect
+  since: '2026-12-04'
+  status: open
+  note: 'From your answer in the architect''s chat on Dec 4: keep them together, never remove features automatically. The
+    rule is in the module standard, under phase. A yes here files it for a build round.'

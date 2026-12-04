@@ -30,7 +30,8 @@ This is the mail piece as it would look after its first fix:
 ---
 name: mailbox
 purpose: Sort the owner's mail by what matters to them.
-status: flagged            # standard | beta | flagged | retiring
+status: flagged            # standard | flagged | retiring
+phase: workhorse           # trial | workhorse: the owner's call
 trigger:
   clock: "*:00/30"         # its timer; a model never starts a piece
   listens: []              # signal kinds that start it between clocks
@@ -63,7 +64,8 @@ Quote any value that has a comma in it inside braces or brackets. YAML reads `{a
 What each field means:
 
 - **purpose** is one sentence. If it needs an "and" between two jobs, the piece is two pieces.
-- **status** is standard, beta, flagged or retiring.
+- **status** is standard, flagged or retiring. Beta, the old word for a piece on trial, becomes phase: trial.
+- **phase** is trial or workhorse. A new piece starts as a trial. Dev, Furniture lists trials and workhorses together, each with how much the owner used it lately. Only the owner's tap promotes a trial to a workhorse or revokes it. Revoking switches the piece off and keeps its code and data, so it can come back. Nothing is switched off or removed by itself (owner, 2026-12-04).
 - **trigger** is what starts the piece: a clock, a signal it listens for, or the owner's tap or message. A model never starts a piece.
 - **sources** are what it reads from outside the record, each marked with its origin.
 - **goal** is the prompt and the validated shape the model must return, or none for plain code. The model in this step holds no tools. Its **does** line says in plain words what the model is asked.

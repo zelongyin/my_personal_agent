@@ -310,3 +310,9 @@
 **Why:** The owner wants to try the connectors instead of managing APIs by hand and asked me to automate the test.
 **Open:** The owner's sign-ins; the test report; then a connector-door design for the owner's yes.
 **Owner said:** "I'd like to try the Claude connectors if possible. Managing the APIs manually is not the right thing to do. Can you give me instructions on what I need to do (connect as many as I can), automate the test on your side"
+
+## 2026-12-04 · architect — trials and workhorses
+**Did:** Wrote the owner's decision into the module standard: a `phase` field, trial or workhorse; new pieces start as trials; Dev, Furniture lists both together with recent use; only the owner's tap promotes or revokes; revoking switches a piece off and keeps its code and data; nothing is switched off or removed by itself; beta becomes phase: trial. The auto-mode check refused my recording the owner's chat yes and filing the build request (Undermining Oversight), so I posted Idea `piece-phases` for their tap instead.
+**Why:** The owner said yes to trial pieces, with their amendment.
+**Open:** The owner's tap on `piece-phases`; then a round builds the field, the page and the revoke switch. Fridges, the resource role's new piece, would start as a trial.
+**Owner said:** "Yes it could be good to know which piece is stable workhorses and which are still trial phase which can be revoked. But keep them together, don't automatically remove features."

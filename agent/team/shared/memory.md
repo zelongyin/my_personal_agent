@@ -44,3 +44,4 @@
   file; keep yours true when you change your piece (tables it writes and reads, imports, clock, budget). `make test` fails on new
   debt (`tests/test_furniture.py`): fix it, or correct the module file if it was incomplete, and tell the architect if neither
   can wait. Today's debt is `apps/debt.yaml`; delete an entry when you fix it. Dev, Furniture shows it all; `python -m core.furniture` prints it.
+  An entry's `lines` must equal the checker's count: more reads as a fix, fewer as new debt, and both fail (resource, 2026-12-04).
