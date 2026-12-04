@@ -8,6 +8,10 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .feed{display:none}
   html.pa-feed #feed{display:block;margin:1rem 0 1.5rem}  /* ids: Home in the owl's mode hides all but the scene (scene.css) */
   html.pa-feed #post-dlg[open]{display:block}
+  /* While the chat waits behind its button, the lab shrinks to a framed picture so the top posts show on the first
+     screen (owner's pick, 2026-12-04); opening the chat brings the full lab back (scene.css). */
+  :root.pa-feed.pa-active .c1:has(>.brief.act.act-hidden){--c1h:min(46svh,calc(100vw * 1448 / 1086));--c1w:calc(var(--c1h) * 1086 / 1448);
+    --c1crop:0px;margin:.35rem auto .2rem;border-radius:.9rem;box-shadow:0 0 0 1px var(--line)}
   html.pa-feed .hero,html.pa-feed #today,html.pa-feed .top-sec,html.pa-feed #today~ol.rows,html.pa-feed .stats,
   html.pa-feed h2.band:has(+ nav.runs),html.pa-feed nav.runs{display:none}
   .feed-hd{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .6rem}

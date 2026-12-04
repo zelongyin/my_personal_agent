@@ -34,7 +34,7 @@
       '<span class="post-kind">' + esc(kind(p)) + "</span>" +
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
       spark(p.chart) +
-      '<span class="post-t">' + esc(p.text) + "</span>" +
+      '<span class="post-t">' + esc(p.teaser || p.text) + "</span>" +
       '<span class="post-meta"><span>' + esc(ago(p.active_at || p.created_at)) + "</span>" +
       (p.comments ? "<span>💬 " + p.comments + "</span>" : "") + (verdict(p) > 0 ? "<span>👍</span>" : verdict(p) < 0 ? "<span>👎</span>" : "") +
       (p.cleared ? "<span>🔕 quiet</span>" : "") + "</span></button>" +

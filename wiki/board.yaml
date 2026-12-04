@@ -34,19 +34,33 @@ items:
   note: A one-way copy is designed. The first step then is to see whether the school account lets the house read them, or
     to share them to your Gmail. If the school blocks the house's own sign-in, a large vendor's verified connector may get
     through (Dev, Notes, Similar apps).
-- id: slack-which-workspace
-  title: 'Slack: which workspace?'
-  text: 'The Slack report is up (Dev, Notes, How the agent could work with Slack): say which workspace and channels you mean,
-    and whether you may install an app there, and a read-only Slack piece can be built.'
+- id: home-feed-try
+  title: 'Home feed: try it'
+  text: Home now shows the owl's posts as cards; tap one for its thread. Say what to change, and keep the small framed
+    room (B, now) or the full room (A).
   who: owner
   role: backend
-  since: '2026-11-22'
-  note: Building it also needs your go for a new timer (ops/) and you pasting a Slack token into .env.
+  since: '2026-12-04'
+  note: Switch it off in Settings, Agent, Home feed. The design is in Dev, Notes, Home feed.
+- id: slack-which-workspace
+  title: 'Slack: read through the connector'
+  text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no
+    Slack app, token or .env change.
+  who: agent
+  role: backend
+  since: '2026-12-04'
+  note: 'Default scope: channels you are in, mentions first, no DMs. Reply to change it.'
   replies:
   - text: slack is connected via claude connectors
     'on': '2026-12-04'
     now: true
     at: '11:39'
+  - text: 'Thanks: then no Slack app, token or .env change is needed. The Slack piece will read through the architect''s connector
+      door (a headless run that holds only Slack''s read tools and writes one file the house checks), once the architect''s
+      sign-in test shows Slack works. Default scope: channels you''re in, mentions first, no DMs. Reply here to change that.'
+    'on': '2026-12-04'
+    by: backend
+    at: '11:40'
 - id: owl-requests-after-8
   title: Round 10 built three owl requests; check them
   text: 'Round #10 built #36 (house search), #37 (web reader) and #38 (calendar rule cards); #42 (one settings tool) was left

@@ -248,6 +248,18 @@ def headline_of(m: dict) -> str:
     return h[:1].upper() + h[1:] if words and re.fullmatch(r"[a-z]+", words[0]) else h  # not a name like qibocal-mcp
 
 
+def teaser(text: str, headline: str) -> str:
+    """The card's line under the headline: the text without the headline it begins with, so the card does not say it
+    twice. A headline cut mid-sentence ("…") keeps the whole text."""
+    t = LEAD.sub("", (text or "").strip())
+    h = (headline or "").strip()
+    if h and not h.endswith("\u2026") and t.lower().startswith(h.lower()):
+        rest = t[len(h):].lstrip(" ,;:.!?\n\u2014\u2013-")
+        if rest:
+            return rest[:1].upper() + rest[1:]
+    return (text or "").strip()
+
+
 def comments(conn: sqlite3.Connection, post_id: int) -> list[dict]:
     return [_msg(r) for r in conn.execute(MSG_SQL + " WHERE m.parent_id = ? ORDER BY m.id", (post_id,))]
 
@@ -255,6 +267,7 @@ def comments(conn: sqlite3.Connection, post_id: int) -> list[dict]:
 def _post_row(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     d = _msg(r)
     d["headline"] = headline_of(d)
+    d["teaser"] = teaser(d["text"], d["headline"])
     d["refs"] = json.loads(r["refs"]) if r["refs"] else []
     n, last = conn.execute("SELECT COUNT(*), MAX(created_at) FROM active_messages WHERE parent_id = ?", (r["id"],)).fetchone()
     d["comments"], d["active_at"] = int(n), max(last or "", d["created_at"])

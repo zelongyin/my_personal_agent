@@ -137,3 +137,7 @@ def test_an_older_post_gets_a_headline_and_its_article_picture(conn):
     mid = store.add_message(conn, "agent", "also worth a look: robot dogs won the triage challenge.", refs=["item:7"])
     [p] = [feedview.dress(conn, p) for p in store.feed(conn) if p["id"] == mid]
     assert p["headline"] == "Robot dogs won the triage challenge" and p["pic"] == "https://cdn.test/robot.jpg"
+    assert p["teaser"] == p["text"]  # one sentence: nothing is left after the headline, so the card keeps the text
+    assert store.teaser("heads up: the form is due at noon, same time as group meeting.", "The form is due at noon") \
+        == "Same time as group meeting."
+    assert store.teaser("nvda's off 3% on a DOJ subpoena tied to the probe.", "nvda's off 3% on a DOJ…").startswith("nvda's off")
