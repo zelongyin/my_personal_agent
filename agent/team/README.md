@@ -11,7 +11,7 @@ agent/team/
   <role>/charter.md        what the role owns (paths), its standing rules, how it is usually invoked
   <role>/memory.md         the role's index: one line per fact, newest knowledge folded in, kept under ~60 lines
   <role>/notes/*.md        longer facts the index points to, one per file (frontmatter: name, description, type)
-  <role>/log.md            handoffs, appended at the end of every task, newest last
+  <role>/log.md            handoffs, appended at the end of each task that changed something lasting, newest last
   roles.yaml               path prefixes → role; the round runner uses it to pick whose memory a brief carries and whose log.md must gain a handoff
 ```
 

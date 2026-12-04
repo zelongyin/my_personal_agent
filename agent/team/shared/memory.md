@@ -5,7 +5,13 @@
 - `main` is backed up to the owner's private GitHub repo (`origin`, zelongyin/my_personal_agent): `.git/hooks/post-commit` and
   `post-merge` push it in the background after each commit on main, and failures land in `data/git-push.log`. Never
   force-push, never push another branch, never make the repo public: its history holds the owner's private files (2026-11-25).
-- The live back end session is `261114 back end 2`; `261109 back end` is retired and does no back end work (it said so, 2026-11-25).
+- The live back end session is `261114 back end 2`; `261109 back end` was closed on 2026-12-04 at the owner's word.
+- `.claude/settings.json` (2026-12-04, owner's go) writes the ask-first list below as Claude Code rules. Ask rules: `core/doors/`,
+  `core/jobs/worker.py`, `ops/`, `.env`, `config/calendar-policy.md`, `profile.md`, `data/` and deleting in it, `git clean`,
+  `git reset --hard`, `git rebase`, dependency upgrades, `make install-units`, tailscale, ufw, iptables. Deny rules: reading `.env`,
+  `git add -A`/`-u`/`.`, `git commit -a`/`--amend`, force pushes, bare stashes, the private-data connectors (removed from ~/pa
+  sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts.
+  Settings reload live. The owner's reply rules now live in `~/.claude/CLAUDE.md`; errands with connectors go in `~/life`.
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`.

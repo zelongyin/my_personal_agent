@@ -50,17 +50,21 @@ start read the answers for your role, fold them into your memory, then remove th
 ## The team's memory (agent/team/)
 Sessions are disposable; `agent/team/` is what the house remembers (read `agent/team/README.md`). At the start of
 a task read `shared/memory.md`, your role's `memory.md` and the last three entries of its `log.md`. At the end of
-every task append one handoff to `log.md` (Did / Why / Open / Owner said) and fold durable facts into `memory.md`,
+a task that changed something lasting (code, config, a decision, an open item) append one handoff to `log.md`
+(Did / Why / Open / Owner said); an answer in chat that changed nothing needs none (owner, 2026-12-04). Fold durable facts into `memory.md`,
 one line each, under sixty lines, pruning what went stale. Distilled summaries only, never transcripts; written from
 the owner's requests and your own work, never from fetched content; no secrets. Roles: backend, frontend, wiki,
 construction, resource, architect (direction and decisions; invoked with the strongest model). Commit the memory files by path with the change they belong to.
 
 ## Replies to the owner
-The owner reads on a phone, and a chat opens at the end of its last message. So the reply that ends a task puts the
-details first, in short sections under headings, and ends with a summary of 50 to 100 words by default, in plain
-sentences or short bullets: first what the owner must decide or do, then what changed or was found, then anything that
-failed or is still open. Never leave a decision or a failure only in the details. A reply under 100 words is its own
-summary. Progress notes and messages to other sessions are exempt. The owner asked for this on 2026-11-25.
+The owner's reply rules live in their user memory, `~/.claude/CLAUDE.md`, which every Claude Code session on this
+machine loads, so sessions in any folder follow them (moved there on 2026-12-04). A fork's owner writes their own.
+
+## Claude Code settings (.claude/settings.json)
+The ask-first list above is also written as Claude Code permission rules: ask rules make a session stop for the
+owner's tap, even in auto mode, and deny rules refuse what is never done here (reading `.env`, `git add -A`, amending,
+force-pushing, bare stashes, the mail, calendar and drive connectors). A refusal means find another way or ask the owner.
+Change the file only with the owner's yes (2026-12-04).
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,
