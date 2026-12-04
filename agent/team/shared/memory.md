@@ -12,6 +12,8 @@
   `git add -A`/`-u`/`.`, `git commit -a`/`--amend`, force pushes, bare stashes, the private-data connectors (removed from ~/pa
   sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts.
   Settings reload live. The owner's reply rules now live in `~/.claude/CLAUDE.md`; errands with connectors go in `~/life`.
+- claude.ai connectors: `claude mcp list` misreports sign-in, so ask `python3 ~/life/check_connectors.py status`, which
+  uses a headless run in ~/life. Never test or use the private-data connectors from ~/pa (2026-12-04).
 - Re-read a shared file (`base.html`, `home.html`, `sw.js`, `core/web/build.py`, `tests/conftest.py`, `Makefile`) right before editing it, and tell the front-end role after touching the first four.
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Ask the owner before: deleting data, Tailscale/firewall/proxy changes, upgrading pinned deps, >$1 API spend in one go, editing `.env`, touching `core/doors/`, `core/jobs/worker.py`, `ops/`.

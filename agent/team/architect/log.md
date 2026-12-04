@@ -304,3 +304,9 @@
 **Why:** The owner agreed with my advice and asked me to implement what fits, with more automation since the concepts change fast.
 **Open:** The auto-mode check refused my setting auto as the default mode for new sessions; that switch is the owner's. Trial end dates for new pieces wait for the owner's word. Ideas owl-reads-house, owl-asks-web and owl-settings go at my next task.
 **Owner said:** "I'd like more automation in this project as the concepts are evolving very fast"; "Yes you can close it"; "My thought is the agent home is sort of like the playground to try tasks - correct me if wrong"; "I think you can implement whatever changes that you think best fits. Just write some one-sentence summaries after you've done."
+
+## 2026-12-04 · architect — trying the Claude connectors
+**Did:** Checked the connectors from ~/life: `claude mcp list` calls nine connected, but a headless session sees only Claude Docs; the other 26 need sign-in on claude.ai (Google's and Microsoft's do not take a local sign-in). Wrote `~/life/check_connectors.py` (status, a read-only test per connector, a watcher) and committed it in ~/life's own git; first run: Claude Docs works through a guide call, cost $0.0086. Started the watcher in the background: every five minutes for up to four hours, it exits ten minutes after the last new sign-in so I test and report. Board `connectors-signin` asks the owner to connect.
+**Why:** The owner wants to try the connectors instead of managing APIs by hand and asked me to automate the test.
+**Open:** The owner's sign-ins; the test report; then a connector-door design for the owner's yes.
+**Owner said:** "I'd like to try the Claude connectors if possible. Managing the APIs manually is not the right thing to do. Can you give me instructions on what I need to do (connect as many as I can), automate the test on your side"

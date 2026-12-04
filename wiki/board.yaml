@@ -51,3 +51,12 @@ items:
   role: construction
   since: '2026-11-28'
   note: 'Calendar events re-rank at the next sync, within 15 minutes. Web questions need web search on in the Claude Console (Settings, Capabilities).'
+- id: connectors-signin
+  title: Sign in to the Claude connectors
+  text: Connect Gmail, Calendar, Drive, Slack, Microsoft 365, Zoom and the research connectors at claude.ai/customize/connectors
+    with the account Claude Code uses on this server; a watcher then tests each new one with a read-only call, and the
+    architect reports which work.
+  who: owner
+  role: architect
+  since: '2026-12-04'
+  note: The tests run from ~/life (check_connectors.py); sessions in ~/pa keep the private-data connectors blocked.
