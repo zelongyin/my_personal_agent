@@ -9,3 +9,17 @@
 - Rules the owner relies on: first tap safe, mines placed on the first reveal regardless of earlier flags, hold or right-click flags, flag-mode toggle, chord on numbers, best time per level on the device.
 - Minesweeper CSS sits at the end of `core/web/shell/app.css` (`.ms*` rules, themes under `.ms[data-theme=…]`, mine under `.ms[data-mine=…]`); tell the front-end role after touching it. The whole `.ms` section carries `data-noswipe`.
 - Screenshots: one-shot only. `chrome-headless-shell --headless --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>` starts, shoots and exits. Never leave a browser on a debugging port: mine leaked 163 processes and 1.3 GB between 2026-11-12 and 12-04 and took the box's memory with them. If a debugging port is unavoidable (clicking, measuring computed styles): `timeout 600 chrome-headless-shell … &` then `kill -- -$!`, which stops the tree because timeout leads its own process group (tested 2026-12-04). Never match processes by a command-string pattern to check or kill: `pgrep -f`/`ps | grep` also match the shell running your own command, which is why the old cleanup looked like it had worked. The host has no emoji font, so flags and bombs render as boxes in a screenshot only.
+- The fridge piece (`apps/fridges/`) reads only `https://fleet.circuitqed.com`'s own API: `/api/fleet` for the
+  current readings and `/api/fleet/sparks` for 24 h of history (96 points per stage, `base` and `4k`). `run.py`
+  fetches both every 10 minutes into `data/fridges.json`; `build.py` reads that file and never touches the network,
+  so a site build works offline and keeps the last good reading when the lab's API is down.
+- Three cryostats report a current base reading but no base history (bf4, linqs-bf4, whistler). Their tile shows no
+  sparkline, which is the honest render; the 4 K chart is still there behind a tap. Do not substitute one stage's
+  trace for another's number.
+- Two chart bugs worth not repeating, both found by looking at the render and neither by a test: autoscaling turns
+  instrument noise into a mountain (`FLAT_REL = 0.004` draws a trace flat when its whole range is a rounding error on
+  the value), and a change written in the wrong unit reads as an emergency ("+953.1 mK" beside "98.2 K"), so
+  `change_text` scales by the larger of the reading and the move.
+- Chart ink must be measured, not judged: the first sparkline mix passed dark and failed light at 2.71 against the
+  3:1 floor. Resolve colours through a canvas, never by parsing an `oklab()` string as RGB, and sweep all 7 styles ×
+  light and dark. 62% ink into the surface clears every combination (4.30–7.84).
