@@ -19,13 +19,64 @@
     return isNaN(m) ? "" : m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
   }
   function kind(p) { return p.mine ? "You" : p.pinned ? "Morning briefing" : (p.sources && p.sources[0] ? p.sources[0].label : "The owl"); }
-  function spark(c, tall) {  // a price line for a market post: the closes of the last weeks, green up, red down
+  // A market post's price line (owner, 2026-12-04: "more compact, more professional, a few key specs"): the closes as a
+  // line over a soft fill, a dashed line at the first close so the move reads at a glance, a dot on the last close, and
+  // beside it the price, the day's move and the period's move. The opened post draws it taller, with its high, low and
+  // dates, the day's range, volume when it is unusual, and a finger scrub.
+  var gid = 0;
+  function pct(a, b) { return b ? (a / b - 1) * 100 : 0; }
+  function sgn(x, d) { return (x > 0 ? "▲ " : x < 0 ? "▼ " : "") + Math.abs(x).toFixed(d == null ? 1 : d) + "%"; }
+  function num(x) { return x >= 1000 ? x.toLocaleString(undefined, { maximumFractionDigits: 0 }) : x >= 10 ? x.toFixed(2) : x.toPrecision(3); }
+  function day(s) { var d = new Date(s + "T12:00:00"); return isNaN(d) ? s : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  function geom(v, h) {
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), pad = (hi - lo) * 0.08 || 1, w = 100;
+    function y(x) { return h - (x - lo + pad) / (hi - lo + 2 * pad) * h; }
+    var pts = v.map(function (x, i) { return [i * w / (v.length - 1), y(x)]; });
+    return { lo: lo, hi: hi, y: y, pts: pts, d: pts.map(function (q, i) { return (i ? "L" : "M") + q[0].toFixed(2) + " " + q[1].toFixed(2); }).join("") };
+  }
+  function spark(c, tall) {
     if (!c || !c.closes || c.closes.length < 2) return "";
-    var v = c.closes, lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), w = 100, h = tall ? 30 : 20, d = "";
-    v.forEach(function (x, i) { d += (i ? "L" : "M") + (i * w / (v.length - 1)).toFixed(1) + " " + (h - 2 - (hi === lo ? h / 2 : (x - lo) / (hi - lo) * (h - 4))).toFixed(1); });
-    var down = v[v.length - 1] < v[0];
-    return '<svg class="spark' + (down ? " down" : "") + '" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="' +
-      esc(c.symbol + " over " + v.length + " days, " + (down ? "down" : "up")) + '"><path d="' + d + '"/></svg>';
+    var v = c.closes, n = v.length, last = v[n - 1], d1 = pct(last, v[n - 2]), dn = pct(last, v[0]);
+    var h = tall ? 40 : 24, g = geom(v, h), id = "pa-sg" + (++gid), dir = dn < 0 ? "down" : "up", end = g.pts[n - 1];
+    var svg = '<svg class="sp-svg" viewBox="0 0 100 ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id +
+      '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
+      '<path class="sp-area" fill="url(#' + id + ')" d="' + g.d + "L100 " + h + "L0 " + h + 'Z"/>' +
+      '<line class="sp-base" x1="0" x2="100" y1="' + g.y(v[0]).toFixed(2) + '" y2="' + g.y(v[0]).toFixed(2) + '"/>' +
+      '<path class="sp-line" d="' + g.d + '"/></svg>' +
+      '<i class="sp-dot" style="left:100%;top:' + (end[1] / h * 100).toFixed(1) + '%"></i>';
+    var label = c.symbol + " " + num(last) + ", " + (d1 < 0 ? "down " : "up ") + Math.abs(d1).toFixed(1) + "% on the day, " +
+      (dn < 0 ? "down " : "up ") + Math.abs(dn).toFixed(1) + "% over " + n + " days";
+    var span = c.dates && c.dates.length === n ? Math.round((new Date(c.dates[n - 1]) - new Date(c.dates[0])) / 864e5) : n;  // calendar days, not trading days
+    var per = span >= 14 ? Math.round(span / 7) + "w" : span + "d";
+    label = label.replace("over " + n + " days", "over " + per.replace("w", " weeks").replace("d", " days"));
+    var specs = '<span class="sp-px">' + num(last) + "</span>" +
+      '<span class="sp-ch ' + (d1 < 0 ? "down" : "up") + '">' + sgn(d1) + "</span>" +
+      '<span class="sp-pd">' + per + " " + sgn(dn, 0).replace(/[▲▼] /, dn < 0 ? "−" : "+") + "</span>";
+    if (!tall) return '<span class="spk ' + dir + '" role="img" aria-label="' + esc(label) + '"><span class="sp-plot">' + svg + '</span><span class="sp-specs">' + specs + "</span></span>";
+    var vol = c.volume && c.volume_avg ? c.volume / c.volume_avg : 0, extra = [];
+    if (c.high && c.low) extra.push("Day " + num(c.low) + "–" + num(c.high));
+    if (vol >= 1.5 || (vol && vol <= 0.5)) extra.push("Vol " + vol.toFixed(1) + "× avg");
+    return '<div class="spk tall ' + dir + '" role="img" aria-label="' + esc(label) + '"><div class="sp-head"><b class="sp-sym">' + esc(c.symbol) + "</b>" + specs + "</div>" +
+      '<div class="sp-plot" data-closes="' + esc(v.join(",")) + '" data-dates="' + esc((c.dates || []).join(",")) + '" data-h="' + h + '">' + svg +
+      '<span class="sp-hi" style="top:' + (g.y(g.hi) / h * 100).toFixed(1) + '%">' + num(g.hi) + '</span><span class="sp-lo" style="top:' + (g.y(g.lo) / h * 100).toFixed(1) + '%">' + num(g.lo) + "</span>" +
+      '<i class="sp-cross" hidden></i><span class="sp-tip" hidden></span></div>' +
+      '<div class="sp-foot"><span>' + esc(day(c.dates[0])) + "</span>" + (extra.length ? "<span>" + esc(extra.join(" · ")) + "</span>" : "") +
+      "<span>" + esc(day(c.dates[n - 1])) + "</span></div></div>";
+  }
+  function scrub(box) {  // a finger or a pointer on the opened post's chart shows that day's close
+    var plot = box.querySelector(".sp-plot[data-closes]"); if (!plot) return;
+    var v = plot.dataset.closes.split(",").map(Number), ds = plot.dataset.dates.split(","), h = +plot.dataset.h, g = geom(v, h);
+    var cross = plot.querySelector(".sp-cross"), tip = plot.querySelector(".sp-tip"), dot = plot.querySelector(".sp-dot");
+    function at(e) {
+      var r = plot.getBoundingClientRect(), i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (v.length - 1)), q = g.pts[i];
+      cross.hidden = tip.hidden = false; cross.style.left = q[0] + "%"; dot.style.left = q[0] + "%"; dot.style.top = (q[1] / h * 100) + "%";
+      tip.textContent = day(ds[i]) + " · " + num(v[i]) + " · " + sgn(pct(v[i], v[0]));
+      tip.style.left = Math.min(Math.max(q[0], 18), 82) + "%";
+    }
+    function off() { cross.hidden = tip.hidden = true; var q = g.pts[v.length - 1]; dot.style.left = "100%"; dot.style.top = (q[1] / h * 100) + "%"; }
+    plot.addEventListener("pointerdown", function (e) { plot.setPointerCapture && plot.setPointerCapture(e.pointerId); at(e); });
+    plot.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || e.buttons) at(e); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (k) { plot.addEventListener(k, off); });
   }
   // A post's links (owner, 2026-12-04): each source as a small chip, an article by its site, a house page by its name
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
@@ -162,7 +213,7 @@
     $("pd-kind").textContent = kind(p);
     $("pd-h").textContent = p.headline + (p.pushed ? " 🔔" : "");
     linked($("pd-text"), p.text);
-    $("pd-chart").innerHTML = spark(p.chart, true);
+    $("pd-chart").innerHTML = spark(p.chart, true); scrub($("pd-chart"));
     $("pd-src").innerHTML = links(p, 0);
     var v = verdict(p);
     $("pd-acts").querySelector('[data-a="up"]').setAttribute("aria-pressed", String(v > 0));

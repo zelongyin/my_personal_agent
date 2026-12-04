@@ -594,8 +594,7 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
 #feed .post-kind{display:block;font:650 .6875rem/1.2 var(--ui);letter-spacing:.06em}
 #feed .post-kind::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin-right:.4rem;vertical-align:.1em;border-radius:50%;background:currentColor;opacity:.7}
 #feed .post-h{margin-top:.25rem;font:700 1rem/1.28 var(--font);letter-spacing:-.005em;text-wrap:pretty}
-#feed .post-open>.spark{width:calc(100% - 1.7rem);height:1.4rem;margin-top:.3rem}
-#feed .spark path{stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#feed .post-open>.spk{margin-top:.4rem;margin-bottom:.1rem}
 #feed .post-t{margin-top:.25rem;font-size:.9rem;line-height:1.38;-webkit-line-clamp:2}
 #feed .post-meta{margin:0;font:500 .75rem/1.2 var(--ui)}
 #feed .post-quick{align-items:center;gap:.3rem;padding:.35rem .6rem .4rem .85rem;border-top:1px solid color-mix(in oklab,currentColor 12%,transparent)}

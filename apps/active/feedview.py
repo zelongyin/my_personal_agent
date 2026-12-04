@@ -38,13 +38,17 @@ def chart(conn: sqlite3.Connection, refs: list[str], days: int = 30) -> dict | N
     if not sym:
         return None
     try:
-        rows = conn.execute("SELECT date, close FROM prices WHERE symbol = ? ORDER BY date DESC LIMIT ?", (sym, days)).fetchall()
+        rows = conn.execute("SELECT date, close, high, low, volume FROM prices WHERE symbol = ? ORDER BY date DESC LIMIT ?",
+                            (sym, days)).fetchall()
     except sqlite3.OperationalError:
         return None
     if len(rows) < 2:
         return None
     rows = list(reversed(rows))
-    return {"symbol": sym, "dates": [r["date"] for r in rows], "closes": [round(float(r["close"]), 4) for r in rows]}
+    last, vols = rows[-1], [r["volume"] for r in rows[-21:-1] if r["volume"]]
+    return {"symbol": sym, "dates": [r["date"] for r in rows], "closes": [round(float(r["close"]), 4) for r in rows],
+            "high": last["high"], "low": last["low"],  # the last day's range, and its volume against the days before it
+            "volume": last["volume"], "volume_avg": round(sum(vols) / len(vols)) if vols else None}
 
 
 def picture(conn: sqlite3.Connection, keys: list[str]) -> str | None:

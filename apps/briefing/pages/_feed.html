@@ -39,14 +39,34 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .post-quick button small{margin-left:.15rem;font:600 .6875rem/1 var(--ui)}
   .post-quick .post-links{flex:1;min-width:0;padding:0;flex-wrap:nowrap;overflow:hidden;margin-right:.2rem}
   .post-quick .lk{display:block;flex:0 1 auto;min-width:0;max-width:9.5rem;min-height:0;line-height:1.7rem}
-  #pd-chart .spark{height:2.6rem}
   .post-quick .lk.more{flex:none;min-width:0;padding:0 .5rem}
   .post-quick button,.pd-acts button,.pd-asks button{min-height:2rem;padding:0 .65rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);
     color:var(--fg);font:500 .8125rem/1 var(--ui);cursor:pointer}
   .post-quick button[aria-pressed=true],.pd-acts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-  .spark{display:block;width:100%;height:1.7rem}
-  .spark path{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
-  .spark.down path{stroke:var(--bad)}
+  /* the price line (feed.js spark): line, soft fill, dashed start level, end dot; specs beside it in text colours */
+  .spk{display:flex;align-items:center;gap:.75rem;min-width:0}
+  .spk.up{color:var(--ok,#1f8a4c)}.spk.down{color:var(--bad)}
+  .sp-plot{position:relative;flex:1;min-width:0;height:2.1rem}
+  .sp-svg{display:block;width:100%;height:100%;overflow:visible}
+  .sp-line{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .sp-base{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3;opacity:.7;vector-effect:non-scaling-stroke}
+  .sp-dot{position:absolute;width:.5rem;height:.5rem;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card);pointer-events:none}
+  .sp-specs{flex:none;display:grid;justify-items:end;gap:.1rem;font-family:var(--ui);font-variant-numeric:tabular-nums}
+  .sp-px{font:700 .9375rem/1.1 var(--ui);color:var(--fg)}
+  .sp-ch{font:650 .75rem/1.1 var(--ui)}
+  .sp-pd{font:500 .6875rem/1.1 var(--ui);color:var(--muted)}
+  .spk.tall{display:block;margin:.2rem 0 .7rem}
+  .sp-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .6rem;font-variant-numeric:tabular-nums}
+  .sp-head .sp-sym{font:700 .8125rem/1.2 var(--ui);letter-spacing:.04em;color:var(--muted)}
+  .sp-head .sp-px{font-size:1.25rem}.sp-head .sp-ch{font-size:.875rem}.sp-head .sp-pd{font-size:.8125rem}
+  .spk.tall .sp-plot{height:6rem;margin:.5rem 3rem .3rem 0;touch-action:pan-y;cursor:crosshair}
+  .sp-hi,.sp-lo{position:absolute;right:-3rem;width:2.7rem;color:var(--muted);font:500 .6875rem/1 var(--ui);font-variant-numeric:tabular-nums}
+  .sp-hi,.sp-lo{transform:translateY(-50%)}
+  .sp-cross{position:absolute;top:0;bottom:0;width:1px;background:currentColor;opacity:.45;pointer-events:none}
+  .sp-cross[hidden],.sp-tip[hidden]{display:none}
+  .sp-tip{position:absolute;top:-.35rem;transform:translate(-50%,-100%);padding:.2rem .45rem;border-radius:.4rem;background:var(--fg);color:var(--bg);
+    font:600 .6875rem/1.2 var(--ui);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+  .sp-foot{display:flex;justify-content:space-between;gap:.5rem;margin-right:3rem;color:var(--muted);font:500 .6875rem/1.2 var(--ui);font-variant-numeric:tabular-nums}
   .post-dlg{width:min(100% - 1rem,40rem);max-height:92vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--fg);
     box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
   .post-dlg::backdrop{background:rgba(0,0,0,.5)}
@@ -131,6 +151,9 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   :root.pa-active .c1>#feed .post-h{color:var(--ob-t)}
   :root.pa-active .c1>#feed :is(.post-t,.post-meta,.post-kind,.feed-done small){color:var(--ob-m)}
   :root.pa-active .c1>#feed :is(.post-quick button,.feed-undo button,.fd-undo){background:transparent;border-color:var(--ob-line);color:var(--ob-t)}
+  :root.pa-active .c1>#feed .sp-px{color:var(--ob-t)}
+  :root.pa-active .c1>#feed :is(.sp-pd,.sp-base){color:var(--ob-m);stroke:var(--ob-m)}
+  :root.pa-active .c1>#feed .sp-dot{box-shadow:0 0 0 2px var(--ob)}
   :root.pa-active .c1>#feed .lk{background:transparent;border-color:var(--ob-line);color:var(--ob-a)}
   :root.pa-active .c1>#feed .lk.more{color:var(--ob-m)}
   :root.pa-active .c1>#feed .post-quick button[aria-pressed=true]{border-color:var(--ob-a);color:var(--ob-a)}
