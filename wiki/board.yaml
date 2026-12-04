@@ -39,19 +39,6 @@ items:
     'on': '2026-12-04'
     now: true
     at: '12:56'
-- id: home-feed-try
-  title: 'Home feed: try it'
-  text: Home shows the owl's posts over the lab, newest first; the top-right buttons switch posts, Board and chat. Tap a post
-    for its thread, ✓ Done to fold it away (Undo under the feed). Say what to change.
-  who: owner
-  role: backend
-  since: '2026-12-04'
-  note: Switch it off in Settings, Agent, Home feed. The design is in Dev, Notes, Home feed.
-  replies:
-  - text: Yes I tried it looks good. I’ll update in Claude code
-    'on': '2026-12-04'
-    now: true
-    at: '12:55'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack

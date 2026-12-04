@@ -44,3 +44,41 @@ def review(sid: str, r: SuggestionReview, login: str = Depends(owner_login), c=D
         role = it["who"] if it["who"] in ("backend", "frontend", "wiki", "construction", "resource") else None
         it["inbox_id"] = construction.file_request(c, login, text, source="ideas", context={"idea": it["id"], "who": it["who"]}, role=role)
     return sg.progress(c, [it])[0]
+
+
+# ---- the owner's own tickets (owner, 2026-12-04): raised from Home, sent to one role, answered in the ticket's thread --
+
+class TicketIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    role: str = Field(pattern="^(backend|frontend|wiki|construction|resource|architect)$")
+    route: str = Field(default="now", pattern="^(now|queue)$")  # now: the role's live session; queue: the next build round
+
+
+@router.post("/api/tickets")
+def raise_ticket(t: TicketIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner raises a ticket on the Board for one role. "now" sends it to that role's live session (and its inbox
+    file), which acts and answers in the ticket's thread; "queue" files it for the next build round instead, and the
+    role only hears that it is queued. Saved in git as the owner's change."""
+    import datetime as dt
+
+    from core.items import clean_lines
+
+    from . import board
+
+    said = clean_lines(t.text)
+    if not said:
+        raise HTTPException(422, "say something")
+    queue = t.route == "queue"
+    with gitsave.owner_change([board.FILE], f"owner: new Board ticket for {t.role}"):
+        it = board.raise_ticket(said, t.role, queue=queue, at=dt.datetime.now().strftime("%H:%M"))
+    if queue:
+        it["inbox_id"] = construction.file_request(c, login, f"A ticket the owner raised on the Board (“{it['title']}”, {it['id']}): {said}",
+                                                   source="board", context={"board_item": it["id"]}, role=t.role)
+        note = (f"FYI, the owner raised Board ticket “{it['title']}” ({it['id']}) for the next build round, as request "
+                f"#{it['inbox_id']}: {said} Do not work on it in this session; the build round takes it.")
+    else:
+        note = (f"The owner raised a ticket for you on the Board; act on it now: “{it['title']}” ({it['id']}): {said} "
+                f"Answer in its thread when done or when you need them: python -m apps.board.say {it['id']} {t.role} \"…\", "
+                f"then make site.")
+    it["notified"] = sessions.notify_role(t.role, note)
+    return it

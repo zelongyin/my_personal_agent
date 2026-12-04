@@ -473,3 +473,10 @@
 **Why:** the owner's requests of 2026-12-04 (feed, panels, Done, newest first, dev docs).
 **Open:** the 11-28 flight time-zone bug (mail events read a printed time as local; DL1732 shows 21:35 PT, not 18:35) is still in my inbox. Eleven pieces have no design note yet (warnings on Dev, Furniture). A fresh browser shows no Board button until the owl's mode is in its localStorage (scene.js runs before briefing.js; frontend's).
 **Owner said:** "I'd like to make the beta version (active agent) the default"; a Twitter-like Home with headlines, pictures, threads and pushes marked; "Option to clear a post… folded I can still see and undo"; "check posts always new first"; "tweet mode just overlap on top of the home page background scene… The top right buttons toggle between the post/board(tickets)/chat panels."
+
+## 2026-12-04 · back end ("261114 back end 2"): raise a post or a ticket from Home
+**Read first:** the earlier handoff today; `wiki/notes/home-feed.md`.
+**Did:** + New on the feed (and + New ticket on the Board) opens one sheet. A post for the owl: POST /api/active/posts writes it (model `owner-post`, out of the chat) and the owl answers in its thread with the chat's tools (`reply.say(asked_id=)`). A ticket for a role: POST /api/tickets (apps/board/routes.py) writes a Board item (`board.raise_ticket`: `by: owner`, `ticket-MMDD-N`, `route` now|queue) and sends it to the role's inbox and live session with the command to answer, or files it for the next build round; `say.py` pushes the agent's answer to the owner's phone. The Board shows "you → role" and ⚡ until answered; owner tickets don't count toward the ten. Shared memory says how to answer one. Design note updated with a flow figure.
+**Why:** the owner's ask: "give me the option to raise a post or tickets - and it can trigger the agents which they'll act and leave a reply."
+**Open:** the flight time-zone bug (inbox, 11-28). A ticket "now" to a role with no live session waits in its inbox file until a session starts.
+**Owner said:** "give me the option to raise a post or tickets - and it can trigger the agents which they'll act and leave a reply."

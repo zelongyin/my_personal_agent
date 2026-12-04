@@ -18,7 +18,7 @@
     var t = new Date(String(iso || "").replace(" ", "T") + (/Z$|[+-]\d\d:?\d\d$/.test(iso || "") ? "" : "Z")), m = Math.round((Date.now() - t) / 60000);
     return isNaN(m) ? "" : m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
   }
-  function kind(p) { return p.pinned ? "Morning briefing" : (p.sources && p.sources[0] ? p.sources[0].label : "The owl"); }
+  function kind(p) { return p.mine ? "You" : p.pinned ? "Morning briefing" : (p.sources && p.sources[0] ? p.sources[0].label : "The owl"); }
   function spark(c, tall) {  // a price line for a market post: the closes of the last weeks, green up, red down
     if (!c || !c.closes || c.closes.length < 2) return "";
     var v = c.closes, lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), w = 100, h = tall ? 30 : 20, d = "";
@@ -30,7 +30,7 @@
   function verdict(p) { return (p.feedback && p.feedback.verdict) || 0; }
   function card(p, seen) {
     var li = document.createElement("li");
-    li.className = "post" + (p.pinned ? " pinned" : "") + (p.id > seen && !p.pinned ? " unseen" : "");
+    li.className = "post" + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (p.id > seen && !p.pinned && !p.mine ? " unseen" : "");
     li.dataset.id = p.id;
     li.innerHTML = '<button type="button" class="post-open">' +
       (p.pic ? '<img class="post-pic" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '">' : "") +
@@ -54,7 +54,7 @@
     list.innerHTML = "";
     posts.forEach(function (p) { list.appendChild(card(p, seen)); });
     empty.hidden = posts.length > 0;
-    fresh = posts.filter(function (p) { return p.id > seen && !p.pinned; }).length;
+    fresh = posts.filter(function (p) { return p.id > seen && !p.pinned && !p.mine; }).length;
     st.textContent = fresh ? fresh + " new" : "";
     mark();
     setTimeout(function () {  // seen once it has been in view a moment
@@ -164,7 +164,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   function comment(text) {
-    if (!current || !text.trim()) return;
+    if (!current || !current.id || !text.trim()) return;
     var id = current.id;
     thread.appendChild(bubble({ role: "owner", text: text }));
     var w = document.createElement("li"); w.className = "ai wait"; w.textContent = "The owl is thinking…"; thread.appendChild(w);
@@ -216,7 +216,7 @@
     open(id).then(function () { if (qb) q.focus(); });
   });
   $("pd-acts").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-a]"); if (!b || !current) return;
+    var b = e.target.closest("button[data-a]"); if (!b || !current || !current.id) return;
     var a = b.dataset.a;
     if (a === "up" || a === "down") { rate(current.id, a === "up" ? 1 : -1).then(function () { return open(current.id); }).catch(function () { pst.textContent = "Couldn’t save that."; }); return; }
     if (a === "remind") { var m = $("pd-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
@@ -247,6 +247,62 @@
   $("pd-asks").addEventListener("click", function (e) { var b = e.target.closest("button[data-ask]"); if (b) comment(b.dataset.ask); });
   form.addEventListener("submit", function (e) { e.preventDefault(); var t = q.value; q.value = ""; comment(t); });
   q.addEventListener("keydown", function (e) { if (window.paEnterSends ? window.paEnterSends(e) : (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); form.requestSubmit(); } });
+  // ---- raise a post for the owl, or a ticket for the team (owner, 2026-12-04) -------------------------------------
+  var rz = $("raise-dlg"), rzq = $("rz-q"), rzst = $("rz-st"), rzb = $("rz-send");
+  var ROLE = { backend: "Back end", frontend: "Front end", wiki: "Wiki", resource: "Resource", construction: "Construction", architect: "the architect" };
+  function rzKind() { var c = rz.querySelector('input[name="rz-k"]:checked'); return c ? c.value : "post"; }
+  function rzMode() {
+    var tk = rzKind() === "ticket";
+    $("rz-tk").hidden = !tk; rzb.textContent = tk ? "Send the ticket" : "Post";
+    rzq.placeholder = tk ? "What should the team build, fix or look into?" : "Ask the owl, or tell it what to look into…";
+    $("rz-hint").textContent = tk ? "The role you pick works on it and answers in the ticket's thread on the Board, and your phone hears when it does."
+      : "The owl answers in the post's thread with its tools, and drafts a calendar entry, reminder or mail rule for your tap when one helps.";
+  }
+  function raiseOpen(mode) {
+    var r = rz.querySelector('input[name="rz-k"][value="' + (mode === "ticket" ? "ticket" : "post") + '"]'); if (r) r.checked = true;
+    var last = ls("pa.raise.role"); if (last && ROLE[last]) $("rz-role").value = last;
+    rzst.textContent = ""; rzMode();
+    if (!rz.open) { try { rz.showModal(); } catch (e) { rz.setAttribute("open", ""); } }
+    setTimeout(function () { rzq.focus(); }, 60);
+  }
+  window.paRaise = { open: raiseOpen };
+  function sent(r) { return r.json().catch(function () { return {}; }).then(function (j) {
+    if (!r.ok) throw new Error((j && typeof j.detail === "string" && j.detail) || "failed (" + r.status + ")"); return j; }); }
+  function showBoard() { if (!scene || scene.classList.contains("board-open")) return; var bb = scene.querySelector(".act-boardbtn"); if (bb) bb.click(); }
+  $("feed-new").addEventListener("click", function () { raiseOpen("post"); });
+  rz.addEventListener("change", function (e) { if (e.target.name === "rz-k") rzMode(); });
+  $("rz-x").addEventListener("click", function () { rz.close(); });
+  rz.addEventListener("click", function (e) { if (e.target === rz) rz.close(); });
+  $("rz-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = rzq.value.trim();
+    if (!text) { rzst.textContent = "Say what you want first."; return; }
+    rzb.disabled = true;
+    if (rzKind() === "ticket") {
+      var role = $("rz-role").value, route = $("rz-route").value;
+      ls("pa.raise.role", role); rzst.textContent = "Sending…";
+      fetch(api + "tickets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, role: role, route: route }) })
+        .then(sent).then(function () {
+          rzq.value = "";
+          rzst.textContent = route === "queue" ? "Queued for the next build round." : "Sent to " + ROLE[role] + " ⚡ It answers in the ticket's thread.";
+          if (window.paBoard && window.paBoard.reload) window.paBoard.reload();
+          setTimeout(function () { if (rz.open) rz.close(); showBoard(); }, 1500);
+        })
+        .catch(function (er) { rzst.textContent = "Not sent: " + er.message; })
+        .then(function () { rzb.disabled = false; });
+      return;
+    }
+    // a post: it opens in its own thread at once, and the owl's answer follows there
+    rz.close(); rzq.value = "";
+    if (!dlg.open) { try { dlg.showModal(); } catch (er) { dlg.setAttribute("open", ""); } }
+    draw({ id: 0, headline: text.split("\n")[0].slice(0, 90), text: text, mine: true, thread: [], sources: [] });
+    var w = document.createElement("li"); w.className = "ai wait"; w.textContent = "The owl is on it…"; thread.appendChild(w);
+    form.querySelector("button").disabled = true;
+    fetch(api + "active/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) })
+      .then(sent).then(function (p) { draw(p); history.replaceState(null, "", "#post-" + p.id); load(); })
+      .catch(function (er) { w.className = "note"; w.textContent = "Not posted: " + er.message; rzq.value = text; })
+      .then(function () { form.querySelector("button").disabled = false; rzb.disabled = false; });
+  });
   $("pd-x").addEventListener("click", close);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
   dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });

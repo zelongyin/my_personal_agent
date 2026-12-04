@@ -188,6 +188,30 @@ def post_view(post_id: int, login: str = Depends(owner_login), c=Depends(conn)):
     return feedview.dress(c, p)
 
 
+class PostIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/active/posts")
+def post_new(m: PostIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's own post on the feed (owner, 2026-12-04): written at once, then the owl answers in its thread with the
+    chat's tools, so what it can do (a calendar entry, a reminder, a look in the house or on the web) shows there. If it
+    cannot answer now, the thread says why."""
+    from core.items import clean_lines
+
+    from . import feedview, reply
+
+    q = clean_lines(m.text)[:2000]
+    if not q:
+        raise HTTPException(422, "say something")
+    pid = store.add_message(c, "owner", q, model=store.OWNER_POST)
+    try:
+        reply.say(c, q, login=login, thread_of=pid, asked_id=pid)
+    except reply.ReplyError as e:
+        store.add_message(c, "house", f"Not answered yet: {e}", parent_id=pid)
+    return feedview.dress(c, store.post(c, pid))
+
+
 class CommentIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 

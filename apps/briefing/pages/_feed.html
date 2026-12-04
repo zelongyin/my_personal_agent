@@ -60,6 +60,26 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .pd-form button{min-height:2.4rem;padding:0 1rem;border:0;border-radius:.8rem;background:var(--accent);color:var(--on-acc);font:600 .9375rem/1 var(--ui);cursor:pointer}
   .pd-st{margin:0;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.pd-st:empty{display:none}
   .q-done{margin-left:auto}
+  .feed-new{margin-left:auto;min-height:2rem;padding:0 .8rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);
+    font:600 .8125rem/1 var(--ui);cursor:pointer}
+  .post.mine{border-left:3px solid var(--accent)}
+  #raise-dlg[open]{display:block}  /* also on Dev's Board look-alike in the lab, so not tied to the feed's switch */
+  .rz-kind{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 2.4rem .55rem 0}
+  .rz-kind label{position:relative;display:inline-flex;align-items:center;min-height:2.2rem;padding:0 .85rem;border:1px solid var(--line);border-radius:999px;
+    cursor:pointer;font:500 .875rem/1 var(--ui)}
+  .rz-kind label:has(input:checked){border-color:var(--accent);color:var(--accent);font-weight:600}
+  .rz-kind label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .rz-kind input{position:absolute;opacity:0;pointer-events:none}
+  .rz-hint{margin:0 0 .5rem;color:var(--muted);font:500 .8125rem/1.4 var(--ui)}
+  .rz textarea{display:block;width:100%;box-sizing:border-box;min-height:5.5rem;padding:.55rem .65rem;border:1px solid var(--line);border-radius:.8rem;
+    background:var(--bg);color:var(--fg);font:inherit;font-size:16px;resize:vertical}
+  .rz-tk{display:grid;gap:.4rem;margin:.55rem 0 0}
+  .rz-tk[hidden]{display:none}
+  .rz-tk label{display:flex;align-items:center;gap:.55rem;font:500 .875rem/1.3 var(--ui)}
+  .rz-tk select{flex:1;min-width:0;min-height:2.3rem;padding:0 .5rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+  .rz-go{display:flex;justify-content:flex-end;margin:.65rem 0 .2rem}
+  .rz-go button{min-height:2.4rem;padding:0 1.1rem;border:0;border-radius:.8rem;background:var(--accent);color:var(--on-acc);font:600 .9375rem/1 var(--ui);cursor:pointer}
+  .rz-go button:disabled{opacity:.6}
   .post.going{opacity:.35;transition:opacity .2s}
   .feed-undo{display:flex;align-items:center;gap:.6rem;margin:0 0 .6rem;padding:.4rem .5rem .4rem .75rem;border:1px solid var(--line);border-radius:.8rem;
     background:var(--card);font:500 .8125rem/1.3 var(--ui)}
@@ -91,6 +111,8 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   :root.pa-active .c1>#feed :is(.post,.feed-undo,.feed-done li){border:1px solid var(--ob-line);border-radius:1rem;background:var(--ob);color:var(--ob-t);
     -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
   :root.pa-active .c1>#feed .post.unseen{border-color:var(--ob-a)}
+  :root.pa-active .c1>#feed .post.mine{border-left:3px solid var(--ob-a)}
+  :root.pa-active .c1>#feed .feed-new{background:var(--ob);border-color:var(--ob-line);color:var(--ob-t)}
   :root.pa-active .c1>#feed .post-h{color:var(--ob-t)}
   :root.pa-active .c1>#feed :is(.post-t,.post-meta,.post-kind,.feed-done small){color:var(--ob-m)}
   :root.pa-active .c1>#feed :is(.post-quick button,.feed-undo button,.fd-undo){background:transparent;border-color:var(--ob-line);color:var(--ob-t)}
@@ -104,7 +126,7 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     background:var(--accent);box-shadow:0 0 0 2px var(--card)}
 </style>
 <section class="feed" id="feed" aria-label="The owl's posts">
-  <div class="feed-hd"><b>From the owl</b><span class="small muted" id="feed-st"></span></div>
+  <div class="feed-hd"><b>From the owl</b><span class="small muted" id="feed-st"></span><button type="button" class="feed-new" id="feed-new" aria-haspopup="dialog">+ New</button></div>
   <p class="feed-undo" id="feed-undo" role="status" hidden><span id="feed-undo-t"></span><button type="button" id="feed-undo-b">Undo</button></p>
   <ol class="feed-list" id="feed-list"></ol>
   <p class="small muted" id="feed-empty" hidden>Nothing new. The owl posts here when something deserves your eyes; the buttons at the top right switch to the Board and the chat.</p>
@@ -139,4 +161,32 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     </form>
     <p class="pd-st" id="pd-st" aria-live="polite"></p>
   </div>
+</dialog>
+<dialog class="post-dlg" id="raise-dlg" aria-labelledby="rz-h">
+  <button type="button" class="pd-x" id="rz-x" aria-label="Close">×</button>
+  <form class="pd-body rz" id="rz-form" autocomplete="off">
+    <h2 id="rz-h">Raise something</h2>
+    <div class="rz-kind" role="radiogroup" aria-label="A post for the owl or a ticket for the team">
+      <label><input type="radio" name="rz-k" value="post" checked>🦉 Post for the owl</label>
+      <label><input type="radio" name="rz-k" value="ticket">🛠 Ticket for the team</label>
+    </div>
+    <p class="rz-hint" id="rz-hint"></p>
+    <textarea id="rz-q" rows="3" maxlength="2000" aria-label="What you want"></textarea>
+    <div class="rz-tk" id="rz-tk" hidden>
+      <label>For <select id="rz-role" aria-label="Which role takes it">
+        <option value="backend">Back end · data, pipelines, the API</option>
+        <option value="frontend">Front end · look and layout</option>
+        <option value="wiki">Wiki · notes and pages</option>
+        <option value="resource">Resource · sources and games</option>
+        <option value="construction">Construction · build rounds</option>
+        <option value="architect">Architect · direction and design</option>
+      </select></label>
+      <label>When <select id="rz-route" aria-label="When it is worked on">
+        <option value="now">Now, in its live session</option>
+        <option value="queue">In the next build round</option>
+      </select></label>
+    </div>
+    <div class="rz-go"><button type="submit" id="rz-send">Post</button></div>
+    <p class="pd-st" id="rz-st" aria-live="polite"></p>
+  </form>
 </dialog>

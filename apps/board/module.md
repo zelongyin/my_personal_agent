@@ -14,13 +14,16 @@ record:
   reads: [inbox, jobs]  # what became of each yes: its build request and the round that took it
 acts:
   - save the owner's answer on an Idea in git, that file only, right after the tap (core/gitsave.owner_change): {gate: tap, ledger: the git history}
+  - send a ticket the owner raised to that role's live session and inbox file, or file it for the next build round: {gate: tap, ledger: the role's inbox file and the git history}
 emits: {}
 listens: {}
 shows: [Dev, Board]
 routes:
   - GET /api/suggestions
   - POST /api/suggestions/{sid}
+  - POST /api/tickets
 budget: {run_cost_cap_usd: 0}
+notes: [wiki/notes/home-feed.md]  # the owner's own tickets and posts
 flow:
   - code: "Reads the Board and Ideas files the agents keep"
   - show: "Shows them under Dev, Board"

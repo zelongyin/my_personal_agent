@@ -44,7 +44,7 @@ def test_live_board_file_parses():
     items, ideas = bbuild.items(), sg.load()
     assert all(i["text"] and i["id"] and i["title"] for i in items + ideas)
     assert board.repeated_keys() == [] and board.repeated_keys(sg.FILE) == []
-    assert len(items) <= 10, "the Board is meant to stay under ten items"
+    assert len([i for i in items if i.get("by") != "owner"]) <= 10, "the agents' items are meant to stay under ten (the owner's tickets do not count)"
 
 
 def test_suggestions_load_review_and_publish(tmp_path):
@@ -187,3 +187,49 @@ def test_each_yes_says_what_became_of_it(tmp_path):
     out = bbuild.build(conn, site_root=tmp_path / "site", log=lambda *_: None, board_file=tmp_path / "none.yaml", suggestions_file=f)
     j = _json.loads((tmp_path / "site" / "private" / "suggestions.json").read_text())
     assert any(p.name == "suggestions.json" for p in out) and {it["id"]: (it.get("build") or {}).get("stage") for it in j["items"]}["c"] == "deployed"
+
+
+
+def test_the_owner_raises_a_ticket_and_the_role_hears_of_it(tmp_path, monkeypatch):
+    """The owner (2026-12-04): raise a ticket for a role from Home; "now" reaches that role's session, "queue" the next
+    build round, and the agent's answer in its thread is pushed to the owner's phone."""
+    import pytest
+    from fastapi.testclient import TestClient
+
+    import core.auth
+    from apps.board import board, say
+    from core import db
+    from core.notify import push, sessions
+    from core.web import api
+
+    f = tmp_path / "board.yaml"
+    f.write_text("# kept\nitems:\n- id: old\n  text: An agent's item\n  who: owner\n")
+    it = board.raise_ticket("Make the Mail page load faster", "backend", path=f, today="2026-12-04", at="12:30")
+    assert (it["id"], it["by"], it["who"], it["role"], it["route"], it["at"]) == ("ticket-1204-1", "owner", "agent", "backend", "now", "12:30")
+    assert board.raise_ticket("Second", "frontend", queue=True, path=f, today="2026-12-04")["id"] == "ticket-1204-2"
+    assert [i["id"] for i in board.load(f)] == ["ticket-1204-2", "ticket-1204-1", "old"] and f.read_text().startswith("# kept\n")
+    with pytest.raises(ValueError):
+        board.raise_ticket("x", "nobody", path=f)
+    with pytest.raises(ValueError):
+        board.raise_ticket("   ", "backend", path=f)
+
+    path = tmp_path / "p.sqlite"
+    db.init(db.connect(path))
+    real = db.connect
+    told, pushed = [], []
+    monkeypatch.setattr(board, "FILE", f)
+    monkeypatch.setattr(db, "connect", lambda p=None: real(path))
+    monkeypatch.setattr(core.auth, "settings", lambda: type("S", (), {"owner_login": "owner@example.com"})())
+    monkeypatch.setattr(sessions, "notify_role", lambda role, text, **k: told.append((role, text)) or {"inbox": True})
+    monkeypatch.setattr(push, "send", lambda conn, title, body, url="", tag="", log=print: pushed.append((title, tag)) or (1, 0))
+    cl, h = TestClient(api.app), {"Tailscale-User-Login": "owner@example.com"}
+    assert cl.post("/api/tickets", json={"text": "Hi", "role": "backend"}).status_code == 403
+    j = cl.post("/api/tickets", json={"text": "The Plassys slot looks wrong", "role": "backend"}, headers=h).json()
+    assert j["by"] == "owner" and j["route"] == "now" and j["id"].startswith("ticket-")
+    assert told[-1][0] == "backend" and "act on it now" in told[-1][1] and f"apps.board.say {j['id']} backend" in told[-1][1]
+    q = cl.post("/api/tickets", json={"text": "Redo the icons", "role": "frontend", "route": "queue"}, headers=h).json()
+    assert q["route"] == "queue" and int(q["inbox_id"]) > 0 and told[-1][0] == "frontend" and "Do not work on it" in told[-1][1]
+    assert cl.post("/api/tickets", json={"text": "x", "role": "nobody"}, headers=h).status_code == 422
+    assert say.main([j["id"], "backend", "Fixed: the slot ends at midnight now."]) == 0
+    assert pushed == [(f"🛠 Backend answered: {j['title']}", f"ticket-{j['id']}")]
+    assert say.main(["old", "backend", "Done."]) == 0 and len(pushed) == 1  # an agent's own item is not pushed

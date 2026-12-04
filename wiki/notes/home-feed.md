@@ -61,6 +61,26 @@
 
 Posts come newest first, the briefing too. Tap a post to open it. You can rate it, comment, mark it **Done**, or tap an action: **Remind me**, **Less like this**, or one of the asks. The owl answers in the thread with the chat's tools, so a card such as a calendar entry or a reminder appears right there. When the owl learns more about the same topic later, it adds a comment to that post instead of a new one.
 
+## Raise a post or a ticket
+
+**+ New** at the top of the feed, or **+ New ticket** on the Board, opens one sheet with two choices.
+
+<div class="fig">
+<svg viewBox="0 0 640 120" role="img" aria-label="A post goes to the owl and a ticket to a team role; both answer in a thread" style="max-width:100%;height:auto;font-family:system-ui,sans-serif">
+  <defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8a5a2b"/></marker></defs>
+  <g font-size="11">
+    <rect x="6" y="40" width="120" height="40" rx="8" fill="#f3ede6"/><text x="66" y="57" text-anchor="middle" font-weight="700">You: + New</text><text x="66" y="72" text-anchor="middle" fill="#666">a post or a ticket</text>
+    <rect x="200" y="6" width="190" height="40" rx="8" fill="#e8eef5"/><text x="295" y="23" text-anchor="middle" font-weight="700">🦉 Post: the owl</text><text x="295" y="38" text-anchor="middle" fill="#666">looks, drafts cards for your tap</text>
+    <rect x="200" y="74" width="190" height="40" rx="8" fill="#fbe3d6"/><text x="295" y="91" text-anchor="middle" font-weight="700">🛠 Ticket: a role's session</text><text x="295" y="106" text-anchor="middle" fill="#666">now, or the next build round</text>
+    <rect x="464" y="40" width="170" height="40" rx="8" fill="#f3ede6"/><text x="549" y="57" text-anchor="middle" font-weight="700">A reply in its thread</text><text x="549" y="72" text-anchor="middle" fill="#666">a ticket's answer also pushes 🔔</text>
+    <path d="M126 55L198 28M126 65L198 92M390 26L462 52M390 94L462 68" stroke="#8a5a2b" fill="none" marker-end="url(#b)"/>
+  </g>
+</svg>
+</div>
+
+- **🦉 Post for the owl**: it goes on the feed as yours, and the owl answers in its thread with the chat's tools: a look in the house or on the web, or a calendar entry, reminder or mail rule drafted for your tap.
+- **🛠 Ticket for the team**: pick a role and **Now** (its live session) or **Next build round**. The ticket sits on the Board as "you → role" with ⚡ until the agent answers in its thread, and the answer also reaches your phone. Your tickets don't count toward the Board's ten.
+
 ## Pushes
 
 The owl marks a post to push when you should see it within the hour, such as a moved slot, a deadline today or a security alert. At most three a day, and none in quiet hours unless it is urgent. The push opens the post's thread.
@@ -69,6 +89,7 @@ The owl marks a post to push when you should see it within the hour, such as a m
 
 - **The owl (`apps/active`)** makes posts and threads: new fields on `active_messages` (`headline`, `pic`, `pushed_at`, `parent_id`, `asks`), prompt think.v5, and the routes under `/api/active/feed` and `/api/active/posts`.
 - **Home** shows the feed when Settings, Agent, **Home feed** is on (`apps/briefing/pages/_feed.html`, `feed.js`). Switch it off there for the old Home.
+- **Tickets** (`apps/board`): `board.raise_ticket` writes the item (`by: owner`, id `ticket-MMDD-N`), `POST /api/tickets` sends it with `core/notify/sessions.notify_role` or files it for the build round, and `say.py` pushes the agent's answer.
 - **Over the lab** (the owl's mode): the posts panel, the Board and the chat share the lab, one at a time, switched by the three buttons at the top right (`feed.js` adds the posts button; the Board's and the chat's are `scene.js`'s and `briefing.js`'s). With the owl off, the posts sit under the lab.
 
 ## Log
@@ -76,3 +97,4 @@ The owl marks a post to push when you should see it within the hour, such as a m
 - 2026-12-04: the owl is the default, no longer beta. This plan written.
 - 2026-12-04: built and switched on. Posts carry a headline, picture, sources, a price line for market moves, asks and 🔔; the thread has 👍 👎, Remind me, Less like this, Listen and Share, and the owl answers there with the chat's tools. Posts made before today get a headline cut from their first sentence and their article's picture.
 - 2026-12-04: the posts move onto the lab with their own button beside the Board's and the chat's; newest first; Done with Undo (`done_at`, `POST /api/active/posts/{id}/done`). The owner's asks.
+- 2026-12-04: **+ New** raises a post for the owl (`POST /api/active/posts`) or a ticket for a role (`POST /api/tickets`); an agent's answer on a ticket is pushed.

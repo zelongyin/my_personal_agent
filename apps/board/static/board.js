@@ -51,6 +51,7 @@
   // (this device) or deleting the reply opens it again
   function lockOf(it) {
     var reps = it.replies || [], r = reps[reps.length - 1];
+    if (!r && it.by === "owner") r = { now: it.route !== "queue", work: it.route === "queue", on: it.since, at: it.at };  // a ticket you raised, not answered yet
     if (!r || r.by || !(r.now || r.work) || ls("pa.unlock." + it.id) === String(reps.length)) return null;  // an agent's answer ends the lock
     return r;
   }
@@ -73,7 +74,8 @@
           (r.work ? ' <span class="bi-work">⏳ queued' + (r.inbox_id ? " #" + esc(r.inbox_id) : "") + '</span>' : r.now ? ' <span class="bi-work now">⚡ sent now</span>' : "") +
           ' <button type="button" class="bi-del" aria-label="Delete this reply">Delete</button></div><div class="bi-rt">' + esc(r.text) + '</div></li>';
       }).join("");
-      return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary><span class="who ' + esc(it.who) + '">' + esc(it.who) + '</span>' +
+      var who = it.by === "owner" ? '<span class="who mine" title="A ticket you raised">you → ' + esc(it.role || "agent") + "</span>" : '<span class="who ' + esc(it.who) + '">' + esc(it.who) + "</span>";
+      return '<li data-id="' + esc(it.id) + '"><details class="bi"><summary>' + who +
         '<span class="bi-title">' + dot("board", it.id + ":" + it.title + ":" + (it.replies || []).length) + code(it.title || it.text) + (lockOf(it) ? (lockOf(it).now ? ' <span class="bi-st" title="The agent is on it">⚡</span>' : ' <span class="bi-st" title="Queued for the build round">⏳</span>') : "") + (it.replies && it.replies.length ? ' <span class="bi-n">' + it.replies.length + '</span>' : "") + '</span></summary>' +
         '<div class="bi-body"><p class="bi-text">' + code(it.text) + since(it.since) + '</p>' +
         (it.note ? '<p class="note">' + code(it.note) + '</p>' : "") +
@@ -234,16 +236,21 @@
   document.addEventListener("pa:agent", function (e) { signed("brief", (e.detail && e.detail.sig) || ""); });
   document.addEventListener("pa:active", function () { choice = null; pick(); });  // briefing.js switched active mode
   // the live board (replies included) comes from the API; the build's board.json is the fallback
-  fetch(api + "board", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })
-    .catch(function () { return fetch(root + "board.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); })
-    .then(function (j) { items = j.items || []; render(); sw.hidden = false; pick(); })
-    .catch(function () { render(); sw.hidden = false; pick(); });
+  function loadBoard() {
+    return fetch(api + "board", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })
+      .catch(function () { return fetch(root + "board.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); })
+      .then(function (j) { items = j.items || []; render(); sw.hidden = false; pick(); })
+      .catch(function () { render(); sw.hidden = false; pick(); });
+  }
+  loadBoard();
   // the live list (answers included) comes from the API; the build's suggestions.json is the fallback
   fetch(api + "suggestions", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) { if (!j || !Array.isArray(j.items)) throw new Error("no items"); return j; })
     .catch(function () { return fetch(root + "suggestions.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); })
     .then(function (j) { sugg = j.items || []; renderIdeas(); }).catch(function () { renderIdeas(); });
   if (window.paBriefing && window.paBriefing.get()) { hasBrief = true; pick(); }
-  window.paBoard = { items: function () { return items; }, ideas: function () { return sugg; }, show: show };
+  window.paBoard = { items: function () { return items; }, ideas: function () { return sugg; }, show: show, reload: loadBoard };
+  var nb = document.getElementById("bb-new");  // a ticket of your own, from the sheet feed.js keeps (Home only)
+  if (nb && window.paRaise) { nb.hidden = false; nb.addEventListener("click", function () { window.paRaise.open("ticket"); }); }
 })();

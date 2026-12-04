@@ -201,15 +201,17 @@ MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note, (m.role = 'a
 
 def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[dict]:
     """The current chat (Refresh puts it away), oldest first; only messages after `after` when given."""
-    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.parent_id IS NULL AND m.id > ? ORDER BY m.id DESC LIMIT ?",
-                        (after, limit)).fetchall()
-    return [_msg(r) for r in reversed(rows)]  # a post's comments live in its thread (post()), not in the chat
+    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.parent_id IS NULL AND COALESCE(m.model, '') != ?"
+                        " AND m.id > ? ORDER BY m.id DESC LIMIT ?", (OWNER_POST, after, limit)).fetchall()
+    return [_msg(r) for r in reversed(rows)]  # a post's comments live in its thread (post()), not in the chat; so do the owner's posts
 
 
 # ---- the Home feed: the owl's posts, each with its thread (owner 2026-12-04; wiki/notes/home-feed.md) -------------------
 
 FEED_KEY = "active.feed"  # "1": Home shows the feed (Settings, Home); the owl then also adds a topic's updates as comments
 NOT_POSTS = ("preview", "push")  # a placed preview, and a copy of a push notification, are chat lines, not posts
+OWNER_POST = "owner-post"  # model of a post the owner wrote on the feed (owner, 2026-12-04): the owl answers in its thread
+IS_POST = "(m.role = 'agent' OR (m.role = 'owner' AND m.model = 'owner-post'))"
 
 
 def feed_on(conn: sqlite3.Connection) -> bool:
@@ -273,12 +275,13 @@ def _post_row(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     d["comments"], d["active_at"] = int(n), max(last or "", d["created_at"])
     d["pushed"] = bool(d.get("pushed_at"))
     d["pinned"] = r["model"] == "briefing"  # the feed labels it Morning briefing; it sorts by time like the rest
+    d["mine"] = r["role"] == "owner"  # the owner's own post
     return d
 
 
 def _posts(conn: sqlite3.Connection, days: int, done: bool, limit: int) -> list[dict]:
     since = iso(utcnow() - dt.timedelta(days=days))
-    rows = conn.execute(MSG_SQL + " WHERE m.role = 'agent' AND m.parent_id IS NULL AND m.created_at >= ?"
+    rows = conn.execute(MSG_SQL + f" WHERE {IS_POST} AND m.parent_id IS NULL AND m.created_at >= ?"
                         f" AND m.done_at IS {'NOT ' if done else ''}NULL"
                         f" AND COALESCE(m.model, '') NOT IN ({','.join('?' * len(NOT_POSTS))}) ORDER BY m.id DESC LIMIT ?",
                         (since, *NOT_POSTS, limit * 2)).fetchall()
@@ -305,7 +308,7 @@ def feed_done(conn: sqlite3.Connection, days: int = 7, limit: int = 20) -> list[
 
 def set_done(conn: sqlite3.Connection, post_id: int, done: bool = True) -> bool:
     """The owner's Done on a post (or Undo). False when it is not an owl post."""
-    cur = conn.execute("UPDATE active_messages SET done_at = ? WHERE id = ? AND role = 'agent' AND parent_id IS NULL",
+    cur = conn.execute(f"UPDATE active_messages AS m SET done_at = ? WHERE m.id = ? AND {IS_POST} AND m.parent_id IS NULL",
                        (iso(utcnow()) if done else None, int(post_id)))
     conn.commit()
     return cur.rowcount > 0
@@ -313,7 +316,7 @@ def set_done(conn: sqlite3.Connection, post_id: int, done: bool = True) -> bool:
 
 def post(conn: sqlite3.Connection, post_id: int) -> dict | None:
     """One post with its thread. None when it is not an owl post."""
-    r = conn.execute(MSG_SQL + " WHERE m.id = ? AND m.role = 'agent' AND m.parent_id IS NULL", (int(post_id),)).fetchone()
+    r = conn.execute(MSG_SQL + f" WHERE m.id = ? AND {IS_POST} AND m.parent_id IS NULL", (int(post_id),)).fetchone()
     if r is None:
         return None
     d = _post_row(conn, r)

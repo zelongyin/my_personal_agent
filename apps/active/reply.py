@@ -277,11 +277,12 @@ def redo(conn: sqlite3.Connection, reply_id: int, dry: bool = False) -> dict:
 
 def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dict | None = None,
         image: tuple[str, bytes] | None = None, dry: bool = False, redo_of: tuple[int, int] | None = None,
-        thread_of: int | None = None) -> dict:
+        thread_of: int | None = None, asked_id: int | None = None) -> dict:
     """The owner wrote `text` in the active chat. Returns the chat's state plus what the page should show. `redo_of`
     (answer id, question id) asks an earlier question again on Opus, without writing the question a second time.
     `thread_of` (a post's id) is a comment in that post's thread on the Home feed: the owl answers there, with the post
-    and its thread as the conversation, and the page gets the post back (`post`)."""
+    and its thread as the conversation, and the page gets the post back (`post`). `asked_id`: the question is already
+    written as that message (the owner's own post, which is the thread's root), so it is not written again."""
     from apps.briefing import chat as bchat
 
     if thread_of is not None and store.post(conn, thread_of) is None:
@@ -292,7 +293,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
         q = "(a picture)"
     if not q:
         raise ReplyError("say something first")
-    if not redo_of and not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
+    if not redo_of and not asked_id and not image and is_ack(q) and not offered(conn):  # nothing to answer: a reaction that fits, no model call
         mid = store.add_message(conn, "owner", q, parent_id=pid)
         emoji = feeling(q)
         store.set_reaction(conn, mid, emoji)
@@ -314,7 +315,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
     cap = float((trial or {}).get("reply_cost_cap_usd_day") or lim.get("reply_cost_cap_usd_day", 0.3))
     if store.today(conn)["reply_usd"] >= cap and not free:
         raise ReplyError(f"today's budget for answers (${cap:.2f}) is spent; tap No cap today under the chat to go on today")
-    system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else None,
+    system, messages = context_for(conn, q, c, appearance=appearance, image=image, before_id=redo_of[1] if redo_of else asked_id,
                                    thread_of=pid)
     path = bchat.save_image(*image) if image else None
     reader = house.HouseReader(conn, q, dry=dry)  # the whole house to search and open, and the web reader (#36, #37)
@@ -323,7 +324,7 @@ def say(conn: sqlite3.Connection, text: str, *, login: str = "", appearance: dic
                                                                   reminders=bchat.reminders_ready(conn), reader=reader)
     except bchat.ChatError as e:
         raise ReplyError(str(e)) from e
-    mid = redo_of[1] if redo_of else store.add_message(conn, "owner", q, image=path, parent_id=pid)
+    mid = redo_of[1] if redo_of else asked_id or store.add_message(conn, "owner", q, image=path, parent_id=pid)
     meter = dict(model=r.model, tokens_in=r.tokens_in, tokens_out=r.tokens_out, cost_usd=r.cost_usd)
     out: dict = {"reply": None, "reaction": None, "message_id": None}
     memos, answer = split_memos(r.text)

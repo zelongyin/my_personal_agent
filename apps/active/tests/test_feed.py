@@ -160,3 +160,16 @@ def test_posts_come_newest_first_and_done_folds_one_away_with_undo(client, conn)
     assert client.post(f"/api/active/posts/{a}/done", json={"done": False}, headers=OWNER).json().get("done_at") is None
     assert [p["id"] for p in client.get("/api/active/feed", headers=OWNER).json()["posts"]] == [b, a, brief]
     assert client.post("/api/active/posts/99999/done", json={"done": True}, headers=OWNER).status_code == 404
+
+
+def test_the_owner_posts_and_the_owl_answers_in_its_thread(client, conn):
+    """The owner (2026-12-04): raise a post, and the owl acts and leaves a reply in its thread; the post stays out of
+    the chat."""
+    j = client.post("/api/active/posts", json={"text": "Find me a paper on TLS loss in fluxonium"}, headers=OWNER).json()
+    assert j["mine"] and j["headline"] == "Find me a paper on TLS loss in fluxonium"
+    assert [m["role"] for m in j["thread"]] == ["reply"] and j["thread"][0]["text"].startswith("Mock answer")
+    assert [p["id"] for p in store.feed(conn)][0] == j["id"] and j["id"] not in [m["id"] for m in store.thread(conn)]
+    j2 = client.post(f"/api/active/posts/{j['id']}/comment", json={"text": "And one on quasiparticles?"}, headers=OWNER).json()
+    assert [m["role"] for m in j2["post"]["thread"]] == ["reply", "owner", "reply"]
+    assert client.post("/api/active/posts", json={"text": "   "}, headers=OWNER).status_code == 422
+    assert client.post(f"/api/active/posts/{j['id']}/done", json={"done": True}, headers=OWNER).json()["done_at"]
