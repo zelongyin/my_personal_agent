@@ -332,3 +332,17 @@ sensor's own label under the number, so it reads as one thermometer and not as a
 different channel is the lab's judgement, not the house's, so the page names what it is showing instead of guessing.
 **Open** The owner's answer on the board. Three of those four also have no base history, so no sparkline; their 4 K
 chart is behind a tap and one stage's trace is never drawn beside another stage's number.
+
+## 2026-12-04 — a warm fridge leads with its 4 K flange
+**Did** The owner answered the Board item (via the architect): a warm fridge's big number is its 4 K flange, with
+the plate's own label under it. `fleet.lead()` picks the stage (4k → 50k → named base when warm, base otherwise),
+the tile's sparkline follows the lead stage, and the opened-out list keeps the base reading marked out of range
+while warm. All five warm fridges now read 295 to 296 K. Answered the item's thread and removed it.
+**Why** A warm fridge's base thermometer is out of its calibrated range and the fleet API passes the nonsense
+through. The owner picked the flange over the 50 K plate and over a labelled base reading because it tracks a
+cooldown the whole way down.
+**Open** The yes covers warm only. Cooling and warming phases still lead with the base thermometer; ask the owner
+before changing that. Separately, Kiutra's 3.2 K → 44 K → 0.11 K day drew as a flat line with one spike, so a
+trace spanning more than a decade is now on a log axis and the opened-out chart says "log". Two of twenty-three
+traces today. That is the third time the scale, not the data, decided what the page said.
+**Owner said** "Yes proceed with your choice." on the architect's pick of the 4 K flange, 2026-12-04.

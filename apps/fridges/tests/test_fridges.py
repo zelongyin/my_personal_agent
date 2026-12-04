@@ -10,11 +10,13 @@ from apps.fridges import fleet
 NOW = 100_000.0  # any clock; ages are measured against raw()["now"]
 
 
-def cryo(cid, name, phase="base", base_k=0.012, last=None, alarms=(), error="", loc="SB01", now=NOW):
+def cryo(cid, name, phase="base", base_k=0.012, last=None, alarms=(), error="", loc="SB01", now=NOW, k4=3.1):
+    roles = {"base": {"label": "MXC", "unit": "K", "kind": "temperature", "value": base_k},
+             "still": {"label": "Still", "unit": "K", "kind": "temperature", "value": 0.9}}
+    if k4 is not None:
+        roles["4k"] = {"label": "4K flange", "unit": "K", "kind": "temperature", "value": k4}
     return {"id": cid, "name": name, "type": "Bluefors", "location": loc, "phase": phase, "error": error,
-            "message": "", "last_data": now if last is None else last, "alarms": list(alarms),
-            "roles": {"base": {"label": "MXC", "unit": "K", "kind": "temperature", "value": base_k},
-                      "still": {"label": "Still", "unit": "K", "kind": "temperature", "value": 0.9}}}
+            "message": "", "last_data": now if last is None else last, "alarms": list(alarms), "roles": roles}
 
 
 def raw(*cs, now=NOW):
@@ -172,13 +174,68 @@ def test_the_page_carries_a_sparkline_and_its_change(tmp_path):
     assert 'class="fr-chart"' in page and "24 h" in page       # the same trace, opened out
 
 
-def test_a_warm_fridge_names_the_channel_its_number_came_from(tmp_path):
-    """Four of the five warm cryostats read 0.1-101 K on the base thermometer beside 295 K plates: the sensor is
-    out of its calibrated range, so "120.6 mK" under a WARM chip reads as a working fridge unless the channel is named."""
+def test_a_warm_fridge_leads_with_its_4k_flange(tmp_path):
+    """A warm fridge's base thermometer is out of its calibrated range and reads nonsense: Whistler showed
+    120.6 mK beside 295 K plates and a vacuum can at atmosphere. The owner chose the 4 K flange (2026-12-04)."""
     snap = tmp_path / "f.json"
-    snap.write_text(json.dumps({"taken_at": NOW, "fleet": raw(cryo("w", "Whistler", phase="warm", base_k=0.1206),
-                                                              cryo("c", "Cold", phase="base", base_k=0.0233))}))
+    snap.write_text(json.dumps({"taken_at": NOW, "fleet": raw(cryo("w", "Whistler", phase="warm", base_k=0.1206, k4=295.0),
+                                                              cryo("c", "Cold", phase="base", base_k=0.0233, k4=3.1))}))
     fb.build(None, site_root=tmp_path / "site", log=lambda *_: None, snap_path=snap)
     page = (tmp_path / "site" / "private" / "fridges.html").read_text()
-    assert '<span class="sn">MXC</span>' in page          # the warm one says which thermometer
-    assert page.count('class="sn"') == 1                  # the fridge at base does not need telling
+    assert "295 K" in page and "120.6 mK" not in page.split("fr-more")[0]   # the flange leads, not the dead sensor
+    assert '<span class="sn">4K flange</span>' in page                      # and it says which stage that is
+    assert page.count('class="sn"') == 1                                    # the fridge at base needs no telling
+    assert "23.3 mK" in page
+
+
+def test_the_base_reading_is_still_there_behind_the_tap(tmp_path):
+    snap = tmp_path / "f.json"
+    snap.write_text(json.dumps({"taken_at": NOW, "fleet": raw(cryo("w", "Whistler", phase="warm", base_k=0.1206, k4=295.0))}))
+    fb.build(None, site_root=tmp_path / "site", log=lambda *_: None, snap_path=snap)
+    page = (tmp_path / "site" / "private" / "fridges.html").read_text()
+    assert "120.6 mK" in page and "MXC" in page and "out of range while warm" in page
+
+
+@pytest.mark.parametrize("phase,k4,k50,want", [
+    ("warm", 295.0, 294.0, ("4k", 295.0)),       # the owner's pick
+    ("warm", None, 294.0, ("50k", 294.0)),       # no flange reading: the next stage out
+    ("warm", None, None, ("base", 0.12)),        # nothing else: the base sensor, which the tile then names
+    ("base", 295.0, None, ("base", 0.12)),       # a cold fridge is unchanged
+    ("cooling", 295.0, None, ("base", 0.12)),    # the owner's yes covers warm only
+])
+def test_which_stage_the_tile_leads_with(phase, k4, k50, want):
+    c = cryo("x", "X", phase=phase, base_k=0.12, k4=k4)
+    if k50 is not None:
+        c["roles"]["50k"] = {"label": "50K flange", "unit": "K", "kind": "temperature", "value": k50}
+    r = fleet.shape(raw(c))[0]
+    assert (r["lead_role"], r["lead"]["value"]) == want
+
+
+def test_the_tile_trace_belongs_to_the_number_above_it():
+    """A warm fridge leads with 4 K, so its sparkline is the 4 K trace, never the base one."""
+    sp = {"x": {"base": series([0.1, 0.1, 0.1]), "4k": series([290.0, 292.0, 295.0])}}
+    warm = fleet.shape(raw(cryo("x", "X", phase="warm", base_k=0.1, k4=295.0)), sparks=sp)[0]
+    assert warm["lead_role"] == "4k" and warm["spark"]["last"] == 295.0
+    cold = fleet.shape(raw(cryo("x", "X", phase="base", base_k=0.1, k4=3.1)), sparks=sp)[0]
+    assert cold["lead_role"] == "base" and cold["spark"]["last"] == 0.1
+
+
+def test_a_cooldown_crossing_decades_is_drawn_on_a_log_axis():
+    """Kiutra went 3.2 K to 44 K to 0.11 K in a day. On a linear axis the warm end took the whole scale and the
+    recool drew as a flat line on the floor, which is the opposite of what happened."""
+    v = [3.2, 44.0, 12.0, 1.1, 0.11]
+    s = fleet.spark(series(v), w=100, h=20, pad=2)
+    assert s["log"] is True
+    ys = [float(pt.split(",")[1]) for pt in s["d"].replace("M", "").split(" L")]
+    assert ys[0] < 14 and ys[-1] == 18.0 and ys[1] == 2.0      # the start sits well off the floor, not pinned to it
+    assert sorted(ys[1:]) == ys[1:]                            # and every step of the recool is visible, in order
+
+
+def test_an_ordinary_trace_stays_linear():
+    s = fleet.spark(series([0.0195, 0.0247, 0.0204]), w=100, h=20, pad=2)
+    assert s["log"] is False
+
+
+def test_a_trace_touching_zero_cannot_go_log():
+    s = fleet.spark(series([0.0, 5.0, 50.0]), w=100, h=20, pad=2)
+    assert s["log"] is False and s["d"].startswith("M2.0,18.0")

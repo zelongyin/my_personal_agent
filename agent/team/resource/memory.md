@@ -13,9 +13,8 @@
   current readings and `/api/fleet/sparks` for 24 h of history (96 points per stage, `base` and `4k`). `run.py`
   fetches both every 10 minutes into `data/fridges.json`; `build.py` reads that file and never touches the network,
   so a site build works offline and keeps the last good reading when the lab's API is down.
-- Three cryostats report a current base reading but no base history (bf4, linqs-bf4, whistler). Their tile shows no
-  sparkline, which is the honest render; the 4 K chart is still there behind a tap. Do not substitute one stage's
-  trace for another's number.
+- Three cryostats have no base history (bf4, linqs-bf4, whistler); since warm fridges lead with 4 K they now all
+  draw a trace. Never substitute one stage's trace for another stage's number; move the number too, or draw nothing.
 - Two chart bugs worth not repeating, both found by looking at the render and neither by a test: autoscaling turns
   instrument noise into a mountain (`FLAT_REL = 0.004` draws a trace flat when its whole range is a rounding error on
   the value), and a change written in the wrong unit reads as an emergency ("+953.1 mK" beside "98.2 K"), so
@@ -23,3 +22,12 @@
 - Chart ink must be measured, not judged: the first sparkline mix passed dark and failed light at 2.71 against the
   3:1 floor. Resolve colours through a canvas, never by parsing an `oklab()` string as RGB, and sweep all 7 styles ×
   light and dark. 62% ink into the surface clears every combination (4.30–7.84).
+- A warm fridge's tile leads with its 4 K flange, not its base thermometer, and prints the plate's own label under
+  the number (owner, 2026-12-04, over the 50 K flange and over a labelled base reading: the flange tracks a
+  cooldown the whole way down). Fallback 4k → 50k → named base. A fridge at base is unchanged, and the yes covers
+  warm only: cooling and warming still lead with base, and changing that needs the owner.
+- The tile's sparkline is always the lead stage's own history. One stage's trend beside another stage's number is
+  the chart lying about the number next to it.
+- A trace spanning more than a decade is drawn on a log axis (`LOG_DECADE`), because a cooldown's warm end
+  otherwise takes the whole scale: Kiutra's 3.2 K → 44 K → 0.11 K day drew as a flat line with one spike. Two of
+  twenty-three traces today. Zero in the series forces linear.

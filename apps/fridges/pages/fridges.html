@@ -10,11 +10,11 @@
     <details>
       <summary>
         <span class="nm">{{ r.name }}{% if r.location %} <span class="loc">{{ r.location }}</span>{% endif %}</span>
-        <span class="t">{{ r.base.text if r.base else '–' }}{% if r.base and r.phase == 'warm' %}<span class="sn">{{ r.base.label }}</span>{% endif %}</span>
+        <span class="t">{{ r.lead.text if r.lead else '–' }}{% if r.lead and r.lead_role != 'base' %}<span class="sn">{{ r.lead.label }}</span>{% endif %}</span>
         <span class="ph ph-{{ r.phase or 'unknown' }}">{{ r.phase or 'unknown' }}</span>
         {% if r.spark %}
         <svg class="spk" viewBox="0 0 {{ spark_w }} {{ spark_h }}" preserveAspectRatio="none" role="img"
-             aria-label="Last 24 hours: {{ r.base.text if r.base else '' }}, {{ r.change_text or 'no change' }}">
+             aria-label="{{ (r.lead.label ~ ', ') if (r.lead and r.lead_role != 'base') }}last 24 hours: {{ r.lead.text if r.lead else '' }}, {{ r.change_text or 'no change' }}">
           <path d="{{ r.spark.d }}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="{{ r.spark.x2 }}" cy="{{ r.spark.y2 }}" r="2.6" class="end"/>
         </svg>
@@ -27,9 +27,9 @@
         {% if r.message %}<p class="muted">{{ r.message }}</p>{% endif %}
         {% for c in r.charts %}
         <figure class="fr-chart">
-          <figcaption>{{ c.label }} <span class="muted">24 h</span> <b>{{ c.now }}</b></figcaption>
+          <figcaption>{{ c.label }} <span class="muted">24 h{% if c.log %}, log{% endif %}</span> <b>{{ c.now }}</b></figcaption>
           <svg viewBox="0 0 {{ chart_w }} {{ chart_h }}" preserveAspectRatio="none" role="img"
-               aria-label="{{ c.label }} over 24 hours, {{ c.lo }} to {{ c.hi }}, now {{ c.now }}">
+               aria-label="{{ c.label }} over 24 hours on a {{ 'logarithmic' if c.log else 'linear' }} scale, {{ c.lo }} to {{ c.hi }}, now {{ c.now }}">
             <path d="{{ c.d }}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="{{ c.x2 }}" cy="{{ c.y2 }}" r="3.2" class="end"/>
           </svg>
@@ -37,7 +37,7 @@
         </figure>
         {% endfor %}
         {% if r.others %}<dl class="fr-grid">{% for o in r.others %}<div><dt>{{ o.label }}</dt><dd>{{ o.text }}</dd></div>{% endfor %}</dl>{% endif %}
-        <p class="muted small">{{ r.type }}{% if r.base %} · {{ r.base.label }} is the base sensor{% endif %} · <a href="{{ base_url }}/#/" target="_blank" rel="noopener">open on the fleet site</a></p>
+        <p class="muted small">{{ r.type }}{% if r.base %} · {{ r.base.label }} is the base sensor{% if r.lead_role != 'base' %}, out of range while warm{% endif %}{% endif %} · <a href="{{ base_url }}/#/" target="_blank" rel="noopener">open on the fleet site</a></p>
       </div>
     </details>
   </li>

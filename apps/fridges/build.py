@@ -48,22 +48,22 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     raw = snap.get("fleet") or {}
     rows = fleet.shape(raw, stale_minutes=int(c.get("stale_minutes", 20)), sparks=snap.get("sparks") or {}) if raw else []
     for r in rows:                                   # the stat tile's trend half, and the charts behind a tap
-        unit = (r["base"] or {}).get("unit", "")
-        r["change_text"] = fleet.change_text(r["spark"]["change"], unit, (r["base"] or {}).get("value")) if r["spark"] else ""
+        led = r["lead"] or {}
+        r["change_text"] = fleet.change_text(r["spark"]["change"], led.get("unit", ""), led.get("value")) if r["spark"] else ""
+        # one chart per stage the API serves history for, the tile's own stage first so the two agree
+        stages = [("base", (r["base"] or {}).get("label") or "Base", r["base"]), ("4k", "4 K stage", None)]
+        stages.sort(key=lambda x: x[0] != r["lead_role"])
         r["charts"] = []
-        for key, label, reading in (("spark", (r["base"] or {}).get("label") or "Base", r["base"]),
-                                    ("spark_4k", "4 K stage", None)):
-            sp = r.get(key)
-            if not sp:
+        for key, label, reading in stages:
+            if not r.get("spark_base" if key == "base" else "spark_4k"):
                 continue
-            big = fleet.spark(_series(snap, r["id"], "base" if key == "spark" else "4k"),
-                              w=fleet.CHART_W, h=fleet.CHART_H, pad=4.0)
+            big = fleet.spark(_series(snap, r["id"], key), w=fleet.CHART_W, h=fleet.CHART_H, pad=4.0)
             if not big:
                 continue
             u = (reading or {}).get("unit", "K")
             r["charts"].append({"label": label, "d": big["d"], "x2": big["x2"], "y2": big["y2"],
                                 "lo": fleet.temp(big["lo"], u), "hi": fleet.temp(big["hi"], u),
-                                "now": fleet.temp(big["last"], u)})
+                                "now": fleet.temp(big["last"], u), "log": big["log"]})
     now = dt.datetime.now(tz)
     ctx = {"rows": rows, "sum": fleet.summary(rows), "base_url": str(c.get("base_url", "")).rstrip("/"),
            "taken": fleet.taken_at(snap.get("taken_at"), tz), "failed": snap.get("error") or "",

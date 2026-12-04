@@ -41,19 +41,32 @@ One series, so no legend: the row names it. The trace is de-emphasised ink and t
 
 Both were caught by looking at the rendered page, not by a test. Neither was a crash; both were the chart saying something untrue.
 
-## A number that was wrong, and is the fleet's to fix
+## Which stage the tile leads with
 
-Whistler reads 120.6 mK under a WARM chip. Its other plates are at 295 K and its vacuum can is at atmosphere, so the fridge is open to air and the 120.6 mK is a thermometer out of its calibrated range. Four of the five warm cryostats do this: BF4 at 101 K, LINQS_BF4 at 102 K, BFG1 at 98.9 K, Whistler at 120.6 mK, each beside room-temperature plates. A RuOx or Cernox sensor reads nonsense above its range, and the fleet API passes the nonsense through.
+Whistler read 120.6 mK under a WARM chip. Its other plates were at 295 K and its vacuum can was at atmosphere, so the fridge was open to air and the 120.6 mK was a thermometer out of its calibrated range. Four of the five warm cryostats did this: BF4 at 101 K, LINQS_BF4 at 102 K, BFG1 at 98.9 K, Whistler at 120.6 mK, each beside room-temperature plates. A RuOx or Cernox sensor reads nonsense above its range and the fleet API passes the nonsense through.
 
-The page does not guess which channel is right, because that is the lab's judgement and not the house's. It names the channel instead: a warm fridge shows the sensor's own label under the number, so "120.6 mK / Still (cal)" is read as one thermometer rather than as a working dilution fridge. A fridge at base shows no label, because there the base reading is the fridge.
+The page first named the channel and left the number alone, on the grounds that choosing a stage is the lab's judgement. The owner made that judgement on 2026-12-04: a warm fridge leads with its **4 K flange**, because it tracks a cooldown the whole way down. The 50 K flange and a labelled base reading were both turned down.
+
+So the tile's big number comes from the lead stage, which is the base thermometer at base and the 4 K flange when warm, falling back to 50 K and then to the base sensor if a warm fridge has no flange reading. When the lead is not the base, its own label sits under the number, because "295 K" alone would not say which plate.
 
 ```
-  Whistler  SB01              120.6 mK
-                              Still (cal)      <- only when the phase is warm
-  [ WARM ]                    just now
+  Whistler  SB01                   295 K
+                                   4K plate     <- the lead stage, named
+  [ WARM ]  ~~~~~~~~~~~~~~~~~~~=   -0.1 K · just now
+            the 4 K trace, not the base one
 ```
 
-Three of those four also have no base history at all, which is why their tile carries no sparkline. Their 4 K chart is still there behind a tap. One stage's trace is never shown beside another stage's number.
+The trace follows the number. A warm fridge's sparkline is its 4 K history, never its base history: one stage's trend beside another stage's reading is the chart telling a lie about the number next to it. The base reading has not gone anywhere, it is in the opened-out list with a note that it is out of range while warm, and both stages keep their own chart.
+
+The yes covers warm fridges. Cooling and warming phases still lead with the base thermometer; changing that needs the owner.
+
+## A cooldown crosses decades
+
+Kiutra went 3.2 K up to 44 K and back down to 0.11 K in a day. Drawn on a linear axis, the 44 K end took the whole height and the entire recool lay flat along the floor, so the one chart whose fridge had actually done something was the one that looked like nothing happened.
+
+Cryogenic data is read on a log axis for exactly this reason, so a trace spanning more than a decade is drawn on one, and the opened-out chart says "log" beside the 24 h. Today that is two traces out of twenty-three: Kiutra's base at 3.7 decades and LINQS_BF3's at 1.4. Everything else spans under a fifth of a decade, where linear is right and a log axis would only flatten real wobble. A trace that touches zero stays linear, since the log of zero is nowhere.
+
+This is the third version of the same mistake: the scale deciding what the reader sees. First noise became a mountain, then an outlier became the whole axis.
 
 ## Colour and contrast
 
