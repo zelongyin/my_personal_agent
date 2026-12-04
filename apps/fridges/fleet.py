@@ -114,6 +114,8 @@ def shape(raw: dict, stale_minutes: int = 20, now: float | None = None, sparks: 
 SPARK_W, SPARK_H, SPARK_PAD = 72.0, 22.0, 3.0
 FLAT_REL = 0.004                      # a range under 0.4% of the value is noise, not a trend
 LOG_DECADE = 10.0                     # a trace spanning more than a decade is drawn on a log axis
+#   Both rules above decide what the reader sees before the data does. Read wiki/notes/fridges-page.md before
+#   changing either: each replaced a chart that was saying something untrue.
 CHART_W, CHART_H = 320.0, 64.0        # the same trace, opened out behind a tap
 
 
