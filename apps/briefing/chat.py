@@ -599,9 +599,11 @@ class ClaudeChat:
             if resp.stop_reason == "refusal":
                 break
             calls = [b for b in resp.content if getattr(b, "type", "") == "tool_use"]
-            acts += [b for b in calls if b.name not in read_names]
+            stale = {b.id: stale_ref(conn, b.input) for b in calls if b.name == EVENT_TOOL["name"]}
+            stale = {k: v for k, v in stale.items() if v}  # an edit or delete of a number that is not an event: not a card
+            acts += [b for b in calls if b.name not in read_names and b.id not in stale]
             reads = [b for b in calls if b.name in read_names]
-            drafting = any(b.name == EVENT_TOOL["name"] for b in calls) and len([a for a in acts if a.name == EVENT_TOOL["name"]]) < MAX_EVENTS
+            drafting = (any(b.name == EVENT_TOOL["name"] for b in calls) and len([a for a in acts if a.name == EVENT_TOOL["name"]]) < MAX_EVENTS) or bool(stale)
             if not reads and not drafting:
                 break
             # a read is answered with what it found; a calendar draft with its place in line, so the owl may go on to
@@ -610,6 +612,7 @@ class ClaudeChat:
             msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "content":
                          (reader.run(b.name, b.input if isinstance(b.input, dict) else {}) if reader and b.name in reader.names else
                           run_read(conn, b.name, b.input if isinstance(b.input, dict) else {})) if b.name in read_names else
+                         stale[b.id] if b.id in stale else
                          f"Drafted (card {sum(1 for a in acts[:acts.index(b) + 1] if a.name == b.name)}); the owner confirms it with its button. "
                          "Draft the next event if they asked for more, otherwise answer in one or two sentences."} for b in calls]})
         p = _parse_all(resp, acts, read_names)
@@ -777,6 +780,22 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
             "note_saved": saved, "settings": r.settings, **event_drafts(r, conn),
             "mail_rule_draft": mail_rule_draft(r.mail_rule, conn), "reminder_draft": reminder_draft(r.reminder, conn),
             "calendar_rule_draft": calendar_rule_draft(r.calendar_rule)}
+
+
+def stale_ref(conn: sqlite3.Connection | None, inp) -> str:
+    """For an edit or delete whose number is no event now, what the owl is told at once, so it looks the event up again
+    and drafts with the current number in the same answer ("" when the number is fine, or for an add)."""
+    inp = inp if isinstance(inp, dict) else {}
+    if conn is None or str(inp.get("action") or "") not in ("edit", "delete"):
+        return ""
+    try:
+        ref = int(inp.get("ref") or 0)
+    except (TypeError, ValueError):
+        ref = 0
+    if ref and conn.execute("SELECT 1 FROM events WHERE id = ?", (ref,)).fetchone():
+        return ""
+    return (f"Not drafted: there is no event #{ref} on the calendar now (a number from earlier may be out of date). Find "
+            f"the event again with {LIST_TOOL} or search_house and draft it with its current number.")
 
 
 def event_drafts(r: Reply, conn: sqlite3.Connection | None = None) -> dict:
@@ -1037,10 +1056,11 @@ def event_draft(ev: dict | None, conn: sqlite3.Connection | None = None) -> dict
     except cwrite.WriteError as e:
         return {"error": str(e)}
     if conn is not None and d["action"] in ("edit", "delete"):  # say now, not after the tap, when it can't be changed from here
-        row = conn.execute("SELECT calendar, summary, all_day, start_utc, end_utc FROM events WHERE id = ?", (d["ref"],)).fetchone()
+        row = cwrite.find(conn, d["ref"], ev)
         if row is None:
             return {"error": "that event is not on the calendar"}
-        d["was"] = row["summary"] or ""
+        d["ref"], d["was"] = row["id"], row["summary"] or ""
+        d["gid"], d["on"] = row["href"] or "", row["calendar"].removeprefix(cwrite.PREFIX)  # the card finds it even if renumbered
         if d["action"] == "delete":  # the card shows what goes
             import datetime as _dt
 

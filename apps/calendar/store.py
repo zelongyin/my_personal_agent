@@ -1,5 +1,5 @@
-"""Events cache (table `events`) and the furniture's config. The cache holds only the fetched window; each run replaces
-a calendar's rows, so a deleted or moved event disappears with the next sync."""
+"""Events cache (table `events`) and the furniture's config. The cache holds only the fetched window; each run brings a
+calendar's rows up to date in place, so an event keeps its number and a deleted one disappears with the next sync."""
 from __future__ import annotations
 
 import datetime as dt
@@ -36,21 +36,27 @@ def _iso(v: dt.datetime | dt.date | None) -> str | None:
 
 
 def replace(conn: sqlite3.Connection, calendar: str, evs: list[Event], hrefs: dict[str, tuple[str, str]] | None = None) -> int:
-    """Replace a calendar's cached rows with `evs`. Returns the number stored. The policy's priority and reason are carried
-    over by uid, so an event is never unranked between the sync and policy.apply_scores (which re-applies them anyway)."""
+    """Bring a calendar's cached rows to `evs`. Returns the number stored. Each event keeps its row, and so its id, from
+    one sync to the next (calendar, uid, occurrence), so a card or a chat that names an event by its number still finds
+    it: a sync used to renumber every event, and the owner's Save change then found nothing (2026-12-04). Rows no longer
+    in `evs` go. The policy's priority and reason stay on the row; a new occurrence of a ranked uid starts with its rank."""
     ranked = {r["uid"]: (r["priority"], r["reason"]) for r in conn.execute(
         "SELECT uid, priority, reason FROM events WHERE calendar = ? AND priority IS NOT NULL", (calendar,))}
-    conn.execute("DELETE FROM events WHERE calendar = ?", (calendar,))
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")  # this sync's mark on every row it keeps
     n = 0
     for ev in evs:
         href, etag = (hrefs or {}).get(ev.uid, ("", ""))
         prio, reason = ranked.get(ev.uid, (None, None))
         conn.execute(
-            "INSERT OR REPLACE INTO events(calendar, uid, recurrence_id, summary, location, description, url, status, all_day, start_utc, end_utc, href, etag, priority, reason)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO events(calendar, uid, recurrence_id, summary, location, description, url, status, all_day, start_utc, end_utc, href, etag, priority, reason, fetched_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(calendar, uid, recurrence_id) DO UPDATE SET summary = excluded.summary,"
+            " location = excluded.location, description = excluded.description, url = excluded.url, status = excluded.status,"
+            " all_day = excluded.all_day, start_utc = excluded.start_utc, end_utc = excluded.end_utc, href = excluded.href,"
+            " etag = excluded.etag, fetched_at = excluded.fetched_at",
             (calendar, ev.uid, ev.recurrence_id, ev.summary[:500], ev.location[:500], ev.description[:4000], ev.url[:1000], ev.status,
-             int(ev.all_day), _iso(ev.start), _iso(ev.end), href, etag, prio, reason))
+             int(ev.all_day), _iso(ev.start), _iso(ev.end), href, etag, prio, reason, stamp))
         n += 1
+    conn.execute("DELETE FROM events WHERE calendar = ? AND fetched_at != ?", (calendar, stamp))
     conn.commit()
     return n
 

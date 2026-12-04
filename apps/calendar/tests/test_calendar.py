@@ -326,3 +326,23 @@ def test_descriptions_keep_their_lines_for_the_event_box():
     html = 'Agenda:<br><ul><li>Intro</li><li>Talk</li></ul><p>Join <a href="https://zoom.us/j/1">here</a></p>&amp; more'
     assert cbuild.plain(html) == "Agenda:\n\n- Intro\n- Talk\nJoin here (https://zoom.us/j/1)\n& more"
     assert cbuild.plain("Line one\n\n\n  Line two ") == "Line one\n\nLine two" and cbuild.plain(None) == ""
+
+
+def test_a_sync_keeps_each_events_number(tmp_path):
+    """Every sync used to delete a calendar's rows and insert them again, so every event got a new number every 15
+    minutes and a card naming one found nothing (the owner's Save change, 2026-12-04). Rows are kept now."""
+    today = dt.date(2026, 11, 12)
+    conn = db.connect(tmp_path / "t.sqlite")
+    db.init(conn)
+    evs = ical.events(fixture(today), LA)
+    store.replace(conn, "Work", evs)
+    ids = {r["uid"]: r["id"] for r in conn.execute("SELECT id, uid FROM events")}
+    conn.execute("UPDATE events SET priority = 8, reason = 'mine' WHERE uid = 'talk@fixture'")
+    conn.commit()
+    evs[0].summary = "Fridge cooldown (moved)"
+    store.replace(conn, "Work", evs)
+    again = {r["uid"]: (r["id"], r["summary"], r["priority"]) for r in conn.execute("SELECT id, uid, summary, priority FROM events")}
+    assert {u: v[0] for u, v in again.items()} == ids  # same numbers
+    assert again[evs[0].uid][1] == "Fridge cooldown (moved)" and again["talk@fixture"][2] == 8  # new words, rank kept
+    store.replace(conn, "Work", evs[1:])
+    assert evs[0].uid not in {r[0] for r in conn.execute("SELECT uid FROM events")}  # gone from the calendar, gone here

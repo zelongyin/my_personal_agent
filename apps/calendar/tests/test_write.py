@@ -275,3 +275,20 @@ def test_a_refused_write_says_googles_reason():
 
     assert google._why(R(400, {"error": {"message": "Invalid start time."}})) == " (Invalid start time.)"
     assert google._why(R(400, {})) == ""
+
+
+def test_a_card_finds_its_event_after_it_was_renumbered(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=6)).isoformat()
+    nxt = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u7', 'Nelson and Pau party', 1, ?, ?, 'ev-7')", (day, nxt))
+    conn.commit()
+    eid = conn.execute("SELECT id FROM events WHERE uid = 'u7'").fetchone()[0]
+    assert write.find(conn, eid)["id"] == eid
+    assert write.find(conn, 999, {"gid": "ev-7", "on": "Gmail"})["id"] == eid  # a card made since cards keep the Google id
+    assert write.find(conn, 999, {"was": "Nelson and Pau party", "date": day})["id"] == eid  # an older card: its title and day
+    assert write.find(conn, 999, {"was": "Nelson and Pau party", "date": nxt}) is None and write.find(conn, 999) is None
+    write.apply(conn, {"action": "edit", "ref": 999, "was": "Nelson and Pau party", "date": day, "start": "17:30", "end": "20:30",
+                       "title": "Send-off"})
+    assert write.CLIENT.calls[-1][1] == "/calendars/primary-id/events/ev-7"
+    assert tuple(conn.execute("SELECT summary, all_day FROM events WHERE id = ?", (eid,)).fetchone()) == ("Send-off", 0)  # under its own number

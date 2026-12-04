@@ -567,3 +567,20 @@ def test_reminder_noted_route(tmp_path, monkeypatch):
     r = c.post("/api/brief/chat/reminder-noted", json={"id": 3, "removed": True}, headers={"Tailscale-User-Login": "owner@example.com"})
     assert r.status_code == 200 and r.json()["line"].startswith("Took off the reminder for Thu Jan 1, 09:00")
     assert c.post("/api/brief/chat/reminder-noted", json={"id": 99}, headers={"Tailscale-User-Login": "owner@example.com"}).status_code == 404
+
+
+def test_the_owl_hears_at_once_when_an_event_number_is_out_of_date(tmp_path):
+    """A number the owl remembered from earlier was not an event any more (2026-12-04): it is told in the same answer to
+    look the event up again, and no card is made of it."""
+    from apps.briefing import chat as bchat
+    from core import db
+
+    c = db.connect(tmp_path / "c.sqlite")
+    db.init(c)
+    c.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES ('Google · Gmail', 'u1', 'Party', 1,"
+              " '2026-12-17', '2026-12-18', 'g1')")
+    c.commit()
+    eid = c.execute("SELECT id FROM events").fetchone()[0]
+    assert bchat.stale_ref(c, {"action": "edit", "ref": eid}) == "" and bchat.stale_ref(c, {"action": "add", "ref": 0}) == ""
+    said = bchat.stale_ref(c, {"action": "edit", "ref": 106443})
+    assert said.startswith("Not drafted: there is no event #106443") and "search_house" in said

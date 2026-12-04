@@ -110,6 +110,22 @@ def _body(d: dict, tz: ZoneInfo, patch: bool = False) -> dict:
     return body
 
 
+def find(conn: sqlite3.Connection, ref: int, draft: dict | None = None) -> sqlite3.Row | None:
+    """The event a card changes: its row by number, else by the Google id the card kept (`gid`, on its calendar), else,
+    for a card made before cards kept one, the only event with the title it showed (`was`) on its day. Numbers stay put
+    across syncs now (store.replace); the rest is for an event re-added or an older card."""
+    row = conn.execute("SELECT * FROM events WHERE id = ?", (int(ref or 0),)).fetchone()
+    draft = draft or {}
+    if row is None and draft.get("gid"):
+        row = conn.execute("SELECT * FROM events WHERE href = ? AND calendar = ? ORDER BY id DESC LIMIT 1",
+                           (str(draft["gid"]), PREFIX + str(draft.get("on") or "Gmail"))).fetchone()
+    if row is None and draft.get("was") and DATE.match(str(draft.get("date") or "")):
+        hits = conn.execute("SELECT * FROM events WHERE summary = ? AND substr(start_utc, 1, 10) = ? AND calendar LIKE ?",
+                            (str(draft["was"]), str(draft["date"]), PREFIX + "%")).fetchall()
+        row = hits[0] if len(hits) == 1 else None
+    return row
+
+
 def apply(conn: sqlite3.Connection, draft: dict, login: str = "", source: str = "") -> dict:
     """Write a confirmed draft to Google and to the local table, and record it in event_writes.
     Returns {action, calendar, title, date, start, end, all_day, id}."""
@@ -120,10 +136,11 @@ def apply(conn: sqlite3.Connection, draft: dict, login: str = "", source: str = 
     try:
         cals = writable(client)
         if d["action"] in ("edit", "delete"):
-            row = conn.execute("SELECT * FROM events WHERE id = ?", (d["ref"],)).fetchone()
+            row = find(conn, d["ref"], draft)
             before = dict(row) if row is not None else None
             if row is None:
                 raise WriteError("that event is no longer on the calendar")
+            d["ref"] = row["id"]  # found by its Google id or its title and day: the local row is updated under its own number
             name = row["calendar"].removeprefix(PREFIX)
             if not row["calendar"].startswith(PREFIX) or name not in cals or not row["href"]:
                 raise WriteError(f"“{row['calendar']}” is read-only here")
