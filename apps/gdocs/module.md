@@ -33,7 +33,7 @@ flow:
 
 The owner keeps their nanofab procedures in one long Google Doc that they read at the tool, on a phone, with
 gloves on. A 500 KB document with 39 photographs is not that. This copies the document every hour and lays it
-out as the owner asked: a start page with search and the tools they opened recently, and a page per tool with
+out as the owner asked: a start page with search, and a page per tool with
 previous and next, so finding the Plassys takes one tap rather than a scroll.
 
 The document stays the source. Every page carries a link that opens that exact part in Google Docs, so the

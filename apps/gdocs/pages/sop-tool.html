@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}{{ part.title }} · {{ label }}{% endblock %}
+{% block title %}{{ part.num }} {{ part.title }} · {{ label }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
 {% block body %}
 <nav class="sop-crumb" aria-label="Where this is">
   <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
   <button type="button" class="sop-pick" id="sop-pick" aria-expanded="false" aria-controls="sop-sheet">
-<span class="pn">{{ part.num }}</span> {{ section_of.title }} <span aria-hidden="true">▾</span>
+    {{ section_of.num }}. {{ section_of.title }} <span aria-hidden="true">▾</span>
   </button>
 </nav>
 
-<h1 class="sop-h">{{ part.title }}</h1>
+<h1 class="sop-h"><span class="num">{{ part.num }}</span> {{ part.title }}</h1>
 <p class="sub">
-  {% if part.changed_on %}Changed {{ part.changed_on }}{% endif %}
-  {%- if edit and part.heading_id %} · <a href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener">Edit this part in Google Docs</a>{% endif %}
+  {%- if part.changed_on %}Changed {{ part.changed_on }}{% endif -%}
+  {%- if edit and part.heading_id %}{% if part.changed_on %} · {% endif %}<a href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener">Edit this part in Google Docs</a>{% endif -%}
 </p>
 
 <article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}"

@@ -13,6 +13,11 @@ import html
 import re
 import unicodedata
 
+# Google Docs marks a code block with a private-use character: it opens a paragraph, and a paragraph holding
+# nothing else closes the block. It is a marker, never content, so it is stripped everywhere — the page, the
+# hash, the search index — and the glyph the owner saw on their phone never appears again.
+CODE_MARK = "\ue907"
+
 HEADINGS = {"HEADING_1": 1, "HEADING_2": 2, "HEADING_3": 3, "HEADING_4": 4, "HEADING_5": 5, "HEADING_6": 6}
 TITLE = "TITLE"
 DROP_SECTIONS = {"table of contents", "contents"}   # the doc's own index; the page has its own
@@ -54,9 +59,36 @@ def runs(para: dict) -> list[dict]:
     return [e for e in (para.get("elements") or []) if isinstance(e, dict)]
 
 
+def raw_text(para: dict) -> str:
+    """A paragraph's literal text, markers removed but tabs, spaces and indentation kept, for a code block."""
+    joined = "".join((e.get("textRun") or {}).get("content", "") for e in runs(para))
+    return joined.replace(CODE_MARK, "").rstrip("\n")
+
+
 def plain(para: dict) -> str:
     """A paragraph's text with no markup, for headings, search and the hash."""
-    return "".join((e.get("textRun") or {}).get("content", "") for e in runs(para)).strip()
+    return raw_text(para).strip()
+
+
+def indent_of(para: dict) -> float:
+    return float(((para.get("paragraphStyle") or {}).get("indentStart") or {}).get("magnitude") or 0)
+
+
+def code_html(lines: list[tuple[str, float]]) -> str:
+    """One code block, as the document draws it: monospace on a shaded box, line breaks and tabs kept.
+
+    `pre-wrap` with a tab size, so a long line wraps on a phone rather than scrolling the page sideways. An
+    indented line keeps its indent, in the same units the document used."""
+    while lines and not lines[-1][0].strip():
+        lines.pop()
+    if not lines:
+        return ""
+    out = []
+    for text, indent in lines:
+        body = html.escape(text)
+        out.append(f'<span class="in" style="padding-inline-start:{indent / 12:.2f}em">{body}</span>'
+                   if indent else body)
+    return '<pre class="sop-code">' + "\n".join(out) + "</pre>"
 
 
 def all_text(content: list) -> str:
@@ -186,7 +218,18 @@ def blocks(content: list, heads: dict, images: dict, objects: dict, lists: dict,
         while len(stack) > to:
             out.append(f"</{stack.pop()[0]}>")
 
+    code: list[tuple[str, float]] | None = None     # the code block being collected, if any
+
     for el in content or []:
+        if code is not None and "paragraph" in el:
+            para = el["paragraph"]
+            joined = "".join((e.get("textRun") or {}).get("content", "") for e in runs(para))
+            if CODE_MARK in joined and not joined.replace(CODE_MARK, "").strip():
+                out.append(code_html(code))            # the marker alone closes the block
+                code = None
+                continue
+            code.append((raw_text(para), indent_of(para)))
+            continue
         if "table" in el:
             close(0)
             out.append(table_html(el["table"], heads, images, objects, lists, document_id))
@@ -195,6 +238,11 @@ def blocks(content: list, heads: dict, images: dict, objects: dict, lists: dict,
             continue
         p = el.get("paragraph")
         if not p:
+            continue
+        if CODE_MARK in "".join((e.get("textRun") or {}).get("content", "") for e in runs(p)):
+            close(0)                                   # a marker opens a block, and may carry its first line
+            first = raw_text(p)
+            code = [(first, indent_of(p))] if first.strip() else []
             continue
         body = inline(p, heads, images, objects, document_id)
         anchored = p.get("positionedObjectIds") or (p.get("paragraphStyle") or {}).get("positionedObjectIds") or []
@@ -215,6 +263,8 @@ def blocks(content: list, heads: dict, images: dict, objects: dict, lists: dict,
             out.append(f"</{stack[level][0]}><{tag}>")
             stack[level] = (tag, level)
         out.append(f"<li>{body}</li>" if body else "")
+    if code is not None:
+        out.append(code_html(code))                    # an opener with no closer still renders as a block
     close(0)
     return "".join(x for x in out if x)
 

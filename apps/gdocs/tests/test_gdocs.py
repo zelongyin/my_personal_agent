@@ -477,3 +477,91 @@ def test_the_contents_look_is_one_config_key(tmp_path, look, marker):
     assert ('class="sy"' in page) == (look != "off")
     if marker:
         assert marker in page
+
+
+# --- code blocks ----------------------------------------------------------------------------------------------
+
+MARK = gdoc.CODE_MARK
+
+
+def mono(text):
+    return {"textRun": {"content": text, "textStyle": {"weightedFontFamily": {"fontFamily": "Roboto Mono"}}}}
+
+
+def code_doc(*paras):
+    return doc([head("A", 1, "h.a"), head("T", 2, "h.t"), *paras])
+
+
+def part_of(document):
+    return gdoc.convert(document)["sections"][0]["parts"][0]
+
+
+def test_a_code_block_is_one_block_with_its_line_breaks_and_tabs():
+    part = part_of(code_doc(
+        para(mono(MARK + "Settings\n")),
+        para(mono("Key\t= 7\n")),
+        para(mono("Other\t= 8\n")),
+        para(mono(MARK + "\n")),
+    ))
+    assert part["html"] == '<pre class="sop-code">Settings\nKey\t= 7\nOther\t= 8</pre>'
+
+
+def test_the_marker_never_reaches_the_page_the_text_or_the_search_index():
+    """It drew as a stacked-lines glyph on the owner's phone, before the first line and alone at the end."""
+    part = part_of(code_doc(para(mono(MARK + "Settings\n")), para(mono("Key\t= 7\n")), para(mono(MARK + "\n"))))
+    assert MARK not in part["html"] and MARK not in part["text"] and MARK not in part["title"]
+
+
+def test_an_indented_line_keeps_its_indent():
+    part = part_of(code_doc(
+        para(mono(MARK + "A\n")),
+        {"paragraph": {"elements": [mono("JOB setting\n")],
+                       "paragraphStyle": {"namedStyleType": "NORMAL_TEXT",
+                                          "indentStart": {"magnitude": 36, "unit": "PT"}}}},
+        para(mono(MARK + "\n")),
+    ))
+    assert 'padding-inline-start:3.00em">JOB setting</span>' in part["html"]
+
+
+def test_an_opener_with_no_closer_still_renders_as_a_block():
+    part = part_of(code_doc(para(mono(MARK + "Settings\n")), para(mono("Key\t= 7\n"))))
+    assert part["html"].startswith('<pre class="sop-code">Settings') and part["html"].endswith("</pre>")
+    assert MARK not in part["html"]
+
+
+def test_a_block_that_opens_with_the_marker_alone_starts_on_the_next_line():
+    part = part_of(code_doc(para(mono(MARK + "\n")), para(mono("Key\t= 7\n")), para(mono(MARK + "\n"))))
+    assert part["html"] == '<pre class="sop-code">Key\t= 7</pre>'
+
+
+def test_a_code_block_inside_a_table_cell_is_a_block_there_too():
+    cell = {"content": [para(mono(MARK + "Settings\n")), para(mono("Key\t= 7\n")), para(mono(MARK + "\n"))]}
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"),
+            {"table": {"rows": 1, "columns": 1, "tableRows": [{"tableCells": [cell]}]}}]
+    html = gdoc.convert(doc(body))["sections"][0]["parts"][0]["html"]
+    assert '<td><pre class="sop-code">Settings\nKey\t= 7</pre></td>' in html
+
+
+def test_code_is_escaped_and_never_becomes_markup_or_a_link():
+    part = part_of(code_doc(
+        para(mono(MARK + "<script>alert(1)</script>\n")),
+        {"textRun": None} if False else para({"textRun": {"content": "http://example.org\n",
+                                                          "textStyle": {"link": {"url": "http://example.org"}}}}),
+        para(mono(MARK + "\n")),
+    ))
+    assert "&lt;script&gt;" in part["html"] and "<script>" not in part["html"] and "<a " not in part["html"]
+
+
+def test_ordinary_paragraphs_around_a_block_are_untouched():
+    part = part_of(code_doc(
+        para(run("before")),
+        para(mono(MARK + "Key\t= 7\n")), para(mono(MARK + "\n")),
+        para(run("after")),
+    ))
+    assert part["html"] == '<p>before</p><pre class="sop-code">Key\t= 7</pre><p>after</p>'
+
+
+def test_the_block_reaches_the_page(tmp_path):
+    write_copy(tmp_path, document=code_doc(para(mono(MARK + "Key\t= 7\n")), para(mono(MARK + "\n"))))
+    page = (build_site(tmp_path) / "sop-t.html").read_text()
+    assert '<pre class="sop-code">' in page and MARK not in page

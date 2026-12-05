@@ -397,3 +397,15 @@ from and sent the paths to the architect. Default stays `line` until they pick.
 colour is only ever redundant with the heading and the symbol shape, never meaning on its own; and the photo
 thumbnail look does not work today, because the copies are the document's 2,048 px originals and thirteen
 thumbnails cost six megabytes to draw 22 px squares. That one needs Pillow, which is the owner's call.
+
+## 2026-12-04 — code blocks, no Recent, a bigger back button
+**Did** Three owner requests in one pass. (1) A Google Docs code block renders as one block: monospace on a
+shaded box, line breaks, tabs at the Doc's own stop of 8 and the indent kept, wrapping rather than scrolling
+sideways. The marker character U+E907 is stripped everywhere, page, hash and search. Handles an opener with no
+closer and a block inside a table cell. (2) The recently-opened row is gone, with the code that recorded each
+visit, so the pages now keep nothing about what the owner has read. (3) The back button is a large bordered
+target, the sticky bar is 3.5 rem, the tool's number moved into the title and the bar names its section.
+**Why** The owner, 2026-12-04, relayed by the architect: the Beamwrite settings block showed as plain
+paragraphs with a stray glyph; "remove the recently opened panel"; "make the SOP back button bigger".
+**Open** Nothing. Stripping the marker moved Raith EBPG's hash, so I refreshed the stored baseline without
+dating anything: a rendering change of ours must never read as the owner editing their document.

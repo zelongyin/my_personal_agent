@@ -95,13 +95,19 @@
 .sop-introbody p{margin:.3rem 0;font:400 .875rem/1.5 var(--read,var(--font))}
 
 /* ---- a tool page ---- */
-.sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.5rem;margin:0 -1rem .4rem;
-  padding:.35rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
-.sop-crumb .up{font:600 .8125rem/1 var(--ui);color:var(--muted);text-decoration:none;padding:.5rem .1rem}
-.sop-pick{flex:1 1 auto;min-width:0;min-height:2.25rem;text-align:left;padding:.3rem .5rem;cursor:pointer;
-  font:600 .8125rem/1.2 var(--ui);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:.5rem;
+/* The owner reads this with gloves on and taps Back more than anything else, so the bar is tall and the
+   back button is the biggest thing in it. The tool's number lives in the title; the bar names the section. */
+.sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.5rem;margin:0 -1rem .5rem;
+  padding:.5rem 1rem;background:var(--bg);border-bottom:1px solid var(--line);min-height:3.5rem;box-sizing:border-box}
+.sop-crumb .up{flex:0 0 auto;display:flex;align-items:center;min-height:2.75rem;padding:.4rem .7rem .4rem .45rem;
+  font:700 1.0625rem/1 var(--ui);color:var(--fg);text-decoration:none;
+  border:1px solid var(--line);border-radius:.6rem;background:var(--card)}
+.sop-crumb .up:active{background:color-mix(in oklab,var(--fg) 7%,var(--card))}
+.sop-pick{flex:1 1 auto;min-width:0;min-height:2.75rem;text-align:left;padding:.4rem .6rem;cursor:pointer;
+  font:600 .875rem/1.25 var(--ui);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:.6rem;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 h1.sop-h{margin:.3rem 0 .1rem}
+h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 
 .sop-body{max-width:var(--measure)}
 .sop-body p{margin:.55rem 0;font:400 .9375rem/1.55 var(--read,var(--font))}
@@ -111,6 +117,16 @@ h1.sop-h{margin:.3rem 0 .1rem}
 .sop-body strong{font-weight:700}
 .sop-img{display:block;margin:.6rem 0}
 .sop-body img{max-width:100%;height:auto;border-radius:.5rem;border:1px solid var(--line);background:var(--card)}
+/* A code block, as the document draws it. pre-wrap rather than pre: a settings line that is too long for a
+   phone wraps instead of scrolling the whole page sideways, which would take the rest of the procedure with
+   it. tab-size 8 is the Doc's own stop, so the key-equals-value columns line up as the owner typed them. */
+.sop-code{margin:.6rem 0;padding:.6rem .7rem;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:8;
+  font:400 .8125rem/1.5 ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color:var(--fg);background:color-mix(in oklab,var(--fg) 5%,var(--card));
+  border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);border-radius:.5rem}
+.sop-code .in{display:inline-block}
+.sop-tw .sop-code{margin:.3rem 0}
+
 /* a six-column table does not fit a phone: it scrolls inside its own box rather than stretching the page */
 .sop-tw{overflow-x:auto;margin:.6rem 0;border:1px solid var(--line);border-radius:.5rem;-webkit-overflow-scrolling:touch}
 .sop-tw table{border-collapse:collapse;min-width:100%}
@@ -143,6 +159,5 @@ h1.sop-h{margin:.3rem 0 .1rem}
   background:none;border:0;cursor:pointer}
 .sop-sheet .toc-s{margin:.85rem 0 .1rem;font-size:.875rem}
 .sop-sheet .toc-r{min-height:2.3rem}
-.sop-pick .pn{font-variant-numeric:tabular-nums;color:var(--muted)}
 
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

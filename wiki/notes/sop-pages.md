@@ -36,7 +36,7 @@ Every tool button clears the 2.75 rem tap target, which is what makes the index 
 
 ## Why it is numbered
 
-The owner asked for the index to look like a table of contents, so it is one: a numbered section heading, a full-width numbered row per tool, a dotted leader, and the right column where a printed contents page puts the page number. The numbering is worked out once in the build, so the index, the search results, the recently-opened list and the sheet on a tool page all show the same number for the same tool.
+The owner asked for the index to look like a table of contents, so it is one: a numbered section heading, a full-width numbered row per tool, a dotted leader, and the right column where a printed contents page puts the page number. The numbering is worked out once in the build, so the index, the search results and the sheet on a tool page all show the same number for the same tool.
 
 The right column carries the date that tool last changed. When a heading has nothing under it yet, which is true of Beamer today, it says so, because that is worth knowing before walking to the bench rather than after. Most rows carry neither, and the leader simply runs out: a contents page with blank page numbers is what an unedited document looks like.
 
@@ -71,6 +71,12 @@ On photographs: a thumbnail of the tool's first picture was tried and does not w
 document's originals, around 2,048 px and half a megabyte each, so thirteen thumbnails cost six megabytes to
 draw thirteen squares of 22 px, and at that size a photograph of a tool is an indistinct rectangle. It would
 need the resized copies that Pillow would produce, and even then the symbols say more.
+
+## What is not on the contents
+
+The index carried a row of recently-opened tools for a while. The owner asked for it to go, and the code that
+recorded each visit went with it, so the pages now keep nothing about what the owner has read. The contents is
+short enough to scan and search finds anything in it, which is what the row was standing in for.
 
 ## What "changed" means
 

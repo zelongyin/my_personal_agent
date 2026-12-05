@@ -122,7 +122,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             continue
         got = read_copy(doc_cfg, data_root, today=dt.datetime.now(tz).date().isoformat())
         meta = (got or {}).get("meta") or gcopy.last(slug, data_root)
-        # the contents numbering and symbols, worked out once here so the index, search, Recent, the sheet and
+        # the contents numbering and symbols, worked out once here so the index, search, the sheet and
         # the tool pages all agree about what a tool is called, what it looks like and which section owns it
         for i, sec in enumerate((got or {}).get("sections", []), start=1):
             sec["num"] = str(i)

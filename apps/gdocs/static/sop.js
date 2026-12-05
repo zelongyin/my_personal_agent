@@ -1,25 +1,8 @@
-/* The SOP pages: search, the Recent row, "changed" dots, the section sheet and Refresh.
+/* The SOP pages: search, "changed" dots, the section sheet and Refresh.
    Everything degrades: with no script the index still lists every tool as a link and each tool page still reads. */
 (function () {
   "use strict";
   var root = document.body.dataset.root || "";
-
-  /* ---- Recent: the last few tools opened, on this device only ---- */
-  var KEY = "pa.sop.recent", MAX = 6;
-  function recent() {
-    try { var v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v.slice(0, MAX) : []; }
-    catch (e) { return []; }
-  }
-  function remember(slug, title, num, when, on) {
-    try {
-      var list = recent().filter(function (x) { return x && x.s !== slug; });
-      list.unshift({ s: slug, t: title, n: num || "", w: when || "", c: on || "" });
-      localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)));
-    } catch (e) { /* a full or blocked store costs the page nothing */ }
-  }
-
-  var body = document.querySelector(".sop-body");
-  if (body) remember(body.dataset.part, body.dataset.title, body.dataset.num, body.dataset.when, body.dataset.on);
 
   /* ---- one contents line, the same shape everywhere it appears ---- */
   var doc = document.body.dataset.tab || "sop";
@@ -28,7 +11,7 @@
     a.className = "toc-r";
     a.href = root + doc + "-" + p.s + ".html";
     function span(cls, text) {
-      var e = document.createElement(cls === "ld" ? "span" : "span");
+      var e = document.createElement("span");
       e.className = cls;
       if (text != null) e.textContent = text;
       return e;
@@ -39,23 +22,7 @@
     ld.setAttribute("aria-hidden", "true");
     a.appendChild(ld);
     if (context) a.appendChild(span("in", context));
-    else if (p.w) {
-      var w = span("w"), dot = document.createElement("i");
-      dot.className = "chg";
-      if (p.c) dot.dataset.on = p.c;
-      dot.setAttribute("aria-hidden", "true");
-      w.appendChild(dot);
-      w.appendChild(document.createTextNode(p.w));
-      a.appendChild(w);
-    }
     return a;
-  }
-
-  var row = document.getElementById("sop-recent-row");
-  if (row) {
-    var list = recent();
-    list.forEach(function (x) { row.appendChild(line(x)); });
-    if (list.length) document.getElementById("sop-recent").hidden = false;
   }
 
   /* ---- "changed" dots: a part whose text moved in the last week ---- */
@@ -67,7 +34,7 @@
 
   /* ---- Search over tool names and their text ---- */
   var q = document.getElementById("sop-q"), hits = document.getElementById("sop-hits"),
-      all = document.getElementById("sop-all"), rec = document.getElementById("sop-recent"), idx = [];
+      all = document.getElementById("sop-all"), idx = [];
   try { idx = JSON.parse((document.getElementById("sop-index") || {}).textContent || "[]"); } catch (e) { idx = []; }
 
   function search() {
@@ -75,7 +42,6 @@
     var on = s.length > 1;
     hits.hidden = !on;
     all.hidden = on;
-    if (rec) rec.hidden = on || !recent().length;
     if (!on) return;
     var words = s.split(/\s+/);
     var found = idx.filter(function (p) {
