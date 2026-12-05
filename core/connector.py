@@ -64,6 +64,16 @@ def project_dir(where: Path) -> Path:
     return Path.home() / ".claude" / "projects" / re.sub(r"[/.]", "-", str(where))
 
 
+def run_env() -> dict[str, str]:
+    """The run's whole environment: none of the house's secrets from `.env`, so the run signs in with the owner's
+    Claude login, where the connectors live, and holds no key of the house's. PATH finds `claude` under a timer."""
+    env = {k: os.environ[k] for k in ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TZ") if k in os.environ}
+    env.setdefault("HOME", str(Path.home()))
+    env["PATH"] = os.pathsep.join([str(Path(env["HOME"]) / ".local" / "bin"), "/usr/local/bin", "/usr/bin", "/bin"])
+    env["MCP_CONNECTION_NONBLOCKING"] = "0"  # wait for the connectors at startup
+    return env
+
+
 def is_read(tool: str) -> bool:
     m = TOOL.match(tool)
     if not m:
@@ -167,10 +177,13 @@ def read(question: str, tools: list[str], *, model: str = "haiku", budget_usd: f
         raise ConnectorError(f"{where} has no Claude Code settings of its own, so it is not a connector folder")
     if free_mb() < MIN_FREE_MB:
         raise ConnectorError(f"skipped: {free_mb()} MB of memory available")
-    cmd = ["claude", "-p", question, "--output-format", "stream-json", "--verbose", "--permission-mode", "default",
+    env = run_env()
+    claude = shutil.which("claude", path=env["PATH"])
+    if not claude:
+        raise ConnectorError("claude is not installed where the house looks")
+    cmd = [claude, "-p", question, "--output-format", "stream-json", "--verbose", "--permission-mode", "default",
            "--model", model, "--max-budget-usd", f"{budget_usd:.2f}", "--max-turns", str(max_turns),
            "--tools", "ToolSearch", "--allowedTools", "ToolSearch", *tools]
-    env = {**os.environ, "MCP_CONNECTION_NONBLOCKING": "0"}  # wait for the connectors at startup
     sessions = project_dir(where)
     sid = ""
     try:

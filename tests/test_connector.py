@@ -24,6 +24,7 @@ def where(tmp_path, monkeypatch):
     monkeypatch.setattr(c, "folder", lambda: life)
     monkeypatch.setattr(c, "project_dir", lambda w: sessions)
     monkeypatch.setattr(c, "free_mb", lambda: 2000)
+    monkeypatch.setattr(c.shutil, "which", lambda name, path=None: "/usr/bin/claude")  # no real claude needed
     return life, sessions
 
 
@@ -59,10 +60,14 @@ def test_only_read_tools_may_be_named(where):
             c.read("q", bad, runner=runner(stream(DONE)))
 
 
-def test_the_run_holds_only_toolsearch_and_the_named_tools(where):
+def test_the_run_holds_only_toolsearch_and_the_named_tools(where, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-house-key")
+    monkeypatch.setattr(c.shutil, "which", lambda name, path=None: "/home/u/.local/bin/claude")
     seen = []
     c.read("q", [READ_DOC], runner=runner(stream(DONE), seen))
     cmd, kw = seen[0]
+    assert cmd[0] == "/home/u/.local/bin/claude"
+    assert "ANTHROPIC_API_KEY" not in kw["env"] and ".local/bin" in kw["env"]["PATH"]
     assert cmd[cmd.index("--tools") + 1] == "ToolSearch"
     assert cmd[cmd.index("--allowedTools") + 1:] == ["ToolSearch", READ_DOC]
     assert kw["cwd"] == where[0] and kw["env"]["MCP_CONNECTION_NONBLOCKING"] == "0"
