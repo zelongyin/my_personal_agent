@@ -117,8 +117,8 @@
     li.dataset.id = p.id;
     // compact (owner, 2026-12-04): the age sits on the kind line, the links and the actions share the last row
     li.innerHTML = '<button type="button" class="post-open">' +
-      (p.pic ? '<img class="post-pic" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '">' : "") +
-      '<span class="post-top"><span class="post-kind">' + esc(kind(p)) + '</span><span class="post-meta">' + esc(ago(p.created_at)) +
+      (p.pic ? '<img class="post-pic" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '">' : "") +
+      '<span class="post-top"><span class="post-kind">' + esc(kind(p)) + '</span><span class="post-meta" data-at="' + esc(p.created_at) + '">' + esc(ago(p.created_at)) +
       (p.cleared ? " · 🔕" : "") + "</span></span>" +
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
       sp +
@@ -131,7 +131,28 @@
     var img = li.querySelector(".post-pic"); if (img) img.addEventListener("error", function () { img.remove(); });
     return li;
   }
+  // Cards are rebuilt only when what they show changed: a rebuild makes every picture load and decode again, which froze
+  // the lab for a moment each time the posts opened or the app came back (owner, 2026-12-04). Otherwise only the ages move.
+  var drawn = "";
+  function sig(ps) {
+    return JSON.stringify(ps.map(function (p) { return [p.id, p.headline, p.teaser || p.text, p.pic, p.comments, verdict(p), p.pushed, p.cleared, p.chart && p.chart.closes && p.chart.closes.length, (p.sources || []).length]; }));
+  }
+  function seenSoon() {  // seen once it has been in view a moment
+    var seen = +(ls("pa.feed.seen") || 0);
+    setTimeout(function () {
+      if (document.hidden || (panelBtn && !panelOn)) return;
+      ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(function (p) { return p.id; })))));
+    }, 4000);
+  }
   function render(ps) {
+    var s2 = sig(ps || []);
+    if (s2 === drawn && list.children.length) {
+      posts = ps || [];
+      list.querySelectorAll(".post-meta[data-at]").forEach(function (m) { if (m.firstChild) m.firstChild.nodeValue = ago(m.dataset.at); });
+      seenSoon();
+      return;
+    }
+    drawn = s2;
     posts = ps || [];
     var seen = +(ls("pa.feed.seen") || 0);
     list.innerHTML = "";
@@ -140,10 +161,7 @@
     fresh = posts.filter(function (p) { return p.id > seen && !p.pinned && !p.mine; }).length;
     st.textContent = fresh ? fresh + " new" : "";
     mark();
-    setTimeout(function () {  // seen once it has been in view a moment
-      if (document.hidden || (panelBtn && !panelOn)) return;
-      ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(function (p) { return p.id; })))));
-    }, 4000);
+    seenSoon();
   }
   function renderDone(ds) {  // the posts marked done, folded under the feed, each with Undo
     ds = ds || [];
@@ -163,7 +181,7 @@
     panelOn = on; feed.hidden = !on; scene.classList.toggle("feed-open", on);
     panelBtn.setAttribute("aria-pressed", String(on)); panelBtn.setAttribute("aria-label", on ? "Hide the posts" : "Show the owl's posts");
     panelBtn.title = panelBtn.getAttribute("aria-label");
-    if (on) { feed.scrollTop = 0; if (posts.length) render(posts); }  // render again so what shows now counts as seen
+    if (on) { feed.scrollTop = 0; seenSoon(); }  // what shows now counts as seen; the cards stay as they are
     mark();
   }
   function setup() {  // in the owl's mode the posts move onto the lab, behind their own button beside the Board's and the chat's
@@ -183,19 +201,27 @@
     new MutationObserver(aside).observe(scene, { attributes: true, attributeFilter: ["class"] });
     feed.hidden = true;
   }
+  function show(j, cached) {  // the feed from the API, or this device's copy of the last one while the API answers
+    var was = ls("pa.feed") === "1";
+    if (!cached) { html.classList.toggle("pa-feed", !!j.on); ls("pa.feed", j.on ? "1" : "0"); }
+    if (!j.on) { if (panelBtn && panelOn) setPanel(false); return; }
+    setup();
+    render(j.posts); renderDone(j.done);
+    if (first || !was) {  // the feed takes Home; the Board and the chat wait behind their buttons
+      if (panelBtn) setPanel(true); else if (window.paChat) window.paChat.hide(true);
+    }
+    first = false;
+    var m = /^#post-(\d+)$/.exec(location.hash); if (m && (!current || current.id !== +m[1])) open(+m[1]);
+  }
+  (function warm() {  // the posts show at once from the last copy, and the API's answer replaces them if they changed
+    if (ls("pa.feed") !== "1") return;
+    try { var j = JSON.parse(ls("pa.feed.cache") || "null"); if (j && j.on && Array.isArray(j.posts)) show(j, true); } catch (e) { /* no copy */ }
+  })();
   function load() {
     return fetch(api + "active/feed", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return;
-      var was = ls("pa.feed") === "1";
-      html.classList.toggle("pa-feed", !!j.on); ls("pa.feed", j.on ? "1" : "0");
-      if (!j.on) { if (panelBtn && panelOn) setPanel(false); return; }
-      setup();
-      render(j.posts); renderDone(j.done);
-      if (first || !was) {  // the feed takes Home; the Board and the chat wait behind their buttons
-        if (panelBtn) setPanel(true); else if (window.paChat) window.paChat.hide(true);
-      }
-      first = false;
-      var m = /^#post-(\d+)$/.exec(location.hash); if (m && (!current || current.id !== +m[1])) open(+m[1]);
+      try { localStorage.setItem("pa.feed.cache", JSON.stringify(j)); } catch (e) { /* full or private */ }
+      show(j, false);
     }).catch(function () {});
   }
   // ---- the thread ----------------------------------------------------------------------------------------------
@@ -213,7 +239,7 @@
   function draw(p) {
     current = p;
     var pic = $("pd-pic");
-    if (p.pic) { pic.src = p.pic; pic.referrerPolicy = "no-referrer"; pic.hidden = false; pic.onerror = function () { pic.hidden = true; }; } else pic.hidden = true;
+    if (p.pic) { pic.decoding = "async"; pic.src = p.pic; pic.referrerPolicy = "no-referrer"; pic.hidden = false; pic.onerror = function () { pic.hidden = true; }; } else pic.hidden = true;
     $("pd-kind").textContent = kind(p);
     $("pd-h").textContent = p.headline + (p.pushed ? " 🔔" : "");
     linked($("pd-text"), p.text);
