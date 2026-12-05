@@ -396,3 +396,9 @@
 **Why:** The owner asked for the SOP under Lab, divided into sections and easy to navigate, and picked index and tool pages.
 **Open:** The resource session's build; then the first live run, the CLAUDE.md line for `config/gdocs.yaml`, and the Board item.
 **Owner said:** "Show it under lab at appropriate places. Divide into sections and come up with something that helps me navigate the different sections easily (this doc will be frequently used and updated)"; picked "Index + tool pages" and "Hourly, automatic".
+
+## 2026-12-04 · architect — the SOP is live on Lab
+**Did:** The resource session built `apps/gdocs` (2837f9f): Lab, SOP, an index with search, Recent and Refresh, and 28 tool pages with pictures, edit links and recipes. Ran the first live copy (run 8777, $0.0024) and armed `pa-gdocs.timer` (hourly at :05, 07:00 to 23:00). Fixed the frame in 02c21a3: the service loads `.env`, so the connector run would have signed in with the house's API key, which has no connectors, and held a house secret; it now gets an allowlisted environment and finds `claude` under a timer, checked with a dummy key. Asked resource to make the first copy a baseline, since it marked all 28 tools changed. Removed Board `school-gdocs-wiki`; resource posted `sop-photos-size` (Pillow) and `sop-account-lines` for the owner. Added `config/gdocs.yaml` to CLAUDE.md's human-authored inputs.
+**Why:** The owner chose index and tool pages and hourly copies.
+**Open:** The baseline-dots fix; every new piece adds a frame debt line in `FURNITURE_BUILDERS`, and the debt file should only shrink, so the frame should discover builders from `app.yaml` (with the front end); the owner's answers on Pillow and the account lines. Resource quoted one account note, "group pwd", in a commit and removed it in f42cb26; it is not a password.
+**Owner said:** (answers above)

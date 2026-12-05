@@ -11,6 +11,7 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
 - `config/feeds.yaml`, `config/markets.yaml` — sources and watchlist; both editable from the app.
 - `config/calendar-policy.md` — how the owner wants calendar events ranked; the Reader applies it once per event.
 - `config/schedules.yaml` — schedules the owner paused on Settings; every run checks `core.schedules.enabled()` first.
+- `config/gdocs.yaml` — the Google Docs the house copies hourly through the owner's connector, and where each shows.
 - `data/todo.md` — the owner's to-do list, one markdown file; the Work tab's To-do page edits it line by line.
 - `.env` — every secret, nothing else (`config/.env.example` lists them). chmod 600. Never committed, never printed.
 

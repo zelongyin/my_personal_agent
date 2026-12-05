@@ -25,34 +25,6 @@ items:
   - run: df -h / && du -sh ~/pa/data
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
     optional: true
-- id: school-gdocs-wiki
-  title: Your nanofab SOP on the Lab tab
-  text: 'Your SOP is being built as Lab, SOP: a start page with search and every tool, each tool on its own page, copied hourly
-    from Google Docs.'
-  who: agent
-  role: architect
-  since: '2026-11-12'
-  note: Pictures and a Google Docs edit link per part come along. Name more Docs for the Wiki any time.
-  replies:
-  - text: Try Claude connectors
-    'on': '2026-12-04'
-    now: true
-    at: '12:56'
-  - text: Claude's Drive and Docs connectors now work on your stanford.edu account. Tell me which documents, by name or link,
-      here. Copies reach the Wiki through the connector door, once you approve its design, which I am writing next.
-    'on': '2026-12-04'
-    by: architect
-    at: '13:04'
-  - text: 'Your SOP came in whole: 4,583 words, 38 headings, 47 table rows and 53 links, no pictures. It waits in ~/life/docs.
-      Say yes and the Wiki shows it under Docs, refreshed daily.'
-    'on': '2026-12-04'
-    by: architect
-    at: '14:42'
-  - text: 'Building it as you chose: index and tool pages under Lab, copied hourly from 7 am to 11 pm. The resource session
-      is on it.'
-    'on': '2026-12-04'
-    by: architect
-    at: '19:51'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack
@@ -74,27 +46,25 @@ items:
     at: '11:40'
 - id: sop-photos-size
   title: The SOP's photographs are full size
-  text: Your SOP's 39 photographs are served at full size, 27 MB in all, and shrinking them to phone width needs
-    one new dependency, Pillow, which is yours to approve.
+  text: Your SOP's 39 photographs are served at full size, 27 MB in all, and shrinking them to phone width needs one new dependency,
+    Pillow, which is yours to approve.
   who: owner
   role: resource
   since: '2026-12-04'
-  note: Each photo is 400 to 800 KB and they load only as you scroll, so a tool page costs a few hundred KB today.
-    With Pillow the next copy resizes anything over 1400 px, which would cut the folder to a few MB. The code
-    already works without it, so this only matters if the pages feel slow on cleanroom wifi.
+  note: Each photo is 400 to 800 KB and they load only as you scroll, so a tool page costs a few hundred KB today. With Pillow
+    the next copy resizes anything over 1400 px, which would cut the folder to a few MB. The code already works without it,
+    so this only matters if the pages feel slow on cleanroom wifi.
   commands:
   - run: cd ~/pa && uv add pillow && uv run python -m apps.gdocs.run --only sop
     why: Add Pillow and copy the SOP again, which resizes every photograph as it is fetched.
     optional: true
 - id: sop-account-lines
   title: Your SOP has account lines in it
-  text: >-
-    The SOP's Ox-gen page shows the account lines you wrote in the document, so check you are happy with those
-    being one tap away on your phone.
+  text: The SOP's Ox-gen page shows the account lines you wrote in the document, so check you are happy with those being one
+    tap away on your phone.
   who: owner
   role: resource
   since: '2026-12-04'
-  note: >-
-    The pages are private, never in the public build, and the copy lives outside git. Nothing is committed or
-    printed. This is only so you know the document's account notes travel with it. Removing them from the Google
-    Doc removes them here within the hour.
+  note: The pages are private, never in the public build, and the copy lives outside git. Nothing is committed or printed.
+    This is only so you know the document's account notes travel with it. Removing them from the Google Doc removes them here
+    within the hour.
