@@ -38,7 +38,7 @@
       {% for p in g.parts %}
       <a class="sop-tool" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
         <span class="nm">{{ p.title }}</span>
-        {% if dots and p.changed_on %}<span class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></span>{% endif %}
+        {% if p.changed_on %}<span class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></span>{% endif %}
       </a>
       {% endfor %}
     </div>

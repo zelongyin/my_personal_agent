@@ -59,6 +59,30 @@ def plain(para: dict) -> str:
     return "".join((e.get("textRun") or {}).get("content", "") for e in runs(para)).strip()
 
 
+def all_text(content: list) -> str:
+    """Every word in a run of body elements, tables included. Three of the SOP's tools keep their whole
+    procedure in a table, so a hash or a search index built from paragraphs alone would not see them at all."""
+    out = []
+    for el in content or []:
+        if "paragraph" in el:
+            line = plain(el["paragraph"])
+            if line:
+                out.append(line)
+            # a part that is only a photograph still changes when the photograph does
+            for e in runs(el["paragraph"]):
+                oid = (e.get("inlineObjectElement") or {}).get("inlineObjectId")
+                if oid:
+                    out.append(f"[image {oid}]")
+            for oid in el["paragraph"].get("positionedObjectIds") or []:
+                out.append(f"[image {oid}]")
+        for r in (el.get("table") or {}).get("tableRows") or []:
+            for c in r.get("tableCells") or []:
+                inner = all_text(c.get("content") or [])
+                if inner:
+                    out.append(inner)
+    return "\n".join(out)
+
+
 def heading_of(el: dict) -> tuple[int, str, str]:
     """(level, headingId, text) for a heading paragraph, or (0, "", "") for anything else."""
     p = el.get("paragraph")
@@ -227,6 +251,10 @@ def convert(doc: dict, images: dict[str, str] | None = None, was: dict | None = 
 
     `was` is the last copy's {slug: {sha, changed_on}}; a part whose hash is unchanged keeps its old date, so
     "changed" means the text moved, not that the copy ran.
+
+    The first copy is a baseline and dates nothing: with nothing to compare against, "changed today" would be
+    true of all 28 tools at once and would mean nothing. A part is dated the day its hash first differs, or the
+    day it appears in a document that already had a baseline.
     """
     t = tab(doc)
     body = (t.get("body") or {}).get("content") or []
@@ -256,15 +284,15 @@ def convert(doc: dict, images: dict[str, str] | None = None, was: dict | None = 
     for s in raw:
         parts = []
         for p in s["parts"]:
-            text = "\n".join(plain(el["paragraph"]) for el in p["content"] if "paragraph" in el)
+            text = all_text(p["content"])
             sha = digest(text)
             prev = old.get(p["slug"])
             parts.append({
                 "title": p["title"], "slug": p["slug"], "heading_id": p["heading_id"],
                 "html": blocks(p["content"], heads, images, objects, lists, doc_id),
                 "text": text, "sha": sha, "match": norm(p["title"]),
-                "changed_on": prev["changed_on"] if prev and prev.get("sha") == sha else today,
-                "is_new": prev is None,
+                "changed_on": "" if not old else (prev["changed_on"] if prev and prev.get("sha") == sha else today),
+                "is_new": bool(old) and prev is None,
             })
         sections.append({"title": s["title"], "slug": s["slug"], "heading_id": s["heading_id"],
                          "intro": blocks(s["intro"], heads, images, objects, lists, doc_id), "parts": parts})

@@ -68,8 +68,6 @@ def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None)
     was = meta.get("parts") if isinstance(meta.get("parts"), dict) else {}
     out = gdoc.convert(raw, images=meta.get("images") or {}, was=was, today=today)
     out["meta"] = meta
-    # the first copy has nothing to compare against, so every part would wear a "changed" dot and none would mean anything
-    out["dots"] = bool(was)
     return out
 
 
@@ -108,7 +106,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             "slug": slug, "label": str(doc_cfg.get("label") or slug.upper()),
             "heading": str(doc_cfg.get("heading") or doc_cfg.get("title") or slug),
             "blurb": str(doc_cfg.get("blurb") or ""),
-            "groups": (got or {}).get("sections", []), "parts": parts, "dots": bool((got or {}).get("dots")),
+            "groups": (got or {}).get("sections", []), "parts": parts,
             "doc_id": doc_id, "edit": EDIT.format(doc=doc_id) if doc_id else "",
             "copied": _when(str(meta.get("copied_at") or ""), tz),
             "failed": str(meta.get("failed") or ""), "failed_at": _when(str(meta.get("failed_at") or ""), tz),

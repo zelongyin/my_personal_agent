@@ -364,3 +364,16 @@ first live copy. And the document carries lab account lines, which are now on a 
 the owner should know. Do not quote those lines in anything committed, here included: this entry said one of them
 out loud before it was rewritten, and the house's rule is that a secret is never printed, copied or committed.
 **Owner said** The two choices above, relayed by the architect, 2026-12-04.
+
+## 2026-12-04 — the first copy is a baseline, and tables are part of a tool
+**Did** Fixed the bug the architect found after the first live copy: all 28 tools showed a changed dot and
+today's date. A copy with nothing to compare against now dates nothing, so a tool is dated the day its hash
+first differs, or the day it appears in a document that already had a baseline. Cleared the marks on the live
+copy and rebuilt its baseline. Also removed the two Board items I had posted, which the architect is taking to
+the owner instead.
+**Why** Marking every tool on the same day says less than marking none.
+**Open** Nothing. Found a second bug while clearing the marks: three tools keep their whole procedure in a
+table and one is a single photograph, and the hash was built from paragraphs alone, so an edit inside any of
+them would never have shown and the search index held nothing for them. The hash and the index now cover table
+text and each photograph's identity. That changed every hash, so the live baseline was regenerated; proved
+against the real document that one edited line now dates one tool.

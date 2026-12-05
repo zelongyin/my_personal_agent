@@ -44,27 +44,3 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
-- id: sop-photos-size
-  title: The SOP's photographs are full size
-  text: Your SOP's 39 photographs are served at full size, 27 MB in all, and shrinking them to phone width needs one new dependency,
-    Pillow, which is yours to approve.
-  who: owner
-  role: resource
-  since: '2026-12-04'
-  note: Each photo is 400 to 800 KB and they load only as you scroll, so a tool page costs a few hundred KB today. With Pillow
-    the next copy resizes anything over 1400 px, which would cut the folder to a few MB. The code already works without it,
-    so this only matters if the pages feel slow on cleanroom wifi.
-  commands:
-  - run: cd ~/pa && uv add pillow && uv run python -m apps.gdocs.run --only sop
-    why: Add Pillow and copy the SOP again, which resizes every photograph as it is fetched.
-    optional: true
-- id: sop-account-lines
-  title: Your SOP has account lines in it
-  text: The SOP's Ox-gen page shows the account lines you wrote in the document, so check you are happy with those being one
-    tap away on your phone.
-  who: owner
-  role: resource
-  since: '2026-12-04'
-  note: The pages are private, never in the public build, and the copy lives outside git. Nothing is committed or printed.
-    This is only so you know the document's account notes travel with it. Removing them from the Google Doc removes them here
-    within the hour.

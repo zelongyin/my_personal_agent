@@ -159,17 +159,36 @@ def test_a_floating_picture_anchored_to_a_paragraph_is_shown_too():
 
 # --- what changed, and when ---------------------------------------------------------------------------------------
 
+def test_the_first_copy_is_a_baseline_and_dates_nothing():
+    """It has nothing to compare against, so "changed today" would be true of every tool at once."""
+    first = gdoc.convert(SMALL, today="2026-01-01")
+    parts = [p for s in first["sections"] for p in s["parts"]]
+    assert [p["changed_on"] for p in parts] == ["", ""] and not any(p["is_new"] for p in parts)
+
+
 def test_a_part_keeps_its_date_until_its_text_moves():
     first = gdoc.convert(SMALL, today="2026-01-01")
     was = {p["slug"]: p for s in first["sections"] for p in s["parts"]}
     same = gdoc.convert(SMALL, was=was, today="2026-06-30")
-    assert [p["changed_on"] for s in same["sections"] for p in s["parts"]] == ["2026-01-01", "2026-01-01"]
+    assert [p["changed_on"] for s in same["sections"] for p in s["parts"]] == ["", ""]   # still untouched
 
     edited = json.loads(json.dumps(SMALL))
     edited["tabs"][0]["documentTab"]["body"]["content"][6]["paragraph"]["elements"][0]["textRun"]["content"] = "step uno"
     after = {p["slug"]: p["changed_on"] for s in gdoc.convert(edited, was=was, today="2026-06-30")["sections"]
              for p in s["parts"]}
-    assert after == {"ox-gen": "2026-06-30", "ion-mill": "2026-01-01"}   # only the part that moved
+    assert after == {"ox-gen": "2026-06-30", "ion-mill": ""}             # only the part that moved
+
+    was2 = {"ox-gen": {"sha": "x", "changed_on": "2026-06-30"}, "ion-mill": {"sha": "y", "changed_on": ""}}
+    again = gdoc.convert(edited, was=was2, today="2026-07-01")
+    assert [p["changed_on"] for s in again["sections"] for p in s["parts"]] == ["2026-07-01", "2026-07-01"]
+
+
+def test_a_tool_added_after_the_baseline_is_dated_the_day_it_appears():
+    was = {"ox-gen": {"sha": "x", "changed_on": ""}, "ion-mill": {"sha": "y", "changed_on": ""}}
+    grown = json.loads(json.dumps(SMALL))
+    grown["tabs"][0]["documentTab"]["body"]["content"].append(head("Plassys", 2, "h.plassys"))
+    parts = {p["slug"]: p for s in gdoc.convert(grown, was=was, today="2026-06-30")["sections"] for p in s["parts"]}
+    assert parts["plassys"]["changed_on"] == "2026-06-30" and parts["plassys"]["is_new"]
 
 
 # --- the copy is checked before it is kept ---------------------------------------------------------------------------
@@ -368,8 +387,37 @@ def test_the_search_index_in_the_page_cannot_close_the_script_tag(tmp_path):
     assert "<\\/script>" in block and json.loads(block.split(">", 1)[1].split("</script>")[0])
 
 
-def test_no_dots_on_the_first_copy_because_there_is_nothing_to_compare_with(tmp_path):
+def test_no_dots_and_no_changed_date_on_the_first_copy(tmp_path):
+    """The live first copy marked all 28 tools as changed; a baseline must mark none (architect, 2026-12-04)."""
     write_copy(tmp_path)
-    assert 'class="chg"' not in (build_site(tmp_path) / "sop.html").read_text()
-    write_copy(tmp_path, parts={"ox-gen": {"sha": "old", "changed_on": "2026-01-01"}})
-    assert 'class="chg"' in (build_site(tmp_path) / "sop.html").read_text()
+    priv = build_site(tmp_path)
+    assert 'class="chg"' not in (priv / "sop.html").read_text()
+    assert "Changed" not in (priv / "sop-ox-gen.html").read_text()
+    # once a baseline exists, a part whose hash differs is dated and wears a dot
+    write_copy(tmp_path, parts={"ox-gen": {"sha": "old", "changed_on": ""},
+                                "ion-mill": {"sha": "old", "changed_on": ""}})
+    priv = build_site(tmp_path)
+    assert priv.joinpath("sop.html").read_text().count('class="chg"') == 2
+    assert "Changed" in (priv / "sop-ox-gen.html").read_text()
+
+
+def test_text_inside_a_table_is_hashed_and_searchable():
+    """Three of the SOP's tools keep their whole procedure in a table; paragraphs alone did not see them."""
+    cell = {"content": [para(run("ICP 500 W"))]}
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"),
+            {"table": {"rows": 1, "columns": 1, "tableRows": [{"tableCells": [cell]}]}}]
+    part = gdoc.convert(doc(body))["sections"][0]["parts"][0]
+    assert "ICP 500 W" in part["text"] and part["sha"] != gdoc.digest("")
+
+
+def test_a_part_that_is_only_a_photograph_changes_when_the_photograph_does():
+    def with_image(oid):
+        body = [head("A", 1, "h.a"), head("T", 2, "h.t"),
+                para({"inlineObjectElement": {"inlineObjectId": oid}})]
+        return gdoc.convert(doc(body, inline_objects=image_obj(oid)))["sections"][0]["parts"][0]["sha"]
+    assert with_image("kix.1") != with_image("kix.2") != gdoc.digest("")
+
+
+def test_a_tool_with_nothing_under_it_yet_hashes_to_nothing():
+    part = gdoc.convert(doc([head("A", 1, "h.a"), head("Beamer", 2, "h.b")]))["sections"][0]["parts"][0]
+    assert part["html"] == "" and part["sha"] == gdoc.digest("")

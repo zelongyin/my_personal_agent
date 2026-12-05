@@ -35,7 +35,11 @@ Every tool button clears the 2.75 rem tap target, which is what makes the index 
 
 ## What "changed" means
 
-Each tool's plain text is hashed on every copy. A tool whose hash is unchanged keeps the date it last moved, so the dot on the index means the owner edited that part, not that the hourly copy ran. The first copy has nothing to compare against, so it shows no dots at all: a page where everything is marked says nothing.
+Each tool's text is hashed on every copy. A tool whose hash is unchanged keeps the date it last moved, so the dot on the index means the owner edited that part, not that the hourly copy ran.
+
+The first copy is a baseline and dates nothing. It has nothing to compare against, so dating it would mark all 28 tools as changed on the same day, which says less than marking none. A tool is dated the day its hash first differs, or the day it appears in a document that already had a baseline. The live first copy did mark everything, which is how the rule got written down.
+
+What is hashed is everything the page shows, including the text inside tables and the identity of each photograph. Three of the SOP's tools keep their whole procedure in a table and one is a single photograph, so a hash built from paragraphs alone saw nothing in any of them, and neither did the search index.
 
 ## The document is data
 
