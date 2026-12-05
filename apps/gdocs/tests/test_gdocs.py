@@ -421,3 +421,59 @@ def test_a_part_that_is_only_a_photograph_changes_when_the_photograph_does():
 def test_a_tool_with_nothing_under_it_yet_hashes_to_nothing():
     part = gdoc.convert(doc([head("A", 1, "h.a"), head("Beamer", 2, "h.b")]))["sections"][0]["parts"][0]
     assert part["html"] == "" and part["sha"] == gdoc.digest("")
+
+
+# --- the symbols ---------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name,want", [
+    ("Raith EBPG", "e-beam"), ("Beamer", "monitor"), ("Heidelberg MLA", "laser"),
+    ("KOH", "beaker-hazard"), ("Piranha (not polished)", "beaker-hazard"), ("Wbflexcorr2", "beaker"),
+    ("SNSF Spinning", "spinner"), ("Liftoff & Strip Resist", "peel"), ("Sonication", "waves"),
+    ("Lesker 03", "evaporator"), ("KJL2 (not polished)", "evaporator"), ("Plassys", "evaporator-tilt"),
+    ("Ox-gen", "plasma"), ("Oxford RIE", "plasma"), ("FCR Asher", "plasma"), ("Ion Mill", "ion-beam"),
+    ("Nova SEM", "sem"), ("Micromanipulator 6000", "probe"), ("Filmetrics", "thin-film"),
+    ("Dektak", "stylus"), ("Samco UV Ozone", "uv-lamp"), ("DISCO Wafer Saw", "saw"),
+    ("Wire Bonder", "bond"), ("PCB", "pcb"),
+])
+def test_a_tool_gets_its_own_symbol_from_its_name(name, want):
+    from apps.gdocs import icons
+    assert icons.for_tool(name, "Etching") == want
+
+
+def test_a_tool_we_do_not_know_falls_back_to_its_section():
+    """So a tool the owner adds to the document next month needs no config."""
+    from apps.gdocs import icons
+    assert icons.for_tool("Some New Furnace", "Deposition") == "layers-down"
+    assert icons.for_tool("Anything", "Wet Benches") == "beaker"
+    assert icons.for_tool("Anything", "A Section Nobody Has Taught Us") == "book"
+
+
+def test_the_hyphen_in_ox_gen_does_not_hide_it():
+    from apps.gdocs import icons
+    assert icons.for_tool("Ox-gen", "") == icons.for_tool("ox gen", "") == icons.for_tool("OX_GEN", "") == "plasma"
+
+
+def test_every_symbol_is_inline_svg_with_nothing_loaded_from_outside():
+    from apps.gdocs import icons
+    for key in icons.PATHS:
+        out = icons.svg(key)
+        assert out.startswith("<svg") and 'viewBox="0 0 24 24"' in out
+        assert "http" not in out and "<image" not in out and "url(" not in out
+    assert icons.svg("not-an-icon") == ""         # an unknown key draws nothing, not a broken box
+
+
+def test_a_ninth_section_gets_no_hue_rather_than_reusing_the_first():
+    from apps.gdocs import icons
+    assert icons.hue(0) and icons.hue(7) and icons.hue(8) == "" and icons.hue(-1) == ""
+
+
+@pytest.mark.parametrize("look,marker", [("off", None), ("line", "<svg"), ("colour", "<svg")])
+def test_the_contents_look_is_one_config_key(tmp_path, look, marker):
+    write_copy(tmp_path)
+    cfg = (f"docs:\n  - slug: sop\n    title: Lab Book\n    document_id: {DOC_ID}\n    show: lab\n"
+           f"    label: SOP\n    heading: Lab Book\n    index_icons: {look}\nlimits: {{}}\n")
+    page = (build_site(tmp_path, cfg) / "sop.html").read_text()
+    assert f'data-icons="{look}"' in page
+    assert ('class="sy"' in page) == (look != "off")
+    if marker:
+        assert marker in page

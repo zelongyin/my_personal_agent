@@ -4,8 +4,9 @@
 
 {# one line of the contents: number, tool, dotted leader, and the date it last changed #}
 {% macro row(p) -%}
-<a class="toc-r" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
-  <span class="n">{{ p.num }}</span><span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
+<a class="toc-r {{ p.hue }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
+  <span class="n">{{ p.num }}</span>
+  {%- if look != 'off' %}<span class="sy">{% if look == 'photo' and p.thumb %}<img class="th" src="{{ p.thumb }}" alt="" decoding="async" width="22" height="22">{% else %}{{ p.icon|safe }}{% endif %}</span>{% endif -%}<span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
   {%- if p.when %}<span class="w"><i class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></i>{{ p.when }}</span>
   {%- elif p.empty %}<span class="w none">nothing yet</span>{% endif -%}
 </a>
@@ -32,16 +33,16 @@
 </div>
 <p class="sop-said" id="sop-said" role="status" hidden></p>
 
-<nav id="sop-recent" class="toc toc-aside" aria-label="Tools you opened recently" hidden>
+<nav id="sop-recent" class="toc toc-aside" data-icons="{{ look }}" aria-label="Tools you opened recently" hidden>
   <h2 class="toc-s"><span class="t">Recently opened</span></h2>
   <div id="sop-recent-row"></div>
 </nav>
 
-<nav id="sop-hits" class="toc toc-aside" aria-label="Search results" hidden></nav>
+<nav id="sop-hits" class="toc toc-aside" data-icons="{{ look }}" aria-label="Search results" hidden></nav>
 
-<nav id="sop-all" class="toc" aria-label="Contents">
+<nav id="sop-all" class="toc" data-icons="{{ look }}" aria-label="Contents">
 {% for g in groups %}
-  <h2 class="toc-s" id="s-{{ g.slug }}"><span class="n">{{ g.num }}</span><span class="t">{{ g.title }}</span></h2>
+  <h2 class="toc-s {{ g.hue }}" id="s-{{ g.slug }}"><span class="n">{{ g.num }}</span>{% if look != 'off' %}<span class="sy">{{ g.icon|safe }}</span>{% endif %}<span class="t">{{ g.title }}</span></h2>
   {% if g.intro %}<details class="sop-intro"><summary>About {{ g.title|lower }}</summary><div class="sop-introbody">{{ g.intro|safe }}</div></details>{% endif %}
   {% for p in g.parts %}{{ row(p) }}{% endfor %}
 {% endfor %}

@@ -48,6 +48,46 @@
   overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .toc-r:has(.ctx){flex-wrap:wrap;padding-top:.35rem}
 .sop-none{padding:.7rem .15rem;font:400 .875rem/1.4 var(--ui);color:var(--muted)}
+/* ---- the symbols ----
+   Inline SVG in the house's line style, the one the bottom bar uses: 24-box, no fill, currentColor at 1.8,
+   round caps. Nothing is loaded from outside and there is no emoji, which the server has no font for.
+   data-icons on the contents chooses the look: off, line, colour or photo. */
+.toc .sy{flex:0 0 auto;align-self:center;display:flex;align-items:center;justify-content:center;
+  width:1.35rem;height:1.35rem;margin-right:-.1rem;color:var(--muted)}
+.toc-s .sy{width:1.15rem;height:1.15rem;color:inherit}
+.toc .sy svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.toc .sy .th{width:1.35rem;height:1.35rem;object-fit:cover;border-radius:.25rem;border:1px solid var(--line)}
+.toc[data-icons] .toc-r .n{min-width:1.9rem;padding-left:.2rem}
+
+.toc[data-icons=colour] .blue .ic{color:#2a78d6}
+.toc[data-icons=colour] .orange .ic{color:#c24a18}
+.toc[data-icons=colour] .aqua .ic{color:#0f8a5f}
+.toc[data-icons=colour] .yellow .ic{color:#9a6a00}
+.toc[data-icons=colour] .magenta .ic{color:#c0537a}
+.toc[data-icons=colour] .green .ic{color:#008300}
+.toc[data-icons=colour] .violet .ic{color:#6250d6}
+.toc[data-icons=colour] .red .ic{color:#cf3433}
+@media (prefers-color-scheme: dark){
+  .toc[data-icons=colour] .blue .ic{color:#3987e5}
+  .toc[data-icons=colour] .orange .ic{color:#d95926}
+  .toc[data-icons=colour] .aqua .ic{color:#199e70}
+  .toc[data-icons=colour] .yellow .ic{color:#c98500}
+  .toc[data-icons=colour] .magenta .ic{color:#d55181}
+  .toc[data-icons=colour] .green .ic{color:#008300}
+  .toc[data-icons=colour] .violet .ic{color:#9085e9}
+  .toc[data-icons=colour] .red .ic{color:#e66767}
+}
+:root[data-theme=dark]{
+  .toc[data-icons=colour] .blue .ic{color:#3987e5}
+  .toc[data-icons=colour] .orange .ic{color:#d95926}
+  .toc[data-icons=colour] .aqua .ic{color:#199e70}
+  .toc[data-icons=colour] .yellow .ic{color:#c98500}
+  .toc[data-icons=colour] .magenta .ic{color:#d55181}
+  .toc[data-icons=colour] .green .ic{color:#008300}
+  .toc[data-icons=colour] .violet .ic{color:#9085e9}
+  .toc[data-icons=colour] .red .ic{color:#e66767}
+}
 .toc-r .w.none{font-style:italic;opacity:.75}
 .sop-intro{margin:0 0 .1rem 2.5rem}
 .sop-intro>summary{cursor:pointer;font:500 .8125rem/1.3 var(--ui);color:var(--muted);padding:.35rem 0}

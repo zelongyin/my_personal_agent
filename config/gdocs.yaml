@@ -6,6 +6,7 @@
 #   document_id filled in by the first copy, then used for every later one; delete it to find the doc by title again
 #   show        which bottom-bar section the pages belong to
 #   search      what the search box looks through on the index page
+#   index_icons off | line | colour | photo: the symbols beside each section and tool on the contents page
 docs:
   - slug: sop
     title: My SOP for Nanofab
@@ -13,6 +14,7 @@ docs:
     show: lab
     label: SOP
     heading: My SOP for Nanofab
+    index_icons: line
     blurb: The owner's nanofab standard operating procedures, copied from their Google Doc.
 
 # A copy is refused rather than written when the document fails one of these.

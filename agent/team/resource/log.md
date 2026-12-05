@@ -386,3 +386,14 @@ one system. The right column shows the date a tool changed, or "nothing yet" whe
 **Why** The owner: "Make index page look like table of content."
 **Open** Nothing on the contents itself. The architect has asked for three icon treatments as screenshots for
 the owner to choose from, which is the next piece of work.
+
+## 2026-12-04 — symbols for the SOP contents
+**Did** Added `apps/gdocs/icons.py`: 28 inline SVG symbols in the house's line style, chosen by words in a
+tool's name so a tool added later needs no config, falling back to its section's symbol. `index_icons` in
+`config/gdocs.yaml` picks the look: off, line, colour or photo. Rendered all three for the owner to choose
+from and sent the paths to the architect. Default stays `line` until they pick.
+**Why** The owner: "Can you add more symbols to the index page, different tools and sections to visualize."
+**Open** The owner's pick. Two findings worth keeping: eight hues cannot be colourblind-distinct as a set, so
+colour is only ever redundant with the heading and the symbol shape, never meaning on its own; and the photo
+thumbnail look does not work today, because the copies are the document's 2,048 px originals and thirteen
+thumbnails cost six megabytes to draw 22 px squares. That one needs Pillow, which is the owner's call.

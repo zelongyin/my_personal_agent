@@ -39,13 +39,14 @@
 <dialog id="sop-sheet" class="sop-sheet">
   <div class="sop-sheet-in">
     <div class="sop-sheet-top"><b>{{ label }}</b><button type="button" id="sop-close" aria-label="Close">×</button></div>
-    <nav class="toc" aria-label="Contents">
+    <nav class="toc" data-icons="{{ look }}" aria-label="Contents">
     {% for g in groups %}
-      <h3 class="toc-s"><span class="n">{{ g.num }}</span><span class="t">{{ g.title }}</span></h3>
+      <h3 class="toc-s {{ g.hue }}"><span class="n">{{ g.num }}</span>{% if look != 'off' %}<span class="sy">{{ g.icon|safe }}</span>{% endif %}<span class="t">{{ g.title }}</span></h3>
       {% for p in g.parts %}
-      <a class="toc-r{{ ' on' if p.slug == part.slug }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html"
+      <a class="toc-r {{ p.hue }}{{ ' on' if p.slug == part.slug }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html"
          {%- if p.slug == part.slug %} aria-current="page"{% endif %}>
-        <span class="n">{{ p.num }}</span><span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
+        <span class="n">{{ p.num }}</span>
+        {%- if look != 'off' %}<span class="sy">{{ p.icon|safe }}</span>{% endif -%}<span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
         {%- if p.when %}<span class="w">{{ p.when }}</span>{% elif p.empty %}<span class="w none">nothing yet</span>{% endif -%}
       </a>
       {% endfor %}

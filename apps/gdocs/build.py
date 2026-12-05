@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 import sqlite3
 from pathlib import Path
@@ -18,7 +19,7 @@ from core.config import ROOT, settings
 from core.web import build as web_build
 
 from . import copy as gcopy
-from . import gdoc
+from . import gdoc, icons
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
@@ -71,6 +72,15 @@ def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None)
     return out
 
 
+_IMG = re.compile(r'<img src="([^"]+)"')
+
+
+def _first_image(html: str) -> str:
+    """The first picture in a part, for the thumbnail look. Empty when the part has none."""
+    m = _IMG.search(html or "")
+    return m.group(1) if m else ""
+
+
 def _changed(day: str | None, tz: ZoneInfo) -> str:
     """A changed date as a contents page would print it: "5 Dec", or "today". Empty when nothing is dated."""
     if not day:
@@ -112,14 +122,20 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             continue
         got = read_copy(doc_cfg, data_root, today=dt.datetime.now(tz).date().isoformat())
         meta = (got or {}).get("meta") or gcopy.last(slug, data_root)
-        # the contents numbering, worked out once here so the index, search, Recent and the sheet all agree
+        # the contents numbering and symbols, worked out once here so the index, search, Recent, the sheet and
+        # the tool pages all agree about what a tool is called, what it looks like and which section owns it
         for i, sec in enumerate((got or {}).get("sections", []), start=1):
             sec["num"] = str(i)
+            sec["icon"] = icons.svg(icons.for_section(sec["title"]))
+            sec["hue"] = icons.hue(i - 1)
             for j, part in enumerate(sec["parts"], start=1):
                 part["num"] = f"{i}.{j}"
                 part["when"] = _changed(part.get("changed_on"), tz)
                 # a heading the owner has not written under yet: worth knowing before walking to the bench
                 part["empty"] = not part.get("html")
+                part["icon"] = icons.svg(icons.for_tool(part["title"], sec["title"]))
+                part["hue"] = sec["hue"]
+                part["thumb"] = _first_image(part.get("html") or "")
         parts = [p for sec in (got or {}).get("sections", []) for p in sec["parts"]]
         match({p["match"]: p for p in parts}, rs)
         doc_id = (got or {}).get("document_id") or str(meta.get("documentId") or "")
@@ -139,6 +155,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             "root": "", "archived": False, "sections": None, "day": None,
             "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"),
             "search_index": json.dumps(index, ensure_ascii=False).replace("</", "<\\/"),
+            "look": str(doc_cfg.get("index_icons") or c.get("index_icons") or "off"),
         }
         out.append(web_build.write(priv / f"{slug}.html", e.get_template("sop.html").render(**base)))
         for i, p in enumerate(parts):

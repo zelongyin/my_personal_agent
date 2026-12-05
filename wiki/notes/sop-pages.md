@@ -42,6 +42,36 @@ The right column carries the date that tool last changed. When a heading has not
 
 A row is 2.4 rem rather than the usual 2.75 rem tap target. A row spans the whole width, which is an easier target than a button twice as tall, and over 28 tools it buys about half a screen.
 
+## The symbols
+
+The owner asked for symbols, so each section and each tool carries one. They are inline SVG in the house's own
+line style, the one the bottom bar uses: a 24-box, no fill, `currentColor` at 1.8, round caps. Nothing is
+loaded from outside and there is no emoji, which the server has no font for and which every phone draws
+differently anyway.
+
+A tool's symbol is inferred from words in its name, not from a list of the 28 tools, so a tool the owner adds
+to the document next month gets a sensible symbol with no config: "Oxford RIE" and "FCR Asher" both reach
+plasma, "Nova SEM" and "Apreo SEM" both reach the microscope. A name that matches nothing falls back to its
+section's symbol, which is always right if less specific.
+
+`index_icons` in `config/gdocs.yaml` chooses the look: `off`, `line`, `colour` or `photo`.
+
+On colour: each section may take a hue shared by its heading and its tools' symbols. The eight are the
+validated categorical theme from the house's chart guidance, with the light steps darkened so every one clears
+3:1 against `#ffffff`, which is the brightest surface any of the seven styles uses; both columns pass the
+palette validator on white and on black, the two extremes.
+
+Colour there is redundant and must stay that way. A section is already told apart by its heading, its position
+and its own symbol shape, so nobody has to tell two hues apart to know what they are looking at. That matters,
+because eight hues cannot be made colourblind-distinct as a set when any two may be compared: the guidance
+caps that at three. These eight clear the adjacent-pair gates and group a section's rows. They never carry
+meaning on their own.
+
+On photographs: a thumbnail of the tool's first picture was tried and does not work today. The copies are the
+document's originals, around 2,048 px and half a megabyte each, so thirteen thumbnails cost six megabytes to
+draw thirteen squares of 22 px, and at that size a photograph of a tool is an indistinct rectangle. It would
+need the resized copies that Pillow would produce, and even then the symbols say more.
+
 ## What "changed" means
 
 Each tool's text is hashed on every copy. A tool whose hash is unchanged keeps the date it last moved, so the dot on the index means the owner edited that part, not that the hourly copy ran.
