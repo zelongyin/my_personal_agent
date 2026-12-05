@@ -402,3 +402,9 @@
 **Why:** The owner chose index and tool pages and hourly copies.
 **Open:** The baseline-dots fix; every new piece adds a frame debt line in `FURNITURE_BUILDERS`, and the debt file should only shrink, so the frame should discover builders from `app.yaml` (with the front end); the owner's answers on Pillow and the account lines. Resource quoted one account note, "group pwd", in a commit and removed it in f42cb26; it is not a password.
 **Owner said:** (answers above)
+
+## 2026-12-04 · architect — SOP contents page; can edits write back?
+**Did:** Passed the owner's "Make index page look like table of content" to the resource session: numbered sections and tool rows, keeping search, Recent, Refresh and the dots. Checked the Docs connector's write tool without letting a run call it (ToolSearch only): `update_doc` takes `documentId`, `requests` (documents.batchUpdate: insertText, deleteContentRange, replaceAllText, table rows, styles and more) and `writeControl.requiredRevisionId`, so a write can be refused when the doc changed since the house's copy. Proposed per-line edits on SOP pages that write back, one save per owner tap, guarded by the revision, logged with before and after, with undo.
+**Why:** The owner asked whether an edit in the agent can sync to the Google Doc.
+**Open:** The owner's yes on the write path. If yes: a write run holding only `update_doc`, a PreToolUse hook in that run that blocks any request other than the exact JSON code built, a ledger with before and after, and a CLAUDE.md line, since today the only sanctioned connector path is read-only.
+**Owner said:** "1. Make index page look like table of content 2. Is it possible when I edit the doc in the agent, it gets synchronized to the Google doc?"
