@@ -14,24 +14,33 @@ So the document's own structure becomes the navigation. A HEADING_1 is a section
 ```
   sop.html                              sop-ox-gen.html
   ┌────────────────────────────┐        ┌────────────────────────────┐
-  │ My SOP for Nanofab         │        │ ‹ SOP   Etching ▾          │  sticky; ▾ opens every
-  │ Copied 19:46 · Edit in Docs│        ├────────────────────────────┤  section and tool
+  │ My SOP for Nanofab         │        │ ‹ SOP  5.1 Etching ▾       │  sticky; ▾ opens the same
+  │ Copied 19:46 · Edit in Docs│        ├────────────────────────────┤  contents in a sheet
   │ ┌───────────────┐ ┌───────┐│        │ Ox-gen                     │
-  │ │ Search        │ │Refresh││        │ Changed 2026-12-04 ·       │
+  │ │ Search        │ │Refresh││        │ Changed 2026-12-05 ·       │
   │ └───────────────┘ └───────┘│        │ Edit this part in Docs     │
-  │ RECENT                     │        │                            │
-  │ [Plassys] [Ox-gen]         │        │ Accounts:                  │
-  │ ETCHING                    │        │ • chamber clean after Si…  │
-  │ [Ox-gen •] [Oxford RIE]    │        │                            │
-  │ [Ion Mill]                 │        │ RECIPES FOR THIS TOOL      │
-  │ DEPOSITION                 │        │ Ox-gen etch · O2 descum…   │
-  │ [Lesker 03] [Plassys] …    │        ├────────────────────────────┤
-  └────────────────────────────┘        │ ‹ KJL2        Oxford RIE › │
-     • a part whose text moved          └────────────────────────────┘
-       in the last week
+  │ 1  Start                   │        │                            │
+  │  1.1  Definitions ·········│        │ Accounts:                  │
+  │  1.2  Resources ···········│        │ • chamber clean after Si…  │
+  │ 2  EBL and Photolithography│        │                            │
+  │  2.1  Raith EBPG ··········│        │ RECIPES FOR THIS TOOL      │
+  │  2.2  Beamer ··· nothing yet│       │ Ox-gen etch · O2 descum…   │
+  │ 5  Etching                 │        ├────────────────────────────┤
+  │  5.1  Ox-gen ·········• 5 Dec│      │ ‹ KJL2        Oxford RIE › │
+  └────────────────────────────┘        └────────────────────────────┘
+     the right column carries the date a tool changed, or says
+     when a heading has nothing under it yet
 ```
 
 Every tool button clears the 2.75 rem tap target, which is what makes the index usable with gloves. Search runs over tool names and the first 4,000 characters of each tool's text, from an index in the page itself: 28 tools is a few tens of kilobytes, so searching costs no request and works with the phone in a cleanroom with no signal.
+
+## Why it is numbered
+
+The owner asked for the index to look like a table of contents, so it is one: a numbered section heading, a full-width numbered row per tool, a dotted leader, and the right column where a printed contents page puts the page number. The numbering is worked out once in the build, so the index, the search results, the recently-opened list and the sheet on a tool page all show the same number for the same tool.
+
+The right column carries the date that tool last changed. When a heading has nothing under it yet, which is true of Beamer today, it says so, because that is worth knowing before walking to the bench rather than after. Most rows carry neither, and the leader simply runs out: a contents page with blank page numbers is what an unedited document looks like.
+
+A row is 2.4 rem rather than the usual 2.75 rem tap target. A row spans the whole width, which is an easier target than a button twice as tall, and over 28 tools it buys about half a screen.
 
 ## What "changed" means
 

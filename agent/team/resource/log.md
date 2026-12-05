@@ -377,3 +377,12 @@ table and one is a single photograph, and the hash was built from paragraphs alo
 them would never have shown and the search index held nothing for them. The hash and the index now cover table
 text and each photograph's identity. That changed every hash, so the live baseline was regenerated; proved
 against the real document that one edited line now dates one tool.
+
+## 2026-12-04 — the SOP index is a table of contents
+**Did** Rebuilt the index as a contents page at the owner's request: numbered sections, a full-width numbered
+row per tool, a dotted leader and a right column. The numbering is computed once in `build.py`, so the index,
+search, recently-opened and the sheet on a tool page all agree. The sheet took the same look, so the two are
+one system. The right column shows the date a tool changed, or "nothing yet" where a heading has no content.
+**Why** The owner: "Make index page look like table of content."
+**Open** Nothing on the contents itself. The architect has asked for three icon treatments as screenshots for
+the owner to choose from, which is the next piece of work.

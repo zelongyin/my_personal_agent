@@ -5,7 +5,7 @@
 <nav class="sop-crumb" aria-label="Where this is">
   <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
   <button type="button" class="sop-pick" id="sop-pick" aria-expanded="false" aria-controls="sop-sheet">
-    {{ section_of.title }} <span aria-hidden="true">▾</span>
+<span class="pn">{{ part.num }}</span> {{ section_of.title }} <span aria-hidden="true">▾</span>
   </button>
 </nav>
 
@@ -15,7 +15,8 @@
   {%- if edit and part.heading_id %} · <a href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener">Edit this part in Google Docs</a>{% endif %}
 </p>
 
-<article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}">
+<article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}"
+         data-num="{{ part.num }}" data-when="{{ part.when }}" data-on="{{ part.changed_on }}">
 {{ part.html|safe }}
 </article>
 
@@ -38,14 +39,18 @@
 <dialog id="sop-sheet" class="sop-sheet">
   <div class="sop-sheet-in">
     <div class="sop-sheet-top"><b>{{ label }}</b><button type="button" id="sop-close" aria-label="Close">×</button></div>
+    <nav class="toc" aria-label="Contents">
     {% for g in groups %}
-    <h3>{{ g.title }}</h3>
-    <div class="sop-row">
+      <h3 class="toc-s"><span class="n">{{ g.num }}</span><span class="t">{{ g.title }}</span></h3>
       {% for p in g.parts %}
-      <a class="sop-tool{{ ' on' if p.slug == part.slug }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html">{{ p.title }}</a>
+      <a class="toc-r{{ ' on' if p.slug == part.slug }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html"
+         {%- if p.slug == part.slug %} aria-current="page"{% endif %}>
+        <span class="n">{{ p.num }}</span><span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
+        {%- if p.when %}<span class="w">{{ p.when }}</span>{% elif p.empty %}<span class="w none">nothing yet</span>{% endif -%}
+      </a>
       {% endfor %}
-    </div>
     {% endfor %}
+    </nav>
   </div>
 </dialog>
 <script src="{{ root }}sop.js" defer></script>

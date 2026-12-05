@@ -10,27 +10,51 @@
     try { var v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v.slice(0, MAX) : []; }
     catch (e) { return []; }
   }
-  function remember(slug, title) {
+  function remember(slug, title, num, when, on) {
     try {
       var list = recent().filter(function (x) { return x && x.s !== slug; });
-      list.unshift({ s: slug, t: title });
+      list.unshift({ s: slug, t: title, n: num || "", w: when || "", c: on || "" });
       localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)));
     } catch (e) { /* a full or blocked store costs the page nothing */ }
   }
 
   var body = document.querySelector(".sop-body");
-  if (body) remember(body.dataset.part, body.dataset.title);
+  if (body) remember(body.dataset.part, body.dataset.title, body.dataset.num, body.dataset.when, body.dataset.on);
+
+  /* ---- one contents line, the same shape everywhere it appears ---- */
+  var doc = document.body.dataset.tab || "sop";
+  function line(p, context) {
+    var a = document.createElement("a");
+    a.className = "toc-r";
+    a.href = root + doc + "-" + p.s + ".html";
+    function span(cls, text) {
+      var e = document.createElement(cls === "ld" ? "span" : "span");
+      e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    a.appendChild(span("n", p.n || ""));
+    a.appendChild(span("t", p.t));
+    var ld = span("ld");
+    ld.setAttribute("aria-hidden", "true");
+    a.appendChild(ld);
+    if (context) a.appendChild(span("in", context));
+    else if (p.w) {
+      var w = span("w"), dot = document.createElement("i");
+      dot.className = "chg";
+      if (p.c) dot.dataset.on = p.c;
+      dot.setAttribute("aria-hidden", "true");
+      w.appendChild(dot);
+      w.appendChild(document.createTextNode(p.w));
+      a.appendChild(w);
+    }
+    return a;
+  }
 
   var row = document.getElementById("sop-recent-row");
   if (row) {
-    var list = recent(), doc = document.body.dataset.tab || "sop";
-    list.forEach(function (x) {
-      var a = document.createElement("a");
-      a.className = "sop-tool";
-      a.href = root + doc + "-" + x.s + ".html";
-      a.textContent = x.t;
-      row.appendChild(a);
-    });
+    var list = recent();
+    list.forEach(function (x) { row.appendChild(line(x)); });
     if (list.length) document.getElementById("sop-recent").hidden = false;
   }
 
@@ -62,20 +86,14 @@
     });
     hits.textContent = "";
     if (!found.length) {
-      var li = document.createElement("li");
-      li.className = "sop-none";
-      li.textContent = "Nothing matches “" + s + "”.";
-      hits.appendChild(li);
+      var none = document.createElement("p");
+      none.className = "sop-none";
+      none.textContent = "Nothing matches “" + s + "”.";
+      hits.appendChild(none);
       return;
     }
-    var doc = document.body.dataset.tab || "sop";
     found.slice(0, 40).forEach(function (p) {
-      var li = document.createElement("li"), a = document.createElement("a");
-      a.href = root + doc + "-" + p.s + ".html";
-      a.innerHTML = "";
-      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.t;
-      var sec = document.createElement("span"); sec.className = "in"; sec.textContent = p.g;
-      a.appendChild(nm); a.appendChild(sec);
+      var a = line(p, p.g);
       var at = p.x.indexOf(words[0]);
       if (at >= 0 && p.t.toLowerCase().indexOf(words[0]) < 0) {
         var ctx = document.createElement("span");
@@ -83,8 +101,7 @@
         ctx.textContent = "…" + p.x.slice(Math.max(0, at - 40), at + 80).replace(/\s+/g, " ") + "…";
         a.appendChild(ctx);
       }
-      li.appendChild(a);
-      hits.appendChild(li);
+      hits.appendChild(a);
     });
   }
   if (q && hits && all) {

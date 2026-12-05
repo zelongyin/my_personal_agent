@@ -71,6 +71,22 @@ def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None)
     return out
 
 
+def _changed(day: str | None, tz: ZoneInfo) -> str:
+    """A changed date as a contents page would print it: "5 Dec", or "today". Empty when nothing is dated."""
+    if not day:
+        return ""
+    try:
+        d = dt.date.fromisoformat(day)
+    except (TypeError, ValueError):
+        return ""
+    today = dt.datetime.now(tz).date()
+    if d == today:
+        return "today"
+    if d == today - dt.timedelta(days=1):
+        return "yesterday"
+    return d.strftime("%-d %b") if d.year == today.year else d.strftime("%b %Y")
+
+
 def _when(ts: str, tz: ZoneInfo) -> str:
     try:
         t = dt.datetime.fromisoformat(ts).astimezone(tz)
@@ -96,11 +112,20 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             continue
         got = read_copy(doc_cfg, data_root, today=dt.datetime.now(tz).date().isoformat())
         meta = (got or {}).get("meta") or gcopy.last(slug, data_root)
+        # the contents numbering, worked out once here so the index, search, Recent and the sheet all agree
+        for i, sec in enumerate((got or {}).get("sections", []), start=1):
+            sec["num"] = str(i)
+            for j, part in enumerate(sec["parts"], start=1):
+                part["num"] = f"{i}.{j}"
+                part["when"] = _changed(part.get("changed_on"), tz)
+                # a heading the owner has not written under yet: worth knowing before walking to the bench
+                part["empty"] = not part.get("html")
         parts = [p for sec in (got or {}).get("sections", []) for p in sec["parts"]]
         match({p["match"]: p for p in parts}, rs)
         doc_id = (got or {}).get("document_id") or str(meta.get("documentId") or "")
         # the search index goes in the page: 28 tools of plain text is a few tens of KB and needs no request
-        index = [{"s": p["slug"], "t": p["title"], "g": sec["title"], "x": p["text"][:4000].lower()}
+        index = [{"s": p["slug"], "t": p["title"], "g": sec["title"], "n": p["num"], "w": p["when"],
+                  "c": p["changed_on"], "x": p["text"][:4000].lower()}
                  for sec in (got or {}).get("sections", []) for p in sec["parts"]]
         base = {
             "slug": slug, "label": str(doc_cfg.get("label") or slug.upper()),

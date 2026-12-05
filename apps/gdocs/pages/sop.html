@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ label }} · {{ agent_name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+
+{# one line of the contents: number, tool, dotted leader, and the date it last changed #}
+{% macro row(p) -%}
+<a class="toc-r" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
+  <span class="n">{{ p.num }}</span><span class="t">{{ p.title }}</span><span class="ld" aria-hidden="true"></span>
+  {%- if p.when %}<span class="w"><i class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></i>{{ p.when }}</span>
+  {%- elif p.empty %}<span class="w none">nothing yet</span>{% endif -%}
+</a>
+{%- endmacro %}
+
 {% block body %}
 <h1>{{ heading }}</h1>
 <p class="sub">
@@ -22,29 +32,20 @@
 </div>
 <p class="sop-said" id="sop-said" role="status" hidden></p>
 
-<section id="sop-recent" class="sop-recent" hidden>
-  <h2>Recent</h2>
-  <div class="sop-row" id="sop-recent-row"></div>
-</section>
+<nav id="sop-recent" class="toc toc-aside" aria-label="Tools you opened recently" hidden>
+  <h2 class="toc-s"><span class="t">Recently opened</span></h2>
+  <div id="sop-recent-row"></div>
+</nav>
 
-<ol id="sop-hits" class="sop-hits" hidden></ol>
+<nav id="sop-hits" class="toc toc-aside" aria-label="Search results" hidden></nav>
 
-<div id="sop-all">
+<nav id="sop-all" class="toc" aria-label="Contents">
 {% for g in groups %}
-  <section class="sop-sec" id="s-{{ g.slug }}">
-    <h2>{{ g.title }}</h2>
-    {% if g.intro %}<details class="sop-intro"><summary>About {{ g.title|lower }}</summary>{{ g.intro|safe }}</details>{% endif %}
-    <div class="sop-row">
-      {% for p in g.parts %}
-      <a class="sop-tool" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
-        <span class="nm">{{ p.title }}</span>
-        {% if p.changed_on %}<span class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></span>{% endif %}
-      </a>
-      {% endfor %}
-    </div>
-  </section>
+  <h2 class="toc-s" id="s-{{ g.slug }}"><span class="n">{{ g.num }}</span><span class="t">{{ g.title }}</span></h2>
+  {% if g.intro %}<details class="sop-intro"><summary>About {{ g.title|lower }}</summary><div class="sop-introbody">{{ g.intro|safe }}</div></details>{% endif %}
+  {% for p in g.parts %}{{ row(p) }}{% endfor %}
 {% endfor %}
-</div>
+</nav>
 
 <script type="application/json" id="sop-index">{{ search_index|safe }}</script>
 <script src="{{ root }}sop.js" defer></script>
