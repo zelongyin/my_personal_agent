@@ -408,3 +408,9 @@
 **Why:** The owner asked whether an edit in the agent can sync to the Google Doc.
 **Open:** The owner's yes on the write path. If yes: a write run holding only `update_doc`, a PreToolUse hook in that run that blocks any request other than the exact JSON code built, a ledger with before and after, and a CLAUDE.md line, since today the only sanctioned connector path is read-only.
 **Owner said:** "1. Make index page look like table of content 2. Is it possible when I edit the doc in the agent, it gets synchronized to the Google doc?"
+
+## 2026-12-04 · architect — SOP symbols, coloured by section
+**Did:** Passed "add more symbols" to the resource session, which drew a line symbol for every section and tool (d026b8f) and rendered three looks: line, colour by section, photo thumbnails. The owner picked colour; set `index_icons: colour` in `config/gdocs.yaml`, rebuilt, and checked the contents and a tool page in light and dark.
+**Why:** The owner asked for symbols to tell tools and sections apart at a glance.
+**Open:** Photo thumbnails stay off; they need Pillow (Board `sop-photos-size`) and say less than a symbol. The write-back question still waits for the owner's yes.
+**Owner said:** "Can you add more symbols to the index page, different tools and sections to visualize"; picked "B".

@@ -14,7 +14,7 @@ docs:
     show: lab
     label: SOP
     heading: My SOP for Nanofab
-    index_icons: line
+    index_icons: colour
     blurb: The owner's nanofab standard operating procedures, copied from their Google Doc.
 
 # A copy is refused rather than written when the document fails one of these.
