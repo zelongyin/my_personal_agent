@@ -46,3 +46,7 @@
 - Never quote the owner's document back into a committed file. A handoff about the SOP repeated an account line
   from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
   a document contains, never what it says.
+- The SOP contents uses coloured symbols, one hue per section shared by its heading and its tools (owner picked
+  B, 2026-12-04, `index_icons: colour`). The hue is redundant with the heading and the symbol shape and must
+  stay that way: eight hues cannot be colourblind-distinct as a set, since the guidance caps that at three.
+  Photo thumbnails stay off until Pillow (Board `sop-photos-size`); at 22 px a photo says less than a symbol.
