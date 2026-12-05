@@ -498,3 +498,9 @@
 **Why:** the owner's screenshot: "Check again".
 **Open:** the owner taps Save change on the 1:30 PM card or asks the owl again; request #45 (filed by the owl for this) is fixed, construction told. The flight time-zone bug (inbox, 11-28).
 **Owner said:** "Check again"
+
+## 2026-12-04 · back end ("261114 back end 2"): the posts panel opened slowly
+**Did:** Measured first: the feed API answers in ~13 ms; the page cost was mine. Opening the panel (and the app coming back, and the minute's poll) rebuilt every card, so pictures reloaded and decoded. feed.js now rebuilds only when `sig()` changes, decodes pictures async, and shows the last feed from localStorage (`pa.feed.cache`) at once while the API answers; checked with a 1.5 s slow API (cards in 0.4 s) and that an unchanged refresh keeps the nodes. _feed.html: no per-card backdrop-filter except Glass, no scroll mask, the lab's animations paused behind the open posts. Frontend told the chat and Board likely pay the same.
+**Why:** the owner: "The new tweet panel often takes a second to load (freeze in the background scene) when open up."
+**Open:** headless Chromium can't show iPhone compositing costs; the owner's phone is the test. The flight time-zone bug (inbox, 11-28).
+**Owner said:** "The new tweet panel often takes a second to load (freeze in the background scene) when open up"
