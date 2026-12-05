@@ -390,3 +390,9 @@
 **Why:** The owner asked what the fridge item meant, said "Yes proceed with your choice", and asked to try the Doc.
 **Open:** The owner's yes on showing it under Wiki, Docs, refreshed daily; then the Docs piece's design note and build, which also settles the connector run the Slack piece needs.
 **Owner said:** "Yes proceed with your choice. Can you also try looking up one Google doc "My SOP for nanofab", see if you can get the data in"
+
+## 2026-12-04 · architect — connector reads, and the SOP for Lab
+**Did:** Wrote the frame's connector read, `core/connector.py` (3c7a1ab), with tests and the design note `wiki/notes/connector-reads.md`: a headless run in ~/life holding ToolSearch and named read tools only; code takes payloads from the tool results or the file a large result is saved to, then removes the run's session files. The first try was refused by the auto-mode check as crossing the ~/pa connector deny; the owner then chose "Hourly, automatic", recorded in CLAUDE.md, and the read worked. Copied the SOP's Docs JSON and its 39 pictures (27.6 MB) to `data/gdocs/sop/`. Handed the `apps/gdocs` piece to the resource session with the owner's words and picks; it must not run connector reads itself.
+**Why:** The owner asked for the SOP under Lab, divided into sections and easy to navigate, and picked index and tool pages.
+**Open:** The resource session's build; then the first live run, the CLAUDE.md line for `config/gdocs.yaml`, and the Board item.
+**Owner said:** "Show it under lab at appropriate places. Divide into sections and come up with something that helps me navigate the different sections easily (this doc will be frequently used and updated)"; picked "Index + tool pages" and "Hourly, automatic".

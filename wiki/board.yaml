@@ -26,14 +26,13 @@ items:
     why: 'What there is to lose: free space, and the size of the database and site the droplet holds alone.'
     optional: true
 - id: school-gdocs-wiki
-  title: Google Docs on the Wiki
-  text: 'You want your Google Docs on the Wiki. The first, My SOP for Nanofab, copies whole from your Drive: say whether the
-    Wiki should show it under Docs, refreshed daily, and name any others.'
-  who: owner
+  title: Your nanofab SOP on the Lab tab
+  text: 'Your SOP is being built as Lab, SOP: a start page with search and every tool, each tool on its own page, copied hourly
+    from Google Docs.'
+  who: agent
   role: architect
   since: '2026-11-12'
-  note: 'Fetched on 2026-12-04 with Drive''s search and read tools only: 4,583 words with headings, tables and links, no pictures,
-    for $0.009. The copy waits in ~/life/docs, outside git.'
+  note: Pictures and a Google Docs edit link per part come along. Name more Docs for the Wiki any time.
   replies:
   - text: Try Claude connectors
     'on': '2026-12-04'
@@ -49,6 +48,11 @@ items:
     'on': '2026-12-04'
     by: architect
     at: '14:42'
+  - text: 'Building it as you chose: index and tool pages under Lab, copied hourly from 7 am to 11 pm. The resource session
+      is on it.'
+    'on': '2026-12-04'
+    by: architect
+    at: '19:51'
 - id: slack-which-workspace
   title: 'Slack: read through the connector'
   text: A read-only Slack piece will read through the architect's connector door once Slack passes the sign-in test; no Slack
