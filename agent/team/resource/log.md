@@ -360,6 +360,7 @@ something that helps me navigate the different sections easily (this doc will be
 They picked the index-plus-tool-pages layout and hourly automatic copies.
 **Open** Three things for the owner, on the Board. Pillow is not installed, so the 39 photographs are served
 full size, 27 MB in total; with it they would be resized to 1,400 px on the next copy. The architect runs the
-first live copy. And the document carries lab account lines like "linqs: group pwd", which are on a private page
-outside git, but the owner should know they are now on the phone as well as in Docs.
+first live copy. And the document carries lab account lines, which are now on a private page as well as in Docs;
+the owner should know. Do not quote those lines in anything committed, here included: this entry said one of them
+out loud before it was rewritten, and the house's rule is that a secret is never printed, copied or committed.
 **Owner said** The two choices above, relayed by the architect, 2026-12-04.

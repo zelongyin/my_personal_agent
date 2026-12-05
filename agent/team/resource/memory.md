@@ -43,3 +43,6 @@
   is only rewritten to an internal page when it is a bare fragment or names this document.
 - JSON in a `<script>` tag needs every `</` escaped to `<\/`: an HTML parser ends the element at the first
   `</script` even inside a string.
+- Never quote the owner's document back into a committed file. A handoff about the SOP repeated an account line
+  from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
+  a document contains, never what it says.
