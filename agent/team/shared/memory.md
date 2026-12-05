@@ -11,7 +11,7 @@
   `git add -A`/`-u`/`.`, `git commit -a`/`--amend`, force pushes, bare stashes, the private-data connectors (removed from ~/pa
   sessions' tools). Allow rules: make, tests, ruff, read-only git, `git add --`, `git commit`, pa-api and pa-static restarts, `sudo pa-units`.
   Settings reload live.
-- claude.ai connectors run only from `~/life`, never from ~/pa (2026-12-04). `claude mcp list` misreports sign-in, so ask
+- claude.ai connectors run only in `~/life`: ~/pa sessions never call them; pieces go through `core/connector.py` (owner, 2026-12-04). `claude mcp list` misreports sign-in, so ask
   `python3 ~/life/check_connectors.py status`. Claude Code keeps 'needs sign-in' verdicts in ~/.claude/mcp-needs-auth-cache.json:
   after the owner signs in, drop that connector's entry. Slack's send needs the owner's tap in a live session.
   `python3 ~/life/fetch_doc.py "<title>"` copies a Google Doc to ~/life/docs/, outside git, with Drive's search and read

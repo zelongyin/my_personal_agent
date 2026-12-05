@@ -68,7 +68,10 @@ owner's tap, even in auto mode, and deny rules refuse what is never done here (r
 force-pushing, bare stashes, the mail, calendar and drive connectors). A refusal means find another way or ask the owner.
 Path rules follow gitignore, so `Edit(/ops/*)` would also cover `ops/systemd/`, and a `!` exception did not work in ask
 rules when tested: the ask rules name `ops/`'s folders one by one, and a new folder there needs its own rule. Change the
-file only with the owner's yes (2026-12-04).
+file only with the owner's yes (2026-12-04). Sessions here never call the private-data connectors. The one sanctioned path
+is the frame's connector read, `core/connector.py`: a headless run in `~/life` holding only read tools that a piece
+names, whose payload code takes from the tool's own result. The owner chose it for hourly copies of their Google Docs
+(2026-12-04).
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,

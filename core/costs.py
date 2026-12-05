@@ -9,10 +9,11 @@ from zoneinfo import ZoneInfo
 from core.config import settings
 
 LABELS = {"digest": "Digest", "briefing": "Briefing", "mailbox": "Mail", "calendar": "Calendar", "diary": "Diary", "markets": "Markets",
-          "chat": "Agent chat", "builds": "Build rounds", "active": "Active agent"}
+          "chat": "Agent chat", "builds": "Build rounds", "active": "Active agent",
+          "gdocs": "Google Docs"}
 
 
-NOT_API = ("builds",)  # spend on the owner's Claude login (build rounds), not the API key
+NOT_API = ("builds", "gdocs")  # spend on the owner's Claude login (build rounds, connector reads), not the API key
 
 
 def _day(iso: str, tz: ZoneInfo) -> str:
