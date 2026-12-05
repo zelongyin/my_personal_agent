@@ -346,3 +346,20 @@ before changing that. Separately, Kiutra's 3.2 K → 44 K → 0.11 K day drew as
 trace spanning more than a decade is now on a log axis and the opened-out chart says "log". Two of twenty-three
 traces today. That is the third time the scale, not the data, decided what the page said.
 **Owner said** "Yes proceed with your choice." on the architect's pick of the 4 K flange, 2026-12-04.
+
+## 2026-12-04 — the owner's nanofab SOP as 28 tool pages
+**Did** Built `apps/gdocs`: an hourly copy of the owner's Google Doc through the frame's connector read, and the
+Lab pages the owner chose. The converter turns the document's own headings into navigation, HEADING_1 a section
+and HEADING_2 a tool page, and its body into escaped HTML with lists, tables and pictures. The index has search
+over names and text, a Recent row from localStorage, changed dots and Refresh; a tool page has a sticky section
+picker, previous and next, the date it changed, a link that edits that exact part in Docs, and its recipes.
+Timer `ops/systemd/pa-gdocs.*` hourly at :05 from 07:00 to 23:00, pausable from Settings. 43 tests, all on a
+synthetic document; no connector run was made from this session. Note at `wiki/notes/sop-pages.md`.
+**Why** The owner's words: "Show it under lab at appropriate places. Divide into sections and come up with
+something that helps me navigate the different sections easily (this doc will be frequently used and updated)."
+They picked the index-plus-tool-pages layout and hourly automatic copies.
+**Open** Three things for the owner, on the Board. Pillow is not installed, so the 39 photographs are served
+full size, 27 MB in total; with it they would be resized to 1,400 px on the next copy. The architect runs the
+first live copy. And the document carries lab account lines like "linqs: group pwd", which are on a private page
+outside git, but the owner should know they are now on the phone as well as in Docs.
+**Owner said** The two choices above, relayed by the architect, 2026-12-04.

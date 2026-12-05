@@ -1,6 +1,7 @@
 # Transcribed from two photos of the recipe editor on ICP300 #1 (Stanford), taken 2026-11-16 14:06.
 title: Ox-gen chamber clean
 summary: Cl2/Ar clean at 2500 W ICP for 15 min, then an O2 clean at 1500 W ICP for 15 min. 20 °C table.
+sop: Ox-gen          # the tool page in the SOP this recipe belongs to (apps/gdocs)
 tool: Oxford Instruments ICP300 #1
 facility: Stanford
 recipe: 20260205 Chamber clean Ar Cl2 O2

@@ -1,0 +1,375 @@
+"""The SOP piece. The document here is synthetic: the owner's own doc is never a fixture, and no test may make
+a connector run, so `core.connector.read` is always faked."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from apps.gdocs import build as gb
+from apps.gdocs import copy as gcopy
+from apps.gdocs import gdoc
+from core.connector import ConnectorError
+
+DOC_ID = "1zYGvxVIlnCicO14t1cjwlPgEpWlPldTLMRMfBA8I"
+
+
+# --- a small document, built the way the Docs API serves one -------------------------------------------------
+
+def run(text, link=None, bold=False):
+    st = {}
+    if bold:
+        st["bold"] = True
+    if link:
+        st["link"] = {"url": link}
+    return {"textRun": {"content": text, "textStyle": st}}
+
+
+def para(*elements, style="NORMAL_TEXT", hid=None, bullet=None, ids=None):
+    p = {"elements": list(elements), "paragraphStyle": {"namedStyleType": style}}
+    if hid:
+        p["paragraphStyle"]["headingId"] = hid
+    if bullet:
+        p["bullet"] = bullet
+    if ids:
+        p["positionedObjectIds"] = list(ids)
+    return {"paragraph": p}
+
+
+def head(text, level, hid):
+    return para(run(text), style=f"HEADING_{level}", hid=hid)
+
+
+def doc(body, inline_objects=None, lists=None, positioned=None, title="Lab Book", doc_id=DOC_ID):
+    return {"documentId": doc_id, "revisionId": "r1", "title": title,
+            "tabs": [{"documentTab": {"body": {"content": body}, "inlineObjects": inline_objects or {},
+                                      "positionedObjects": positioned or {}, "lists": lists or {}}}]}
+
+
+def image_obj(oid, uri="https://lh3.googleusercontent.com/x", positioned=False):
+    props = {"embeddedObject": {"imageProperties": {"contentUri": uri},
+                                "size": {"width": {"magnitude": 200}, "height": {"magnitude": 100}}}}
+    return {oid: {"objectId": oid, ("positionedObjectProperties" if positioned else "inlineObjectProperties"): props}}
+
+
+SMALL = doc([
+    para(run("My Lab Book"), style="TITLE"),
+    head("Table of Contents", 1, "h.toc"), para(run("1. Etching")),
+    head("Etching", 1, "h.etch"),
+    para(run("Two tools live here.")),
+    head("Ox-gen", 2, "h.oxgen"),
+    para(run("Log in"), run(" first", bold=True)),
+    para(run("step one"), bullet={"listId": "L1", "nestingLevel": 0}),
+    para(run("step two"), bullet={"listId": "L1", "nestingLevel": 0}),
+    para(run("a detail"), bullet={"listId": "L2", "nestingLevel": 1}),
+    head("Ion Mill", 2, "h.ionmill"),
+    para(run("See the etcher", link="#heading=h.oxgen")),
+    para(run("The course", link="https://example.org/course")),
+], lists={"L1": {"listProperties": {"nestingLevels": [{"glyphType": "DECIMAL"}, {"glyphSymbol": "-"}]}},
+          "L2": {"listProperties": {"nestingLevels": [{"glyphSymbol": "-"}, {"glyphSymbol": "-"}]}}})
+
+
+# --- the document's own structure becomes the navigation ------------------------------------------------------
+
+def test_headings_become_sections_and_tool_pages():
+    out = gdoc.convert(SMALL)
+    assert [s["title"] for s in out["sections"]] == ["Etching"]      # the doc's own contents page is dropped
+    assert [p["slug"] for p in out["sections"][0]["parts"]] == ["ox-gen", "ion-mill"]
+    assert out["n_parts"] == 2 and out["title"] == "Lab Book"
+    assert "Two tools live here" in out["sections"][0]["intro"]      # text before the first tool is the section's
+
+
+def test_two_tools_with_the_same_name_get_their_own_page():
+    out = gdoc.convert(doc([head("A", 1, "h.a"), head("KJL", 2, "h.1"), head("KJL", 2, "h.2")]))
+    assert [p["slug"] for p in out["sections"][0]["parts"]] == ["kjl", "kjl-2"]
+
+
+def test_a_document_with_no_headings_has_no_pages():
+    assert gdoc.convert(doc([para(run("just prose"))]))["n_parts"] == 0
+
+
+# --- the document is data, never markup -----------------------------------------------------------------------
+
+def test_the_documents_text_is_escaped_and_never_becomes_html():
+    out = gdoc.convert(doc([head("A", 1, "h.a"), head("T", 2, "h.t"),
+                            para(run("<script>alert(1)</script> & <b>no</b>"))]))
+    html = out["sections"][0]["parts"][0]["html"]
+    assert "<script>" not in html and "<b>no</b>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;b&gt;no&lt;/b&gt;" in html
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "data:text/html,<script>", "vbscript:x", "file:///etc/passwd"])
+def test_only_http_links_are_written(url):
+    out = gdoc.convert(doc([head("A", 1, "h.a"), head("T", 2, "h.t"), para(run("tap", link=url))]))
+    html = out["sections"][0]["parts"][0]["html"]
+    assert "<a" not in html and "tap" in html          # the text stays, the link does not
+
+
+def test_a_link_out_opens_in_a_new_tab_and_cannot_reach_back():
+    out = gdoc.convert(SMALL)
+    html = out["sections"][0]["parts"][1]["html"]
+    assert 'href="https://example.org/course"' in html and 'rel="noopener noreferrer"' in html
+
+
+def test_a_link_to_another_part_of_the_document_goes_to_that_part_s_page():
+    html = gdoc.convert(SMALL)["sections"][0]["parts"][1]["html"]
+    assert 'href="sop-ox-gen.html"' in html
+
+
+def test_a_heading_link_into_a_different_google_doc_stays_a_link_out():
+    """Heading ids are not unique across documents: h.gjdgxs is the first heading of almost every doc."""
+    other = "https://docs.google.com/document/d/SOMEONEELSE/edit#heading=h.oxgen"
+    html = gdoc.convert(doc([head("A", 1, "h.a"), head("Ox-gen", 2, "h.oxgen"),
+                             para(run("there", link=other))]))["sections"][0]["parts"][0]["html"]
+    assert "SOMEONEELSE" in html and "sop-" not in html
+
+
+# --- lists, tables and pictures ---------------------------------------------------------------------------------
+
+def test_a_numbered_list_is_ordered_and_a_bulleted_one_is_not():
+    html = gdoc.convert(SMALL)["sections"][0]["parts"][0]["html"]
+    assert html.count("<ol>") == 1 and html.count("</ol>") == 1
+    assert "<li>step one</li>" in html and "<ul>" in html        # the nested level uses a glyph, so it is a ul
+    assert html.index("<ol>") < html.index("<ul>") < html.index("</ol>")
+
+
+def test_a_table_scrolls_inside_its_own_box():
+    cell = {"content": [para(run("1.2 Pa"))]}
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"),
+            {"table": {"rows": 1, "columns": 2, "tableRows": [{"tableCells": [cell, cell]}]}}]
+    html = gdoc.convert(doc(body))["sections"][0]["parts"][0]["html"]
+    assert html.startswith('<div class="sop-tw"><table>') and html.count("<td>") == 2
+
+
+def test_a_picture_the_copy_kept_is_shown_and_one_it_did_not_is_left_out():
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"),
+            para({"inlineObjectElement": {"inlineObjectId": "kix.1"}}),
+            para({"inlineObjectElement": {"inlineObjectId": "kix.2"}})]
+    html = gdoc.convert(doc(body, inline_objects={**image_obj("kix.1"), **image_obj("kix.2")}),
+                        images={"kix.1": "kix.1.jpg"})["sections"][0]["parts"][0]["html"]
+    assert 'src="img/kix.1.jpg"' in html and "kix.2" not in html   # an expiring contentUri is never linked
+
+
+def test_a_floating_picture_anchored_to_a_paragraph_is_shown_too():
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"), para(run("see below"), ids=["kix.9"])]
+    html = gdoc.convert(doc(body, positioned=image_obj("kix.9", positioned=True)),
+                        images={"kix.9": "kix.9.png"})["sections"][0]["parts"][0]["html"]
+    assert 'src="img/kix.9.png"' in html
+
+
+# --- what changed, and when ---------------------------------------------------------------------------------------
+
+def test_a_part_keeps_its_date_until_its_text_moves():
+    first = gdoc.convert(SMALL, today="2026-01-01")
+    was = {p["slug"]: p for s in first["sections"] for p in s["parts"]}
+    same = gdoc.convert(SMALL, was=was, today="2026-06-30")
+    assert [p["changed_on"] for s in same["sections"] for p in s["parts"]] == ["2026-01-01", "2026-01-01"]
+
+    edited = json.loads(json.dumps(SMALL))
+    edited["tabs"][0]["documentTab"]["body"]["content"][6]["paragraph"]["elements"][0]["textRun"]["content"] = "step uno"
+    after = {p["slug"]: p["changed_on"] for s in gdoc.convert(edited, was=was, today="2026-06-30")["sections"]
+             for p in s["parts"]}
+    assert after == {"ox-gen": "2026-06-30", "ion-mill": "2026-01-01"}   # only the part that moved
+
+
+# --- the copy is checked before it is kept ---------------------------------------------------------------------------
+
+class FakeRead:
+    def __init__(self, payloads, denied=(), calls=("read_doc",)):
+        self.payloads, self.denied, self.calls = payloads, list(denied), list(calls)
+        self.answer, self.cost_usd, self.tokens_in, self.tokens_out = "done", 0.002, 100, 5
+
+
+def reader_for(document, tool=gcopy.READ_DOC):
+    def _read(question, tools):
+        assert tools and all(t.startswith("mcp__claude_ai_") for t in tools)
+        return FakeRead([{"tool": tool, "input": {}, "text": json.dumps({"content": document})}])
+    return _read
+
+
+LIMITS = {"min_bytes": 10, "max_bytes": 1_000_000, "max_image_bytes": 1000, "image_width": 100}
+
+
+def cfg_for(**kw):
+    return {"slug": "sop", "title": "Lab Book", "document_id": DOC_ID, **kw}
+
+
+def test_the_question_names_the_stored_id_and_asks_for_one_read():
+    q, tools = gcopy.question(cfg_for())
+    assert DOC_ID in q and tools == [gcopy.READ_DOC]
+    q2, tools2 = gcopy.question({"slug": "sop", "title": "Lab Book"})
+    assert "Lab Book" in q2 and tools2 == [gcopy.SEARCH, gcopy.READ_DOC]
+
+
+@pytest.mark.parametrize("bad", ["../../etc/passwd", "short", "has spaces in it ok", "a" * 200])
+def test_a_document_id_that_is_not_one_never_reaches_the_question(bad):
+    with pytest.raises(gcopy.CopyError):
+        gcopy.question(cfg_for(document_id=bad))
+
+
+def test_a_copy_of_the_wrong_document_is_refused(tmp_path):
+    other = doc([head("A", 1, "h.a")], title="Someone Else's Doc")
+    with pytest.raises(gcopy.CopyError, match="titled"):
+        gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(other))
+    assert not (tmp_path / "sop" / "copy.json").exists()
+
+
+def test_a_document_that_came_back_empty_is_refused(tmp_path):
+    with pytest.raises(gcopy.CopyError):
+        gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(doc([])))
+
+
+def test_a_run_that_was_refused_a_tool_is_not_treated_as_a_copy(tmp_path):
+    def denied(q, t):
+        return FakeRead([], denied=["mcp__claude_ai_Google_Docs__read_doc"])
+    with pytest.raises(gcopy.CopyError, match="refused"):
+        gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=denied)
+
+
+def test_a_connector_that_could_not_run_is_a_copy_error_not_a_crash(tmp_path):
+    def broke(q, t):
+        raise ConnectorError("no connector folder")
+    with pytest.raises(gcopy.CopyError, match="no connector folder"):
+        gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=broke)
+
+
+def test_a_good_copy_is_written_whole_with_its_cost_and_its_origin(tmp_path):
+    meta = gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(SMALL))
+    assert meta["title"] == "Lab Book" and meta["cost_usd"] == 0.002
+    assert meta["source"]["origin"] == "outside"                   # rule 8: the label travels with the content
+    assert json.loads((tmp_path / "sop" / "doc.json").read_text())["content"]["documentId"] == DOC_ID
+
+
+# --- pictures are what their bytes say they are ----------------------------------------------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+
+
+class FakeHTTP:
+    def __init__(self, by_url):
+        self.by_url, self.asked = by_url, []
+
+    def get(self, url):
+        self.asked.append(url)
+        return self
+
+    def raise_for_status(self):
+        return None
+
+    @property
+    def content(self):
+        return self.by_url[self.asked[-1]]
+
+
+def test_an_svg_the_document_carries_never_reaches_the_page(tmp_path):
+    http = FakeHTTP({"https://a/1": PNG, "https://a/2": SVG})
+    kept, skipped = gcopy.fetch_images({"kix.1": "https://a/1", "kix.2": "https://a/2"}, tmp_path, LIMITS, client=http)
+    assert kept == {"kix.1": "kix.1.png"} and "not a picture" in skipped[0]
+
+
+def test_a_picture_over_the_limit_is_skipped(tmp_path):
+    http = FakeHTTP({"https://a/1": PNG + b"0" * 2000})
+    kept, skipped = gcopy.fetch_images({"kix.1": "https://a/1"}, tmp_path, LIMITS, client=http)
+    assert kept == {} and "bytes" in skipped[0]
+
+
+def test_a_picture_already_on_disk_is_not_fetched_again(tmp_path):
+    (tmp_path / "kix.1.png").write_bytes(PNG)
+    http = FakeHTTP({})
+    kept, _ = gcopy.fetch_images({"kix.1": "https://a/1"}, tmp_path, LIMITS, have={"kix.1": "kix.1.png"}, client=http)
+    assert kept == {"kix.1": "kix.1.png"} and http.asked == []     # a contentUri is only good for half an hour
+
+
+def test_a_picture_served_over_plain_http_is_not_fetched(tmp_path):
+    http = FakeHTTP({})
+    kept, skipped = gcopy.fetch_images({"kix.1": "http://a/1"}, tmp_path, LIMITS, client=http)
+    assert kept == {} and "https" in skipped[0] and http.asked == []
+
+
+@pytest.mark.parametrize("blob,want", [(PNG, "png"), (b"\xff\xd8\xff\xe0z", "jpg"), (b"GIF89a!", "gif"),
+                                       (b"RIFF1234WEBPVP8 ", "webp"), (SVG, ""), (b"", "")])
+def test_what_a_picture_is_comes_from_its_bytes(blob, want):
+    assert gcopy.kind(blob) == want
+
+
+# --- the pages ---------------------------------------------------------------------------------------------------
+
+def write_copy(tmp_path, document=SMALL, **meta):
+    d = tmp_path / "sop"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "doc.json").write_text(json.dumps({"content": document}))
+    (d / "copy.json").write_text(json.dumps({"title": document["title"], "documentId": document["documentId"],
+                                             "copied_at": "2026-12-04T09:00:00-08:00", "images": {}, **meta}))
+    return d
+
+
+def build_site(tmp_path, cfg_text=None):
+    cfg = tmp_path / "gdocs.yaml"
+    cfg.write_text(cfg_text or (
+        f"docs:\n  - slug: sop\n    title: Lab Book\n    document_id: {DOC_ID}\n    show: lab\n"
+        f"    label: SOP\n    heading: Lab Book\nlimits: {{}}\n"))
+    gb.build(None, site_root=tmp_path / "site", log=lambda *_: None, cfg_path=cfg, data_root=tmp_path)
+    return tmp_path / "site" / "private"
+
+
+def test_the_index_lists_every_tool_and_each_one_gets_its_own_page(tmp_path):
+    write_copy(tmp_path)
+    priv = build_site(tmp_path)
+    index = (priv / "sop.html").read_text()
+    assert "Etching" in index and 'href="sop-ox-gen.html"' in index and 'href="sop-ion-mill.html"' in index
+    assert "Copied" in index and f"docs.google.com/document/d/{DOC_ID}/edit" in index
+    assert (priv / "sop-ox-gen.html").is_file() and (priv / "sop-ion-mill.html").is_file()
+
+
+def test_a_tool_page_has_its_section_its_neighbours_and_an_edit_link_for_that_part(tmp_path):
+    write_copy(tmp_path)
+    page = (build_site(tmp_path) / "sop-ox-gen.html").read_text()
+    assert "Etching" in page and "Ion Mill" in page                       # the crumb and the next tool
+    assert f"{DOC_ID}/edit#heading=h.oxgen" in page                       # this part, not the top of the doc
+    assert 'href="sop.html"' in page
+
+
+def test_the_recipes_for_a_tool_are_listed_on_its_page(tmp_path):
+    write_copy(tmp_path)
+    rdir = tmp_path / "recipes"
+    rdir.mkdir()
+    (rdir / "oxgen-etch.yaml").write_text("title: Ox-gen etch\nsummary: O2 descum\nsop: Ox-gen\ntool: ICP300 #1\n")
+    (rdir / "other.yaml").write_text("title: Something else\ntool: A different machine\n")
+    rs = gb.recipes(rdir)
+    assert len(rs) == 2
+    parts = {"ox gen": {}}
+    gb.match(parts, rs)
+    assert [r["title"] for r in parts["ox gen"]["recipes"]] == ["Ox-gen etch"]
+
+
+def test_a_page_built_before_the_first_copy_says_so_rather_than_failing(tmp_path):
+    priv = build_site(tmp_path)
+    assert "No copy of the document yet" in (priv / "sop.html").read_text()
+
+
+def test_a_failed_copy_leaves_the_last_one_up_and_says_why(tmp_path):
+    write_copy(tmp_path, failed="the document is titled 'Draft', not 'Lab Book'",
+               failed_at="2026-12-04T10:00:00-08:00")
+    index = (build_site(tmp_path) / "sop.html").read_text()
+    assert "The last copy failed" in index and "not &#39;Lab Book&#39;" in index
+    assert 'href="sop-ox-gen.html"' in index          # yesterday's SOP beats half of today's
+
+
+def test_the_search_index_in_the_page_cannot_close_the_script_tag(tmp_path):
+    nasty = json.loads(json.dumps(SMALL))
+    nasty["tabs"][0]["documentTab"]["body"]["content"].append(
+        para(run("</script><script>alert(1)</script>"), style="HEADING_2", hid="h.x"))
+    write_copy(tmp_path, document=nasty)
+    index = (build_site(tmp_path) / "sop.html").read_text()
+    block = index.split('id="sop-index"')[1]
+    # the parser ends a script element at the first "</script", wherever it sits, so none may survive the escape
+    assert "</script" not in block.split(">", 1)[1].split("</script>")[0]
+    assert "<\\/script>" in block and json.loads(block.split(">", 1)[1].split("</script>")[0])
+
+
+def test_no_dots_on_the_first_copy_because_there_is_nothing_to_compare_with(tmp_path):
+    write_copy(tmp_path)
+    assert 'class="chg"' not in (build_site(tmp_path) / "sop.html").read_text()
+    write_copy(tmp_path, parts={"ox-gen": {"sha": "old", "changed_on": "2026-01-01"}})
+    assert 'class="chg"' in (build_site(tmp_path) / "sop.html").read_text()

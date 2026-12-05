@@ -1,6 +1,7 @@
 # Transcribed from four photos of the recipe editor on ICP300 #1 (Stanford), taken 2026-11-09 23:00–23:01.
 title: Ox-gen etch
 summary: O2 descum, then a 75 s Ar/Cl2 etch at 500 W ICP, then an O2 clean. 40 °C table.
+sop: Ox-gen          # the tool page in the SOP this recipe belongs to (apps/gdocs)
 tool: Oxford Instruments ICP300 #1
 facility: Stanford
 recipe: S088 Etch w descum O2 Ar Cl2 (from slab)   # the owner read the full name at the tool, 2026-11-14

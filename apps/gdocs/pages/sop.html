@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} · {{ agent_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+{% block body %}
+<h1>{{ heading }}</h1>
+<p class="sub">
+  {% if copied %}Copied {{ copied }}{% else %}Not copied yet{% endif %}
+  {%- if edit %} · <a href="{{ edit }}" target="_blank" rel="noopener">Edit in Docs</a>{% endif %}
+  {%- if parts %} · {{ parts|length }} tools{% endif %}
+</p>
+{% if failed %}<p class="sop-warn">The last copy failed{% if failed_at %} at {{ failed_at }}{% endif %}: {{ failed }}. What is below is the copy before it.</p>{% endif %}
+{% if not parts %}
+<p class="empty">No copy of the document yet. The next one runs within the hour, or press Refresh.</p>
+{% else %}
+
+<div class="sop-bar">
+  <label class="sop-find">
+    <span class="vh">Search the SOP</span>
+    <input type="search" id="sop-q" placeholder="Search tools and text" autocomplete="off" enterkeyhint="search">
+  </label>
+  <button type="button" id="sop-refresh" class="sop-refresh" data-slug="{{ slug }}">Refresh</button>
+</div>
+<p class="sop-said" id="sop-said" role="status" hidden></p>
+
+<section id="sop-recent" class="sop-recent" hidden>
+  <h2>Recent</h2>
+  <div class="sop-row" id="sop-recent-row"></div>
+</section>
+
+<ol id="sop-hits" class="sop-hits" hidden></ol>
+
+<div id="sop-all">
+{% for g in groups %}
+  <section class="sop-sec" id="s-{{ g.slug }}">
+    <h2>{{ g.title }}</h2>
+    {% if g.intro %}<details class="sop-intro"><summary>About {{ g.title|lower }}</summary>{{ g.intro|safe }}</details>{% endif %}
+    <div class="sop-row">
+      {% for p in g.parts %}
+      <a class="sop-tool" href="{{ root }}{{ slug }}-{{ p.slug }}.html" data-part="{{ p.slug }}">
+        <span class="nm">{{ p.title }}</span>
+        {% if dots and p.changed_on %}<span class="chg" data-on="{{ p.changed_on }}" aria-hidden="true"></span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+
+<script type="application/json" id="sop-index">{{ search_index|safe }}</script>
+<script src="{{ root }}sop.js" defer></script>
+{% endif %}
+{% endblock %}

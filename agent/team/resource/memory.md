@@ -31,3 +31,15 @@
 - A trace spanning more than a decade is drawn on a log axis (`LOG_DECADE`), because a cooldown's warm end
   otherwise takes the whole scale: Kiutra's 3.2 K → 44 K → 0.11 K day drew as a flat line with one spike. Two of
   twenty-three traces today. Zero in the series forces linear.
+- `apps/gdocs` copies the owner's Google Docs hourly through `core.connector.read`, which holds only the named
+  read tools and never sees the house's data. Never run a connector read or `claude -p` from a role session: the
+  owner's yes was given in the architect's chat, the timer does the live runs, and tests fake `core.connector.read`.
+- The SOP's navigation is the document's own structure: HEADING_1 a section, HEADING_2 a tool page. Keep it that
+  way; the owner edits the doc and expects the pages to follow within the hour.
+- A Docs `contentUri` expires in about half an hour, so pictures are fetched in the same minute as the read or
+  not at all. A picture is what its first bytes say it is, never what the URL or the server claims; SVG is never
+  kept because it can carry script.
+- Heading ids are not unique across Google Docs (`h.gjdgxs` is the first heading of almost every one), so a link
+  is only rewritten to an internal page when it is a bare fragment or names this document.
+- JSON in a `<script>` tag needs every `</` escaped to `<\/`: an HTML parser ends the element at the first
+  `</script` even inside a string.

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ part.title }} · {{ label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+{% block body %}
+<nav class="sop-crumb" aria-label="Where this is">
+  <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
+  <button type="button" class="sop-pick" id="sop-pick" aria-expanded="false" aria-controls="sop-sheet">
+    {{ section_of.title }} <span aria-hidden="true">▾</span>
+  </button>
+</nav>
+
+<h1 class="sop-h">{{ part.title }}</h1>
+<p class="sub">
+  {% if part.changed_on %}Changed {{ part.changed_on }}{% endif %}
+  {%- if edit and part.heading_id %} · <a href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener">Edit this part in Google Docs</a>{% endif %}
+</p>
+
+<article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}">
+{{ part.html|safe }}
+</article>
+
+{% if part.recipes %}
+<section class="sop-recipes">
+  <h2>Recipes for this tool</h2>
+  <ul>
+    {% for r in part.recipes %}
+    <li><a href="{{ root }}{{ r.href }}">{{ r.title }}</a>{% if r.summary %} <span class="muted">{{ r.summary }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<nav class="sop-pn" aria-label="The tools either side">
+  {% if prev %}<a class="p" href="{{ root }}{{ slug }}-{{ prev.slug }}.html"><span aria-hidden="true">‹</span> {{ prev.title }}</a>{% else %}<span></span>{% endif %}
+  {% if next %}<a class="n" href="{{ root }}{{ slug }}-{{ next.slug }}.html">{{ next.title }} <span aria-hidden="true">›</span></a>{% endif %}
+</nav>
+
+<dialog id="sop-sheet" class="sop-sheet">
+  <div class="sop-sheet-in">
+    <div class="sop-sheet-top"><b>{{ label }}</b><button type="button" id="sop-close" aria-label="Close">×</button></div>
+    {% for g in groups %}
+    <h3>{{ g.title }}</h3>
+    <div class="sop-row">
+      {% for p in g.parts %}
+      <a class="sop-tool{{ ' on' if p.slug == part.slug }}" href="{{ root }}{{ slug }}-{{ p.slug }}.html">{{ p.title }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</dialog>
+<script src="{{ root }}sop.js" defer></script>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Google Docs the house keeps a copy of. Human-authored; the owner's own documents, read through their claude.ai
+# connector (core/connector.py), never with a Google key of the house's own.
+#
+#   slug        the folder under data/gdocs/ and the page's name; letters, digits and dashes
+#   title       the document's exact title, checked on every copy so a renamed or wrong document is refused
+#   document_id filled in by the first copy, then used for every later one; delete it to find the doc by title again
+#   show        which bottom-bar section the pages belong to
+#   search      what the search box looks through on the index page
+docs:
+  - slug: sop
+    title: My SOP for Nanofab
+    document_id: 1zYGv-xV-IlnCicO14t1cjwlPgEpWlPldTLMRMfBA8-I
+    show: lab
+    label: SOP
+    heading: My SOP for Nanofab
+    blurb: The owner's nanofab standard operating procedures, copied from their Google Doc.
+
+# A copy is refused rather than written when the document fails one of these.
+limits:
+  min_bytes: 2000            # a document that suddenly shrank to nothing is a failed read, not an edit
+  max_bytes: 8000000         # the Docs JSON; the SOP is about 500 KB
+  min_parts: 5               # fewer tool pages than this and something went wrong upstream
+  max_image_bytes: 10000000  # per picture
+  image_width: 1400          # pictures wider than this are resized for a phone, when Pillow is there
+  refresh_per_day: 20        # the Refresh button's ceiling; the timer's hourly runs count too

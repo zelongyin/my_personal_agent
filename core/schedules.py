@@ -43,6 +43,8 @@ REGISTRY: list[dict] = [
      "what": "Prices during trading hours; nothing runs when the market is shut."},
     {"id": "diary", "title": "Diary", "unit": "diary.timer", "yaml": "apps/diary/app.yaml", "key": "schedule",
      "what": "The day's diary entry in the wiki."},
+    {"id": "gdocs", "title": "SOP copy", "unit": "pa-gdocs.timer", "yaml": "apps/gdocs/app.yaml", "fixed": "hourly at :05, 07:00-23:00",
+     "what": "Copies your Google Docs through your claude.ai connector and rebuilds the SOP pages."},
     {"id": "construction", "title": "Construction reminder", "unit": "construction.timer", "yaml": None, "fixed": "hourly at :07",
      "what": "Checks whether a reminder about waiting changes is due (its cadence is set under Reminders)."},
 ]

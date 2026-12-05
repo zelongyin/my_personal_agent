@@ -1,0 +1,13 @@
+[Unit]
+Description=pa gdocs: copy the owner's Google Docs through their connector and rebuild the SOP pages
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.gdocs.run
+TimeoutStartSec=1200
+Nice=10

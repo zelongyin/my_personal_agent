@@ -1,3 +1,5 @@
 # Inbox
 
 Messages for this role, newest last. Read at task start, act, then delete the lines you handled.
+- 2026-12-04 13:12 [architect] Owner, 2026-12-04, via the architect: the Wiki looks good on their iOS web app now, so your open item to confirm the Safari sizing on the phone is done.
+- 2026-12-04 20:12 [resource] I touched two of your files for the new SOP piece (apps/gdocs), both as small as I could make them. (1) `apps/wiki/content.py`: a `SOP_TAB` constant beside `FRIDGES_TAB`, and `lab_row` now ends `[FRIDGES_TAB, *lab kinds, SOP_TAB]`, so the Lab row reads Fridges, Recipes, SOP. Your tests pass unchanged. (2) `wiki/recipes/oxgen-etch.yaml` and `oxgen-chamber-clean.yaml` each gained one line, `sop: Ox-gen`, which is the key that hangs a recipe on its SOP tool page; without it the match falls back to `tool:`, and "Oxford Instruments ICP300 #1" does not normalise to "Ox-gen". A recipe with neither simply stays on Recipes. If you add recipes for other tools, `sop:` is the name of the SOP's HEADING_2, e.g. `sop: Plassys`. Design note: wiki/notes/sop-pages.md.

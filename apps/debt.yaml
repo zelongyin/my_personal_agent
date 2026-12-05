@@ -185,3 +185,9 @@ debt:
   subject: event_feedback
   since: '2026-11-16'
   plan: The event-verdict route moves into the calendar's routes.py (step 5), so the calendar writes its own table.
+- piece: frame
+  kind: frame-names-piece
+  subject: gdocs
+  lines: 1
+  since: '2026-12-04'
+  plan: The piece brings its own routes, builder and loop, and the frame finds pieces without naming them (path step 5).

@@ -1,0 +1,12 @@
+[Unit]
+Description=pa gdocs hourly at :05, 07:00-23:00 (apps/gdocs/app.yaml)
+
+[Timer]
+# One connector read per document per firing, on the owner's Claude login (about $0.002 for the SOP).
+# The owner's waking hours only: the document is edited in the lab, not at night. Refresh covers the rest.
+OnCalendar=*-*-* 07..23:05:00
+Persistent=false
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

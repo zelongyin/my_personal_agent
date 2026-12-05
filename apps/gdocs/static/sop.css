@@ -1,0 +1,96 @@
+/* The SOP pages' own styles (module standard: a piece's styles live in its folder). House tokens only, so all
+   seven styles and both colour schemes follow. Built for a thumb: tool buttons are the main control and every
+   one of them clears the 2.75rem tap target. */
+
+/* ---- the index ---- */
+.sop-bar{display:flex;gap:.5rem;align-items:center;margin:.6rem 0 .2rem}
+.sop-find{flex:1 1 auto;min-width:0}
+.sop-find input{width:100%;box-sizing:border-box;min-height:var(--tap);padding:.4rem .7rem;font:400 .9375rem/1.3 var(--ui);
+  color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:.6rem;-webkit-appearance:none}
+.sop-find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sop-refresh{flex:0 0 auto;min-height:var(--tap);padding:.4rem .8rem;font:600 .8125rem/1 var(--ui);color:var(--fg);
+  background:var(--card);border:1px solid var(--line);border-radius:.6rem;cursor:pointer}
+.sop-refresh:disabled{color:var(--muted);cursor:progress}
+.sop-said{margin:.3rem 0 0;font:500 .8125rem/1.4 var(--ui);color:var(--muted)}
+.sop-said.bad{color:var(--bad)}
+.sop-warn{margin:.5rem 0;padding:.5rem .65rem;font:500 .8125rem/1.45 var(--ui);color:var(--bad);
+  border:1px solid color-mix(in oklab,var(--bad) 45%,transparent);border-radius:.6rem}
+
+.sop-sec{margin:1.1rem 0 0}
+.sop-sec h2,.sop-recent h2{margin:0 0 .4rem;font:700 .75rem/1.2 var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.sop-recent{margin:.9rem 0 0}
+.sop-intro{margin:0 0 .5rem}
+.sop-intro>summary{cursor:pointer;font:500 .8125rem/1.3 var(--ui);color:var(--muted);padding:.25rem 0}
+
+/* The tool buttons: a wrapping row, each one its own tap target. */
+.sop-row{display:flex;flex-wrap:wrap;gap:.4rem}
+.sop-tool{display:inline-flex;align-items:center;gap:.35rem;min-height:var(--tap);padding:.35rem .7rem;
+  font:600 .875rem/1.25 var(--ui);color:var(--fg);text-decoration:none;background:var(--card);
+  border:1px solid var(--line);border-radius:.7rem}
+.sop-tool:active{background:color-mix(in oklab,var(--fg) 7%,var(--card))}
+.sop-tool.on{border-color:var(--accent);color:var(--accent)}
+.sop-tool .nm{min-width:0}
+/* a part whose text moved in the last week; the dot is set by script, so a stale build shows none */
+.sop-tool .chg{width:.4rem;height:.4rem;border-radius:50%;background:transparent}
+.sop-tool .chg.on{background:var(--accent)}
+
+/* ---- search results ---- */
+.sop-hits{list-style:none;margin:.6rem 0 0;padding:0}
+.sop-hits li{border-bottom:1px solid var(--line)}
+.sop-hits a{display:block;padding:.6rem .15rem;text-decoration:none;color:var(--fg)}
+.sop-hits .nm{font:600 .9375rem/1.3 var(--ui)}
+.sop-hits .in{margin-left:.4rem;font:400 .75rem/1.3 var(--ui);color:var(--muted)}
+.sop-hits .ctx{display:block;margin-top:.15rem;font:400 .8125rem/1.4 var(--ui);color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sop-none{padding:.7rem .15rem;font:400 .875rem/1.4 var(--ui);color:var(--muted)}
+
+/* ---- a tool page ---- */
+.sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.5rem;margin:0 -1rem .4rem;
+  padding:.35rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.sop-crumb .up{font:600 .8125rem/1 var(--ui);color:var(--muted);text-decoration:none;padding:.5rem .1rem}
+.sop-pick{flex:1 1 auto;min-width:0;min-height:2.25rem;text-align:left;padding:.3rem .5rem;cursor:pointer;
+  font:600 .8125rem/1.2 var(--ui);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:.5rem;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1.sop-h{margin:.3rem 0 .1rem}
+
+.sop-body{max-width:var(--measure)}
+.sop-body p{margin:.55rem 0;font:400 .9375rem/1.55 var(--read,var(--font))}
+.sop-body ul,.sop-body ol{margin:.5rem 0;padding-left:1.35rem}
+.sop-body li{margin:.25rem 0;font:400 .9375rem/1.5 var(--read,var(--font))}
+.sop-body a{color:var(--accent);overflow-wrap:anywhere}
+.sop-body strong{font-weight:700}
+.sop-img{display:block;margin:.6rem 0}
+.sop-body img{max-width:100%;height:auto;border-radius:.5rem;border:1px solid var(--line);background:var(--card)}
+/* a six-column table does not fit a phone: it scrolls inside its own box rather than stretching the page */
+.sop-tw{overflow-x:auto;margin:.6rem 0;border:1px solid var(--line);border-radius:.5rem;-webkit-overflow-scrolling:touch}
+.sop-tw table{border-collapse:collapse;min-width:100%}
+.sop-tw td{padding:.4rem .55rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}
+.sop-tw tr:last-child td{border-bottom:0}
+.sop-tw td:last-child{border-right:0}
+.sop-tw td p{margin:.15rem 0;font-size:.875rem}
+.sop-tw td img{max-width:14rem}
+
+.sop-recipes{margin:1.2rem 0 0;padding-top:.7rem;border-top:1px solid var(--line)}
+.sop-recipes h2{margin:0 0 .35rem;font:700 .75rem/1.2 var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.sop-recipes ul{list-style:none;margin:0;padding:0}
+.sop-recipes li{padding:.3rem 0;font:500 .875rem/1.4 var(--ui)}
+.sop-recipes .muted{display:block;font-weight:400;color:var(--muted)}
+
+.sop-pn{display:flex;justify-content:space-between;gap:.6rem;margin:1.2rem 0 .4rem;padding-top:.7rem;border-top:1px solid var(--line)}
+.sop-pn a{flex:0 1 48%;min-height:var(--tap);display:flex;align-items:center;gap:.3rem;padding:.4rem .6rem;
+  font:600 .8125rem/1.3 var(--ui);color:var(--fg);text-decoration:none;background:var(--card);
+  border:1px solid var(--line);border-radius:.6rem}
+.sop-pn .n{justify-content:flex-end;text-align:right;margin-left:auto}
+
+/* ---- the section sheet ---- */
+.sop-sheet{width:min(34rem,94vw);max-height:80vh;padding:0;color:var(--fg);background:var(--card);
+  border:1px solid var(--line);border-radius:.9rem}
+.sop-sheet::backdrop{background:color-mix(in oklab,var(--fg) 45%,transparent)}
+.sop-sheet-in{padding:.3rem .9rem 1rem;overflow-y:auto;max-height:80vh}
+.sop-sheet-top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;
+  padding:.6rem 0 .4rem;background:var(--card);border-bottom:1px solid var(--line)}
+.sop-sheet-top button{min-width:var(--tap);min-height:var(--tap);font-size:1.4rem;line-height:1;color:var(--muted);
+  background:none;border:0;cursor:pointer}
+.sop-sheet h3{margin:.8rem 0 .35rem;font:700 .6875rem/1.2 var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

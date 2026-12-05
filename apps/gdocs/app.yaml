@@ -1,0 +1,15 @@
+name: gdocs
+title: SOP
+schedule: "hourly at :05, 07:00-23:00"   # the owner's waking hours; the doc is edited in the lab, not at night
+entry: apps.gdocs.run:main
+pages:
+  - route: /sop.html                     # private only: the owner's own document
+    template: pages/sop.html
+    private_only: true
+  - route: /sop-<tool>.html
+    template: pages/sop-tool.html
+    private_only: true
+config: config/gdocs.yaml
+budgets:
+  run_cost_cap_usd: 0.05                 # one connector read of a 500 KB document costs about $0.002
+  day_cost_cap_usd: 0.25

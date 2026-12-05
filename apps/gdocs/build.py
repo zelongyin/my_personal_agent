@@ -1,0 +1,135 @@
+"""Render the SOP pages from the copy on disk: one index and one page per tool. Never built into the public site.
+
+The copy is made by `apps.gdocs.run` on its timer, so a site build does no network work and no connector run:
+this only reads `data/gdocs/<slug>/`. A build before the first copy shows an empty page rather than failing.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import shutil
+import sqlite3
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+from core.config import ROOT, settings
+from core.web import build as web_build
+
+from . import copy as gcopy
+from . import gdoc
+
+PAGES_DIR = Path(__file__).with_name("pages")
+STATIC_DIR = Path(__file__).with_name("static")
+ASSETS = ("sop.css", "sop.js")
+CFG = ROOT / "config" / "gdocs.yaml"
+RECIPES = ROOT / "wiki" / "recipes"
+EDIT = "https://docs.google.com/document/d/{doc}/edit"
+
+
+def cfg(path: Path | None = None) -> dict:
+    path = path or CFG
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+
+
+def recipes(folder: Path | None = None) -> list[dict]:
+    """The owner's recipe pages, each with what it says it is for. A recipe names its SOP tool with an explicit
+    `sop:` key; without one its `tool:` is matched by name, which catches "Nova SEM" but not "ICP300 #1"."""
+    out = []
+    for f in sorted((folder or RECIPES).glob("*.yaml")):
+        try:
+            r = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            continue
+        if not isinstance(r, dict):
+            continue
+        out.append({"title": str(r.get("title") or f.stem), "summary": str(r.get("summary") or ""),
+                    "href": f"lab/recipes/{f.stem}.html",
+                    "keys": {gdoc.norm(x) for x in (r.get("sop"), r.get("tool")) if x}})
+    return out
+
+
+def match(parts_by_key: dict, rs: list[dict]) -> None:
+    """Hang each recipe on the tool page it belongs to. A recipe matching nothing simply stays on Recipes."""
+    for r in rs:
+        for key in r["keys"]:
+            if key in parts_by_key:
+                parts_by_key[key].setdefault("recipes", []).append(r)
+                break
+
+
+def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None) -> dict | None:
+    """The document as the pages need it, or None before the first copy."""
+    raw = gcopy.raw_doc(doc_cfg["slug"], root)
+    if not raw:
+        return None
+    meta = gcopy.last(doc_cfg["slug"], root)
+    was = meta.get("parts") if isinstance(meta.get("parts"), dict) else {}
+    out = gdoc.convert(raw, images=meta.get("images") or {}, was=was, today=today)
+    out["meta"] = meta
+    # the first copy has nothing to compare against, so every part would wear a "changed" dot and none would mean anything
+    out["dots"] = bool(was)
+    return out
+
+
+def _when(ts: str, tz: ZoneInfo) -> str:
+    try:
+        t = dt.datetime.fromisoformat(ts).astimezone(tz)
+    except (TypeError, ValueError):
+        return ""
+    today = dt.datetime.now(tz).date()
+    return t.strftime("%H:%M") if t.date() == today else t.strftime("%a %-d %b, %H:%M")
+
+
+def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print,
+          cfg_path: Path | None = None, data_root: Path | None = None) -> list[Path]:
+    s = settings()
+    c = cfg(cfg_path)
+    priv = (site_root / "private") if site_root else Path(s.paths.site_private)
+    tz = ZoneInfo(s.tz)
+    e = web_build.env()
+    e.loader.searchpath.insert(0, str(PAGES_DIR))
+    out: list[Path] = []
+    rs = recipes()
+    for doc_cfg in c.get("docs") or []:
+        slug = str(doc_cfg.get("slug") or "")
+        if not slug:
+            continue
+        got = read_copy(doc_cfg, data_root, today=dt.datetime.now(tz).date().isoformat())
+        meta = (got or {}).get("meta") or gcopy.last(slug, data_root)
+        parts = [p for sec in (got or {}).get("sections", []) for p in sec["parts"]]
+        match({p["match"]: p for p in parts}, rs)
+        doc_id = (got or {}).get("document_id") or str(meta.get("documentId") or "")
+        # the search index goes in the page: 28 tools of plain text is a few tens of KB and needs no request
+        index = [{"s": p["slug"], "t": p["title"], "g": sec["title"], "x": p["text"][:4000].lower()}
+                 for sec in (got or {}).get("sections", []) for p in sec["parts"]]
+        base = {
+            "slug": slug, "label": str(doc_cfg.get("label") or slug.upper()),
+            "heading": str(doc_cfg.get("heading") or doc_cfg.get("title") or slug),
+            "blurb": str(doc_cfg.get("blurb") or ""),
+            "groups": (got or {}).get("sections", []), "parts": parts, "dots": bool((got or {}).get("dots")),
+            "doc_id": doc_id, "edit": EDIT.format(doc=doc_id) if doc_id else "",
+            "copied": _when(str(meta.get("copied_at") or ""), tz),
+            "failed": str(meta.get("failed") or ""), "failed_at": _when(str(meta.get("failed_at") or ""), tz),
+            "public": False, "tab": slug, "section": str(doc_cfg.get("show") or "lab"),
+            "root": "", "archived": False, "sections": None, "day": None,
+            "build_id": dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"),
+            "search_index": json.dumps(index, ensure_ascii=False).replace("</", "<\\/"),
+        }
+        out.append(web_build.write(priv / f"{slug}.html", e.get_template("sop.html").render(**base)))
+        for i, p in enumerate(parts):
+            out.append(web_build.write(priv / f"{slug}-{p['slug']}.html", e.get_template("sop-tool.html").render(
+                **base, part=p, prev=parts[i - 1] if i else None, next=parts[i + 1] if i + 1 < len(parts) else None,
+                section_of=next(sec for sec in base["groups"] if p in sec["parts"]))))
+        pics = gcopy.folder(slug, data_root) / "img"
+        if pics.is_dir():
+            dest = priv / "img"
+            dest.mkdir(parents=True, exist_ok=True)
+            for f in pics.iterdir():                 # the page loads them from the private site, not from Google
+                if f.is_file() and not (dest / f.name).exists():
+                    shutil.copy2(f, dest / f.name)
+        log(f"  {slug}: {len(parts)} tool pages")
+    for name in ASSETS:
+        out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
+    return out
