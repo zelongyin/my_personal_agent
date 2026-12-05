@@ -240,3 +240,8 @@
 - Did: card chart moved to a 7.6rem tile at the right (li.has-chart grid: pic/top full width, h and t left, .spk right; teaser 3 lines). Sheet chart unchanged.
 - Why: owner: "less horizontally and more vertically… optimize the placements".
 - Open: none.
+
+## 2026-12-04 — lab speed (Board, chat)
+- Did: scene.css: Board cards blur only for data-bubble=glass; no mask-image on .c1-board, .bq-log, .bq-hist; lab animations paused under .c1.board-open. Chat bubbles already had backdrop-filter none in the lab.
+- Why: the back end (fb42327) found the posts panel froze the lab on the iPhone; same causes here.
+- Open: none. Looks unchanged in a screenshot.
