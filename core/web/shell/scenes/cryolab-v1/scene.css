@@ -114,8 +114,7 @@ span.c1-obj{cursor:default;pointer-events:none}
    lines on it, no bubbles; the conversation runs up to the lab's top edge */
 :root.pa-active .c1:has(>.brief.act:not(.act-hidden))::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
   background:linear-gradient(to bottom,rgba(3,7,9,.62),rgba(3,7,9,.74))}
-:root.pa-active .c1>section.brief.act .bq-log{gap:.55rem;padding-top:.5rem;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 .9rem);mask-image:linear-gradient(to bottom,transparent 0,#000 .9rem)}
+:root.pa-active .c1>section.brief.act .bq-log{gap:.55rem;padding-top:.5rem;-webkit-mask-image:none;mask-image:none}  /* no scroll mask: on a phone it redraws the list each frame (2026-12-04) */
 :root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai){font-size:1rem;line-height:1.3;border:0;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none}
 /* the owl's messages in a bubble like the owner's (owner, 2026-11-14): frosted light glass on the dark lab */
@@ -175,7 +174,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1.board-open>.brief.act{display:none}
 :root.pa-active .c1.board-open::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(to bottom,rgba(3,7,9,.62),rgba(3,7,9,.74))}  /* the chat's shade, so switching never changes the light */
 :root.pa-active .c1>.c1-board{position:absolute;z-index:5;top:0;bottom:0;left:var(--c1crop, 0px);right:var(--c1crop, 0px);overflow-y:auto;overscroll-behavior:contain;
-  padding:3.4rem .7rem 1rem;color:#f2f3ec;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3rem);mask-image:linear-gradient(to bottom,transparent 0,#000 3rem)}
+  padding:3.4rem .7rem 1rem;color:#f2f3ec}
 :root.pa-active .c1>.c1-board[hidden]{display:none}
 :root.pa-active .c1>.c1-board section.board{display:block;margin:0 0 1.2rem;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit}
 :root.pa-active .c1>.c1-board section.board[hidden]{display:block}
@@ -183,7 +182,11 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board h2{margin:.1rem 0 .55rem;color:#fff;font:700 1.05rem/1.25 var(--font)}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list){gap:.45rem}
 :root.pa-active .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{padding:.5rem .7rem;border:1px solid rgba(255,255,255,.16);border-radius:1rem;border-bottom-left-radius:.35rem;
-  background:var(--ob);color:var(--ob-t);box-shadow:none;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-size:1rem;line-height:1.35}
+  background:var(--ob);color:var(--ob-t);box-shadow:none;font-size:1rem;line-height:1.35}
+/* speed (2026-12-04, as the back end did for the posts): a blur per card over the moving lab is slow on a phone, so only
+   the see-through Glass bubbles blur; the other colours are 86-96% opaque. The lab rests behind the open Board. */
+:root.pa-active[data-bubble=glass] .c1>.c1-board section.board :is(#board-list,#ideas-list)>li{-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+:root.pa-active .c1.board-open>:not(#feed,.brief,.c1-board),:root.pa-active .c1.board-open>:not(#feed,.brief,.c1-board) *{animation-play-state:paused!important}
 :root.pa-active .c1>.c1-board section.board :is(.since,.note,.bi-on,.reply,.bi-hint,.bi-msg,.empty,.muted,.small){color:rgba(244,239,228,.7)}
 :root.pa-active .c1>.c1-board section.board :is(.bi-title,.bi-text){color:#f2f3ec}
 :root.pa-active .c1>.c1-board section.board .bi-title::after{border-color:rgba(244,239,228,.7)}
@@ -244,7 +247,7 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>section.brief.act.past #act-pick{display:inline-block !important}
 :root.pa-active .c1>section.brief.act #act-back{display:none !important}
 :root.pa-active .c1>section.brief.act .bq-hist{max-height:none;flex:0 1 auto;min-height:0;overflow-y:auto;margin:0 0 .4rem;padding:.6rem .1rem .1rem;background:none;border:0;box-shadow:none;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 .9rem);mask-image:linear-gradient(to bottom,transparent 0,#000 .9rem)}
+  -webkit-mask-image:none;mask-image:none}
 :root.pa-active .c1>section.brief.act .bq-hist .act-past{margin:0 0 .4rem 2.05rem;width:calc(96% - 2.05rem);padding:.5rem .75rem;border:1px solid var(--ob-line);border-radius:1.05rem;border-bottom-left-radius:.35rem;
   background:var(--ob);color:var(--ob-t);font:400 .9375rem/1.35 var(--ui)}
 :root.pa-active .c1>section.brief.act .bq-hist .act-past b{color:var(--ob-m)}
