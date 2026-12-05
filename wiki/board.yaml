@@ -44,3 +44,20 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
+- id: sop-photos-size
+  title: Shrink the SOP's photos for your phone
+  text: Your SOP's 39 photos are served full size, 27 MB in all. Approving one new dependency, Pillow, lets the next copy
+    shrink them to phone width.
+  who: owner
+  role: architect
+  since: '2026-12-04'
+  note: 'Optional: photos load only as you scroll, so a tool page costs a few hundred KB today. Reply yes and the architect
+    adds Pillow, which asks for your tap first.'
+- id: sop-account-lines
+  title: Your SOP's account lines show on Lab
+  text: The Ox-gen page shows the account lines from your document. Keep them there, or remove them from the doc and they
+    leave the house within the hour.
+  who: owner
+  role: architect
+  since: '2026-12-04'
+  note: The pages are private, never in the public build, and the copy stays outside git.
