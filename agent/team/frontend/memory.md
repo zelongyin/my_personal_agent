@@ -24,4 +24,4 @@
 - Page checks (2026-12-04): Playwright scripts that close their browser (b.close()), under `timeout`; start a preview server (stubserve) under `timeout 900` or stop it when done. 42 of mine had been left running since Nov 12 (38 MB; stopped). Debugging-port browsers are not mine; leave them for the owner's OK.
 - app.js section memory: bump KEY (now pa.sect2.) whenever pages move between sections; root pages of a section go in DEV_PAGES/LAB_PAGES.
 - Lab speed: no backdrop-filter over the animated lab except Glass bubbles; no mask-image on scrollers; pause lab animations behind open panels.
-- Resume: base.html sends a fresh session's Home to pa.last (2 h, 12 h with meta pa-keep); pa-keep pages are never auto-reloaded.
+- Resume: base.html sends a fresh session's Home to pa.last (2 h, 12 h with meta pa-keep); a pa-keep page reloads only when its meta hash changes.

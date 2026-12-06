@@ -261,3 +261,8 @@
 - Did: apps/gdocs build: data/gdocs/<slug>/files/<drive id>/<name> → private files/; "Open the copy" button beside matching Drive links; file card under the tool title. Stored the owner's Apreo SEM instructions PDF (Drive id 19EtBK8…). Live, PDF served 200.
 - Why: owner: open the Apreo PDF without signing in to Google Drive.
 - Open: the Apreo Start up and Shut down PDFs can be added the same way if the owner sends them.
+
+## 2026-12-05 — kept pages update on change
+- Did: meta pa-keep carries a content hash (gdocs build: part sig, index sig); app.js checkKept() fetches the page on return and reloads at the same scroll only if the hash changed.
+- Why: owner did not see the new PDF card; pa-keep had blocked every reload.
+- Open: none.
