@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ part.num }} {{ part.title }} · {{ label }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css"><meta name="pa-keep" content="1">{% endblock %}
 {% block body %}
 <nav class="sop-crumb" aria-label="Where this is">
   <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
   <button type="button" class="sop-pick" id="sop-pick" aria-expanded="false" aria-controls="sop-sheet">
     {{ section_of.num }}. {{ section_of.title }} <span aria-hidden="true">▾</span>
   </button>
+  {%- if edit and part.heading_id %}
+  <a class="sop-edit" href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener"
+     title="Edit this part in Google Docs"><span class="vh">Edit this part in Google Docs</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.5 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.5"/><path d="M17.6 3.9a1.9 1.9 0 0 1 2.7 2.7L12.8 14l-3.5.8.8-3.5Z"/></svg>
+  </a>
+  {%- endif %}
 </nav>
 
 <h1 class="sop-h"><span class="num">{{ part.num }}</span> {{ part.title }}</h1>
-<p class="sub">
-  {%- if part.changed_on %}Changed {{ part.changed_on }}{% endif -%}
-  {%- if edit and part.heading_id %}{% if part.changed_on %} · {% endif %}<a href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener">Edit this part in Google Docs</a>{% endif -%}
-</p>
+{% if part.changed_on %}<p class="sub">Changed {{ part.changed_on }}</p>{% endif %}
 
 <article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}"
          data-num="{{ part.num }}" data-when="{{ part.when }}" data-on="{{ part.changed_on }}">

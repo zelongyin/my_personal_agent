@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ label }} · {{ agent_name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css"><meta name="pa-keep" content="1">{% endblock %}
 
 {# one line of the contents: number, tool, dotted leader, and the date it last changed #}
 {% macro row(p) -%}

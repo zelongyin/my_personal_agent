@@ -13,6 +13,12 @@ try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
 var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="',p=(d.dataset.icon||(s=="pixel-tech"?"pixel":"xmon"))=="pixel"?"-pixel":"";
 document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">')+'<link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon'+p+'.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon'+p+'.png">')})();</script>
+<script>/* Resume (owner, 2026-12-05: "I often get refreshed to the home page"): iOS closes a home-screen app in the background
+   and reopens it at Home. A launch starts a fresh session, so the first Home of a session goes back to the page left last,
+   if that was under 2 hours ago, or under 12 for a page that asks to be kept (meta pa-keep, such as an SOP). */
+try{if(!sessionStorage.getItem("pa.live")){sessionStorage.setItem("pa.live","1");var pl=JSON.parse(localStorage.getItem("pa.last")||"null");
+if(pl&&pl.p&&/(^|\/)(index\.html)?$/.test(location.pathname)&&!location.search&&pl.p!==location.pathname&&Date.now()-pl.at<(pl.keep?12:2)*36e5){
+sessionStorage.setItem("pa.back",pl.p);location.replace(pl.p+(pl.h||""))}}}catch(e){}</script>
 <script>try{var s=sessionStorage.getItem("pa.swipe");if(s){sessionStorage.removeItem("pa.swipe");document.documentElement.classList.add("sw-in-"+s)}}catch(e){}</script>
 {% set icon_suffix = '-pixel' if (ap.icon == 'pixel' or (not ap.icon and ap.style == 'pixel-tech')) else '' %}
 <noscript><link rel="stylesheet" href="{{ root }}style-{{ ap.style }}.css"><link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon{{ icon_suffix }}.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon{{ icon_suffix }}.png"></noscript>

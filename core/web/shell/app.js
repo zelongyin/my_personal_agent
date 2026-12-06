@@ -142,14 +142,39 @@ window.paRich = function (text) {
   // ask the server for the current build id and reload if a newer site has been built.
   const mine = document.body.dataset.build || "";
   const inDays = location.pathname.includes("/days/");
+  // a page that asks to be kept (meta pa-keep, such as an SOP open at the bench) is not reloaded under the reader
+  const keep = !!document.querySelector('meta[name="pa-keep"]');
+  const here = location.pathname + location.search;
   async function checkForNewBuild() {
+    if (keep) return;
     try {
       const r = await fetch(root + "build.json?t=" + Date.now(), { cache: "no-store" });
       if (!r.ok) return;
       const { build_id } = await r.json();
-      if (build_id && mine && build_id !== mine && !inDays) location.reload();
+      if (build_id && mine && build_id !== mine && !inDays) {
+        try { sessionStorage.setItem("pa.back", here); sessionStorage.setItem("pa.y", String(scrollY)); } catch (e) {}
+        location.reload();
+      }
     } catch (e) {}
   }
+  // the page left last and where it was scrolled to, for base.html's resume after iOS reopens the app at Home
+  function remember() {
+    if (/(^|\/)(index\.html)?$/.test(location.pathname)) return;
+    try { localStorage.setItem("pa.last", JSON.stringify({ p: here, h: location.hash, y: Math.round(scrollY), at: Date.now(), keep })); } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") remember(); });
+  window.addEventListener("pagehide", remember);
+  (function backToPlace() {  // after a resume or a new-build reload, scroll to where the reader was
+    let back = null, y = 0;
+    try {
+      back = sessionStorage.getItem("pa.back"); sessionStorage.removeItem("pa.back");
+      y = +(sessionStorage.getItem("pa.y") || 0); sessionStorage.removeItem("pa.y");
+      if (!y) { const pl = JSON.parse(localStorage.getItem("pa.last") || "null"); if (pl && pl.p === here) y = pl.y || 0; }
+    } catch (e) {}
+    if (back !== here || !y || location.hash) return;
+    const go = () => window.scrollTo(0, y);
+    if (document.readyState === "complete") setTimeout(go, 60); else window.addEventListener("load", () => setTimeout(go, 60), { once: true });
+  })();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForNewBuild(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) checkForNewBuild(); });
   const brand = document.querySelector(".brand");
