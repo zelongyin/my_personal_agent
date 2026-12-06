@@ -282,3 +282,8 @@
 - Why: owner: no way to quit a PDF in the home-screen app.
 - Open: none. PDF.js is pinned; a version change asks the owner.
 - Owner said: picked "PDF.js in the app".
+
+## 2026-12-06 — Drive link asks
+- Did: build.attach marks Drive links data-local=<copy>; pdfview.js choose() sheet (.pdfc): copy in the viewer / Google Drive / Cancel; ⋯ after such links; Open-the-copy button removed.
+- Why: owner asked for a pop-out choice on the link instead of the extra button.
+- Open: none.
