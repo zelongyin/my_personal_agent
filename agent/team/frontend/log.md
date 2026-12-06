@@ -256,3 +256,8 @@
 - Did: base.html head script: the first Home of a fresh session (sessionStorage pa.live) replaces itself with localStorage pa.last if under 2 h (12 h when keep). app.js: remember() on hidden/pagehide (path, hash, scroll, keep); new-build reload keeps scroll; meta pa-keep pages skip the reload. SOP templates carry pa-keep. Checked: relaunch → SOP at its scroll; 3-h-old page → Home.
 - Why: owner: "I need long time access to the SOP pages, I often get refreshed to the home page after a while."
 - Open: none. Told resource (gdocs) about the meta.
+
+## 2026-12-05 — SOP files kept in the house
+- Did: apps/gdocs build: data/gdocs/<slug>/files/<drive id>/<name> → private files/; "Open the copy" button beside matching Drive links; file card under the tool title. Stored the owner's Apreo SEM instructions PDF (Drive id 19EtBK8…). Live, PDF served 200.
+- Why: owner: open the Apreo PDF without signing in to Google Drive.
+- Open: the Apreo Start up and Shut down PDFs can be added the same way if the owner sends them.
