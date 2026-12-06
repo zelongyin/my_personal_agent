@@ -276,3 +276,9 @@
 - Did: sop-tool.html: .sop-top (title + details#sop-dd button with count, list drops down right-aligned; outside tap/Escape closes). sop.css restyled.
 - Why: owner asked for a button at the title corner with a drop-down of the PDFs.
 - Open: none.
+
+## 2026-12-06 — PDF viewer in the app
+- Did: apps/gdocs/static/pdfview.js: links to files/*.pdf open a full-screen dialog (Close, name, page n/N, zoom, share), pages drawn by PDF.js 4.10.38 legacy (vendored in static/vendor, sha1 checked against npm, Apache-2.0); history entry so back closes it; page scroll restored. Build copies vendor/*.mjs.
+- Why: owner: no way to quit a PDF in the home-screen app.
+- Open: none. PDF.js is pinned; a version change asks the owner.
+- Owner said: picked "PDF.js in the app".
