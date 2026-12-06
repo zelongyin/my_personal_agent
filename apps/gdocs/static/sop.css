@@ -97,15 +97,22 @@
 /* ---- a tool page ---- */
 /* The owner reads this with gloves on and taps Back more than anything else, so the bar is tall and the
    back button is the biggest thing in it. The tool's number lives in the title; the bar names the section. */
-.sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.5rem;margin:0 -1rem .5rem;
-  padding:.5rem 1rem;background:var(--bg);border-bottom:1px solid var(--line);min-height:3.5rem;box-sizing:border-box}
-.sop-crumb .up{flex:0 0 auto;display:flex;align-items:center;min-height:2.75rem;padding:.4rem .7rem .4rem .45rem;
-  font:700 1.0625rem/1 var(--ui);color:var(--fg);text-decoration:none;
-  border:1px solid var(--line);border-radius:.6rem;background:var(--card)}
+.sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.4rem;margin:0 -1rem .45rem;
+  padding:.3rem 1rem;background:var(--bg);border-bottom:1px solid var(--line);min-height:2.9rem;box-sizing:border-box}
+.sop-crumb .up{flex:0 0 auto;display:flex;align-items:center;min-height:2.35rem;padding:.3rem .6rem .3rem .4rem;
+  font:700 1rem/1 var(--ui);color:var(--fg);text-decoration:none;
+  border:1px solid var(--line);border-radius:.55rem;background:var(--card)}
 .sop-crumb .up:active{background:color-mix(in oklab,var(--fg) 7%,var(--card))}
-.sop-pick{flex:1 1 auto;min-width:0;min-height:2.75rem;text-align:left;padding:.4rem .6rem;cursor:pointer;
-  font:600 .875rem/1.25 var(--ui);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:.6rem;
+.sop-pick{flex:1 1 auto;min-width:0;min-height:2.35rem;text-align:left;padding:.3rem .55rem;cursor:pointer;
+  font:600 .875rem/1.25 var(--ui);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:.55rem;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Every tool page carried the same sentence, "Edit this part in Google Docs". It is one icon in the corner
+   now: the words said nothing a pencil does not, and they pushed the procedure a line further down. */
+.sop-edit{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;
+  color:var(--muted);border:1px solid var(--line);border-radius:.55rem;background:var(--card)}
+.sop-edit svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.sop-edit:active{background:color-mix(in oklab,var(--fg) 7%,var(--card))}
 h1.sop-h{margin:.3rem 0 .1rem}
 h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 
@@ -161,3 +168,18 @@ h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 .sop-sheet .toc-r{min-height:2.3rem}
 
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the owner's copies of linked Drive files (owner, 2026-12-05): a card under the title, and a small button beside the link */
+.sop-files{list-style:none;margin:.2rem 0 1rem;padding:0;display:grid;gap:.45rem}
+.sop-files a{display:flex;align-items:center;gap:.7rem;padding:.55rem .6rem .55rem .55rem;border:1px solid var(--line);border-radius:.8rem;
+  background:var(--card);color:var(--fg);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.sop-files a:active{transform:scale(.99)}
+.sop-files .fi{position:relative;flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:.55rem;
+  background:color-mix(in oklab,#d33b2c 14%,var(--card));color:#c2362a}
+.sop-files .fi svg{width:1.55rem;height:1.55rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.sop-files .fn{flex:1;min-width:0;display:grid;gap:.1rem}
+.sop-files .fn b{font:650 .9375rem/1.25 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sop-files .fn small{color:var(--muted);font:500 .75rem/1.25 var(--ui)}
+.sop-files .go{flex:none;padding:.4rem .8rem;border-radius:999px;background:var(--accent);color:var(--on-acc,#fff);font:650 .8125rem/1 var(--ui)}
+.sop-copy{display:inline-block;margin-left:.3rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);
+  font:600 .75rem/1.5 var(--ui);text-decoration:none;white-space:nowrap;vertical-align:.05em}

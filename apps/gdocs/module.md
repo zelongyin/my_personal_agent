@@ -29,6 +29,12 @@ flow:
   - show: "Lays the SOP out on the Lab tab: an index with search, and one page per tool"
 ---
 
+## Files kept here
+
+A Drive file the document links (a tool's PDF manual) can be kept in the house so it opens without signing in to
+Drive: put it at `data/gdocs/<slug>/files/<drive file id>/<name>`. The build copies it beside the pages, adds an
+"Open the copy" button after each link to that id, and a file card under the tool's title (owner, 2026-12-05).
+
 ## What it is for
 
 The owner keeps their nanofab procedures in one long Google Doc that they read at the tool, on a phone, with

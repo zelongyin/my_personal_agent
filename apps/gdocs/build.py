@@ -11,6 +11,7 @@ import re
 import shutil
 import sqlite3
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import yaml
@@ -73,6 +74,44 @@ def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None)
 
 
 _IMG = re.compile(r'<img src="([^"]+)"')
+
+
+DRIVE_LINK = re.compile(r'(<a href="https://drive\.google\.com/file/d/([\w-]+)[^"]*"[^>]*>.*?</a>)', re.S)
+KINDS = {".pdf": "PDF", ".png": "Image", ".jpg": "Image", ".jpeg": "Image", ".txt": "Text", ".docx": "Word", ".xlsx": "Excel", ".pptx": "Slides"}
+
+
+def local_files(slug: str, data_root: Path | None = None) -> dict[str, Path]:
+    """The owner's own copies of files the document links on Google Drive (owner, 2026-12-05: open the Apreo PDF without
+    signing in to Drive): data/gdocs/<slug>/files/<drive file id>/<file name>, one file per id, put there by hand."""
+    root = gcopy.folder(slug, data_root) / "files"
+    out = {}
+    if root.is_dir():
+        for d in sorted(root.iterdir()):
+            f = next((x for x in sorted(d.iterdir()) if x.is_file() and not x.name.startswith(".")), None) if d.is_dir() else None
+            if f:
+                out[d.name] = f
+    return out
+
+
+def _size(n: int) -> str:
+    return f"{n / 1e6:.1f} MB" if n >= 1e6 else f"{max(1, round(n / 1e3))} KB"
+
+
+def attach(html: str, files: dict[str, Path]) -> tuple[str, list[dict]]:
+    """A Drive link with a copy in the house gets a button beside it that opens the copy; returns the html and the
+    copies the part links, in order, for the files bar under the title."""
+    found: list[dict] = []
+
+    def one(m: re.Match) -> str:
+        f = files.get(m.group(2))
+        if not f:
+            return m.group(1)
+        href = "files/" + m.group(2) + "/" + quote(f.name)
+        if all(x["href"] != href for x in found):
+            found.append({"href": href, "name": f.stem, "kind": KINDS.get(f.suffix.lower(), f.suffix[1:].upper() or "File"),
+                          "size": _size(f.stat().st_size)})
+        return m.group(1) + f' <a class="sop-copy" href="{href}" target="_blank" rel="noopener">Open the copy</a>'
+    return DRIVE_LINK.sub(one, html), found
 
 
 def _first_image(html: str) -> str:
@@ -138,6 +177,9 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
                 part["thumb"] = _first_image(part.get("html") or "")
         parts = [p for sec in (got or {}).get("sections", []) for p in sec["parts"]]
         match({p["match"]: p for p in parts}, rs)
+        local = local_files(slug, data_root)
+        for p in parts:
+            p["html"], p["files"] = attach(p.get("html") or "", local)
         doc_id = (got or {}).get("document_id") or str(meta.get("documentId") or "")
         # the search index goes in the page: 28 tools of plain text is a few tens of KB and needs no request
         index = [{"s": p["slug"], "t": p["title"], "g": sec["title"], "n": p["num"], "w": p["when"],
@@ -169,7 +211,12 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             for f in pics.iterdir():                 # the page loads them from the private site, not from Google
                 if f.is_file() and not (dest / f.name).exists():
                     shutil.copy2(f, dest / f.name)
-        log(f"  {slug}: {len(parts)} tool pages")
+        for fid, f in local.items():  # the owner's copies of linked Drive files, served beside the pages
+            dest = priv / "files" / fid / f.name
+            if not dest.exists() or dest.stat().st_size != f.stat().st_size:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dest)
+        log(f"  {slug}: {len(parts)} tool pages" + (f", {len(local)} local files" if local else ""))
     for name in ASSETS:
         out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
     return out

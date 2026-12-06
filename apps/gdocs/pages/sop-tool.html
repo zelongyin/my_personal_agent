@@ -17,6 +17,15 @@
 
 <h1 class="sop-h"><span class="num">{{ part.num }}</span> {{ part.title }}</h1>
 {% if part.changed_on %}<p class="sub">Changed {{ part.changed_on }}</p>{% endif %}
+{% if part.files %}
+{# the owner's copies of the files this part links on Drive: open on the phone without signing in (owner, 2026-12-05) #}
+<ul class="sop-files" aria-label="Files kept here">
+  {% for f in part.files %}<li><a href="{{ root }}{{ f.href }}" target="_blank" rel="noopener">
+    <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/></svg></span>
+    <span class="fn"><b>{{ f.name }}</b><small>{{ f.kind }} · {{ f.size }} · kept here, no sign-in</small></span>
+    <span class="go" aria-hidden="true">Open</span></a></li>{% endfor %}
+</ul>
+{% endif %}
 
 <article class="sop-body" data-part="{{ part.slug }}" data-title="{{ part.title }}"
          data-num="{{ part.num }}" data-when="{{ part.when }}" data-on="{{ part.changed_on }}">
