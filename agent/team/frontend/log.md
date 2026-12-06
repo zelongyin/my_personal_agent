@@ -287,3 +287,8 @@
 - Did: build.attach marks Drive links data-local=<copy>; pdfview.js choose() sheet (.pdfc): copy in the viewer / Google Drive / Cancel; ⋯ after such links; Open-the-copy button removed.
 - Why: owner asked for a pop-out choice on the link instead of the extra button.
 - Open: none.
+
+## 2026-12-06 — no swipe under pop-outs
+- Did: app.js tab swipe ignores touches while any dialog[open] (PDF viewer, event boxes, sheets).
+- Why: owner: disable left/right page swipe in PDF mode.
+- Open: none.
