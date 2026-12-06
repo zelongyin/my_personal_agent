@@ -245,3 +245,9 @@
 - Did: scene.css: Board cards blur only for data-bubble=glass; no mask-image on .c1-board, .bq-log, .bq-hist; lab animations paused under .c1.board-open. Chat bubbles already had backdrop-filter none in the lab.
 - Why: the back end (fb42327) found the posts panel froze the lab on the iPhone; same causes here.
 - Open: none. Looks unchanged in a screenshot.
+
+## 2026-12-05 — calendar Week view
+- Did: build.timegrid(n=7) + lay_out (clusters, first free column, widen over free columns; _meet tolerates 15 min or half the shorter event); timed events ≥8h go to the strip with from/until. Template: .cg-wrap scroller (container query, 3 days a screen, snap, sticky hours), hours 2rem, title lines from height (--ln), tap opens the event box, now line. Button "Week". Tests apps/calendar/tests/test_week.py.
+- Why: owner: scroll 7 days, less height per hour, overlapping events thin and unreadable (ZY JJ 22:00–17:00 booking was squeezed).
+- Open: the header row is as tall as the busiest day's strip.
+- Owner said: see Why.
