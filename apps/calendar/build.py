@@ -178,39 +178,76 @@ def low(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, threshold: int, now:
     return out
 
 
-def timegrid(ds: list[dict], n: int = 3) -> dict:
-    """The 3-day view: for the first `n` days, all-day events in a strip and timed ones placed on an hour grid (top and
-    height in percent of the shown hours, side by side when they overlap). Shows 8:00–20:00, widened to fit."""
+LONG_MIN = 8 * 60  # a timed event this long (an overnight booking, a trip) rides in the day's top strip, not the hour grid
+TOUCH_MIN = 15  # back-to-back events that overlap this little share a column; the later one is drawn over the earlier one's end
+
+
+def _meet(a: dict, b: dict) -> bool:
+    """Whether two events overlap by more than a touch (TOUCH_MIN, or half the shorter one if that is less)."""
+    tol = min(TOUCH_MIN, (a["f"] - a["s"]) / 2, (b["f"] - b["s"]) / 2)
+    return max(a["s"], b["s"]) < min(a["f"], b["f"]) - tol
+
+
+def lay_out(timed: list[dict]) -> None:
+    """Side by side where events overlap, the way calendar apps do it: each run of overlapping events (a cluster) gets
+    as many columns as it needs at its busiest, each event takes the first free column, then widens to the right over
+    columns that stay free while it runs. Sets left and w, in percent of the day's width."""
+    timed.sort(key=lambda e: (e["s"], -e["f"]))
+    clusters: list[list[dict]] = []
+    for e in timed:
+        if not clusters or not any(_meet(e, o) for o in clusters[-1]):
+            clusters.append([])
+        clusters[-1].append(e)
+    for cl in clusters:
+        columns: list[list[dict]] = []
+        for e in cl:
+            free = next((k for k, col in enumerate(columns) if not any(_meet(e, o) for o in col)), None)
+            if free is None:
+                columns.append([])
+                free = len(columns) - 1
+            columns[free].append(e)
+            e["col"] = free
+        n = len(columns)
+        for e in cl:
+            span = 1
+            while e["col"] + span < n and not any(_meet(e, o) for o in columns[e["col"] + span]):
+                span += 1
+            e["left"], e["w"], e["cols"] = round(e["col"] / n * 100, 2), round(span / n * 100, 2), n
+
+
+def timegrid(ds: list[dict], n: int = 7) -> dict:
+    """The days view (owner, 2026-12-05: a week that scrolls sideways, shorter hours, overlaps that read): for the first
+    `n` days, all-day and long events in a strip and timed ones placed on an hour grid (top and height in percent of the
+    shown hours). Shows 8:00–20:00, widened to fit any day's events."""
     lo, hi, cols = 8 * 60, 20 * 60, []
     for d in ds[:n]:
         day = dt.date.fromisoformat(d["day"])
-        timed = []
+        timed, strip = [], []
         for e in d["events"]:
             if e["all_day"]:
+                strip.append({**e, "span": ""})
                 continue
             s = max(0, int((e["start"] - dt.datetime.combine(day, dt.time.min, e["start"].tzinfo)).total_seconds() // 60))
             f = min(24 * 60, int((e["end"] - dt.datetime.combine(day, dt.time.min, e["end"].tzinfo)).total_seconds() // 60))
+            if (e["end"] - e["start"]).total_seconds() >= LONG_MIN * 60:
+                a, b = e["start"].date() < day, e["end"].date() > day
+                span = ("all day" if a and b else "until " + e["end"].strftime("%H:%M") if a
+                        else "from " + e["start"].strftime("%H:%M") if b else e["start"].strftime("%H:%M") + "–" + e["end"].strftime("%H:%M"))
+                strip.append({**e, "span": span})
+                continue
             f = max(f, s + 20)  # a zero-length event still gets a sliver
             timed.append({**e, "s": s, "f": f})
-        timed.sort(key=lambda e: (e["s"], -e["f"]))
-        lanes: list[int] = []  # end minute of the last event in each lane
-        for e in timed:
-            free = next((i for i, end in enumerate(lanes) if end <= e["s"]), None)
-            if free is None:
-                lanes.append(e["f"])
-                free = len(lanes) - 1
-            else:
-                lanes[free] = e["f"]
-            e["lane"] = free
-        for e in timed:  # width: the lanes in use while it runs
-            e["lanes"] = max(1, len({o["lane"] for o in timed if o["s"] < e["f"] and o["f"] > e["s"]}))
+        lay_out(timed)
         if timed:
             lo, hi = min(lo, min(e["s"] for e in timed) // 60 * 60), max(hi, -(-max(e["f"] for e in timed) // 60) * 60)
-        cols.append({"label": d["label"], "date": d["date"], "allday": [e for e in d["events"] if e["all_day"]], "timed": timed})
+        cols.append({"label": d["label"], "date": d["date"], "day": d["day"], "allday": strip, "timed": timed})
     span = max(60, hi - lo)
     for c in cols:
         for e in c["timed"]:
             e["top"], e["h"] = round((e["s"] - lo) / span * 100, 2), round((e["f"] - e["s"]) / span * 100, 2)
+            e["mins"] = e["f"] - e["s"]
+            lines = max(1, int((e["mins"] / 60 * 32 - 4) // 12.65))  # how many title lines fit (2rem an hour, 11px type at 1.15)
+            e["lines"], e["timed_line"] = (lines - 1, True) if lines >= 3 and e["w"] > 50 else (lines, False)
     return {"lo": lo // 60, "hi": hi // 60, "hours": list(range(lo // 60, hi // 60)), "cols": cols}
 
 

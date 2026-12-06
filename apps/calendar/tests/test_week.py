@@ -1,0 +1,39 @@
+"""The week view's layout (build.lay_out, build.timegrid): overlaps side by side, near-touching events share a column,
+an event widens over free columns, and long timed events ride in the day's strip."""
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+from apps.calendar import build
+
+TZ = ZoneInfo("America/Los_Angeles")
+
+
+def ev(s, f):
+    return {"s": s, "f": f}
+
+
+def test_overlaps_split_and_touching_share():
+    a, b, c = ev(600, 695), ev(690, 780), ev(960, 1020)  # 10:00–11:35 and 11:30–13:00 overlap 5 min; 16:00 alone
+    build.lay_out([a, b, c])
+    assert a["w"] == b["w"] == c["w"] == 100 and a["left"] == b["left"] == 0
+
+
+def test_real_overlap_and_widening():
+    a, b, c = ev(600, 720), ev(630, 660), ev(690, 720)  # a long one beside two that do not meet
+    build.lay_out([a, b, c])
+    assert (a["left"], a["w"]) == (0, 50) and (b["left"], b["w"]) == (50, 50) and (c["left"], c["w"]) == (50, 50)
+    x, y, z = ev(600, 660), ev(600, 630), ev(600, 615)  # three at once: thirds
+    build.lay_out([x, y, z])
+    assert sorted(e["w"] for e in (x, y, z)) == [33.33] * 3
+
+
+def test_long_event_goes_to_the_strip():
+    def t(d, h):
+        return dt.datetime(2026, 12, d, h, tzinfo=TZ)
+    over = {"all_day": False, "start": t(6, 22), "end": t(7, 17), "summary": "booking"}
+    short = {"all_day": False, "start": t(7, 16), "end": t(7, 17), "summary": "meeting"}
+    g = build.timegrid([{"day": "2026-12-06", "label": "Sun", "date": "Sun Dec 6", "events": [over]},
+                        {"day": "2026-12-07", "label": "Mon", "date": "Mon Dec 7", "events": [over, short]}])
+    assert [e["span"] for e in g["cols"][0]["allday"]] == ["from 22:00"] and not g["cols"][0]["timed"]
+    assert [e["span"] for e in g["cols"][1]["allday"]] == ["until 17:00"] and [e["summary"] for e in g["cols"][1]["timed"]] == ["meeting"]
+    assert g["hours"][0] == 8  # the booking does not stretch the grid to midnight
