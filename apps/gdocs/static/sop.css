@@ -169,17 +169,29 @@ h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* the owner's copies of linked Drive files (owner, 2026-12-05): a card under the title, and a small button beside the link */
-.sop-files{list-style:none;margin:.2rem 0 1rem;padding:0;border:1px solid var(--line);border-radius:.8rem;background:var(--card);overflow:hidden}
+/* the owner's copies of linked Drive files (owner, 2026-12-05): a button at the title's right drops down the list, and a
+   small button sits beside each link in the text */
+.sop-top{display:flex;align-items:flex-start;gap:.6rem}
+.sop-top .sop-h{flex:1;min-width:0}
+.sop-dd{position:relative;flex:none;margin-top:.35rem}
+.sop-dd>summary{display:flex;align-items:center;gap:.3rem;height:2.6rem;padding:0 .6rem 0 .55rem;border:1px solid var(--line);border-radius:.8rem;
+  background:var(--card);color:var(--fg);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.sop-dd>summary::-webkit-details-marker{display:none}
+.sop-dd>summary svg{width:1.3rem;height:1.3rem;fill:none;stroke:#c2362a;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.sop-dd>summary b{font:700 .875rem/1 var(--ui)}
+.sop-dd>summary i{font-style:normal;color:var(--muted);font-size:.75rem;transition:transform .15s}
+.sop-dd[open]>summary{border-color:var(--accent)}
+.sop-dd[open]>summary i{transform:rotate(180deg)}
+.sop-files{position:absolute;z-index:30;top:calc(100% + .35rem);right:0;width:min(20rem,calc(100vw - 2rem));list-style:none;margin:0;padding:0;
+  border:1px solid var(--line);border-radius:.8rem;background:var(--card);box-shadow:0 .8rem 2rem rgba(0,0,0,.3);overflow:hidden}
 .sop-files li+li{border-top:1px solid var(--line)}
-.sop-files a{display:flex;align-items:center;gap:.65rem;padding:.45rem .55rem;color:var(--fg);text-decoration:none;-webkit-tap-highlight-color:transparent}
-.sop-files a:active{transform:scale(.99)}
-.sop-files .fi{position:relative;flex:none;display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:.5rem;
+.sop-files a{display:flex;align-items:center;gap:.65rem;padding:.6rem .7rem;color:var(--fg);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.sop-files a:active{background:var(--soft,var(--bg))}
+.sop-files .fi{flex:none;display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:.5rem;
   background:color-mix(in oklab,#d33b2c 14%,var(--card));color:#c2362a}
-.sop-files .fi svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.sop-files .fi svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .sop-files .fn{flex:1;min-width:0;display:grid;gap:.1rem}
 .sop-files .fn b{font:650 .9375rem/1.25 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sop-files .fn small{color:var(--muted);font:500 .75rem/1.25 var(--ui)}
-.sop-files .go{flex:none;padding:.35rem .75rem;border-radius:999px;background:var(--accent);color:var(--on-acc,#fff);font:650 .8125rem/1 var(--ui)}
 .sop-copy{display:inline-block;margin-left:.3rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);
   font:600 .75rem/1.5 var(--ui);text-decoration:none;white-space:nowrap;vertical-align:.05em}
