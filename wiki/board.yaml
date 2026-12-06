@@ -53,6 +53,11 @@ items:
   since: '2026-12-04'
   note: 'Optional: photos load only as you scroll, so a tool page costs a few hundred KB today. Reply yes and the architect
     adds Pillow, which asks for your tap first.'
+  replies:
+  - text: 'Yes'
+    'on': '2026-12-05'
+    now: true
+    at: '20:06'
 - id: sop-account-lines
   title: Your SOP's account lines show on Lab
   text: The Ox-gen page shows the account lines from your document. Keep them there, or remove them from the doc and they
