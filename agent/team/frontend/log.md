@@ -266,3 +266,8 @@
 - Did: meta pa-keep carries a content hash (gdocs build: part sig, index sig); app.js checkKept() fetches the page on return and reloads at the same scroll only if the hash changed.
 - Why: owner did not see the new PDF card; pa-keep had blocked every reload.
 - Open: none.
+
+## 2026-12-05 — SOP files by name
+- Did: gdocs local files match a Drive link by its shown file name (_fkey), id folders still work; cards grouped in one box; added ApreoSEMStartup.pdf and ApreoSEMShutdown.pdf in data/gdocs/sop/files/.
+- Why: the instructions PDF got a new Drive id (re-upload), so the id match broke; owner sent the other two PDFs.
+- Open: none.
