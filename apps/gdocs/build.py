@@ -6,6 +6,7 @@ this only reads `data/gdocs/<slug>/`. A build before the first copy shows an emp
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -180,6 +181,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         local = local_files(slug, data_root)
         for p in parts:
             p["html"], p["files"] = attach(p.get("html") or "", local)
+            # what the open page compares to know its own content changed (app.js, meta pa-keep): reload then, not on every build
+            p["sig"] = hashlib.sha1((p["html"] + json.dumps(p["files"]) + str(p.get("changed_on"))).encode()).hexdigest()[:12]
         doc_id = (got or {}).get("document_id") or str(meta.get("documentId") or "")
         # the search index goes in the page: 28 tools of plain text is a few tens of KB and needs no request
         index = [{"s": p["slug"], "t": p["title"], "g": sec["title"], "n": p["num"], "w": p["when"],
@@ -199,6 +202,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             "search_index": json.dumps(index, ensure_ascii=False).replace("</", "<\\/"),
             "look": str(doc_cfg.get("index_icons") or c.get("index_icons") or "off"),
         }
+        base["sig"] = hashlib.sha1(("".join(p["sig"] for p in parts) + base["copied"] + base["failed"]).encode()).hexdigest()[:12]
         out.append(web_build.write(priv / f"{slug}.html", e.get_template("sop.html").render(**base)))
         for i, p in enumerate(parts):
             out.append(web_build.write(priv / f"{slug}-{p['slug']}.html", e.get_template("sop-tool.html").render(

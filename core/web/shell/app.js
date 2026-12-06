@@ -145,16 +145,26 @@ window.paRich = function (text) {
   // a page that asks to be kept (meta pa-keep, such as an SOP open at the bench) is not reloaded under the reader
   const keep = !!document.querySelector('meta[name="pa-keep"]');
   const here = location.pathname + location.search;
+  const keepSig = keep ? document.querySelector('meta[name="pa-keep"]').content : "";
+  function reloadHere() {
+    try { sessionStorage.setItem("pa.back", here); sessionStorage.setItem("pa.y", String(scrollY)); } catch (e) {}
+    location.reload();
+  }
+  async function checkKept() {  // a kept page reloads only when its own content changed, whatever else was rebuilt
+    try {
+      const r = await fetch(location.pathname + location.search, { cache: "no-store" });
+      if (!r.ok) return;
+      const m = (await r.text()).match(/<meta name="pa-keep" content="([^"]*)"/);
+      if (m && m[1] !== keepSig) reloadHere();
+    } catch (e) {}
+  }
   async function checkForNewBuild() {
-    if (keep) return;
+    if (keep) return checkKept();
     try {
       const r = await fetch(root + "build.json?t=" + Date.now(), { cache: "no-store" });
       if (!r.ok) return;
       const { build_id } = await r.json();
-      if (build_id && mine && build_id !== mine && !inDays) {
-        try { sessionStorage.setItem("pa.back", here); sessionStorage.setItem("pa.y", String(scrollY)); } catch (e) {}
-        location.reload();
-      }
+      if (build_id && mine && build_id !== mine && !inDays) reloadHere();
     } catch (e) {}
   }
   // the page left last and where it was scrolled to, for base.html's resume after iOS reopens the app at Home

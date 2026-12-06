@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ part.num }} {{ part.title }} · {{ label }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ root }}sop.css"><meta name="pa-keep" content="1">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css"><meta name="pa-keep" content="{{ part.sig }}">{% endblock %}
 {% block body %}
 <nav class="sop-crumb" aria-label="Where this is">
   <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
