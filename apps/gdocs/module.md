@@ -34,7 +34,9 @@ flow:
 A Drive file the document links (a tool's PDF manual) can be kept in the house so it opens without signing in to
 Drive: put it in `data/gdocs/<slug>/files/` under the name the link shows ("ApreoSEMStartup.pdf"), so a re-upload
 to Drive still finds it. The build copies it beside the pages, adds an "Open the copy" button after each link to it,
-and a file card under the tool's title (owner, 2026-12-05).
+and a file menu at the tool's title (owner, 2026-12-05). A kept PDF opens in a viewer inside the app with a Close
+button, since a home-screen app on an iPhone has no back button (`static/pdfview.js`, drawing with PDF.js 4.10.38,
+vendored and pinned in `static/vendor/`, owner's yes 2026-12-06).
 
 ## What it is for
 

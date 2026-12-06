@@ -195,3 +195,24 @@ h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 .sop-files .fn small{color:var(--muted);font:500 .75rem/1.25 var(--ui)}
 .sop-copy{display:inline-block;margin-left:.3rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);
   font:600 .75rem/1.5 var(--ui);text-decoration:none;white-space:nowrap;vertical-align:.05em}
+
+/* the PDF viewer (pdfview.js, owner 2026-12-06): full screen over the page, a bar with Close, the name, the page, zoom and
+   share; the pages scroll under it */
+html.pdfv-on,html.pdfv-on body{overflow:hidden}
+.pdfv{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#3a3d42;color:#fff}
+.pdfv::backdrop{background:#000}
+.pdfv[open]{display:flex;flex-direction:column}
+.pdfv-bar{flex:none;display:flex;align-items:center;gap:.35rem;padding:calc(env(safe-area-inset-top) + .4rem) .5rem .4rem;
+  background:#1f2124;box-shadow:0 1px 0 rgba(255,255,255,.08)}
+.pdfv-bar button{all:unset;box-sizing:border-box;display:grid;place-items:center;min-width:2.5rem;height:2.5rem;border-radius:.7rem;
+  color:#fff;font:600 1.15rem/1 var(--ui);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pdfv-bar button:active{background:rgba(255,255,255,.12)}
+.pdfv-x{background:rgba(255,255,255,.12)!important}
+.pdfv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 .9375rem/1.2 var(--ui)}
+.pdfv-pg{flex:none;color:rgba(255,255,255,.7);font:500 .8125rem/1 var(--ui);font-variant-numeric:tabular-nums}
+.pdfv-s svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pdfv-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:.5rem .5rem calc(env(safe-area-inset-bottom) + 1rem);
+  display:flex;flex-direction:column;align-items:safe center;gap:.5rem}
+.pdfv-body canvas{flex:none;display:block;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.pdfv-st{margin:2rem auto;color:rgba(255,255,255,.8);font:500 .9375rem/1.4 var(--ui);text-align:center}
+.pdfv-st[hidden]{display:none}

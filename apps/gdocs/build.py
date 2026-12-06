@@ -25,7 +25,8 @@ from . import gdoc, icons
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("sop.css", "sop.js")
+ASSETS = ("sop.css", "sop.js", "pdfview.js")
+VENDOR = STATIC_DIR / "vendor"  # PDF.js, pinned (vendor/pdfjs-*/README.md), for pdfview.js
 CFG = ROOT / "config" / "gdocs.yaml"
 RECIPES = ROOT / "wiki" / "recipes"
 EDIT = "https://docs.google.com/document/d/{doc}/edit"
@@ -239,4 +240,9 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         log(f"  {slug}: {len(parts)} tool pages" + (f", {len(local)} local files" if local else ""))
     for name in ASSETS:
         out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
+    for f in VENDOR.rglob("*.mjs"):
+        dest = priv / "vendor" / f.relative_to(VENDOR)
+        if not dest.exists() or dest.stat().st_size != f.stat().st_size:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dest)
     return out

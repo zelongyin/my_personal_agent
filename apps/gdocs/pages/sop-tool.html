@@ -75,5 +75,5 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")d.open=false
     </nav>
   </div>
 </dialog>
-<script src="{{ root }}sop.js" defer></script>
+<script src="{{ root }}sop.js" defer></script>{% if part.files %}<script src="{{ root }}pdfview.js" defer></script>{% endif %}
 {% endblock %}
