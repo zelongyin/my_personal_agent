@@ -81,16 +81,27 @@ DRIVE_LINK = re.compile(r'(<a href="https://drive\.google\.com/file/d/([\w-]+)[^
 KINDS = {".pdf": "PDF", ".png": "Image", ".jpg": "Image", ".jpeg": "Image", ".txt": "Text", ".docx": "Word", ".xlsx": "Excel", ".pptx": "Slides"}
 
 
+def _fkey(name: str) -> str:
+    """A file name as a link names it: "Apreo SEM instructions.pdf - Google Drive" and "Apreo_SEM_instructions.pdf" agree."""
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"\s*-\s*google drive\s*$", "", name.strip().lower()))
+
+
 def local_files(slug: str, data_root: Path | None = None) -> dict[str, Path]:
     """The owner's own copies of files the document links on Google Drive (owner, 2026-12-05: open the Apreo PDF without
-    signing in to Drive): data/gdocs/<slug>/files/<drive file id>/<file name>, one file per id, put there by hand."""
+    signing in to Drive), in data/gdocs/<slug>/files/. A file is matched to a link by its name, so a re-upload to Drive
+    (a new file id) still finds it; a folder named by a Drive file id holding one file matches that id only."""
     root = gcopy.folder(slug, data_root) / "files"
-    out = {}
+    out: dict[str, Path] = {}
     if root.is_dir():
-        for d in sorted(root.iterdir()):
-            f = next((x for x in sorted(d.iterdir()) if x.is_file() and not x.name.startswith(".")), None) if d.is_dir() else None
-            if f:
-                out[d.name] = f
+        for x in sorted(root.iterdir()):
+            if x.name.startswith("."):
+                continue
+            if x.is_file():
+                out["name:" + _fkey(x.name)] = x
+            elif x.is_dir():
+                f = next((y for y in sorted(x.iterdir()) if y.is_file() and not y.name.startswith(".")), None)
+                if f:
+                    out["id:" + x.name] = f
     return out
 
 
@@ -104,12 +115,17 @@ def attach(html: str, files: dict[str, Path]) -> tuple[str, list[dict]]:
     found: list[dict] = []
 
     def one(m: re.Match) -> str:
-        f = files.get(m.group(2))
+        key = "id:" + m.group(2)
+        f = files.get(key)
+        if not f:
+            key = "name:" + _fkey(re.sub(r"<[^>]+>", "", m.group(1)))
+            f = files.get(key)
         if not f:
             return m.group(1)
-        href = "files/" + m.group(2) + "/" + quote(f.name)
+        href = "files/" + (m.group(2) + "/" if key.startswith("id:") else "") + quote(f.name)
         if all(x["href"] != href for x in found):
-            found.append({"href": href, "name": f.stem, "kind": KINDS.get(f.suffix.lower(), f.suffix[1:].upper() or "File"),
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", f.stem.replace("_", " "))  # ApreoSEMStartup: Apreo SEM Startup
+            found.append({"href": href, "name": name, "kind": KINDS.get(f.suffix.lower(), f.suffix[1:].upper() or "File"),
                           "size": _size(f.stat().st_size)})
         return m.group(1) + f' <a class="sop-copy" href="{href}" target="_blank" rel="noopener">Open the copy</a>'
     return DRIVE_LINK.sub(one, html), found
@@ -215,8 +231,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             for f in pics.iterdir():                 # the page loads them from the private site, not from Google
                 if f.is_file() and not (dest / f.name).exists():
                     shutil.copy2(f, dest / f.name)
-        for fid, f in local.items():  # the owner's copies of linked Drive files, served beside the pages
-            dest = priv / "files" / fid / f.name
+        for key, f in local.items():  # the owner's copies of linked Drive files, served beside the pages
+            dest = priv / "files" / (key[3:] + "/" if key.startswith("id:") else "") / f.name
             if not dest.exists() or dest.stat().st_size != f.stat().st_size:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dest)

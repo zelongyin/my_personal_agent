@@ -32,8 +32,9 @@ flow:
 ## Files kept here
 
 A Drive file the document links (a tool's PDF manual) can be kept in the house so it opens without signing in to
-Drive: put it at `data/gdocs/<slug>/files/<drive file id>/<name>`. The build copies it beside the pages, adds an
-"Open the copy" button after each link to that id, and a file card under the tool's title (owner, 2026-12-05).
+Drive: put it in `data/gdocs/<slug>/files/` under the name the link shows ("ApreoSEMStartup.pdf"), so a re-upload
+to Drive still finds it. The build copies it beside the pages, adds an "Open the copy" button after each link to it,
+and a file card under the tool's title (owner, 2026-12-05).
 
 ## What it is for
 
