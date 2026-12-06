@@ -251,3 +251,8 @@
 - Why: owner: scroll 7 days, less height per hour, overlapping events thin and unreadable (ZY JJ 22:00–17:00 booking was squeezed).
 - Open: the header row is as tall as the busiest day's strip.
 - Owner said: see Why.
+
+## 2026-12-05 — resume where left; SOPs kept
+- Did: base.html head script: the first Home of a fresh session (sessionStorage pa.live) replaces itself with localStorage pa.last if under 2 h (12 h when keep). app.js: remember() on hidden/pagehide (path, hash, scroll, keep); new-build reload keeps scroll; meta pa-keep pages skip the reload. SOP templates carry pa-keep. Checked: relaunch → SOP at its scroll; 3-h-old page → Home.
+- Why: owner: "I need long time access to the SOP pages, I often get refreshed to the home page after a while."
+- Open: none. Told resource (gdocs) about the meta.
