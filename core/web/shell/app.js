@@ -270,7 +270,8 @@ window.paRich = function (text) {
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) { mode = "no"; return; }
     const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0;
-    mode = scrollsSideways(e.target) ? "no" : "";
+    // no page swipe while a pop-out is open, such as the SOP's PDF viewer (owner, 2026-12-06)
+    mode = scrollsSideways(e.target) || document.querySelector("dialog[open]") ? "no" : "";
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (mode === "no") return;
