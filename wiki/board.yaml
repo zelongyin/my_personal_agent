@@ -66,3 +66,8 @@ items:
   role: architect
   since: '2026-12-04'
   note: The pages are private, never in the public build, and the copy stays outside git.
+  replies:
+  - text: That’s fine
+    'on': '2026-12-05'
+    now: true
+    at: '20:08'
