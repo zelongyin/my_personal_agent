@@ -111,8 +111,8 @@ def _size(n: int) -> str:
 
 
 def attach(html: str, files: dict[str, Path]) -> tuple[str, list[dict]]:
-    """A Drive link with a copy in the house gets a button beside it that opens the copy; returns the html and the
-    copies the part links, in order, for the files bar under the title."""
+    """A Drive link with a copy in the house is marked with the copy's address (a tap then offers both); returns the html
+    and the copies the part links, in order, for the files menu at the title."""
     found: list[dict] = []
 
     def one(m: re.Match) -> str:
@@ -128,7 +128,8 @@ def attach(html: str, files: dict[str, Path]) -> tuple[str, list[dict]]:
             name = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", f.stem.replace("_", " "))  # ApreoSEMStartup: Apreo SEM Startup
             found.append({"href": href, "name": name, "kind": KINDS.get(f.suffix.lower(), f.suffix[1:].upper() or "File"),
                           "size": _size(f.stat().st_size)})
-        return m.group(1) + f' <a class="sop-copy" href="{href}" target="_blank" rel="noopener">Open the copy</a>'
+        # the link itself asks, on a tap, whether to open Drive or the copy kept here (pdfview.js, owner 2026-12-06)
+        return m.group(1).replace("<a ", f'<a data-local="{href}" ', 1)
     return DRIVE_LINK.sub(one, html), found
 
 

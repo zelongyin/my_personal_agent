@@ -193,8 +193,19 @@ h1.sop-h .num{color:var(--muted);font-variant-numeric:tabular-nums}
 .sop-files .fn{flex:1;min-width:0;display:grid;gap:.1rem}
 .sop-files .fn b{font:650 .9375rem/1.25 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sop-files .fn small{color:var(--muted);font:500 .75rem/1.25 var(--ui)}
-.sop-copy{display:inline-block;margin-left:.3rem;padding:.05rem .5rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);
-  font:600 .75rem/1.5 var(--ui);text-decoration:none;white-space:nowrap;vertical-align:.05em}
+.sop-body a[data-local]::after{content:"\00a0⋯";font-weight:700}  /* a tap offers two ways; the nbsp keeps the dots on the link's line */
+.pdfc{width:min(100% - 1rem,26rem);margin:auto auto calc(env(safe-area-inset-bottom) + .5rem);padding:0;border:0;border-radius:1rem;background:transparent;color:var(--fg)}
+.pdfc::backdrop{background:rgba(0,0,0,.45)}
+.pdfc[open]{display:grid;gap:.5rem}
+.pdfc-box{overflow:hidden;border-radius:1rem;background:var(--card);border:1px solid var(--line)}
+.pdfc-h{margin:0;padding:.7rem 1rem .55rem;color:var(--muted);font:600 .8125rem/1.3 var(--ui);text-align:center;overflow-wrap:anywhere}
+.pdfc button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:.7rem;width:100%;padding:.8rem 1rem;border-top:1px solid var(--line);
+  color:var(--fg);font:600 1rem/1.25 var(--ui);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pdfc button:active{background:var(--soft,var(--bg))}
+.pdfc button small{display:block;color:var(--muted);font:500 .75rem/1.3 var(--ui)}
+.pdfc button svg{flex:none;width:1.4rem;height:1.4rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pdfc .pdfc-local svg{stroke:#c2362a}
+.pdfc .pdfc-no{justify-content:center;border:1px solid var(--line);border-radius:1rem;background:var(--card);font-weight:650}
 
 /* the PDF viewer (pdfview.js, owner 2026-12-06): full screen over the page, a bar with Close, the name, the page, zoom and
    share; the pages scroll under it */

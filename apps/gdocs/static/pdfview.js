@@ -86,7 +86,27 @@
     if (back && history.state && history.state.pdfv) history.back();
     window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 50);  // the SOP where it was
   }
+  // a Drive link that has a copy here asks which to open (owner, 2026-12-06): the copy, in the viewer, or Drive
+  var pick = null;
+  function choose(a) {
+    if (!pick) {
+      pick = el("dialog", "pdfc"); pick.setAttribute("aria-label", "Open");
+      pick.innerHTML = '<div class="pdfc-box"><p class="pdfc-h"></p>' +
+        '<button type="button" class="pdfc-local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/></svg><span>Open the copy here<small>Kept in the house, no sign-in</small></span></button>' +
+        '<button type="button" class="pdfc-drive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Open in Google Drive<small>The original, may ask you to sign in</small></span></button></div>' +
+        '<button type="button" class="pdfc-no">Cancel</button>';
+      document.body.appendChild(pick);
+      pick.addEventListener("click", function (e) { if (e.target === pick || e.target.closest(".pdfc-no")) pick.close(); });
+    }
+    var local = new URL(a.dataset.local, location.href).href, label = (a.textContent || "").replace(/\s*-\s*Google Drive\s*$/i, "").trim();
+    pick.querySelector(".pdfc-h").textContent = label || "This file";
+    pick.querySelector(".pdfc-local").onclick = function () { pick.close(); open(local, label.replace(/\.pdf$/i, "")); };
+    pick.querySelector(".pdfc-drive").onclick = function () { pick.close(); window.open(a.href, "_blank", "noopener"); };
+    pick.showModal();
+  }
   document.addEventListener("click", function (e) {
+    var d = e.target.closest("a[data-local]");
+    if (d && !e.metaKey && !e.ctrlKey) { e.preventDefault(); choose(d); return; }
     var a = e.target.closest('a[href$=".pdf"]'); if (!a || e.metaKey || e.ctrlKey) return;
     if (!/(^|\/)files\//.test(a.getAttribute("href"))) return;  // only the copies kept in the house
     e.preventDefault();
