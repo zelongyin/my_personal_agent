@@ -271,3 +271,8 @@
 - Did: gdocs local files match a Drive link by its shown file name (_fkey), id folders still work; cards grouped in one box; added ApreoSEMStartup.pdf and ApreoSEMShutdown.pdf in data/gdocs/sop/files/.
 - Why: the instructions PDF got a new Drive id (re-upload), so the id match broke; owner sent the other two PDFs.
 - Open: none.
+
+## 2026-12-05 — SOP files menu
+- Did: sop-tool.html: .sop-top (title + details#sop-dd button with count, list drops down right-aligned; outside tap/Escape closes). sop.css restyled.
+- Why: owner asked for a button at the title corner with a drop-down of the PDFs.
+- Open: none.
