@@ -1,73 +1,103 @@
 // Speaking to the owl (owner, 2026-12-07, option A; wiki/notes/owl-voice.md). A 🎤 button beside a message box: the
-// browser's own speech recognition writes the words live; when you stop (tap again, or a pause), the house's second
-// pass (api/active/voice/clean: Haiku with your names, lab words and tickers) fixes what it misheard. "As heard" puts the
-// raw words back. Nothing is sent: you check the box and tap Send. Buttons carry data-listen-for="<textarea id>" and
-// data-listen-status="<status line id>"; they show only where the browser can listen.
+// browser's own speech recognition writes the words live; when you stop (tap ■, or a pause), the house's second pass
+// (api/active/voice/clean: Haiku with your names, lab words and tickers) fixes what it misheard. "As heard" puts the raw
+// words back. Nothing is sent: you check the box and tap Send. Buttons carry data-listen-for="<textarea id>"; they show
+// only where the browser can listen. Each button keeps its own status line under its form.
+//
+// The owner's iPhone (2026-12-07): ■ did nothing. Safari's recognizer may never fire `end` after stop(), and the chat's
+// footer line, where the status used to go, is redrawn on every refresh. So a session now finishes on our side: ■ ends
+// it at once with what was heard (stop(), then abort() if the phone has not answered in a moment), an error ends it, and
+// a session that hears nothing for 8 s ends with a hint. The words are rebuilt from all of a session's results each time,
+// so a recognizer that repeats finished results cannot double them.
 (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var api = (document.body.dataset.root || "") + "api/";
-  var PAUSE = 2500;  // ms of quiet after speech that ends a message
-  function say(el, text, raw, box, base) {
-    if (!el) return;
-    el.textContent = text;
-    if (raw != null) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "as-heard"; b.textContent = "As heard";
-      b.addEventListener("click", function () { box.value = base + raw; box.dispatchEvent(new Event("input", { bubbles: true })); el.textContent = "As heard."; box.focus(); });
-      el.appendChild(document.createTextNode(" ")); el.appendChild(b);
-    }
-  }
+  var PAUSE = 2500, GRACE = 1200, DEAF = 8000;  // ms: quiet that ends a message; wait for the phone after ■; nothing heard
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   function attach(btn) {
-    var box = document.getElementById(btn.dataset.listenFor), st = document.getElementById(btn.dataset.listenStatus || "");
+    var box = document.getElementById(btn.dataset.listenFor);
     if (!box || btn.dataset.listenReady) return;
     btn.dataset.listenReady = "1";
     if (!SR) { btn.hidden = true; return; }
     btn.hidden = false;
-    var rec = null, base = "", heard = "", live = "", quiet = 0, mine = "";
+    var form = btn.closest("form") || box.parentNode, st = document.createElement("p");
+    st.className = "mic-st"; st.setAttribute("role", "status"); st.setAttribute("aria-live", "polite");
+    form.parentNode.insertBefore(st, form.nextSibling);
+    var rec = null, base = "", words = "", mine = "", heardAny = false, done = true, quiet = 0, grace = 0, deaf = 0;
+    function say(text, raw) {
+      st.textContent = text || "";
+      if (raw == null) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "as-heard"; b.textContent = "As heard";
+      b.addEventListener("click", function () { put(base + raw); st.textContent = "As heard."; box.focus(); });
+      st.appendChild(document.createTextNode(" ")); st.appendChild(b);
+    }
     function put(v) { box.value = v; mine = v; box.dispatchEvent(new Event("input", { bubbles: true })); }
-    function stop() { if (rec) { try { rec.stop(); } catch (e) { /* already ended */ } } }
+    function look(on) {
+      btn.classList.toggle("listening", on); btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? "Stop and polish" : "Speak your message"); btn.title = on ? "Stop" : "Speak";
+    }
     function polish(raw) {
-      if (raw.split(/\s+/).length < 2) { btn.disabled = false; if (st) st.textContent = ""; return; }
-      if (st) st.textContent = "Polishing…";
+      if (raw.split(/\s+/).length < 2) { say(""); return; }
+      btn.disabled = true; say("Polishing…");
       fetch(api + "active/voice/clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: raw }) })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
-          if (!j || box.value !== mine) { if (st) st.textContent = ""; return; }  // you edited it meanwhile: yours stands
+          if (!j) { say("Kept as heard."); return; }
+          if (box.value !== mine) { say(""); return; }  // you edited it meanwhile: yours stands
           put(base + j.text);
-          if (j.changed) say(st, "Polished.", raw, box, base); else if (st) st.textContent = "";
+          if (j.changed) say("Polished.", raw); else say("");
         })
-        .catch(function () { if (st) st.textContent = "Kept as heard (the polish was not reachable)."; })
+        .catch(function () { say("Kept as heard (the polish was not reachable)."); })
         .then(function () { btn.disabled = false; box.focus(); });
     }
+    function finish(why) {  // once per session, whatever the recognizer does or fails to do
+      if (done) return;
+      done = true;
+      clearTimeout(quiet); clearTimeout(grace); clearTimeout(deaf);
+      var r = rec; rec = null; look(false);
+      if (r) { r.onresult = r.onerror = r.onend = r.onstart = null; try { r.abort(); } catch (e) { /* already over */ } }
+      var raw = words.replace(/\s+/g, " ").trim();
+      if (raw) polish(raw); else { btn.disabled = false; say(why || "Nothing was heard."); }
+    }
+    function end() {  // ask the phone to finish its last words, and finish ourselves if it does not answer
+      if (!rec || done) return;
+      look(false); btn.disabled = true; say("Finishing…");  // the tap answers at once
+      try { rec.stop(); } catch (e) { /* ended already */ }
+      clearTimeout(grace); grace = setTimeout(function () { finish(); }, GRACE);
+    }
     btn.addEventListener("click", function () {
-      if (rec) { stop(); return; }
-      base = box.value ? box.value.replace(/\s*$/, " ") : ""; heard = ""; live = "";
-      rec = new SR();
-      rec.lang = navigator.language || "en-US"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+      if (!done) { end(); return; }
+      base = box.value ? box.value.replace(/\s*$/, " ") : ""; words = ""; heardAny = false; done = false;
+      try {
+        rec = new SR();
+        rec.lang = navigator.language || "en-US"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+      } catch (e) { done = true; say("This browser cannot listen here; the keyboard's mic still works."); return; }
       rec.onresult = function (e) {
-        live = "";
-        for (var i = e.resultIndex; i < e.results.length; i++) {
-          var t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) heard += t; else live += t;
-        }
-        put(base + (heard + live).replace(/^\s+/, ""));
-        clearTimeout(quiet); quiet = setTimeout(stop, PAUSE);
+        var all = "";
+        for (var i = 0; i < e.results.length; i++) all += " " + e.results[i][0].transcript;  // the whole session, every time
+        all = all.replace(/\s+/g, " ").trim();
+        words = all; heardAny = heardAny || !!all;
+        put(base + all);
+        say("Listening… tap ■ or pause to finish.");
+        clearTimeout(deaf); clearTimeout(quiet); quiet = setTimeout(end, PAUSE);
       };
       rec.onerror = function (e) {
-        var why = { "not-allowed": "the microphone is not allowed here", "service-not-allowed": "this app may not listen; the keyboard's mic still works",
-          "no-speech": "nothing was heard", "audio-capture": "no microphone was found" }[e.error] || e.error;
-        if (st) st.textContent = "Not listening: " + why + ".";
+        var why = { "not-allowed": "the microphone is not allowed for this site", "service-not-allowed": standalone
+          ? "the home-screen app may not listen; try it in Safari, or use the keyboard's mic" : "this browser may not listen here",
+          "no-speech": "nothing was heard", "audio-capture": "no microphone was found", "network": "the phone's recognizer is offline" }[e.error];
+        if (e.error === "aborted") return;
+        finish("Not listening: " + (why || e.error) + ".");
       };
-      rec.onend = function () {
-        clearTimeout(quiet); rec = null;
-        btn.classList.remove("listening"); btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", "Speak your message");
-        var raw = (heard + live).trim();
-        if (raw) { btn.disabled = true; polish(raw); } else if (st && /Listening/.test(st.textContent)) st.textContent = "";
-      };
-      try { rec.start(); } catch (e) { rec = null; if (st) st.textContent = "Not listening: " + e.message; return; }
-      btn.classList.add("listening"); btn.setAttribute("aria-pressed", "true"); btn.setAttribute("aria-label", "Stop and polish");
-      if (st) st.textContent = "Listening… tap ■ or pause to finish.";
+      rec.onend = function () { finish(); };
+      try { rec.start(); } catch (e) { finish("Not listening: " + (e.message || e.name) + "."); return; }
+      look(true); say("Listening… tap ■ or pause to finish.");
+      deaf = setTimeout(function () {
+        if (!heardAny) finish(standalone ? "Nothing reached the page. The home-screen app may not get the microphone: try it in Safari, or use the keyboard's mic."
+          : "Nothing was heard. Check the microphone permission, or use the keyboard's mic.");
+      }, DEAF);
     });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && !done) finish(); });
   }
   function all() { document.querySelectorAll("button[data-listen-for]").forEach(attach); }
   window.paListen = { ok: !!SR, attach: attach, scan: all };

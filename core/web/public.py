@@ -27,6 +27,7 @@ READS = (
     "/api/active", "/api/active/call/{}", "/api/active/compare", "/api/active/feed", "/api/active/history",
     "/api/active/log", "/api/active/memory", "/api/active/posts/{}", "/api/active/reminders", "/api/active/voices",
     "/api/board", "/api/brief/chat", "/api/brief/chat/history", "/api/calendar/feedback", "/api/calendar/rules",
+    "/api/cdb/projects",  # reviewed 2026-12-07: reads cdb's config and last snapshot only
     "/api/calendar/writable", "/api/construction", "/api/construction/rounds/{}/diff", "/api/conversation", "/api/costs",
     "/api/entrance", "/api/feedback", "/api/feedback/all", "/api/feedback/search", "/api/gdocs/{}/refresh", "/api/health",
     "/api/history", "/api/jobs", "/api/mail/rules", "/api/mail/state", "/api/markets/watchlist", "/api/me", "/api/pieces",

@@ -202,7 +202,7 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     <ol class="pd-thread" id="pd-thread" aria-live="polite"></ol>
     <form class="pd-form" id="pd-form" autocomplete="off">
       <textarea id="pd-q" rows="1" maxlength="2000" placeholder="Comment, or ask the owl…" aria-label="Comment on this post"></textarea>
-      <button type="button" class="mic pd-mic" data-listen-for="pd-q" data-listen-status="pd-st" hidden aria-label="Speak your message" aria-pressed="false" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+      <button type="button" class="mic pd-mic" data-listen-for="pd-q" hidden aria-label="Speak your message" aria-pressed="false" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
       <button type="submit">Send</button>
     </form>
     <p class="pd-st" id="pd-st" aria-live="polite"></p>
@@ -232,7 +232,7 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
         <option value="queue">In the next build round</option>
       </select></label>
     </div>
-    <div class="rz-go"><button type="button" class="mic rz-mic" data-listen-for="rz-q" data-listen-status="rz-st" hidden aria-label="Speak your message" aria-pressed="false" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="submit" id="rz-send">Post</button></div>
+    <div class="rz-go"><button type="button" class="mic rz-mic" data-listen-for="rz-q" hidden aria-label="Speak your message" aria-pressed="false" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="submit" id="rz-send">Post</button></div>
     <p class="pd-st" id="rz-st" aria-live="polite"></p>
   </form>
 </dialog>
