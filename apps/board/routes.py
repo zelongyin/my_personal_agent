@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core import construction, gitsave
+from core.auth import entrance
 from core.notify import sessions
 from core.web.deps import conn, owner_login
 
@@ -55,7 +56,7 @@ class TicketIn(BaseModel):
 
 
 @router.post("/api/tickets")
-def raise_ticket(t: TicketIn, login: str = Depends(owner_login), c=Depends(conn)):
+def raise_ticket(t: TicketIn, login: str = Depends(owner_login), via: str = Depends(entrance), c=Depends(conn)):
     """The owner raises a ticket on the Board for one role. "now" sends it to that role's live session (and its inbox
     file), which acts and answers in the ticket's thread; "queue" files it for the next build round instead, and the
     role only hears that it is queued. Saved in git as the owner's change."""
@@ -68,13 +69,17 @@ def raise_ticket(t: TicketIn, login: str = Depends(owner_login), c=Depends(conn)
     said = clean_lines(t.text)
     if not said:
         raise HTTPException(422, "say something")
-    queue = t.route == "queue"
-    with gitsave.owner_change([board.FILE], f"owner: new Board ticket for {t.role}"):
-        it = board.raise_ticket(said, t.role, queue=queue, at=dt.datetime.now().strftime("%H:%M"))
+    public = via == "public"  # through the public entrance: kept on the Board, stamped, never sent or queued from here
+    queue = t.route == "queue" and not public
+    with gitsave.owner_change([board.FILE], f"owner: new Board ticket for {t.role}" + (" (via public)" if public else "")):
+        it = board.raise_ticket(said, t.role, queue=queue, at=dt.datetime.now().strftime("%H:%M"), via=via)
         if queue:  # the request's id stays on the item, so the round's news answers the ticket (signals.py)
             inbox_id = construction.file_request(c, login, f"A ticket the owner raised on the Board (“{it['title']}”, {it['id']}): {said}",
                                                  source="board", context={"board_item": it["id"]}, role=t.role)
             it = board.mark(it["id"], inbox_id=inbox_id)
+    if public:
+        it["notified"] = {"kept": "on the Board, via public: the role reads it at its next task; nothing is sent or queued from here"}
+        return it
     if queue:
         note = (f"FYI, the owner raised Board ticket “{it['title']}” ({it['id']}) for the next build round, as request "
                 f"#{it['inbox_id']}: {said} Do not work on it in this session; the build round takes it.")

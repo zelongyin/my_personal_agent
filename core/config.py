@@ -60,11 +60,23 @@ def system_tz() -> str:
     return os.environ.get("TZ", "").lstrip(":") or "UTC"
 
 
+class Public(_Section):
+    """The public entrance (core/web/public.py, wiki/notes/public-portal.md): the owner's Cloudflare Access application.
+    None of these is a secret. With any of the four empty the entrance stays shut and answers 503."""
+
+    team: str = ""         # the Zero Trust team name: https://<team>.cloudflareaccess.com
+    aud: str = ""          # the Access application's Application Audience (AUD) tag
+    owner_email: str = ""  # the one Google address Access lets through
+    origin: str = ""       # the portal's own origin, e.g. https://agent.example.com; a write must come from it
+    port: int = 8090       # bound on 127.0.0.1 only; cloudflared carries the tunnel's requests to it
+
+
 class Settings(_Section):
     tz: str = Field("auto", validate_default=True)  # "auto" = this machine's own zone (system_tz); or an IANA name such as Europe/Berlin
     owner_login: str = ""
     owner: Owner = Owner()
     construction: Construction = Construction()
+    public: Public = Public()
 
     @field_validator("tz", mode="before")
     @classmethod

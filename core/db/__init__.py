@@ -50,6 +50,7 @@ MIGRATIONS = [
     ("active_messages", "pushed_at", "TEXT"),
     ("active_messages", "parent_id", "INTEGER"),  # a comment in a post's thread
     ("active_messages", "done_at", "TEXT"),  # the owner's Done on a post: folded away, with Undo (2026-12-04)
+    ("active_messages", "via", "TEXT"),  # 'public': the owner wrote it through the public entrance (2026-12-07)
     ("active_calls", "answer", "TEXT"),  # apps/active traces (2026-11-14): the whole answer and a summary of the reasoning
     ("active_calls", "thought", "TEXT"),
     ("mail", "rules", "TEXT"),  # apps/mailbox/rules.py (2026-11-15): the owner's rules this message matched (JSON ids)

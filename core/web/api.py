@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from core import gitsave, sources_cfg
 from core import inbox as inbox_mod
-from core.auth import owner_login
+from core.auth import entrance, owner_login
 from core.config import scrub, settings
 from core.web.deps import conn  # one per request, for the frame's routes and the pieces' own
 
@@ -87,6 +87,15 @@ def health(c=Depends(conn)):
 @app.get("/api/me")
 def me(login: str = Depends(owner_login)):
     return {"login": login}
+
+
+@app.get("/api/entrance")
+def entrance_info(login: str = Depends(owner_login), via: str = Depends(entrance)):
+    """Which entrance this page came through, so the front end can hide what the public one refuses: "tailnet" (full
+    use) or "public" (pages, reads, and only the writes listed). Every public answer also carries X-PA-Entrance: public."""
+    from core.web import public
+
+    return {"entrance": via, "writes": [f"{m} {t}" for m, t in public.WRITES] if via == "public" else None}
 
 
 @app.get("/api/feedback")
@@ -246,7 +255,7 @@ def board_items(login: str = Depends(owner_login)):
 
 
 @app.post("/api/board/{item_id}")
-def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), c=Depends(conn)):
+def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), via: str = Depends(entrance), c=Depends(conn)):
     """The owner replies on a board item; written back to the YAML. Each reply goes one way only, so no task is done
     twice (owner, 2026-11-14): "now" sends it to the role that posted the item, to act on in its live session; "queue"
     files it in the construction inbox for the next build round, and the role only hears that it is queued."""
@@ -257,7 +266,8 @@ def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), 
     from core.items import clean_lines
     from core.notify import sessions
 
-    queue = r.work or r.route == "queue"
+    public = via == "public"  # through the public entrance: kept on the Board, stamped, never sent or queued from here
+    queue = (r.work or r.route == "queue") and not public
     cur = next((i for i in board.load() if i["id"] == item_id), None)
     if cur is None:
         raise HTTPException(404, "no such item")
@@ -270,11 +280,15 @@ def board_reply(item_id: str, r: BoardReply, login: str = Depends(owner_login), 
                                              source="board", context={"board_item": cur["id"]})
     try:
         with gitsave.owner_change([board.FILE], f"owner: reply on Board {item_id}"):
-            it = board.reply(item_id, said, work=queue, now=not queue, inbox_id=inbox_id, at=dt.datetime.now().strftime("%H:%M"))
+            it = board.reply(item_id, said, work=queue, now=not (queue or public), inbox_id=inbox_id,
+                             at=dt.datetime.now().strftime("%H:%M"), via="public" if public else "")
     except KeyError:
         raise HTTPException(404, "no such item") from None
     except ValueError:
         raise HTTPException(422, "say something") from None
+    if public:
+        it["notified"] = {"kept": "on the Board, via public: the role reads it at its next task; nothing is sent or queued from here"}
+        return it
     if queue:
         it["inbox_id"] = inbox_id
         note = (f"FYI, owner queued a reply on Board item “{it['title']}” ({it['id']}) for the next build round, as request "
@@ -837,12 +851,12 @@ def active_mode(m: ActiveMode, login: str = Depends(owner_login), c=Depends(conn
 
 
 @app.post("/api/active/say")
-def active_say(m: ChatIn, login: str = Depends(owner_login), c=Depends(conn)):
+def active_say(m: ChatIn, login: str = Depends(owner_login), via: str = Depends(entrance), c=Depends(conn)):
     """The owner writes in the active chat: 👍 for a plain acknowledgement, otherwise the old chat's model answers."""
     from apps.active import reply
 
     try:
-        return reply.say(c, m.text, login=login, appearance=m.appearance, image=_data_url(m.image))
+        return reply.say(c, m.text, login=login, appearance=m.appearance, image=_data_url(m.image), via=via)
     except reply.ReplyError as e:
         raise HTTPException(422, str(e)) from e
     except Exception as e:  # noqa: BLE001  (tell the owner what kind of failure it was; the chat stays intact)

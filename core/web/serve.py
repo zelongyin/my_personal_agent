@@ -3,7 +3,9 @@
     python -m core.web.serve          # both
     python -m core.web.serve static   # 8080 only (systemd: pa-static.service)
     python -m core.web.serve api      # 8081 only (systemd: pa-api.service)
-Nothing here ever binds 0.0.0.0; exposure is via `tailscale serve` (ops/tailscale-serve.md).
+    python -m core.web.serve public   # 127.0.0.1:8090, the public entrance (systemd: pa-public.service), core/web/public.py
+Nothing here ever binds 0.0.0.0; exposure is via `tailscale serve` (ops/tailscale-serve.md), and for the public entrance
+only through the owner's Cloudflare tunnel behind Cloudflare Access (wiki/notes/public-portal.md).
 """
 from __future__ import annotations
 
@@ -49,12 +51,24 @@ def serve_api() -> None:
     uvicorn.run("core.web.api:app", host="127.0.0.1", port=int(s.web.api_port), log_level="info")
 
 
+def serve_public() -> None:
+    """The public entrance: the pass check on every request, pages, reviewed reads and a few writes. It answers 503 while
+    config/settings.yaml has no complete `public:` block. No loop starts here; the owl's runs in pa-api."""
+    import uvicorn
+
+    s = settings()
+    uvicorn.run("core.web.public:app_factory", factory=True, host="127.0.0.1", port=int(s.public.port or 8090),
+                log_level="info", proxy_headers=False, server_header=False)
+
+
 def main(argv: list[str]) -> None:
     what = argv[1] if len(argv) > 1 else "both"
     if what == "static":
         serve_static()
     elif what == "api":
         serve_api()
+    elif what == "public":
+        serve_public()
     else:
         serve_static(block=False)
         serve_api()

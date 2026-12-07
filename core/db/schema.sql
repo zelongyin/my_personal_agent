@@ -387,7 +387,8 @@ CREATE TABLE IF NOT EXISTS active_messages (          -- the stacked chat over t
   asks        TEXT,                          -- JSON: up to two follow-ups the owner can tap under a post
   pushed_at   TEXT,                          -- when a post was also pushed to the phone (the feed shows a bell)
   parent_id   INTEGER,                       -- a comment in a post's thread: the post's id; NULL in the chat
-  done_at     TEXT                           -- the owner tapped Done: the post folds away on the feed, Undo clears it
+  done_at     TEXT,                          -- the owner tapped Done: the post folds away on the feed, Undo clears it
+  via         TEXT                           -- 'public': written through the public entrance (core/web/public.py); a message, never a yes
 );
 CREATE INDEX IF NOT EXISTS active_messages_live ON active_messages (archived_at, id);
 CREATE TABLE IF NOT EXISTS active_topics (            -- what the owl has already raised, so it does not say it twice

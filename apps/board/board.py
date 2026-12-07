@@ -15,7 +15,7 @@ import yaml
 from core.config import ROOT
 
 FILE = ROOT / "wiki" / "board.yaml"
-FIELDS = ("id", "title", "text", "who", "since", "note", "role", "by", "route", "at")  # role: the team role that posted it
+FIELDS = ("id", "title", "text", "who", "since", "note", "role", "by", "route", "at", "via")  # role: the team role that posted it
 # (gets the owner's replies); by: "owner" on a ticket the owner raised, sent to `role` by `route` (now | queue) at `at`
 # `commands:` — the shell lines only the owner can run, each with one line saying what it does. Home shows them
 # as copyable code under the item, so a command never has to be dug out of a sentence.
@@ -97,7 +97,7 @@ def load(path: Path | None = None) -> list[dict]:
         # `by`: an agent's answer, as its role (a ticket thread, owner 2026-11-14); empty for the owner's own replies
         d["replies"] = [{"text": str(r.get("text") or "").strip(), "on": str(r.get("on") or ""), "work": bool(r.get("work")),
                          "now": bool(r.get("now")), "at": str(r.get("at") or ""), "inbox_id": r.get("inbox_id"),
-                         "by": str(r.get("by") or "").strip()}
+                         "by": str(r.get("by") or "").strip(), "via": str(r.get("via") or "").strip()}
                         for r in (it.get("replies") or []) if isinstance(r, dict) and str(r.get("text") or "").strip()]
         out.append(d)
     return out
@@ -213,7 +213,7 @@ def unreply(item_id: str, n: int, path: Path | None = None) -> tuple[dict, dict]
 
 
 def raise_ticket(text: str, role: str, *, queue: bool = False, path: Path | None = None, today: str | None = None,
-                 at: str = "") -> dict:
+                 at: str = "", via: str = "") -> dict:
     """The owner raises a ticket for one role (owner, 2026-12-04): a new item, the agent's move, with the owner's words as
     its text. The caller sends it to the role's live session ("now") or files it for the next build round ("queue");
     the agent answers in its thread with `python -m apps.board.say`. Raises ValueError if empty or the role is unknown."""
@@ -235,9 +235,11 @@ def raise_ticket(text: str, role: str, *, queue: bool = False, path: Path | None
         while f"ticket-{day[5:7]}{day[8:10]}-{n}" in taken:
             n += 1
         row = {"id": f"ticket-{day[5:7]}{day[8:10]}-{n}", "title": title_of(text), "text": text, "who": "agent", "role": role,
-               "since": day, "by": "owner", "route": "queue" if queue else "now"}
+               "since": day, "by": "owner", "route": "public" if via == "public" else "queue" if queue else "now"}
         if at:
             row["at"] = at
+        if via == "public":  # through the public entrance: a message on the Board, never sent to a session or a round
+            row["via"] = "public"
         rows.insert(0, row)  # the newest ticket on top
         tmp = path.with_suffix(".tmp")
         tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
@@ -265,7 +267,7 @@ def mark(item_id: str, path: Path | None = None, **fields) -> dict:
 
 
 def reply(item_id: str, text: str, work: bool = False, path: Path | None = None, today: str | None = None, *,
-          now: bool = False, inbox_id: int | None = None, at: str = "") -> dict:
+          now: bool = False, inbox_id: int | None = None, at: str = "", via: str = "") -> dict:
     """The owner's reply on an item, written back to the file. `work`: queued for the build round (as `inbox_id`);
     `now`: sent to the posting role's live session to act on. Raises KeyError for an unknown id, ValueError if empty."""
     path = path or FILE
@@ -289,6 +291,8 @@ def reply(item_id: str, text: str, work: bool = False, path: Path | None = None,
                     entry["now"] = True
                 if at:
                     entry["at"] = at
+                if via == "public":  # written through the public entrance (core/web/public.py): a message, never a yes
+                    entry["via"] = "public"
                 row.setdefault("replies", []).append(entry)
                 tmp = path.with_suffix(".tmp")
                 tmp.write_text(_header(path) + yaml.safe_dump({"items": rows}, sort_keys=False, allow_unicode=True, width=120),
