@@ -620,3 +620,17 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
    (the float hung below the heading and narrowed every item, owner's screenshot 2026-12-04) */
 #board>h2{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 #board>h2>#bb-new{float:none;margin-left:auto}
+
+/* The public entrance (html.pa-public, app.js): the controls it refuses are hidden; what stays is reading, the owl's
+   chat, posts and comments, Board replies and tickets. A Board reply there is kept on the Board, so it has one button. */
+#pa-pub-note{position:fixed;left:50%;bottom:calc(5.2rem + env(safe-area-inset-bottom));z-index:90;width:max-content;max-width:calc(100vw - 2rem);margin:0;
+  padding:.55rem .85rem;border-radius:.8rem;background:var(--fg);color:var(--bg);font:600 .8125rem/1.35 var(--ui);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.3);
+  transform:translate(-50%,1rem);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#pa-pub-note.on{opacity:1;transform:translate(-50%,0)}
+html.pa-public :is(#ev-add,#ev-dlg-acts,.ev-fb,.put-back,.done-btn,.fb-btn,.ml-done,.ml-rule-form,.ml-rules,#sop-refresh,.sop-refresh,#rx-edit,#rx-save,
+  .td-acts,#td-form,.td-chk,#td-rm,.post-quick [data-q="1"],.post-quick [data-q="-1"],.post-quick .q-done,
+  .pd-acts [data-a="done"],.pd-acts [data-a="up"],.pd-acts [data-a="down"],.pd-acts [data-a="remind"],.pd-acts [data-a="less"],
+  button[data-r="queue"],#ch-proj optgroup,a.sg-tile[data-to="notify"],a.sg-tile[data-to="schedules"],a.sg-tile[data-to="signals"],
+  a.sg-tile[data-to="s-remind"],a.sg-tile[data-to="agent-mode"],a.sg-tile[data-to="s-avatars"],#notify,#schedules,#signals,#s-remind,#agent-mode,#s-avatars){display:none!important}
+html.pa-public button[data-r="now"]{font-size:0}
+html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size:.8125rem}

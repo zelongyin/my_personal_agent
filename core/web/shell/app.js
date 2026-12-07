@@ -21,6 +21,48 @@
   document.addEventListener("submit", (e) => setTimeout(() => { if (e.target.querySelectorAll) e.target.querySelectorAll("textarea.grow").forEach(fit); }, 0), true);
 })();
 
+// The public entrance (back end, 2026-12-07: https://agent.zelongyin.com, Cloudflare Access): pages and reads work, and
+// only a few writes (the owl's chat, posts and comments, Board replies, tickets). There, html gets .pa-public so app.css
+// hides the controls it refuses, and a write it would refuse is not sent: the page gets a 403 at once and a note says
+// where to go. On the tailnet nothing changes. GET /api/entrance says which; the answer is kept for the tab's session.
+(function () {
+  let writes = null;
+  const pat = (t) => new RegExp("^" + t.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\}/g, "[A-Za-z0-9_-]{1,120}") + "$");
+  function set(info) {
+    const pub = info && info.entrance === "public";
+    document.documentElement.classList.toggle("pa-public", pub);
+    writes = pub ? (info.writes || []).map((w) => { const [m, path] = w.split(" "); return [m, pat(path)]; }) : null;
+    window.paEntrance = { public: pub, writes: info && info.writes || null };
+    try { sessionStorage.setItem("pa.entrance", JSON.stringify(info || {})); } catch (e) {}
+    document.dispatchEvent(new CustomEvent("pa:entrance", { detail: window.paEntrance }));
+  }
+  try { const kept = JSON.parse(sessionStorage.getItem("pa.entrance") || "null"); if (kept) set(kept); } catch (e) {}
+  const real = window.fetch.bind(window);
+  fetch("/api/entrance", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j) set(j); }).catch(() => {});
+  let noteAt = 0;
+  function note() {
+    if (Date.now() - noteAt < 4000) return; noteAt = Date.now();
+    let n = document.getElementById("pa-pub-note");
+    if (!n) { n = document.createElement("p"); n.id = "pa-pub-note"; n.setAttribute("role", "status"); document.body.appendChild(n); }
+    n.textContent = "Not from the public entrance. Open the house on your tailnet, or ask in Claude Code, for this.";
+    n.classList.add("on"); setTimeout(() => n.classList.remove("on"), 3800);
+  }
+  window.fetch = function (input, init) {
+    if (writes) {
+      const method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      if (method !== "GET" && method !== "HEAD") {
+        const path = new URL(typeof input === "string" ? input : input.url, location.href).pathname;
+        if (path.includes("/api/") && !writes.some(([m, re]) => m === method && re.test(path.slice(path.indexOf("/api/"))))) {
+          note();
+          return Promise.resolve(new Response(JSON.stringify({ detail: "Not from the public entrance; use the house on your tailnet." }),
+            { status: 403, headers: { "Content-Type": "application/json", "X-PA-Entrance": "public" } }));
+        }
+      }
+    }
+    return real(input, init);
+  };
+})();
+
 // Use counts for Dev, Furniture (core/phases.py): each page open tells the house which page it was, once, so every
 // piece can be listed with how much it was used lately. Only the page's own address is sent, and only to the house.
 (function () {
