@@ -41,8 +41,8 @@ vendored and pinned in `static/vendor/`, owner's yes 2026-12-06).
 
 ## What it is for
 
-The owner keeps their nanofab procedures in one long Google Doc that they read at the tool, on a phone, with
-gloves on. A 500 KB document with 39 photographs is not that. This copies the document every hour and lays it
+The owner keeps their nanofab procedures in one long Google Doc that they read on a phone. A 500 KB document
+with 39 photographs is not something to read that way. This copies the document every hour and lays it
 out as the owner asked: a start page with search, and a page per tool with
 previous and next, so finding the Plassys takes one tap rather than a scroll.
 

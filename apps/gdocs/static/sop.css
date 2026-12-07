@@ -95,8 +95,8 @@
 .sop-introbody p{margin:.3rem 0;font:400 .875rem/1.5 var(--read,var(--font))}
 
 /* ---- a tool page ---- */
-/* The owner reads this with gloves on and taps Back more than anything else, so the bar is tall and the
-   back button is the biggest thing in it. The tool's number lives in the title; the bar names the section. */
+/* The owner asked for a bigger back button and a taller bar, then for both slightly thinner again. The tool's
+   number lives in the title; the bar names its section. */
 .sop-crumb{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.4rem;margin:0 -1rem .45rem;
   padding:.3rem 1rem;background:var(--bg);border-bottom:1px solid var(--line);min-height:2.9rem;box-sizing:border-box}
 .sop-crumb .up{flex:0 0 auto;display:flex;align-items:center;min-height:2.35rem;padding:.3rem .6rem .3rem .4rem;

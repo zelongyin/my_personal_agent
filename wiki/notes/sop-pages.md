@@ -7,7 +7,7 @@ group: Lab
 
 ## The shape of the problem
 
-The document is 503 KB of Docs JSON: one title, 9 top-level headings, 28 second-level headings, 444 paragraphs, 13 tables, 248 list items and 39 photographs totalling 27 MB. The owner reads it at the tool, on a phone, often with gloves on. Rendered as one page it is a scroll of several minutes and about 30 MB over the wire.
+The document is 503 KB of Docs JSON: one title, 9 top-level headings, 28 second-level headings, 444 paragraphs, 13 tables, 248 list items and 39 photographs totalling 27 MB. The owner reads it on a phone. Rendered as one page it is a scroll of several minutes and about 30 MB over the wire.
 
 So the document's own structure becomes the navigation. A HEADING_1 is a section, a HEADING_2 is a tool, and a tool is a page. That is not a layout decision so much as a reading of what the owner already wrote: the headings are the tools, one per machine, and the sections are where the machines live.
 
@@ -32,7 +32,7 @@ So the document's own structure becomes the navigation. A HEADING_1 is a section
      when a heading has nothing under it yet
 ```
 
-Every tool button clears the 2.75 rem tap target, which is what makes the index usable with gloves. Search runs over tool names and the first 4,000 characters of each tool's text, from an index in the page itself: 28 tools is a few tens of kilobytes, so searching costs no request and works with the phone in a cleanroom with no signal.
+Search runs over tool names and the first 4,000 characters of each tool's text, from an index in the page itself: 28 tools is a few tens of kilobytes, so searching costs no request and needs no signal.
 
 ## Why it is numbered
 
@@ -71,6 +71,16 @@ On photographs: a thumbnail of the tool's first picture was tried and does not w
 document's originals, around 2,048 px and half a megabyte each, so thirteen thumbnails cost six megabytes to
 draw thirteen squares of 22 px, and at that size a photograph of a tool is an indistinct rectangle. It would
 need the resized copies that Pillow would produce, and even then the symbols say more.
+
+## The bar on a tool page
+
+The back button, the section and one symbol. The owner asked for a bigger back button and a taller bar, then
+for both slightly thinner, so the bar is 2.9 rem with controls of 2.35 rem.
+
+"Edit this part in Google Docs" used to sit under the title as a sentence. It read identically on all 28
+pages, which made it furniture rather than information, and it pushed the procedure a line further down on
+every one. It is a pencil in the top right corner now, with the sentence kept as its label for a screen
+reader and as the title a long press shows. The link itself is unchanged: it still opens that exact heading.
 
 ## What is not on the contents
 

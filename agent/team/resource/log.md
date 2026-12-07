@@ -415,3 +415,15 @@ dating anything: a rendering change of ours must never read as the owner editing
 **Did** `ca28bbe`: `phase: workhorse` in apps/games/module.md; fridges and the SOP copy (gdocs) start as trials, `phase: trial`. The fridges run now stops at its first line when the owner has revoked the piece (`schedules.enabled`), like the gdocs run already did for a pause. No game, feed or source changed.
 **Why** Request #44: each piece is a trial or a workhorse, and only the owner's tap promotes or revokes.
 **Open** Nothing. Whether fridges and the SOP become workhorses is the owner's tap on Dev, Furniture.
+
+## 2026-12-07 — a thinner bar, and the edit link became an icon
+**Did** The owner asked for the back button and top bar slightly thinner than yesterday's, and for the "Edit
+this part in Google Docs" sentence, identical on all 28 pages, to become an icon in the corner. The bar is now
+2.9 rem with 2.35 rem controls and a pencil at the right; the sentence survives as the icon's label for a
+screen reader and as its title. Checked at 390 px in light and dark.
+**Why** The owner, 2026-12-07, with a phone screenshot of 3.1 Wbflexcorr2.
+**Open** Nothing. The architect caught a house file claiming the owner "reads this with gloves on", which they
+never said. I had written the same invention in three more places, `module.md` and the design note twice, and
+reworded all four. One of those lines was also stale, describing tool buttons that the contents page replaced.
+**Owner said** "SOP and top bar slightly thinner" and "edit in google doc is the same in every page - try
+abbreviate into an icon and put it on top right corner".

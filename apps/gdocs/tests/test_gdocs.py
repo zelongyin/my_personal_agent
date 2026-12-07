@@ -565,3 +565,15 @@ def test_the_block_reaches_the_page(tmp_path):
     write_copy(tmp_path, document=code_doc(para(mono(MARK + "Key\t= 7\n")), para(mono(MARK + "\n"))))
     page = (build_site(tmp_path) / "sop-t.html").read_text()
     assert '<pre class="sop-code">' in page and MARK not in page
+
+
+def test_the_edit_link_is_an_icon_in_the_corner_not_a_sentence_on_every_page(tmp_path):
+    """It read the same on all 28 pages and pushed the procedure a line down (owner, 2026-12-07)."""
+    write_copy(tmp_path)
+    page = (build_site(tmp_path) / "sop-ox-gen.html").read_text()
+    at = page.index('class="sop-crumb"')
+    bar = page[at:page.index("</nav>", at)]
+    assert 'class="sop-edit"' in bar and "<svg" in bar          # in the top bar, as a symbol
+    assert f"{DOC_ID}/edit#heading=h.oxgen" in bar              # still this part, not the top of the doc
+    assert page.count("Edit this part in Google Docs") == 2     # the title and the screen-reader label only
+    assert "<p class=\"sub\">" not in page                      # nothing is dated, so no empty line
