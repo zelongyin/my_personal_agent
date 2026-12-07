@@ -1,0 +1,15 @@
+[Unit]
+Description=pa public entrance (127.0.0.1:8090, reached only through the owner's Cloudflare tunnel behind Cloudflare Access; answers 503 until config/settings.yaml has a complete public block; wiki/notes/public-portal.md)
+After=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m core.web.serve public
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

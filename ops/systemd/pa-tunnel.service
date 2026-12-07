@@ -1,0 +1,15 @@
+[Unit]
+Description=Cloudflare tunnel to the public entrance (cloudflared gets only TUNNEL_TOKEN from .env, via core/web/tunnel.py; exits quietly until the owner puts the token there; wiki/notes/public-portal.md)
+After=network-online.target pa-public.service
+Wants=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+ExecStart=/home/zelong/.local/bin/uv run python -m core.web.tunnel
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
