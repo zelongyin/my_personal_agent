@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             log(f"cdb run {run_id}: {n} nodes in {', '.join(projects)}")
         except Exception as e:  # noqa: BLE001 - a lab mate's server that is down must not fail the house
             status, error = "partial", f"{type(e).__name__}: {e}"
-            save({k: prev.get(k) for k in ("nodes", "history", "projects", "base_url")} if prev else {"projects": projects, "base_url": base},
+            save({k: prev.get(k) for k in ("nodes", "history", "projects", "base_url", "all_projects")} if prev else {"projects": projects, "base_url": base},
                  error=error)  # keep the last good reading, and say why it is old
             log(f"cdb run {run_id}: FAILED {error}")
     build(conn, site_root=site, log=log)

@@ -1,3 +1,13 @@
 # cdb, the lab's chip-fabrication database (a lab mate's service; owner, 2026-12-07). apps/cdb reads it, never writes.
+# The Chips page's project menu adds and removes projects here (each one read adds about one request per chip an hour).
 base_url: https://linqs-cdb.dev
-projects: [KESTREL]          # the projects whose chips the Chips page shows (the token may read every project)
+default: KESTREL            # the project the Chips page opens on
+projects: [KESTREL]         # the projects read every hour
+# fab logs shown beside the chips: the copies of the owner's Google Docs (apps/gdocs pages), and which chips they cover
+logs:
+  - label: KATS01 Fabrication
+    href: kats01.html
+    chips: ["KATS01*"]
+  - label: KATS02 Fabrication
+    href: kats02.html
+    chips: ["KATS01_v2*", "KATS02*"]

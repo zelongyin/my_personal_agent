@@ -4,31 +4,82 @@
 {% macro last(r) %}{% if r.last %}<span class="ch-last"><b>{{ r.last.title }}</b> · {{ r.last.day }}</span>{% else %}<span class="ch-last muted">No steps yet</span>{% endif %}{% endmacro %}
 {% block body %}
 <h1>Chips</h1>
-<p class="sub">{{ projects|join(', ') }} in the lab's chip database · {{ n }} wafer{{ '' if n == 1 else 's' }} and chips{% if synced %} · read {{ synced }}{% endif %}</p>
+<div class="ch-bar">
+  <label class="ch-pick"><span class="vh">Project</span>
+    <select id="ch-proj" aria-label="Project">
+      {% for m in menu if m.read %}<option value="{{ m.name }}"{% if m.name == default %} selected{% endif %}>{{ m.name }} · {{ m.n }} chips</option>{% endfor %}
+      {% if menu|selectattr('read', 'false')|list %}<optgroup label="Add to the hourly read">
+        {% for m in menu if not m.read %}<option value="+{{ m.name }}" data-n="{{ m.n }}">+ {{ m.name }} ({{ m.n }} entries)</option>{% endfor %}
+      </optgroup>{% endif %}
+      {% if reading|length > 1 %}<optgroup label="Stop reading">
+        {% for m in menu if m.read and m.name != default %}<option value="-{{ m.name }}">− {{ m.name }}</option>{% endfor %}
+      </optgroup>{% endif %}
+    </select>
+  </label>
+  {% if synced %}<span class="ch-when">read {{ synced }}</span>{% endif %}
+</div>
+<p class="ch-msg" id="ch-st" role="status" hidden></p>
 {% if error %}<p class="ch-err">The last read failed: {{ error }}. This is the copy from before.</p>{% endif %}
-{% if not rows %}<p class="empty">Nothing read yet. The first read runs within the hour.</p>{% endif %}
-
-{% if busy %}
-<h2 class="ch-h">In progress</h2>
-<ol class="ch-list">
-  {% for r in busy %}<li><a class="ch-row busy" href="{{ root }}chip-{{ r.id }}.html">
-    <span class="ch-top"><b class="ch-nm">{{ r.name }}</b><span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
-    <span class="ch-next"><i class="ch-dot{{ ' on' if r.next.status == 'started' }}"></i>{{ 'Doing' if r.next.status == 'started' else 'Next' }}: <b>{{ r.next.title }}</b></span>
-    {{ last(r) }}
-  </a></li>{% endfor %}
-</ol>
-{% endif %}
-
-{% if rows %}
-<h2 class="ch-h">By last step</h2>
-<ol class="ch-list">
-  {% for r in rows %}<li><a class="ch-row" href="{{ root }}chip-{{ r.id }}.html">
-    <span class="ch-top"><b class="ch-nm">{{ r.name }}</b>{% if r.twins %}<span class="ch-tw">+{{ r.twins|length }}</span>{% endif %}<span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
-    {% if r.twins %}<span class="ch-twn">with {{ r.twins|map(attribute='name')|join(', ') }}</span>{% endif %}
-    <span class="ch-meta">{{ last(r) }}<span class="ch-n">{{ r.n_done }} step{{ '' if r.n_done == 1 else 's' }}</span></span>
-  </a></li>{% endfor %}
-</ol>
-{% endif %}
+{% if logs %}<nav class="ch-logs" aria-label="Fab logs">{% for lg in logs %}<a href="{{ root }}{{ lg.href }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/></svg>{{ lg.label }}</a>{% endfor %}</nav>{% endif %}
+{% if not groups or not groups|map(attribute='rows')|select|list %}<p class="empty">Nothing read yet. The first read runs within the hour.</p>{% endif %}
+{% for g in groups %}
+<section class="ch-proj" data-proj="{{ g.name }}"{% if g.name != default %} hidden{% endif %}>
+  {% if g.busy %}
+  <h2 class="ch-h">In progress</h2>
+  <ol class="ch-list">
+    {% for r in g.busy %}<li><a class="ch-row busy" href="{{ root }}chip-{{ r.id }}.html">
+      <span class="ch-top"><b class="ch-nm">{{ r.name }}</b><span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
+      <span class="ch-next"><i class="ch-dot{{ ' on' if r.next.status == 'started' }}"></i>{{ 'Doing' if r.next.status == 'started' else 'Next' }}: <b>{{ r.next.title }}</b></span>
+      {{ last(r) }}
+    </a></li>{% endfor %}
+  </ol>
+  {% endif %}
+  <h2 class="ch-h">By last step · {{ g.n }}</h2>
+  <ol class="ch-list">
+    {% for r in g.rows %}<li><a class="ch-row" href="{{ root }}chip-{{ r.id }}.html">
+      <span class="ch-top"><b class="ch-nm">{{ r.name }}</b>{% if r.twins %}<span class="ch-tw">+{{ r.twins|length }}</span>{% endif %}<span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
+      {% if r.twins %}<span class="ch-twn">with {{ r.twins|map(attribute='name')|join(', ') }}</span>{% endif %}
+      <span class="ch-meta">{{ last(r) }}<span class="ch-n">{{ r.n_done }} step{{ '' if r.n_done == 1 else 's' }}</span></span>
+    </a></li>{% endfor %}
+  </ol>
+</section>
+{% endfor %}
 <p class="stats">Read only, every hour from 07:00 to 23:00. To record a step, use cdb itself{% if cdb %}: <a href="{{ cdb }}/" target="_blank" rel="noopener">open cdb</a>{% endif %}.</p>
+<script>
+// the project menu (owner, 2026-12-07): a project already read shows at once and is remembered on this device; one not yet
+// read is added to the hourly read after a yes, which costs a lab mate's server about one request per chip an hour
+(function () {
+  var sel = document.getElementById("ch-proj"), st = document.getElementById("ch-st"), KEY = "pa.chips.proj", cur = sel.value;
+  function show(p) {
+    var hit = false;
+    document.querySelectorAll(".ch-proj").forEach(function (s) { var on = s.dataset.proj === p; s.hidden = !on; hit = hit || on; });
+    if (hit) { cur = p; sel.value = p; try { localStorage.setItem(KEY, p); } catch (e) {} }
+    return hit;
+  }
+  try { var saved = localStorage.getItem(KEY); if (saved) show(saved); } catch (e) {}
+  function say(t) { st.textContent = t; st.hidden = !t; }
+  function wait(n) {
+    fetch("{{ root }}api/cdb/projects", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.state === "running" && n < 60) return setTimeout(function () { wait(n + 1); }, 5000);
+      if (j.error) { say("The read failed: " + j.error); return; }
+      say("Done. Reloading…"); setTimeout(function () { location.reload(); }, 600);
+    }).catch(function () { if (n < 60) setTimeout(function () { wait(n + 1); }, 5000); });
+  }
+  sel.addEventListener("change", function () {
+    var v = sel.value;
+    if (v[0] !== "+" && v[0] !== "-") { show(v); return; }
+    var name = v.slice(1), on = v[0] === "+", n = (sel.selectedOptions[0] || {}).dataset ? sel.selectedOptions[0].dataset.n : "";
+    sel.value = cur;
+    var q = on ? "Read " + name + " every hour too? It has " + n + " entries, so each read takes longer and asks the lab's server about once per chip."
+               : "Stop reading " + name + "? Its chips leave this page at the next read.";
+    if (!confirm(q)) return;
+    say(on ? "Reading " + name + "… this can take a few minutes." : "Taking " + name + " off…");
+    fetch("{{ root }}api/cdb/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, on: on }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
+      .then(function () { if (on) try { localStorage.setItem(KEY, name); } catch (e) {} wait(0); })
+      .catch(function (e) { say("Not changed: " + e.message); });
+  });
+})();
+</script>
 {% endblock %}
 {% block footer %}Private. Read from the lab's chip database with your token; nothing here is ever published.{% endblock %}

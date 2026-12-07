@@ -8,6 +8,7 @@ content (meta pa-keep), so an open page reloads when its chips changed rather th
 from __future__ import annotations
 
 import datetime as dt
+import fnmatch
 import hashlib
 import json
 import sqlite3
@@ -51,13 +52,25 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         "synced": api.day_text(taken, now.date()) + (taken.strftime(" %H:%M") if taken else "") if taken else "",
     }
     by_id = {r["id"]: r for r in rows}
+    c = api.cfg()
+    reading = [str(p) for p in (snap.get("projects") or c.get("projects") or [])]
+    default = str(c.get("default") or (reading[0] if reading else ""))
+    counts = {p: sum(1 for r in rows if p in (r.get("projects") or [])) for p in reading}
+    menu = [{"name": p, "n": counts.get(p, 0), "read": True} for p in reading]
+    menu += [{"name": p["name"], "n": p["entries"], "read": False} for p in snap.get("all_projects") or []
+             if p["name"] not in reading and p["entries"]]
+    logs = c.get("logs") or []
+    for r in rows:  # the fab log (a Google Doc copied by the SOP piece) that covers this chip, by name pattern
+        r["logs"] = [lg for lg in logs if any(fnmatch.fnmatchcase(r["name"], pat) for pat in lg.get("chips") or [])]
+    base.update(reading=reading, default=default, menu=menu, logs=logs)
 
     def sig(x) -> str:
         return hashlib.sha1(json.dumps(x, default=str, sort_keys=True).encode()).hexdigest()[:12]
     base["sig"] = sig([(r["id"], r["name"], r["n_done"], r["last"] and r["last"]["id"], r["next"] and r["next"]["id"]) for r in rows]
                       + [base["error"]])
     out = [web_build.write(priv / "chips.html", e.get_template("chips.html").render(
-        **base, rows=api.fold(rows), busy=[r for r in rows if r["next"]], n=len(rows)))]
+        **base, groups=[{"name": p, "rows": api.fold([r for r in rows if p in (r.get("projects") or [])]),
+                         "busy": [r for r in rows if r["next"] and p in (r.get("projects") or [])], "n": counts.get(p, 0)} for p in reading]))]
     for r in rows:
         twins = [t for t in rows if t["sig"] == r["sig"] and t["id"] != r["id"]] if r["sig"] else []
         out.append(web_build.write(priv / f"chip-{r['id']}.html", e.get_template("chip.html").render(

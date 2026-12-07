@@ -11,9 +11,12 @@ sources:
 goal: none
 record:
   owns: []
-  reads: [config/cdb.yaml, data/cdb/snapshot.json]
+  reads: [config/cdb.yaml, data/cdb/snapshot.json, data/cdb/fab/]
   frame: [runs]
 acts: []
+routes:
+  - GET /api/cdb/projects
+  - POST /api/cdb/projects
 emits: {}
 listens: {}
 shows: [Lab, Chips]
@@ -38,6 +41,20 @@ whole history, newest first, planned steps on top.
 No model. The frame does not build these pages: the hourly run does, after its read, and each page carries a
 fingerprint of its content so an open page reloads only when its chips changed. Pieces that share their whole history (a wafer diced and processed together) fold into one row with
 a count. A step's blank fields are left out. A failed read keeps the last good copy and says why at the top.
+
+## The project menu
+
+The page opens on `default` (KESTREL) and its menu switches between the projects read every hour. A project not
+yet read can be added from the menu after a yes that says its size (measured 2026-12-07: all eight projects are 607
+chips, a 4.3 MB copy, 17 MB peak memory and about 2.5 minutes, so the cost is the lab mate's server, about one
+request per chip an hour, not the house). The menu writes `projects:` in `config/cdb.yaml` and starts a read.
+
+## Fab data and writes
+
+`data/cdb/fab/` is a temporary folder for the owner's fab files and notes (long term they live on OneDrive). Writes
+to cdb are not made by this piece: on 2026-12-07 the front-end session, asked by the owner, sent two proposals
+drafted from the KATS fab logs (KATS01_v1, KATS01_v2 with quadrants A-D); they wait in the owner's cdb review
+queue, and each request and answer is kept in `data/cdb/writes/`.
 
 ## Its limits
 

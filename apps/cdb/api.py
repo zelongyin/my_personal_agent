@@ -47,6 +47,12 @@ def op(http: httpx.Client, base: str, name: str, args: dict) -> dict:
     return (_call(http, "POST", f"{base}/api/v1/ops/{name}", json=args) or {}).get("result") or {}
 
 
+def all_projects(http: httpx.Client, base: str) -> list[dict]:
+    """Every project in cdb with its entry count, for the page's project menu (one request)."""
+    got = _call(http, "GET", f"{base}/api/v1/projects")
+    return [{"name": str(p.get("name")), "entries": int(p.get("entries") or 0)} for p in got.get("projects") or [] if p.get("name")]
+
+
 def fetch(http: httpx.Client, base: str, projects: list[str]) -> dict:
     """The projects' nodes (wafers, pieces, chips) with each one's whole process history."""
     nodes: dict[str, dict] = {}
@@ -62,7 +68,7 @@ def fetch(http: httpx.Client, base: str, projects: list[str]) -> dict:
         h = op(http, base, "get_history", {"node": nid, "limit": 1000})
         history[nid] = h.get("history") or []
         time.sleep(0.2)  # gentle on a lab mate's server
-    return {"nodes": list(nodes.values()), "history": history}
+    return {"nodes": list(nodes.values()), "history": history, "all_projects": all_projects(http, base)}
 
 
 # ---- shaping, for the pages -------------------------------------------------------------------------------------

@@ -27,6 +27,8 @@ def transport():
         assert req.headers["authorization"] == "Bearer tok" and req.method in ("GET", "POST")
         if req.url.path == "/api/nodes/recent":
             return httpx.Response(200, json={"nodes": NODES, "total": 3, "next_offset": None})
+        if req.url.path == "/api/v1/projects":
+            return httpx.Response(200, json={"projects": [{"name": "KESTREL", "entries": 108}], "users": []})
         if req.url.path == "/api/v1/ops/get_history":
             nid = json.loads(req.content)["node"]
             return httpx.Response(200, json={"result": {"history": HIST[nid], "total": len(HIST[nid])}})
@@ -38,6 +40,7 @@ def test_fetch_reads_nodes_and_their_histories_only():
     with api.client("tok", transport=transport()) as http:
         got = api.fetch(http, "https://cdb.test", ["KESTREL"])
     assert [n["id"] for n in got["nodes"]] == ["n-aaa111", "n-bbb222", "n-ccc333"] and len(got["history"]["n-aaa111"]) == 3
+    assert got["all_projects"] == [{"name": "KESTREL", "entries": 108}]
 
 
 def test_a_refused_token_says_so():
@@ -60,3 +63,26 @@ def test_shape_orders_steps_and_folds_pieces_with_one_history():
     assert ("tool", "") not in m["steps"][0]["fields"]  # blank values are left out
     folded = api.fold(rows)
     assert len(folded) == 2 and [t["name"] for t in next(r for r in folded if r["name"].startswith("PIECE"))["twins"]] in (["PIECE.1"], ["PIECE.2"])
+
+
+def test_the_project_menu_adds_known_projects_and_keeps_the_default(tmp_path, monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    from apps.cdb import build, routes
+    cfg, snap = tmp_path / "cdb.yaml", tmp_path / "snapshot.json"
+    cfg.write_text("default: KESTREL\nprojects: [KESTREL]\nlogs: []\n")
+    snap.write_text(json.dumps({"all_projects": [{"name": "KESTREL", "entries": 108}, {"name": "test", "entries": 71}]}))
+    monkeypatch.setattr(api, "CFG", cfg)
+    monkeypatch.setattr(api, "SNAPSHOT", snap)
+    monkeypatch.setattr(build, "snapshot", lambda path=None: json.loads(snap.read_text()))
+    monkeypatch.setattr(routes, "snapshot", lambda path=None: json.loads(snap.read_text()))
+    monkeypatch.setattr(routes, "_run", lambda: routes._state.update(state="done"))
+    routes._state.update(state="idle")
+    assert routes.pick(routes.Pick(name="test"), login="o")["reading"] == ["KESTREL", "test"]
+    routes._state.update(state="idle")
+    with pytest.raises(HTTPException):
+        routes.pick(routes.Pick(name="nope"), login="o")
+    with pytest.raises(HTTPException):
+        routes.pick(routes.Pick(name="KESTREL", on=False), login="o")
+    assert api.cfg(cfg)["default"] == "KESTREL" and api.cfg(cfg)["projects"] == ["KESTREL", "test"]

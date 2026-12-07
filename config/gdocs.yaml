@@ -16,6 +16,20 @@ docs:
     heading: My SOP for Nanofab
     index_icons: colour
     blurb: The owner's nanofab standard operating procedures, copied from their Google Doc.
+  # the KATS wafers' fabrication logs (owner, 2026-12-07): edited in Google Docs, copied on the same timer as the SOP,
+  # shown in Lab beside the Chips pages
+  - slug: kats01
+    title: 260715 KATS01 Fabrication
+    show: lab
+    label: KATS01
+    heading: KATS01 Fabrication
+    blurb: The KATS01 wafer's fabrication log, copied from the owner's Google Doc.
+  - slug: kats02
+    title: 261123 KATS02 Fabrication
+    show: lab
+    label: KATS02
+    heading: KATS02 Fabrication
+    blurb: The KATS02 wafer's fabrication log, copied from the owner's Google Doc.
 
 # A copy is refused rather than written when the document fails one of these.
 limits:

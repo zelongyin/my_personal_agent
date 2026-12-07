@@ -46,3 +46,16 @@
 .ch-notes{margin:0;padding:0 .75rem .55rem;white-space:pre-line;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
 .ch-with{margin:0;padding:0 .75rem .45rem;color:var(--muted);font:500 .75rem/1.35 var(--ui)}
 .ch-src{display:block;padding:0 .75rem .55rem;color:var(--muted);font:500 .6875rem/1.3 var(--ui);text-decoration:none}
+.ch-bar{display:flex;align-items:center;gap:.6rem;margin:-.2rem 0 .6rem}
+.ch-pick select{min-height:2.4rem;max-width:62vw;padding:0 2rem 0 .8rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);
+  font:650 .9375rem/1 var(--ui);-webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 1rem) 1.05rem,calc(100% - .7rem) 1.05rem;background-size:.3rem .3rem;background-repeat:no-repeat}
+.ch-when{color:var(--muted);font:500 .8125rem/1.2 var(--ui)}
+.ch-msg{padding:.5rem .7rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);font:500 .875rem/1.35 var(--ui)}
+.ch-msg[hidden]{display:none}
+.ch-logs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .4rem}
+.ch-logs a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.2rem;padding:0 .8rem 0 .6rem;border:1px solid var(--line);border-radius:999px;background:var(--card);
+  color:var(--fg);font:600 .8125rem/1 var(--ui);text-decoration:none}
+.ch-logs svg{width:1.1rem;height:1.1rem;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ch-proj[hidden]{display:none}
