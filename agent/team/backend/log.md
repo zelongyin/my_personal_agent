@@ -511,3 +511,9 @@
 **Why:** requests #43 and #44.
 **Open:** routes still in the frame's api.py and signals to a revoked piece are not stopped; page opens count from deploy day. After deploy: restart pa-api (Deploy does it), ask the owl "Add todo replace car AirTag battery + tire pump", tap Add.
 **Owner said:** as quoted in the requests.
+
+## 2026-12-07 · back end ("261114 back end 2"): the public entrance, and speaking to the owl
+**Did:** (1) The architect's brief for the owner's Cloudflare Access sign-in (wiki/notes/public-portal.md): `serve public` on 127.0.0.1:8090 serves the site and API behind `auth.check_pass` on every request (RS256 via cryptography, already locked; keys cached 6 h, unknown-kid refetch floor 60 s; iss, aud, exp/nbf/iat, the owner's email; 503 while settings.public is empty or keys fail); Tailscale-User-Login dropped; reviewed GETs only (READS, test-enforced) and five writes from the portal's origin, stamped `via: public`, public Board writes never sent or queued; GET /api/entrance and X-PA-Entrance for the front end; core/web/tunnel.py gives cloudflared only TUNNEL_TOKEN and exits 0 until it is there. 30 tests with keys made in-test. (2) Voice input, option A: listen.js + POST /api/active/voice/clean (voice.py); live check fixed "plasis" and "eye on queue" for $0.0003; design note wiki/notes/owl-voice.md.
+**Why:** the owner's pick of Cloudflare Access (relayed by the architect, note b3e4db7) and the owner's "yes proceed with your suggestion A".
+**Open:** the unit files ops/systemd/pa-public.service and pa-tunnel.service: auto mode refused them, they wait for the owner's own yes (pa-units would enable and start any [Install] card). config/settings.yaml's public block waits for the owner's values. Slack via core/connector.py next (read tools only). The flight time-zone bug (inbox, 11-28).
+**Owner said:** "yes proceed with your suggestion A"

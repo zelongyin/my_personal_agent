@@ -58,6 +58,14 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
+- id: public-entrance-yes
+  title: 'Public sign-in: two yeses'
+  text: The house's side is built and shut. Say yes to write the two unit files (pa-public, pa-tunnel), and send your team
+    name, AUD tag, Google address and portal address for config/settings.yaml.
+  who: owner
+  role: backend
+  since: '2026-12-07'
+  note: Auto mode stopped me writing the units without your own yes. Nothing is public until your tunnel token is in .env.
 - id: public-portal
   title: Set up Cloudflare for your sign-in
   text: 'You picked Cloudflare: put your domain on it, add Google as the login, one Access app and a tunnel; the steps are
