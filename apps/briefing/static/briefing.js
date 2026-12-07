@@ -163,6 +163,7 @@
           if (x.j.mail_rule_draft) mailRuleCard(x.j.mail_rule_draft);  // a mail rule to confirm
           if (x.j.reminder_draft) reminderCard(x.j.reminder_draft);  // a reminder to book
           if (x.j.calendar_rule_draft) calRuleCard(x.j.calendar_rule_draft);  // a calendar filter rule to confirm
+          if (x.j.todo_draft) todoCard(x.j.todo_draft);  // a to-do item to add
         }
         else { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); }
       })
@@ -170,7 +171,7 @@
       .then(function () { sendBtn.disabled = false; w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   });
   // a draft kept with an owl message (active chat): shown again on every redraw until a tap answers it, then cleared
-  function draftDone(mid, kind) { if (mid) fetch(api + "active/drafts/" + mid + "/" + kind, { method: "POST" }).catch(function () {}); }
+  function draftDone(mid, kind, saved) { if (mid) fetch(api + "active/drafts/" + mid + "/" + kind + (saved ? "?saved=1" : ""), { method: "POST" }).catch(function () {}); }
   function pendingCards(m) {
     var d = m.drafts; if (!d) return;
     if (d.draft) draftCard(d.draft, m.id);
@@ -178,6 +179,40 @@
     if (d.mail_rule_draft) mailRuleCard(d.mail_rule_draft, m.id);
     if (d.reminder_draft) reminderCard(d.reminder_draft, m.id);
     if (d.calendar_rule_draft) calRuleCard(d.calendar_rule_draft, m.id);
+    if (d.todo_draft) todoCard(d.todo_draft, m.id);
+  }
+  // a to-do item the owl drafted (request #43): added by the list's own route (POST api/todo, the To-do page's write)
+  // only when the owner taps Add; the owl's chat then gets a house line from the kept draft
+  function todoCard(d, mid) {
+    var li = document.createElement("li"); li.className = "ai draft";
+    if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that to-do: " + d.error; logEl.appendChild(li); return; }
+    li.innerHTML = '<b class="bq-dh">To-do</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok">Add</button>' +
+      '<button type="button" class="toggle" data-act="drop">Not now</button></div>';
+    li.querySelector(".bq-ds").textContent = d.text;
+    li.querySelector(".bq-dt").textContent = (d.when ? "Due " + d.when + ". " : "") + "A new line on your to-do list.";
+    logEl.appendChild(li);
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing added.</span>'; draftDone(mid, "todo_draft"); return; }
+      fetch(api + "todo", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add", text: d.text, due: d.due || null }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
+          draftDone(mid, "todo_draft", true);
+          li.querySelector(".ba").innerHTML = '<span class="small muted">Added. <a href="' + root + 'work-todo.html">See the to-do list</a></span>';
+        })
+        .catch(function (err) {  // said on the card itself, where the tap was
+          li.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+          var er = li.querySelector(".bq-err");
+          if (!er) { er = document.createElement("p"); er.className = "bq-err small"; er.setAttribute("role", "alert"); li.appendChild(er); }
+          er.textContent = "⚠ Not added: " + err.message;
+        });
+    });
+    li.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   // a change to one of the owner's calendar filter rules (config/calendar-policy.md): the rule now and as it would read;
   // the calendar writes the file, and saves it in git as the owner's change, only when they tap Save (request #38)
@@ -658,6 +693,7 @@
         if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
         if (x.j.reminder_draft && x.j.reminder_draft.error) reminderCard(x.j.reminder_draft);
         if (x.j.calendar_rule_draft && x.j.calendar_rule_draft.error) calRuleCard(x.j.calendar_rule_draft);
+        if (x.j.todo_draft && x.j.todo_draft.error) todoCard(x.j.todo_draft);
         scrollEnd();
       })
       .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })

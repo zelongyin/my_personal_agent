@@ -35,7 +35,7 @@ MAX_QUESTION = 2000
 MAX_TOKENS = 1200
 # The owl's tools, merged 2026-11-25 (request #41; wiki/notes/owl-reading.md, "Merging the tools"): one tool for each kind
 # of thing it changes, with the action as a field, and its lookups apart. Three kinds, never mixed in one tool:
-#   drafts   calendar, mail_rule, reminder, build_request: nothing happens until the owner taps the card's button
+#   drafts   calendar, mail_rule, reminder, todo, build_request: nothing happens until the owner taps the card's button
 #   at once  save_note, settings: small changes, each leaving a house line in the chat
 #   lookups  list, search_items, search_feedback, read_memory: read-only
 # Allowed values sit in the fields as lists (enum), not in the prose.
@@ -241,6 +241,25 @@ REMINDER_TOOL = {
     },
     "strict": True,
 }
+# The to-do list (request #43): the owner's one file, kept by the to-do piece. The chat only drafts a new line; the card's
+# Add calls the list's own POST /api/todo on the owner's tap, the same write as the To-do page's.
+TODO_TOOL = {
+    "name": "todo",
+    "description": "Draft a new item for the owner's to-do list (\"add todo replace the AirTag battery\"). Nothing is "
+                   "added until they tap the card. One item per call, in their words.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "text": {"type": "string", "description": "The task, short, in their words."},
+            "due": {"type": "string", "description": "YYYY-MM-DD when they gave a day, else empty."},
+            "reply": {"type": "string", "description": "One sentence: what you drafted; ask them to tap Add below."},
+        },
+        "required": ["text", "due", "reply"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+TODO_MAX = 300  # characters of one drafted item (the list's route takes 500)
 REMINDER_MAX_DAYS = 365  # the reminders piece books at most a year ahead
 # Calendar filter rules (request #38): the numbered rules under "## My rules" in the owner's config/calendar-policy.md,
 # which the calendar's ranker applies to every event. The chat reads the file and only drafts the exact sentence; the
@@ -269,13 +288,13 @@ CACHE_HOUR = {"type": "ephemeral", "ttl": "1h"}  # request #40: what the owl rea
 
 
 def tools_for(mail_rules: bool = False, reminders: bool = False, reader=None) -> list[dict]:
-    """The tools one answer is offered: eleven when the house has mail rules and reminders (their cards can be shown).
+    """The tools one answer is offered: twelve when the house has mail rules and reminders (their cards can be shown).
     `reader`: lookups a caller hands over (the owl's house search, request #36): its `tools` replace the ones named in
     its `replaces`, and its `run(name, inp)` answers them. The engine knows nothing else about them."""
     if reader is not None:
         return [t for t in tools_for(mail_rules, reminders) if t["name"] not in reader.replaces] + list(reader.tools)
     return ([EVENT_TOOL, CAL_RULE_TOOL] + ([MAIL_RULE_TOOL] if mail_rules else []) + ([REMINDER_TOOL] if reminders else [])
-            + [REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, list_tool(mail_rules, reminders), SEARCH_TOOL, FEEDBACK_TOOL, MEMORY_TOOL])
+            + [TODO_TOOL, REQUEST_TOOL, NOTE_TOOL, SETTINGS_TOOL, list_tool(mail_rules, reminders), SEARCH_TOOL, FEEDBACK_TOOL, MEMORY_TOOL])
 
 
 def tail_cached(msgs: list[dict]) -> list[dict]:
@@ -402,6 +421,7 @@ class Reply:
     reminder: dict | None = None  # a drafted reminder ({"action": "add", at, in_minutes, text} or {"action": "remove", "ref": n}), booked on a tap
     events: list | None = None  # every calendar draft of the answer, `event` first; None = just `event`
     calendar_rule: dict | None = None  # a drafted calendar filter rule change ({"action", "ref", "text"}), written only on a tap
+    todo: dict | None = None  # a drafted to-do item ({"text", "due"}), added to the list only on a tap
 
     def all_events(self) -> list[dict]:
         return list(self.events) if self.events else ([self.event] if self.event else [])
@@ -433,7 +453,7 @@ def _parse_all(resp, acts: list | None = None, reads: tuple | set = READ_TOOLS) 
     """What one answer said and drafted. `acts`: the action tool calls of every round of the answer (several calendar
     drafts may come in one call or across calls); the last response's own calls when not given."""
     texts, out, reply = [], {"request": None, "test_steps": "", "note": None, "settings": None, "welcome": None, "event": None,
-                             "events": [], "mail_rule": None, "reminder": None, "calendar_rule": None, "keep_picture": False}, None
+                             "events": [], "mail_rule": None, "reminder": None, "calendar_rule": None, "todo": None, "keep_picture": False}, None
     blocks = list(resp.content) if acts is None else [b for b in resp.content if getattr(b, "type", "") == "text"] + list(acts)
     for b in blocks:
         t = getattr(b, "type", "")
@@ -469,6 +489,8 @@ def _parse_all(resp, acts: list | None = None, reads: tuple | set = READ_TOOLS) 
                     out["mail_rule"] = {"action": "add", **{k: inp.get(k) for k in ("match", "priority", "until", "push", "note")}}
             elif b.name == CAL_RULE_TOOL["name"]:
                 out["calendar_rule"] = {k: inp.get(k) for k in ("action", "ref", "text")}
+            elif b.name == TODO_TOOL["name"]:
+                out["todo"] = {"text": inp.get("text"), "due": inp.get("due")}
             elif b.name == REMINDER_TOOL["name"]:
                 if str(inp.get("action") or "add") == "remove":
                     out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
@@ -620,7 +642,7 @@ class ClaudeChat:
             raise ChatError(f"the model gave no answer (stop_reason {resp.stop_reason})")
         return Reply(p["text"], self.model, cost, tin, tout, p["request"], p["test_steps"], p["note"], p["settings"], p["welcome"], p["event"], p["keep_picture"],
                      "\n".join(x for x in thought if x), mail_rule=p["mail_rule"], events=p["events"], reminder=p["reminder"],
-                     calendar_rule=p["calendar_rule"])
+                     calendar_rule=p["calendar_rule"], todo=p["todo"])
 
 
 class MockChat:
@@ -641,6 +663,11 @@ class MockChat:
                          reminder={"action": "add", "at": "", "in_minutes": int(n or 0), "text": what})
         if reminders and q.lower().startswith("unremind:"):  # "unremind: 3"
             return Reply("Drafted taking it off; confirm below.", self.model, 0.001, 10, 5, reminder={"action": "remove", "ref": int(q[9:].strip() or 0)})
+        if q.lower().startswith("todo:"):  # "todo: replace the AirTag battery" or "todo: 2026-12-10 renew the badge"
+            due, _, rest = q[5:].strip().partition(" ")
+            dated = len(due) == 10 and due[4] == "-" and bool(rest)
+            return Reply("Drafted a to-do item; check it and tap Add.", self.model, 0.001, 10, 5,
+                         todo={"text": rest if dated else q[5:].strip(), "due": due if dated else ""})
         if reader is not None and q.lower().startswith("look:"):  # "look: Plassys" runs the handed-over search
             return Reply("Mock: " + reader.run("search_house", {"query": q[5:].strip(), "kinds": [], "days": 0})[:300], self.model, 0.001, 10, 5)
         if q.lower().startswith("calrule:"):  # "calrule: Plassys maintenance is normal (6)." (add) or "calrule: 2 = …" (edit)
@@ -779,7 +806,7 @@ def ask(conn: sqlite3.Connection, day: str | None, question: str, dry: bool = Fa
     return {**state(conn, day), "reply": r.text, "cost_usd": round(r.cost_usd, 4), "request_filed": None, "draft": draft,
             "note_saved": saved, "settings": r.settings, **event_drafts(r, conn),
             "mail_rule_draft": mail_rule_draft(r.mail_rule, conn), "reminder_draft": reminder_draft(r.reminder, conn),
-            "calendar_rule_draft": calendar_rule_draft(r.calendar_rule)}
+            "calendar_rule_draft": calendar_rule_draft(r.calendar_rule), "todo_draft": todo_draft(r.todo)}
 
 
 def stale_ref(conn: sqlite3.Connection | None, inp) -> str:
@@ -878,6 +905,25 @@ def reminder_draft(d: dict | None, conn: sqlite3.Connection | None = None, now=N
     if t > now + _dt.timedelta(days=REMINDER_MAX_DAYS):
         return {"error": "a reminder can be at most a year ahead"}
     return {"action": "add", "at": t.strftime("%Y-%m-%dT%H:%M"), "when": _local_when(t), "text": text}
+
+
+def todo_draft(d: dict | None) -> dict | None:
+    """A drafted to-do item, checked and ready to show for the owner's tap; or {"error": …}. The card's Add sends
+    `text` and `due` to the list's own route (POST /api/todo, action add), which writes the line."""
+    if not d:
+        return None
+    import datetime as _dt
+    text = " ".join(clean(str(d.get("text") or "")).split())[:TODO_MAX]
+    if not text:
+        return {"error": "say what to add"}
+    due, when = str(d.get("due") or "").strip(), ""
+    if due:
+        try:
+            day = _dt.date.fromisoformat(due)
+        except ValueError:
+            return {"error": f"I couldn't read the day “{due}”"}
+        due, when = day.isoformat(), f"{day.strftime('%a %b')} {day.day}"
+    return {"text": text, "due": due, "when": when}
 
 
 def note_reminder(conn: sqlite3.Connection, day: str, rid: int, removed: bool = False) -> str | None:

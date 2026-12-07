@@ -23,6 +23,8 @@ Code: `chat.py` (model, tools, storage), `prompts/chat.v4.md` (instructions), `s
    at once `save_note`, `settings`; lookups `list` (`what`: events, builds, mail_rules, reminders), `search_items`,
    `search_feedback`, `read_memory`. Where this page names an older tool (`list_events`, `propose_event`,
    `build_status`, `file_build_request`), read `list`, `calendar`, `list` and `build_request`.
+   Later drafts: `calendar_rule` (request #38) and `todo` (request #43: a new to-do item; the card's Add calls the
+   list's own `POST /api/todo`, and the chat never writes the file).
 4. Both turns are stored in `briefing_chat` with the model, tokens and dollars.
 
 The model never sees the database or the repository directly: it gets today's material up front and can only ask

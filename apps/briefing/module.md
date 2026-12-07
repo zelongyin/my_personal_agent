@@ -11,7 +11,7 @@ sources:
 goal:
   does: "Write your morning briefing, and answer you in the Agent chat"
   prompt: [prompts/brief.v3.md, prompts/chat.v4.md]
-  tools: none for the briefing; eleven for the chat, four that look (list, search_items, search_feedback, read_memory), two that change something small at once (save_note, settings), five that only draft for the owner's tap (calendar, calendar_rule, build_request, mail_rule once the mailbox has its table, reminder once the reminders table exists); a caller may hand over its own lookups in place of search_items and read_memory (the owl's house search and web reader)
+  tools: none for the briefing; twelve for the chat, four that look (list, search_items, search_feedback, read_memory), two that change something small at once (save_note, settings), six that only draft for the owner's tap (calendar, calendar_rule, build_request, todo, whose card's Add goes to the to-do list's own route, mail_rule once the mailbox has its table, reminder once the reminders table exists); a caller may hand over its own lookups in place of search_items and read_memory (the owl's house search and web reader)
   output: the briefing as checked text; the chat's drafts wait for a tap
 record:
   owns: [briefings, briefing_chat]
@@ -46,7 +46,7 @@ At 06:20 it gathers the day, from the top papers and news to priority mail, even
 
 ## How it decides
 
-The briefing's model reads the day as data and has no tools. The chat's model has ten tools, one for each kind of thing it changes plus its lookups: four only look, two change something small inside the house at once (a note, the look or the welcome line), and four only draft a calendar change, a mail rule, a reminder or a build request for the owner's tap.
+The briefing's model reads the day as data and has no tools. The chat's model has twelve tools, one for each kind of thing it changes plus its lookups: four only look, two change something small inside the house at once (a note, the look or the welcome line), and six only draft a calendar change, a calendar rule, a mail rule, a reminder, a to-do item or a build request for the owner's tap.
 
 ## Take it out and
 

@@ -167,6 +167,7 @@ def _msg(r: sqlite3.Row) -> dict:
 
 DRAFT_KINDS = ("draft", "event_draft", "mail_rule_draft", "reminder_draft",  # a build request, a calendar change, a mail rule, a reminder
                "calendar_rule_draft",  # a change to a calendar filter rule (request #38)
+               "todo_draft",  # a new line for the to-do list (request #43)
                "event_draft_2", "event_draft_3", "event_draft_4", "event_draft_5")  # more calendar drafts in one answer
 
 
@@ -176,6 +177,15 @@ def set_drafts(conn: sqlite3.Connection, mid: int, drafts: dict) -> None:
     keep = {k: v for k, v in drafts.items() if k in DRAFT_KINDS and v and not (isinstance(v, dict) and v.get("error"))}
     conn.execute("UPDATE active_messages SET drafts = ? WHERE id = ?", (json.dumps(keep) if keep else None, mid))
     conn.commit()
+
+
+def pending_draft(conn: sqlite3.Connection, mid: int, kind: str) -> tuple[dict | None, int | None]:
+    """(a draft still waiting with this message, the post whose thread the message is in), as the house kept them."""
+    r = conn.execute("SELECT drafts, parent_id FROM active_messages WHERE id = ?", (mid,)).fetchone()
+    if r is None or not r["drafts"]:
+        return None, None
+    d = json.loads(r["drafts"]).get(kind)
+    return (d if isinstance(d, dict) else None), r["parent_id"]
 
 
 def resolve_draft(conn: sqlite3.Connection, mid: int, kind: str) -> bool:

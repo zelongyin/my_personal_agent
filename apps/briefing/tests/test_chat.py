@@ -362,7 +362,7 @@ def test_ten_tools_by_kind_and_a_quarter_less_text():
     never share a tool; allowed values are lists in the fields."""
     tools = chat.tools_for(mail_rules=True, reminders=True)
     names = [t["name"] for t in tools]
-    assert sorted(names) == sorted(["calendar", "calendar_rule", "mail_rule", "reminder", "build_request", "save_note", "settings", "list",
+    assert sorted(names) == sorted(["calendar", "calendar_rule", "mail_rule", "reminder", "todo", "build_request", "save_note", "settings", "list",
                                     "search_items", "search_feedback", "read_memory"])
     assert set(chat.READ_TOOLS) == {"list", "search_items", "search_feedback", "read_memory"}
     assert [t["name"] for t in chat.tools_for()] == [n for n in names if n not in ("mail_rule", "reminder")]  # no card, no tool
@@ -373,7 +373,27 @@ def test_ten_tools_by_kind_and_a_quarter_less_text():
     assert "swiss" in look["style"]["enum"] and look["style"]["enum"][0] == "" and "default" in look["font"]["enum"]
     assert all(t["strict"] and t["input_schema"]["additionalProperties"] is False for t in tools)
     size = len(json.dumps(tools, ensure_ascii=False))
-    assert size <= OLD_TOOL_CHARS * 0.75 + 800, size  # the plan's target, about a quarter less, plus calendar_rule (#38)
+    assert size <= OLD_TOOL_CHARS * 0.75 + 800 + 700, size  # the plan's target, about a quarter less, plus calendar_rule (#38) and todo (#43)
+
+
+def test_a_todo_is_drafted_and_checked_and_nothing_is_written(tmp_path, monkeypatch):
+    """Request #43: "add todo …" becomes a draft for the owner's tap; the chat itself never touches the list."""
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class R:
+        content = [B(type="tool_use", name="todo", input={"text": "replace car AirTag battery + tire pump", "due": "", "reply": "Drafted it; tap Add."})]
+    p = chat._parse_all(R())
+    assert p["todo"] == {"text": "replace car AirTag battery + tire pump", "due": ""} and p["text"] == "Drafted it; tap Add."
+    assert chat.todo_draft(p["todo"]) == {"text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
+    assert chat.todo_draft({"text": "  renew   the badge ", "due": "2026-12-10"}) == {"text": "renew the badge", "due": "2026-12-10", "when": "Thu Dec 10"}
+    assert chat.todo_draft({"text": " ", "due": ""})["error"] == "say what to add"
+    assert "couldn't read the day" in chat.todo_draft({"text": "x", "due": "next week"})["error"]
+    assert chat.todo_draft(None) is None and len(chat.todo_draft({"text": "x" * 900})["text"]) == chat.TODO_MAX
+    r = chat.MockChat().reply([], [{"role": "user", "content": "todo: 2026-12-10 renew the badge"}])
+    assert r.todo == {"text": "renew the badge", "due": "2026-12-10"}
+    assert chat.MockChat().reply([], [{"role": "user", "content": "todo: replace the AirTag battery"}]).todo == {"text": "replace the AirTag battery", "due": ""}
 
 
 def test_every_old_action_through_the_merged_tools(tmp_path):

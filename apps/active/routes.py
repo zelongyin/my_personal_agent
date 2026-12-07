@@ -13,11 +13,17 @@ router = APIRouter()
 
 
 @router.post("/api/active/drafts/{message_id}/{kind}")
-def draft_done(message_id: int, kind: str, login: str = Depends(owner_login), c=Depends(conn)):
-    """The owner answered a draft in the active chat (saved it, or Not now): it stops being shown again."""
+def draft_done(message_id: int, kind: str, saved: bool = False, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner answered a draft in the active chat (saved it, or Not now): it stops being shown again. `saved` on a
+    to-do draft (the list's own route has just added it) leaves a house line, from the kept draft, so the next answer knows."""
     if kind not in store.DRAFT_KINDS:
         raise HTTPException(404, "no such draft kind")
-    return {"ok": store.resolve_draft(c, message_id, kind)}
+    d, parent = store.pending_draft(c, message_id, kind) if saved and kind == "todo_draft" else (None, None)
+    ok = store.resolve_draft(c, message_id, kind)
+    if ok and d and d.get("text"):
+        store.add_message(c, "house", f"Added to the owner's to-do list: “{d['text']}”" + (f", due {d['due']}" if d.get("due") else "") + ".",
+                          parent_id=parent)
+    return {"ok": ok}
 
 
 class ClearIn(BaseModel):

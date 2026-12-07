@@ -4,7 +4,7 @@ title: To-do
 purpose: Keep the owner's to-do list as one markdown file they edit line by line.
 status: standard
 trigger:
-  owner: [an edit on the To-do page]
+  owner: [an edit on the To-do page, a tap on Add under a to-do item the owl drafted in the chat]
 sources:
   owner's list: {origin: owner, access: "data/todo.md"}
 goal: none

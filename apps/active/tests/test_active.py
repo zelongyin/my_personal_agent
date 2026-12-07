@@ -860,6 +860,26 @@ def test_the_owl_drafts_a_reminder_and_keeps_it_until_a_tap(conn, monkeypatch):
     assert store.resolve_draft(conn, out["message_id"], "reminder_draft")
 
 
+def test_the_owl_drafts_a_todo_and_says_so_once_it_is_added(conn, monkeypatch):
+    """Request #43: the draft is kept with the answer; the owner's Add (the list's own route) then tells the drafts
+    route it was saved, which leaves a house line from the kept draft. Not now leaves none."""
+    from core.db import kv_set
+    kv_set(conn, "active.enabled", "1")
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    out = reply.say(conn, "todo: replace car AirTag battery + tire pump", dry=True)
+    assert out["todo_draft"] == {"text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
+    assert store.pending_draft(conn, out["message_id"], "todo_draft")[0]["text"].startswith("replace car AirTag")
+    from apps.active import routes
+    assert routes.draft_done(out["message_id"], "todo_draft", saved=True, login="o", c=conn) == {"ok": True}
+    last = store.state(conn)["messages"][-1]
+    assert last["role"] == "house" and last["text"] == "Added to the owner's to-do list: “replace car AirTag battery + tire pump”."
+    assert routes.draft_done(out["message_id"], "todo_draft", saved=True, login="o", c=conn) == {"ok": False}  # once
+    again = reply.say(conn, "todo: 2026-12-10 renew the badge", dry=True)
+    n = len(store.state(conn)["messages"])
+    assert routes.draft_done(again["message_id"], "todo_draft", login="o", c=conn) == {"ok": True}  # Not now
+    assert len(store.state(conn)["messages"]) == n
+
+
 def test_the_owners_pick_of_voice_reaches_looks_and_answers(conn, monkeypatch):
     """Settings, Agent, Voice: the pick goes into the look's prompt and the answer's context, and plain adds nothing."""
     from apps.active import think
