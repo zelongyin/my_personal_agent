@@ -219,6 +219,19 @@ def post_new(m: PostIn, login: str = Depends(owner_login), via: str = Depends(en
     return feedview.dress(c, store.post(c, pid))
 
 
+class SpokenIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@router.post("/api/active/voice/clean")
+def voice_clean(m: SpokenIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The second pass on a spoken message: the phone heard `text`; Haiku fixes misheard names and lab words with the
+    house's own words (voice.py). It writes nothing but its cost; the owner still taps Send."""
+    from . import voice
+
+    return voice.clean(c, m.text)
+
+
 class CommentIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 

@@ -150,6 +150,17 @@
   .act-eye[aria-pressed=true] .off{display:block}
   .act-eye.has-new::after{content:"";position:absolute;top:.15rem;right:.15rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
   .c1>.brief.act.act-hidden{display:none}
+  /* the 🎤 beside a message box (listen.js; wiki/notes/owl-voice.md): red with a stop square while it listens */
+  .mic{display:grid;place-items:center;flex:none;width:2.25rem;min-height:2.25rem;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+  .mic[hidden]{display:none}
+  .mic svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mic.listening{background:var(--bad,#c0392b);color:#fff;animation:mic-pulse 1.2s ease-in-out infinite}
+  .mic.listening svg{display:none}
+  .mic.listening::after{content:"";width:.75rem;height:.75rem;border-radius:2px;background:currentColor}
+  .mic:disabled{opacity:.55}
+  @keyframes mic-pulse{50%{box-shadow:0 0 0 .35rem color-mix(in srgb,var(--bad,#c0392b) 30%,transparent)}}
+  @media (prefers-reduced-motion:reduce){.mic.listening{animation:none}}
+  .as-heard{all:unset;cursor:pointer;text-decoration:underline;font-weight:600}
   .bq-err{margin:.45rem 0 0;font-weight:600;overflow-wrap:anywhere}  /* a card's write that failed, said where the tap was */
   /* system lines (owner, 2026-11-14: "system lines, no message bubbles, very small font"): memory notes, trial notices */
   .brief.act .bq-log li.note{align-self:center;max-width:94%;margin:.05rem 0;padding:.05rem .4rem;border:0;border-radius:0;background:none;box-shadow:none;
@@ -189,6 +200,7 @@
     <form class="bq-form" id="brief-form" autocomplete="off">
       <label class="bq-pic" title="Show the owl a picture"><input type="file" id="brief-pic" accept="image/*" aria-label="Show the owl a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
       <textarea id="brief-q" class="grow" name="q" rows="1" placeholder="Message the owl…" maxlength="2000" aria-label="Message the agent"></textarea>
+      <button type="button" class="mic bq-mic" data-listen-for="brief-q" data-listen-status="brief-chat-note" hidden aria-label="Speak your message" aria-pressed="false" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
       <button type="submit" class="toggle" id="brief-send">Send</button>
     </form>
     <p class="small muted bq-foot" id="brief-chat-note"></p>

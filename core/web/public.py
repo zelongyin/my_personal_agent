@@ -33,10 +33,11 @@ READS = (
     "/api/profile", "/api/push/devices", "/api/push/key", "/api/push/log", "/api/schedules", "/api/signals",
     "/api/sources", "/api/suggestions", "/api/taste/proposal", "/api/timeline", "/api/todo", "/api/wiki/recipes/{}",
 )
-# The writes the public entrance carries: the owl's chat, a post and a comment for the owl, a Board reply, a ticket.
+# The writes the public entrance carries: the owl's chat, a post and a comment for the owl, a Board reply, a ticket,
+# and the second pass on a spoken message (it writes only its cost).
 WRITES = (
     ("POST", "/api/active/say"), ("POST", "/api/active/posts"), ("POST", "/api/active/posts/{}/comment"),
-    ("POST", "/api/board/{}"), ("POST", "/api/tickets"),
+    ("POST", "/api/board/{}"), ("POST", "/api/tickets"), ("POST", "/api/active/voice/clean"),
 )
 
 

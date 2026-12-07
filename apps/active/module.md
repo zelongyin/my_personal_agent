@@ -12,7 +12,7 @@ sources:
   web: {origin: outside, access: "Anthropic's web search and fetch, through a separate reader that sees no owner data (web.py)"}
 goal:
   does: "Decide what new data is worth telling you, and fold your ratings into its notes"
-  prompt: [prompts/think.v5.md, prompts/distill.v1.md, prompts/route.v1.md]
+  prompt: [prompts/think.v5.md, prompts/distill.v1.md, prompts/route.v1.md, prompts/voice.v1.md]
   tools: none
   output: JSON checked with pydantic, then the word, topic and repeat guards
 record:
@@ -44,13 +44,14 @@ routes:
   - GET /api/active/feed
   - POST /api/active/feed
   - POST /api/active/posts
+  - POST /api/active/voice/clean
   - GET /api/active/posts/{post_id}
   - POST /api/active/posts/{post_id}/comment
   - POST /api/active/posts/{post_id}/act
   - POST /api/active/posts/{post_id}/done
 budget: {day_usd: 0.30, replies_day_usd: 1.00, web_day_usd: 0.50, trial_usd: 3.00}
 notes: [wiki/notes/active-agent.md, wiki/notes/home-feed.md, wiki/notes/owl-reading.md, wiki/notes/owl-voices.md,
-  wiki/notes/active-agent-context-trim.md, wiki/notes/owl-trial-report.md]
+  wiki/notes/active-agent-context-trim.md, wiki/notes/owl-trial-report.md, wiki/notes/owl-voice.md]
 flow:
   - wait: "Wakes when another piece finishes a run, and every 5 minutes"
   - signal: "Also hears the morning briefing, and says it in the chat"
