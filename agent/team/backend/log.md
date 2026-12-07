@@ -517,3 +517,9 @@
 **Why:** the owner's pick of Cloudflare Access (relayed by the architect, note b3e4db7) and the owner's "yes proceed with your suggestion A".
 **Open:** the unit files ops/systemd/pa-public.service and pa-tunnel.service: auto mode refused them, they wait for the owner's own yes (pa-units would enable and start any [Install] card). config/settings.yaml's public block waits for the owner's values. Slack via core/connector.py next (read tools only). The flight time-zone bug (inbox, 11-28).
 **Owner said:** "yes proceed with your suggestion A"
+
+## 2026-12-07 · back end ("261114 back end 2"): the mic's stop did nothing
+**Did:** listen.js finishes a session on the page's side: stop turns the button off at once, calls stop(), and after 1.2 s aborts and polishes what was heard (Safari may never fire end); errors and 8 s of silence end it with a reason; words are rebuilt from all results, spaced; each mic has its own status line (the chat's footer is redrawn on every refresh, which hid the old status). Tested against fake recognizers that never end, repeat results, hear nothing, or are refused. Reviewed /api/cdb/projects (read-only) into public.READS after the review test caught it.
+**Why:** the owner: "The voice speech function on the owl doesn't work, tapping stop has no response".
+**Open:** whether the home-screen app on the owner's iPhone gets the microphone at all; the status line now says which failure it is. The flight time-zone bug (inbox, 11-28).
+**Owner said:** "The voice speech function on the owl doesn't work, tapping stop has no response"
