@@ -414,3 +414,9 @@
 **Why:** The owner asked for symbols to tell tools and sections apart at a glance.
 **Open:** Photo thumbnails stay off; they need Pillow (Board `sop-photos-size`) and say less than a symbol. The write-back question still waits for the owner's yes.
 **Owner said:** "Can you add more symbols to the index page, different tools and sections to visualize"; picked "B".
+
+## 2026-12-07 · architect — a public sign-in, posted for review; Pillow added
+**Did:** Posted Board `public-portal` for the owner to review: agent.<their domain> in any browser, a Google sign-in, normal use only. Recommended Cloudflare Access through a tunnel, with Tailscale Funnel plus a sign-in proxy as the alternative that keeps traffic private. Either way the public entrance must ignore `Tailscale-User-Login` and check the gate's signed token on every page and call, because the static site has no check of its own today (`core/auth.py` guards the API only). Answered and closed `sop-account-lines`. Added Pillow 13.0.0 on the owner's yes to `sop-photos-size`; the 39 photos already on disk are not re-fetched, so shrinking them is handed to resource.
+**Why:** The owner wants to reach the house from a new device without Tailscale; they approved Pillow and kept the account lines on 2026-12-05.
+**Open:** The owner's pick on the portal; then a design note, an amended hard-rule line in CLAUDE.md, a cloudflared service with its token in `.env`, and the token check (backend). The photo shrink; then close `sop-photos-size`.
+**Owner said:** "I start from a new device and I wanted to just open a browser and type agent.myname.com and log in. Then I'm able to use my agent or interact with it. It's probably better so that all public door, there is no way to send a fatal attack or something." "The agent portal will just be like for more normal use, just for me to check the messages or send the agent house messages." On Pillow: "Yes". On the account lines: "That's fine".

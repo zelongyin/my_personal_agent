@@ -58,16 +58,12 @@ items:
     'on': '2026-12-05'
     now: true
     at: '20:06'
-- id: sop-account-lines
-  title: Your SOP's account lines show on Lab
-  text: The Ox-gen page shows the account lines from your document. Keep them there, or remove them from the doc and they
-    leave the house within the hour.
+- id: public-portal
+  title: Sign in from any browser
+  text: Open agent.<your domain> in any browser, sign in with Google, and read and message the house, with no Tailscale on
+    the device.
   who: owner
   role: architect
-  since: '2026-12-04'
-  note: The pages are private, never in the public build, and the copy stays outside git.
-  replies:
-  - text: That’s fine
-    'on': '2026-12-05'
-    now: true
-    at: '20:08'
+  since: '2026-12-07'
+  note: 'Normal use only, as you asked: big changes stay in Claude Code or SSH. My pick is Cloudflare Access: your own domain
+    and free, but Cloudflare sees the traffic. Tailscale Funnel keeps it private, on the ts.net address.'
