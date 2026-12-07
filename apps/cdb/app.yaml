@@ -1,5 +1,5 @@
 name: cdb
-title: Chips
+title: CDB
 schedule: "hourly at :20, 07:00-23:00"   # the owner's lab hours; about 30 reads of a lab mate's server per run
 entry: apps.cdb.run:main
 pages:

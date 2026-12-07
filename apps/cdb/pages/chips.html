@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Chips · {{ agent_name }}{% endblock %}
+{% block title %}CDB · {{ agent_name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}chips.css"><meta name="pa-keep" content="{{ sig }}">{% endblock %}
 {% macro last(r) %}{% if r.last %}<span class="ch-last"><b>{{ r.last.title }}</b> · {{ r.last.day }}</span>{% else %}<span class="ch-last muted">No steps yet</span>{% endif %}{% endmacro %}
 {% block body %}
-<h1>Chips</h1>
+<h1>CDB</h1>
 <div class="ch-bar">
   <label class="ch-pick"><span class="vh">Project</span>
     <select id="ch-proj" aria-label="Project">

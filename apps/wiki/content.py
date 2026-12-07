@@ -43,7 +43,7 @@ BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
 FRIDGES_TAB = {"key": "fridges", "label": "Fridges", "section": "lab", "href": "fridges.html"}  # apps/fridges: the lab's cryostats
 SOP_TAB = {"key": "sop", "label": "SOP", "section": "lab", "href": "sop.html"}  # apps/gdocs: the owner's nanofab SOP
-CHIPS_TAB = {"key": "chips", "label": "Chips", "section": "lab", "href": "chips.html"}  # apps/cdb: the lab's chip database, read only
+CHIPS_TAB = {"key": "chips", "label": "CDB", "section": "lab", "href": "chips.html"}  # apps/cdb: the lab's chip database, read only
 
 
 

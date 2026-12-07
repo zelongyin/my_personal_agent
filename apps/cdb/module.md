@@ -1,6 +1,6 @@
 ---
 name: cdb
-title: Chips
+title: CDB
 purpose: Show the owner's chips from the lab's fabrication database.
 status: standard
 phase: trial
@@ -19,7 +19,7 @@ routes:
   - POST /api/cdb/projects
 emits: {}
 listens: {}
-shows: [Lab, Chips]
+shows: [Lab, CDB]
 notes: [wiki/notes/cdb-chips.md]
 budget: {run_cost_cap_usd: 0}
 flow:
