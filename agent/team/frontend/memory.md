@@ -27,3 +27,4 @@
 - Resume: base.html sends a fresh session's Home to pa.last (2 h, 12 h with meta pa-keep); a pa-keep page reloads only when its meta hash changes.
 - 2026-12-06: PDF.js 4.10.38 vendored in apps/gdocs/static/vendor (owner's yes); pinned, ask before upgrading.
 - 2026-12-06 (round #12): app.js reports each page open to POST api/pieces/seen (use counts for Dev, Furniture, core/phases.py); keep it first-party and silent on failure.
+- apps/cdb (Chips, Lab): read-only cdb mirror; builds its own pages on its timer (not in FURNITURE_BUILDERS); token CDB_TOKEN in .env (owner's).

@@ -299,3 +299,9 @@
 - Why: request #44 (piece phases, "how much you used each lately").
 - Open: the Trials and workhorses list on Dev, Furniture and the to-do card were not screenshot-checked in the seven styles in this round.
 - Owner said: as quoted in the request.
+
+## 2026-12-07 — cdb piece: Chips on Lab
+- Did: new piece apps/cdb (read-only): hourly 07–23 at :20 reads KESTREL's nodes (/api/nodes/recent) and each one's get_history into data/cdb/snapshot.json, builds chips.html (in progress, then by last step, twins folded) and chip-<id>.html (planned on top, steps by day, fields, notes, "with" chips, links into cdb). Lab tab Chips (apps/wiki/content.py CHIPS_TAB). Not in FURNITURE_BUILDERS (no new frame debt): the run builds its pages; meta pa-keep sig. Timer pa-cdb on via pa-units. Design note wiki/notes/cdb-chips.md. Lab memory regex now covers sop/chips pages.
+- Why: owner asked to connect the lab mate's fab database and render content live in Lab.
+- Open: the token is not in .env (my append was refused; .env is the owner's); Board cdb-token has the command. The owner pasted the token in chat; suggested a fresh one. Writing (owl drafts → owner taps → cdb proposal) is a later piece.
+- Owner said: "You can proceed and see if you can render some content live (lab section somewhere)."
