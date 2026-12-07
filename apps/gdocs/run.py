@@ -49,6 +49,21 @@ def note_parts(slug: str, root: Path | None = None) -> dict:
     return meta
 
 
+def rename_images(slug: str, renamed: dict[str, str], root: Path | None = None) -> None:
+    """Follow a picture that changed format. Its object id is what the page and the hash key on, so renaming
+    the file moves the picture without marking its tool as changed."""
+    if not renamed:
+        return
+    meta = gcopy.last(slug, root)
+    images = meta.get("images") or {}
+    changed = {oid: renamed[name] for oid, name in images.items() if name in renamed}
+    if not changed:
+        return
+    meta["images"] = {**images, **changed}
+    f = gcopy.folder(slug, root) / "copy.json"
+    f.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def note_failure(slug: str, why: str, root: Path | None = None, now: dt.datetime | None = None) -> None:
     """Write onto the last copy why the newest one failed, so the page can say so. The copy itself is untouched."""
     meta = gcopy.last(slug, root)
@@ -86,12 +101,13 @@ def one(doc_cfg: dict, limits: dict, root: Path | None = None, reader=None) -> d
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="no connector run; rebuild from the copy on disk")
+    ap.add_argument("--shrink", action="store_true", help="only resize the pictures already copied, then rebuild")
     ap.add_argument("--only", default=None, help="one document, by slug")
     ap.add_argument("--force", action="store_true", help="run even when the schedule is paused")
     ap.add_argument("--db", default=None)
     ap.add_argument("--site", default=None)
     args = ap.parse_args(argv)
-    if not args.dry and not args.force and not schedules.enabled(SCHEDULE):
+    if not args.dry and not args.shrink and not args.force and not schedules.enabled(SCHEDULE):
         print("gdocs: paused in Settings")
         return 0
     conn = db.connect(args.db)
@@ -102,9 +118,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.only and not docs:
         print(f"gdocs: no document with slug {args.only!r} in config/gdocs.yaml", file=sys.stderr)
         return 2
-    run_id = runs.start(conn, APP, "dry" if args.dry else "hourly")
+    run_id = runs.start(conn, APP, "shrink" if args.shrink else "dry" if args.dry else "hourly")
     status, errors, spent = "ok", [], {"n": 0, "cost_usd": 0.0, "tokens_in": 0, "tokens_out": 0}
-    if not args.dry:
+    for d in docs:                                   # local, free and idempotent: no network, no connector read
+        slug = str(d.get("slug") or "")
+        n, was, now, renamed = gcopy.shrink_on_disk(gcopy.folder(slug, None) / "img", limits)
+        if n:
+            rename_images(slug, renamed)
+            log(f"  {slug}: resized {n} pictures, {was / 1e6:.1f} MB to {now / 1e6:.1f} MB")
+    if not args.dry and not args.shrink:
         for d in docs:
             got = one(d, limits)
             for k in spent:

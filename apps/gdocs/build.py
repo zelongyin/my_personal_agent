@@ -230,9 +230,20 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         if pics.is_dir():
             dest = priv / "img"
             dest.mkdir(parents=True, exist_ok=True)
+            keep: set[str] = set()
             for f in pics.iterdir():                 # the page loads them from the private site, not from Google
-                if f.is_file() and not (dest / f.name).exists():
-                    shutil.copy2(f, dest / f.name)
+                if not f.is_file():
+                    continue
+                # follow the source rather than only filling a gap: a picture that was resized in place has the
+                # same name, and the site kept serving the old full-size one until this compared them
+                here = dest / f.name
+                src = f.stat()
+                keep.add(f.name)
+                if not here.exists() or here.stat().st_size != src.st_size or here.stat().st_mtime < src.st_mtime:
+                    shutil.copy2(f, here)
+            for stale in dest.iterdir():             # a picture the document dropped, or one that changed format
+                if stale.is_file() and stale.name not in keep:
+                    stale.unlink()
         for key, f in local.items():  # the owner's copies of linked Drive files, served beside the pages
             dest = priv / "files" / (key[3:] + "/" if key.startswith("id:") else "") / f.name
             if not dest.exists() or dest.stat().st_size != f.stat().st_size:

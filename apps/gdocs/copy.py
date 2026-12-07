@@ -118,8 +118,10 @@ def shrink(blob: bytes, ext: str, width: int) -> bytes:
         return blob
     try:
         im = Image.open(io.BytesIO(blob))
-        if im.width <= width:
+        if im.width <= width and ext not in ("jpg", "jpeg"):
             return blob
+        if im.width <= width and ext in ("jpg", "jpeg") and im.format == "JPEG":
+            return blob                               # already a JPEG at or under the width: never re-encode
         im = im.convert("RGB") if ext in ("jpg", "jpeg") and im.mode not in ("RGB", "L") else im
         im.thumbnail((width, width * 8), Image.LANCZOS)
         buf = io.BytesIO()
@@ -128,6 +130,66 @@ def shrink(blob: bytes, ext: str, width: int) -> bytes:
         return buf.getvalue() if buf.tell() < len(blob) else blob
     except Exception:  # noqa: BLE001 - a picture Pillow cannot read is kept as it came
         return blob
+
+
+PHOTO_COLOURS = 4096      # above this a PNG is a photograph, not a screenshot or line art
+
+
+def is_photo(im) -> bool:
+    """True when a PNG holds a photograph: no transparency to lose, and more colours than any screenshot has.
+    Three of the SOP's pictures are photographs saved as PNG, which costs about ten times what JPEG would."""
+    if im.mode in ("RGBA", "LA", "P") and "transparency" in getattr(im, "info", {}):
+        return False
+    if im.mode in ("RGBA", "LA"):
+        return False
+    return (im.convert("RGB").getcolors(maxcolors=PHOTO_COLOURS) or []) == []
+
+
+def shrink_on_disk(folder: Path, limits: dict) -> tuple[int, int, int, dict[str, str]]:
+    """Resize pictures already copied, which were kept full size before Pillow was a dependency.
+
+    Local work: no network and no connector read. Returns (how many changed, bytes before, bytes after,
+    {old name: new name}) — a photograph saved as PNG is rewritten as JPEG, which changes its name but never
+    its object id, so no tool is marked as changed. Running it again does nothing: a picture already at or
+    under the width is left alone, the rewrite is kept only when it is smaller, and a JPEG is never re-encoded.
+    """
+    width = int(limits.get("image_width", 1400))
+    done = before = after = 0
+    renamed: dict[str, str] = {}
+    if not folder.is_dir():
+        return 0, 0, 0, {}
+    try:
+        from PIL import Image
+    except ImportError:
+        return 0, 0, 0, {}
+    for f in sorted(folder.iterdir()):
+        if not f.is_file():
+            continue
+        was = f.stat().st_size
+        before += was
+        blob = f.read_bytes()
+        ext = kind(blob)
+        if not ext:
+            after += was
+            continue
+        small, out = shrink(blob, ext, width), f
+        if ext == "png":
+            try:
+                im = Image.open(io.BytesIO(blob))
+                if is_photo(im):                      # the wrong container for it; JPEG is right, not a compromise
+                    small, out = shrink(blob, "jpg", width), f.with_suffix(".jpg")
+            except Exception:  # noqa: BLE001 - a picture Pillow cannot read is left exactly as it came
+                small, out = blob, f
+        if len(small) < was:
+            out.write_bytes(small)
+            if out != f:
+                f.unlink()
+                renamed[f.name] = out.name
+            done += 1
+            after += out.stat().st_size
+        else:
+            after += was
+    return done, before, after, renamed
 
 
 def fetch_images(urls: dict[str, str], into: Path, limits: dict, have: dict[str, str] | None = None,

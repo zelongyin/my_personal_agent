@@ -427,3 +427,16 @@ never said. I had written the same invention in three more places, `module.md` a
 reworded all four. One of those lines was also stale, describing tool buttons that the contents page replaced.
 **Owner said** "SOP and top bar slightly thinner" and "edit in google doc is the same in every page - try
 abbreviate into an icon and put it on top right corner".
+
+## 2026-12-07 — the SOP's photographs are resized
+**Did** `copy.shrink_on_disk` resizes pictures already copied, which were kept full size before Pillow was a
+dependency: 27.6 MB to 10.5 MB over 39 photographs, median 243 KB, nothing over 563 KB. `--shrink` runs it
+alone and every run does it anyway; it is local, free and idempotent. `build.py` now copies a picture when its
+source has changed rather than only when it is missing, and removes one the source no longer has.
+**Why** The owner answered Yes on Board `sop-photos-size`; Pillow landed in b175fd3 but nothing shrank, because
+both the fetch and the site copy skipped anything already present.
+**Open** Nothing. Two things worth knowing. Resizing alone only reached 18.8 MB: three of the pictures were
+photographs saved as PNG, which costs about ten times what JPEG does, and rewriting those got the rest. The
+test for it is more colours than any screenshot has and no transparency, so screenshots and anything with
+clear parts stay PNG. A rewrite changes the file name but never the object id, which is what the page and the
+hash key on, so no tool is marked changed; `run.rename_images` moves the name in `copy.json`.

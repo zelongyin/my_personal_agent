@@ -2,6 +2,7 @@
 a connector run, so `core.connector.read` is always faked."""
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
@@ -577,3 +578,89 @@ def test_the_edit_link_is_an_icon_in_the_corner_not_a_sentence_on_every_page(tmp
     assert f"{DOC_ID}/edit#heading=h.oxgen" in bar              # still this part, not the top of the doc
     assert page.count("Edit this part in Google Docs") == 2     # the title and the screen-reader label only
     assert "<p class=\"sub\">" not in page                      # nothing is dated, so no empty line
+
+
+# --- shrinking what is already on disk -------------------------------------------------------------------------
+
+def photo_bytes(w, h, fmt="PNG", mode="RGB", seed=1):
+    """A picture with more distinct colours than any screenshot has, so it reads as a photograph."""
+    import random
+
+    from PIL import Image
+    rnd = random.Random(seed)
+    bands = 4 if mode == "RGBA" else 3
+    im = Image.frombytes(mode, (w, h), bytes(rnd.randrange(256) for _ in range(w * h * bands)))
+    buf = io.BytesIO()
+    im.save(buf, fmt)
+    return buf.getvalue()
+
+
+def test_a_wide_picture_already_on_disk_is_resized(tmp_path):
+    f = tmp_path / "kix.1.jpg"
+    f.write_bytes(photo_bytes(2048, 1536, "JPEG"))
+    was = f.stat().st_size
+    n, before, after, renamed = gcopy.shrink_on_disk(tmp_path, {"image_width": 400})
+    from PIL import Image
+    assert n == 1 and renamed == {} and after < before == was
+    assert Image.open(f).width == 400
+
+
+def test_running_the_shrink_again_does_nothing(tmp_path):
+    (tmp_path / "kix.1.jpg").write_bytes(photo_bytes(2048, 1536, "JPEG"))
+    gcopy.shrink_on_disk(tmp_path, {"image_width": 400})
+    stable = {p.name: p.stat().st_size for p in tmp_path.iterdir()}
+    n, before, after, renamed = gcopy.shrink_on_disk(tmp_path, {"image_width": 400})
+    assert n == 0 and renamed == {} and before == after
+    assert {p.name: p.stat().st_size for p in tmp_path.iterdir()} == stable
+
+
+def test_a_photograph_saved_as_png_becomes_a_jpeg(tmp_path):
+    """Three of the SOP's pictures were photographs in a PNG, which cost about ten times what JPEG does."""
+    f = tmp_path / "kix.1.png"
+    f.write_bytes(photo_bytes(900, 1200, "PNG"))
+    n, before, after, renamed = gcopy.shrink_on_disk(tmp_path, {"image_width": 1400})
+    assert renamed == {"kix.1.png": "kix.1.jpg"} and not f.exists()
+    assert (tmp_path / "kix.1.jpg").is_file() and after < before and n == 1
+
+
+def test_a_picture_with_transparency_stays_a_png(tmp_path):
+    f = tmp_path / "kix.1.png"
+    f.write_bytes(photo_bytes(900, 1200, "PNG", mode="RGBA"))
+    gcopy.shrink_on_disk(tmp_path, {"image_width": 1400})
+    assert f.is_file() and not (tmp_path / "kix.1.jpg").exists()   # JPEG would paint the clear parts black
+
+
+def test_a_screenshot_with_few_colours_stays_a_png(tmp_path):
+    from PIL import Image
+    im = Image.new("RGB", (900, 1200), (255, 255, 255))
+    for y in range(0, 1200, 3):
+        for x in range(900):
+            im.putpixel((x, y), (0, 0, 0))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    (tmp_path / "kix.1.png").write_bytes(buf.getvalue())
+    gcopy.shrink_on_disk(tmp_path, {"image_width": 1400})
+    assert (tmp_path / "kix.1.png").is_file() and not (tmp_path / "kix.1.jpg").exists()
+
+
+def test_a_renamed_picture_keeps_its_object_id_so_no_tool_is_marked_changed(tmp_path):
+    from apps.gdocs import run as grun
+    write_copy(tmp_path, images={"kix.1": "kix.1.png"})
+    grun.rename_images("sop", {"kix.1.png": "kix.1.jpg"}, root=tmp_path)
+    assert gcopy.last("sop", tmp_path)["images"] == {"kix.1": "kix.1.jpg"}
+
+
+def test_the_site_follows_a_picture_that_changed_and_drops_one_that_went(tmp_path):
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"), para({"inlineObjectElement": {"inlineObjectId": "kix.1"}})]
+    write_copy(tmp_path, document=doc(body, inline_objects=image_obj("kix.1")), images={"kix.1": "kix.1.jpg"})
+    pics = tmp_path / "sop" / "img"
+    pics.mkdir(parents=True)
+    (pics / "kix.1.jpg").write_bytes(b"\xff\xd8\xff" + b"a" * 2000)
+    (pics / "gone.jpg").write_bytes(b"\xff\xd8\xff" + b"b" * 50)
+    priv = build_site(tmp_path)
+    assert (priv / "img" / "gone.jpg").is_file()
+    (pics / "gone.jpg").unlink()                         # renamed by the shrink, or dropped from the document
+    (pics / "kix.1.jpg").write_bytes(b"\xff\xd8\xff" + b"c" * 40)   # rewritten in place, under the same name
+    priv = build_site(tmp_path)
+    assert priv.joinpath("img", "kix.1.jpg").stat().st_size == 43   # the site followed it, not just filled a gap
+    assert not (priv / "img" / "gone.jpg").exists()
