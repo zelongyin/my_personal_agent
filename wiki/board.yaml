@@ -4,20 +4,14 @@
 # Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
 #   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
-- id: cdb-token
-  title: 'Chips: add the cdb token'
-  text: Lab, Chips shows your KESTREL chips from cdb; paste your cdb token into .env so the hourly read keeps them fresh
-    (the first read used it once and did not save it, because .env is yours to edit).
+- id: cdb-kats-review
+  title: 'cdb: review the KATS proposals'
+  text: Two proposals wait in cdb's pending queue for your approval, drafted from your KATS fab logs, KATS01_v1 (23 steps) and
+    KATS01_v2 with quadrants A-D (26 steps); approve, edit or reject each step there.
   who: owner
   role: frontend
   since: 2026-12-07
-  note: 'The token was also pasted in a chat, so it sits in that session''s log on the server; a fresh one from cdb (⋯ → API tokens) is safer.'
-  commands:
-  - run: 'read -rsp "cdb token: " t && printf ''\nCDB_URL=https://linqs-cdb.dev\nCDB_TOKEN=%s\n'' "$t" >> ~/pa/.env && unset t && echo saved'
-    why: Asks for the token without showing it, and adds it to .env.
-  - run: 'sudo systemctl start pa-cdb.service || (cd ~/pa && uv run python -m apps.cdb.run)'
-    why: Reads cdb now instead of at the next :20.
-    optional: true
+  note: 'Ids p-20261207-050716 and p-20261207-050728. The test token is saved in .env; when testing ends, a fresh read-only token is safer, since this one was pasted in a chat.'
 - id: template-next
   title: Template track
   text: Template track next — systemd units templated for forks (waits for your go, it touches ops/systemd), a tier-0 test
