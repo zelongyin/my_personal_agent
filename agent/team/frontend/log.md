@@ -310,3 +310,8 @@
 - Did: CDB_TOKEN appended to .env (owner: "use the token I gave you, testing phase"; append only, never read). Chips: project menu (default KESTREL; add/remove read projects via owner-only GET/POST /api/cdb/projects writing config/cdb.yaml and starting a read); measured all 8 projects: 607 chips, 4.3 MB, 17 MB peak, 156 s. config/gdocs.yaml: kats01 (260715 KATS01 Fabrication), kats02 (261123 KATS02 Fabrication) on the SOP timer; linked from Chips via logs: in config/cdb.yaml. Sent two cdb proposals from the logs: p-20261207-050716 (KATS01_v1, wafer → quadrants A-D, M2 on A) and p-20261207-050728 (KATS01_v2 = S128 Ta wafer → A-D, junction run on B); requests/answers in data/cdb/writes/. data/cdb/fab/ drop folder (temporary; OneDrive long term).
 - Why: owner's request, 2026-12-07.
 - Open: the owner approves the proposals in cdb (Board cdb-kats-review). An empty older KATS01 wafer node exists in cdb, untouched. The gdocs pages call parts "tools" (SOP wording) for the KATS logs. gdocs now reads 3 docs per run (~$0.01, ~$0.15/day, under its $0.25 cap). tests/test_public.py needs the back end's uncommitted READS line for /api/cdb/projects.
+
+## 2026-12-07 — public entrance in the front end
+- Did: app.js guard (GET /api/entrance → html.pa-public, writes list; refused writes answer 403 locally with a note), base.html early class from sessionStorage, app.css hide list for refused controls; Board reply button reads "Post on the Board". Checked with a stubbed public answer.
+- Why: the back end opened agent.zelongyin.com (public entrance) and asked for the refused controls to be hidden.
+- Open: new write controls should join the app.css hide list (the guard still stops them).
