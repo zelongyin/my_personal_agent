@@ -18,6 +18,11 @@
 .fu-stats li{padding:.3rem .6rem;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.8125rem}
 .fu-stats .bad{border-color:var(--bad);color:var(--bad)}.fu-stats .ok{border-color:var(--ok);color:var(--ok)}
 .fu-chip{display:inline-block;margin-left:.4rem;padding:.05rem .45rem;border:1px solid var(--accent);border-radius:999px;font:600 .75rem/1.4 var(--ui);vertical-align:.15em;color:var(--accent)}
+.fu-ph{list-style:none;margin:0 0 .5rem;padding:0;display:grid;gap:.5rem}
+.fu-ph li{display:grid;gap:.15rem;padding:.7rem .95rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+.fu-ph li[data-off="1"]{opacity:.7}
+.fu-ph .fu-acts{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.fu-chip.ph.trial{border-style:dashed}.fu-chip.ph.off{border-color:var(--muted,currentColor);color:var(--muted,inherit)}
 .fu-chip.flagged{border-color:var(--bad);color:var(--bad)}.fu-chip.beta{border-style:dashed}
 .fu-debt{display:grid;gap:.5rem;margin:.6rem 0 1rem;padding:0;list-style:none}
 .fu-debt li{padding:.55rem .7rem;border-left:3px solid var(--bad);background:var(--card);border-radius:.4rem;font-size:.9375rem}

@@ -63,8 +63,14 @@ def paused() -> set[str]:
 
 
 def enabled(sid: str) -> bool:
-    """False when the owner paused this schedule in Settings. Unknown ids are enabled."""
-    return sid not in paused()
+    """False when the owner paused this schedule in Settings, or revoked the piece it belongs to on Dev, Furniture
+    (core/phases.py). Unknown ids are enabled; an id with no row here is read as the piece's own name."""
+    if sid in paused():
+        return False
+    from core import phases
+    e = next((x for x in REGISTRY if x["id"] == sid), None)
+    parts = str((e or {}).get("yaml") or "").split("/")
+    return not phases.off(parts[1] if len(parts) == 3 and parts[0] == "apps" else sid)
 
 
 def set_enabled(sid: str, on: bool) -> list[str]:

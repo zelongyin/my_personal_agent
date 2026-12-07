@@ -16,7 +16,7 @@ from pathlib import Path
 
 import httpx
 
-from core import db, runs
+from core import db, runs, schedules
 
 from . import fleet
 from .build import build, snapshot
@@ -51,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db", default=None)
     ap.add_argument("--site", default=None)
     args = ap.parse_args(argv)
+    if not args.dry and not schedules.enabled(APP):  # the owner revoked this piece on Dev, Furniture: nothing runs
+        print("fridges is switched off; nothing fetched")
+        return 0
     conn = db.connect(args.db)
     db.init(conn)
     c = fleet.cfg()

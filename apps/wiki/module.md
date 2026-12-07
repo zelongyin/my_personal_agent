@@ -3,6 +3,7 @@ name: wiki
 title: Wiki and Dev
 purpose: Render the house's written records as pages for the owner.
 status: standard
+phase: workhorse
 trigger:
   build: [every site build]
   signals: [page.written]
@@ -28,7 +29,7 @@ routes:
   - POST /api/wiki/recipes/{slug}
   - POST /api/wiki/recipes/{slug}/restore
 budget: {run_cost_cap_usd: 0}
-notes: [wiki/notes/furniture.md]
+notes: [wiki/notes/furniture.md, wiki/notes/piece-phases.md]
 flow:
   - wait: "On every site build, and when another piece says a page was written"
   - code: "Reads wiki/, the team's memory, every piece's module file and the house's history"

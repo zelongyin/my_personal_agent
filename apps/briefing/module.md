@@ -3,6 +3,7 @@ name: briefing
 title: Briefing and Agent chat
 purpose: Write the owner's morning briefing and answer them in the Agent chat.
 status: flagged
+phase: workhorse
 trigger:
   clock: "06:20"
   owner: [a message in the Agent chat]

@@ -13,6 +13,7 @@ def test_furniture_pages_render(tmp_path):
     assert {fdir / "index.html", fdir / "alpha.html", fdir / "beta.html", fdir / "gamma.html"} <= set(out)
     index = (fdir / "index.html").read_text()
     assert 'class="fu-map"' in index and 'class="on">Furniture' in index and "New since the list was made" in index
+    assert "Trials and workhorses" in index and 'data-piece="alpha" data-phase="trial" data-off="0"' in index  # no phase in the file: a trial
     assert "<code>runs</code>" in index  # the check's `code` spans become <code>
     alpha = (fdir / "alpha.html").read_text()
     assert 'class="fp-chart"' in alpha and 'popovertarget="pop-alpha-goal"' in alpha and 'id="pop-alpha-talks" popover' in alpha

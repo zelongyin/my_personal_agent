@@ -3,6 +3,7 @@ name: fridges
 title: Fridges
 purpose: Show the lab's cryostat fleet at a glance.
 status: standard
+phase: trial
 trigger:
   clock: "*:00/10"
 sources:

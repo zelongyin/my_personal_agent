@@ -3,6 +3,7 @@ name: mailbox
 title: Mail
 purpose: Sort the owner's mail by what matters to them.
 status: standard
+phase: workhorse
 trigger:
   clock: "*:00/5"
   owner: ["a mail rule saved or removed on the Mail page, or saved from the owl's card"]

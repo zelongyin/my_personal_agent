@@ -3,6 +3,7 @@ name: gdocs
 title: SOP
 purpose: Keep the owner's Google Doc readable on their phone.
 status: standard
+phase: trial
 trigger:
   clock: "hourly at :05, 07:00-23:00"
   listens: []

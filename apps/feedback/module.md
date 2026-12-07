@@ -3,6 +3,7 @@ name: feedback
 title: Feedback
 purpose: Show the owner every piece of feedback they gave, with where each went.
 status: flagged
+phase: workhorse
 trigger:
   owner: [opening the Feedback page]
 sources:

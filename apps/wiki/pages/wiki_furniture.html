@@ -29,6 +29,56 @@
   <li><i class="std"></i>A standard piece <i class="flag" style="margin-left:.8rem"></i>A flagged one, with its debt in the badge</li>
   <li>The frame sits in the middle. A faint line means it names that piece.</li>
 </ul>
+<h2>Trials and workhorses</h2>
+<p class="small muted">A new piece starts as a trial. Only your tap makes it a workhorse or revokes it. Revoking switches it off and keeps its code and data, so you can bring it back. Nothing is switched off or removed by itself. Use is the last {{ h.use_days }} days; page opens are counted from the day this list was added.</p>
+<ul class="fu-ph" id="fu-ph">
+  {% for p in h.phases %}
+  <li data-piece="{{ p.name }}" data-phase="{{ p.phase }}" data-off="{{ 1 if p.off else 0 }}" data-title="{{ p.title }}">
+    <b><a href="{{ p.name }}.html">{{ p.title }}</a><span class="fu-chip ph {{ 'off' if p.off else p.phase }}">{{ 'off' if p.off else p.phase }}</span></b>
+    <span class="small muted fu-use">{{ p.use.opens }} page opens · {{ p.use.taps }} taps · {{ p.use.runs }} runs{% if p.since %} · your call on {{ p.since }}{% endif %}</span>
+    <span class="fu-acts"></span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="small muted" id="fu-ph-note" role="status"></p>
+<script>
+(function () {
+  var list = document.getElementById("fu-ph"), note = document.getElementById("fu-ph-note");
+  var api = (document.body.dataset.root || "") + "api/";
+  var ASK = { workhorse: "Make {t} a workhorse?", revoked: "Revoke {t}? It is switched off: its clock stops and its own buttons stop answering. Its code and data stay, and you can bring it back here.", trial: "Put {t} back on trial, switched on?" };
+  function draw(li) {
+    var off = li.dataset.off === "1", ph = li.dataset.phase, chip = li.querySelector(".fu-chip"), acts = li.querySelector(".fu-acts");
+    chip.textContent = off ? "off" : ph; chip.className = "fu-chip ph " + (off ? "off" : ph);
+    var btns = off ? [["trial", "Bring back"]] : ph === "trial" ? [["workhorse", "Make it a workhorse"], ["revoked", "Revoke"]] : [["trial", "Back to trial"]];
+    acts.innerHTML = "";
+    btns.forEach(function (b) {
+      var x = document.createElement("button"); x.type = "button"; x.className = "toggle"; x.dataset.to = b[0]; x.textContent = b[1]; acts.appendChild(x);
+    });
+  }
+  function set(li, p) {
+    li.dataset.phase = p.phase; li.dataset.off = p.off ? "1" : "0"; draw(li);
+    if (p.use) li.querySelector(".fu-use").textContent = p.use.opens + " page opens · " + p.use.taps + " taps · " + li.querySelector(".fu-use").textContent.split(" · ")[2] + (p.since ? " · your call on " + p.since : "");
+  }
+  Array.prototype.forEach.call(list.children, draw);
+  fetch(api + "pieces").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return;
+    j.pieces.forEach(function (p) { var li = list.querySelector('li[data-piece="' + p.name + '"]'); if (li) set(li, p); });
+  }).catch(function () {});
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-to]"); if (!b) return;
+    var li = b.closest("li"), to = b.dataset.to;
+    if (!confirm(ASK[to].replace("{t}", li.dataset.title))) return;
+    b.disabled = true;
+    fetch(api + "pieces/" + li.dataset.piece + "/phase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error((x.j && typeof x.j.detail === "string" && x.j.detail) || "failed");
+        set(li, x.j); note.textContent = li.dataset.title + " is now " + (x.j.off ? "off" : "a " + x.j.phase) + ".";
+      })
+      .catch(function (err) { b.disabled = false; note.textContent = "Not changed: " + err.message; });
+  });
+})();
+</script>
 <h2>The pieces</h2>
 <div class="wk-list">
   {% for p in h.pieces %}

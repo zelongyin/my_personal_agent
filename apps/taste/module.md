@@ -2,7 +2,8 @@
 name: taste
 title: Taste
 purpose: Propose revisions of the owner's taste file from their votes, each line with its receipts.
-status: beta
+status: standard
+phase: trial
 trigger:
   owner: ["Propose under Dev, Feedback, Taste", "python -m apps.taste.run"]
 sources:

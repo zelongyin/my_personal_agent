@@ -1196,10 +1196,58 @@ def timeline(login: str = Depends(owner_login), c=Depends(conn), limit: int = 30
     return events
 
 
-def include_piece(target: FastAPI, router) -> None:
+# ---- piece phases (core/phases.py): trial or workhorse, moved only by the owner's tap on Dev, Furniture --------------
+
+class PhaseIn(BaseModel):
+    to: str = Field(pattern="^(workhorse|revoked|trial)$")
+
+
+class SeenIn(BaseModel):
+    path: str = Field(min_length=1, max_length=300)
+
+
+@app.get("/api/pieces")
+def pieces_list(login: str = Depends(owner_login), c=Depends(conn)):
+    """Every piece with its phase (trial or workhorse, off when revoked) and how much the owner used it lately."""
+    from core import phases
+    return {"pieces": phases.listing(c), "days": phases.USE_DAYS}
+
+
+@app.post("/api/pieces/seen")
+def pieces_seen(m: SeenIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner opened a page: counted for the piece that declares it (app.yaml `pages`), nothing else is kept."""
+    from core import phases
+    piece = phases.piece_of(m.path)
+    if piece:
+        phases.used(c, piece, "opens")
+    return {"ok": True}
+
+
+@app.post("/api/pieces/{name}/phase")
+def pieces_phase(name: str, m: PhaseIn, login: str = Depends(owner_login), c=Depends(conn)):
+    """The owner's tap: promote a trial to a workhorse, revoke a trial (off, code and data kept), or put one back on trial."""
+    from core import phases
+    try:
+        return {"name": name, **phases.change(c, name, m.to)}
+    except phases.PhaseError as e:
+        raise HTTPException(404 if str(e) == "no such piece" else 409, str(e)) from e
+
+
+def _piece_gate(piece: str):
+    def gate(request: Request, c=Depends(conn)):
+        from core import phases
+        if phases.state(c, piece)["off"]:
+            raise HTTPException(409, f"{piece} is switched off: you revoked it on Dev, Furniture, and can bring it back there")
+        if request.method != "GET":
+            phases.used(c, piece, "taps")
+    return gate
+
+
+def include_piece(target: FastAPI, router, piece: str | None = None) -> None:
     """Mount one piece's routes behind the frame's own owner check, so a piece that forgets Depends(owner_login) is
-    still closed to anyone else (FastAPI runs the check once a request either way)."""
-    target.include_router(router, dependencies=[Depends(owner_login)])
+    still closed to anyone else (FastAPI runs the check once a request either way). With `piece`, its routes also
+    answer 409 while the owner has it revoked, and each tap on them is counted as use (core/phases.py)."""
+    target.include_router(router, dependencies=[Depends(owner_login)] + ([Depends(_piece_gate(piece))] if piece else []))
 
 
 def _mount_piece_routes() -> None:
@@ -1211,7 +1259,7 @@ def _mount_piece_routes() -> None:
     from core.config import ROOT
     for d in sorted((ROOT / "apps").iterdir()):
         if (d / "routes.py").is_file():
-            include_piece(app, importlib.import_module(f"apps.{d.name}.routes").router)
+            include_piece(app, importlib.import_module(f"apps.{d.name}.routes").router, d.name)
 
 
 _mount_piece_routes()

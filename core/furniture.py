@@ -27,6 +27,7 @@ DEBT = APPS / "debt.yaml"
 
 FIELDS = ("name", "purpose", "status", "trigger", "sources", "goal", "record", "acts", "emits", "listens", "shows", "budget")
 STATUSES = ("standard", "beta", "flagged", "retiring")
+PHASES = ("trial", "workhorse")  # the phase a piece started as; the owner's taps since are in the record (core/phases.py)
 GATES = ("tap", "contained")
 MODES = ("draft", "contained")
 ORIGINS = ("owner", "house", "outside")
@@ -288,6 +289,8 @@ def check_piece(p: dict, owners: dict[str, list[str]], known: set[str] | None = 
         out.append(_v(name, "name-mismatch", str(h["name"])))
     if h.get("status") and h["status"] not in STATUSES:
         out.append(_v(name, "bad-field", "status"))
+    if h.get("phase") and h["phase"] not in PHASES:  # no phase at all reads as trial: a new piece starts as one
+        out.append(_v(name, "bad-field", "phase"))
     purpose = str(h.get("purpose") or "").strip()
     if purpose and len(re.findall(r"[.!?](?:\s|$)", purpose)) > 1:
         out.append(_v(name, "bad-field", "purpose (more than one sentence)"))
@@ -686,6 +689,7 @@ def house(apps: Path = APPS, core: Path = CORE, schema: Path = SCHEMA, debt_path
         p["outside"] = reach.get(p["name"], [])
         p["acts"] = _acts((p["module"] or {}).get("acts"))
         p["status"] = (p["module"] or {}).get("status") or "flagged"
+        p["phase"] = (p["module"] or {}).get("phase") if (p["module"] or {}).get("phase") in PHASES else "trial"
     entries = load_debt(debt_path)
     by_key = {_entry_key(e): e for e in entries}
     debts = [v for v in found if v["level"] == "debt"]

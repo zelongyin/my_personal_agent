@@ -3,6 +3,7 @@ name: games
 title: Games
 purpose: Offer a game of Minesweeper on the phone.
 status: standard
+phase: workhorse
 trigger:
   owner: [opening the Games page]
 sources: {}

@@ -3,6 +3,7 @@ name: markets
 title: Markets
 purpose: Track the watchlist's daily prices, with the usual indicators.
 status: standard
+phase: workhorse
 trigger:
   clock: "14:30"
 sources:

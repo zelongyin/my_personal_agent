@@ -3,6 +3,7 @@ name: todo
 title: To-do
 purpose: Keep the owner's to-do list as one markdown file they edit line by line.
 status: standard
+phase: workhorse
 trigger:
   owner: [an edit on the To-do page, a tap on Add under a to-do item the owl drafted in the chat]
 sources:

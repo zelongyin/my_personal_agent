@@ -3,6 +3,7 @@ name: calendar
 title: Calendar
 purpose: Keep the owner's calendars in the house, each event ranked by their policy.
 status: flagged
+phase: workhorse
 trigger:
   clock: "*:05/15"
   signals: [event.found]

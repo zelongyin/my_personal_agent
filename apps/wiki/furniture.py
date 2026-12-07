@@ -9,7 +9,7 @@ import re
 import sqlite3
 from html import escape
 
-from core import furniture
+from core import furniture, phases
 
 W = 360  # the map is 360 wide, the width of a phone
 
@@ -395,6 +395,16 @@ def view(conn: sqlite3.Connection | None = None, **paths) -> dict:
         p["settings"] = settings(p)
         p["cost"] = spend.get(p["name"])
         p["clock_words"] = furniture.clock_words(p["app"].get("schedule"))
+    # phases (core/phases.py): the owner's taps win over the file's starting phase; use = page opens, taps and runs lately
+    live = {x["name"]: x for x in phases.listing(conn)}
+    ran = costs(conn, h, days=phases.USE_DAYS)
+    for p in h["pieces"]:
+        st = live.get(p["name"]) or {}
+        p["phase"], p["off"], p["since"] = st.get("phase") or p["phase"], bool(st.get("off")), st.get("since")
+        u = st.get("use") or {}
+        p["use"] = {"opens": u.get("opens", 0), "taps": u.get("taps", 0), "runs": (ran.get(p["name"]) or {}).get("runs", 0)}
+    h["phases"] = sorted(h["pieces"], key=lambda p: (p["phase"] != "trial", -(p["use"]["opens"] + p["use"]["taps"]), p["title"]))
+    h["use_days"] = phases.USE_DAYS
     h["map"] = house_map(h)
     h["groups"] = by_rule(h["debt"])
     h["new"] = [v for v in h["debt"] if v.get("state") == "new"]

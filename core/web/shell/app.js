@@ -21,6 +21,18 @@
   document.addEventListener("submit", (e) => setTimeout(() => { if (e.target.querySelectorAll) e.target.querySelectorAll("textarea.grow").forEach(fit); }, 0), true);
 })();
 
+// Use counts for Dev, Furniture (core/phases.py): each page open tells the house which page it was, once, so every
+// piece can be listed with how much it was used lately. Only the page's own address is sent, and only to the house.
+(function () {
+  try {
+    const root = document.body.dataset.root || "";
+    const base = new URL(root || "./", location.href).pathname;
+    if (!location.pathname.startsWith(base) || !/^https?:$/.test(location.protocol)) return;
+    fetch(root + "api/pieces/seen", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ path: "/" + location.pathname.slice(base.length) }) }).catch(function () {});
+  } catch (e) { /* never in the page's way */ }
+})();
+
 // Text from mail or a calendar, shown as light markdown: paragraphs, bullets, numbered lists, quotes, rules, headings,
 // **bold**, links (long ones shortened). Everything is escaped first; nothing in the text becomes markup on its own.
 window.paRich = function (text) {

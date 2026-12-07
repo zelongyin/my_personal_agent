@@ -3,6 +3,7 @@ name: digest
 title: Daily digest
 purpose: Bring in the day's reading, ranked by the owner's taste.
 status: standard
+phase: workhorse
 trigger:
   clock: "06:00"
   signals: [links.found]

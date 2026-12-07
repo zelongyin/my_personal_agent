@@ -3,6 +3,7 @@ name: board
 title: Board and Ideas
 purpose: Hold what the house wants from the owner, with their answers.
 status: standard
+phase: workhorse
 trigger:
   owner: [a reply, a yes or a no in the app]
 sources:

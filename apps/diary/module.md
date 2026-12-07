@@ -3,6 +3,7 @@ name: diary
 title: Diary
 purpose: Write a short entry about the house's week every Sunday night.
 status: standard
+phase: workhorse
 trigger:
   clock: "23:30"   # nightly timer; with app.yaml cadence: weekly only Sunday writes
 sources:

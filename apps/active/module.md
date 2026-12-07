@@ -3,6 +3,7 @@ name: active
 title: Active owl
 purpose: Speak up in the Home chat when new data in the record deserves the owner's attention.
 status: standard
+phase: workhorse
 trigger:
   clock: a loop inside pa-api, a look every 5 minutes and after each finished run
   owner: [a message in the chat, a rating]
