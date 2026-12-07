@@ -67,10 +67,9 @@ because eight hues cannot be made colourblind-distinct as a set when any two may
 caps that at three. These eight clear the adjacent-pair gates and group a section's rows. They never carry
 meaning on their own.
 
-On photographs: a thumbnail of the tool's first picture was tried and does not work today. The copies are the
-document's originals, around 2,048 px and half a megabyte each, so thirteen thumbnails cost six megabytes to
-draw thirteen squares of 22 px, and at that size a photograph of a tool is an indistinct rectangle. It would
-need the resized copies that Pillow would produce, and even then the symbols say more.
+On photographs: a thumbnail of the tool's first picture was tried and does not read. At 22 px a photograph of
+a tool is an indistinct rectangle, and the symbol says more. The weight objection has since gone, because the
+pictures are resized now, but the legibility one has not.
 
 ## The bar on a tool page
 
@@ -103,6 +102,25 @@ The owner wrote the document, but it is still fetched content and it is handled 
 The search index sits in the page as JSON inside a script tag, so every `</` in it is escaped to `<\/`. An HTML parser ends a script element at the first `</script`, wherever it appears, including inside a string.
 
 Pictures are kept only when their own first bytes say PNG, JPEG, GIF or WebP, never from the URL and never from a content type the server claims. An SVG is never kept: it can carry script. They are fetched in the same minute as the read, because a Docs `contentUri` stops working after about half an hour, and a picture the copy did not keep is left out of the page rather than linked to Google, where it would be a broken image within the hour. Pillow shrinks anything wider than 1,400 px; without Pillow the full picture is kept rather than none.
+
+## The pictures
+
+The copies were the document's own originals: 39 photographs at up to 2,048 px, 27.6 MB in all. They are
+resized to 1,400 px as they are fetched now, and the ones copied before Pillow was a dependency were resized
+in place, 27.6 MB to 10.5 MB, a median of 243 KB with nothing over 563 KB. A tool page with three photographs
+costs about a megabyte, and only the pictures scrolled to are fetched at all.
+
+Resizing alone reached 18.8 MB. Three of the pictures were photographs saved as PNG, which costs about ten
+times what JPEG does for the same picture, and rewriting those got the rest. That is a format decision rather
+than a quality one, and the test for it is narrow: more colours than any screenshot has, and no transparency
+to lose. A screenshot of a tool's software stays PNG, and so does anything with clear parts, which JPEG would
+paint black. A rewritten picture changes its file name but never its object id, which is what the page and the
+hash key on, so a tool is never marked as changed by it.
+
+The pass is local work, no network and no connector read, and running it again does nothing: a picture at or
+under the width is left alone, a rewrite is kept only when it is actually smaller, and a JPEG is never
+re-encoded. The site's copy of a picture follows its source now rather than merely filling a gap, and a
+picture the source no longer has is removed from the site.
 
 ## When the copy fails
 
