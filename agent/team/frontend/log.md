@@ -315,3 +315,7 @@
 - Did: app.js guard (GET /api/entrance → html.pa-public, writes list; refused writes answer 403 locally with a note), base.html early class from sessionStorage, app.css hide list for refused controls; Board reply button reads "Post on the Board". Checked with a stubbed public answer.
 - Why: the back end opened agent.zelongyin.com (public entrance) and asked for the refused controls to be hidden.
 - Open: new write controls should join the app.css hide list (the guard still stops them).
+
+## 2026-12-07 — KATS approved; Chips renamed CDB
+- Did: owner approved both KATS proposals (closed in cdb); KATS01_v1/_A-D and KATS01_v2/_A-D read in (KESTREL 36 nodes). Lab tab Chips → CDB (label, heading, titles, back link; addresses unchanged). Board item cdb-kats-review closed.
+- Open: owner to decide whether Dev › Board (same Board and Ideas as the lab Board button) stays.
