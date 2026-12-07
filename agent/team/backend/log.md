@@ -523,3 +523,9 @@
 **Why:** the owner: "The voice speech function on the owl doesn't work, tapping stop has no response".
 **Open:** whether the home-screen app on the owner's iPhone gets the microphone at all; the status line now says which failure it is. The flight time-zone bug (inbox, 11-28).
 **Owner said:** "The voice speech function on the owl doesn't work, tapping stop has no response"
+
+## 2026-12-07 · back end ("261114 back end 2"): the public sign-in goes live
+**Did:** With the owner's own yes ("Yes on both, and email correct"): config/settings.yaml public block (team zelongyin, the AUD tag they sent, their address, https://agent.zelongyin.com; Cloudflare serves the team's 2 keys), ops/systemd/pa-public.service and pa-tunnel.service installed and started by pa-units (both active, the tunnel holds 4 connections). Walked the owner through Cloudflare's new menus: One-time PIN and Google as identity providers, the Access app, the tunnel's published route (corrected https → http://127.0.0.1:8090). From outside, agent.zelongyin.com now answers 302 to Access's login; locally, no pass is 403. Writing .env was blocked for me; the owner added the token. Board item public-entrance-yes closed; the architect and front end told.
+**Why:** the owner's setup of the public portal, wiki/notes/public-portal.md.
+**Open:** the owner's first signed-in visit from the phone; refreshing the tunnel token, which passed through chat once; the architect's CLAUDE.md hard-rule line; the front end hiding refused controls on the public entrance. The flight time-zone bug (inbox, 11-28).
+**Owner said:** "Yes on both, and email correct. Also just ran the commands on ssh."
