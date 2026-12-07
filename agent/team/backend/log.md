@@ -529,3 +529,9 @@
 **Why:** the owner's setup of the public portal, wiki/notes/public-portal.md.
 **Open:** the owner's first signed-in visit from the phone; refreshing the tunnel token, which passed through chat once; the architect's CLAUDE.md hard-rule line; the front end hiding refused controls on the public entrance. The flight time-zone bug (inbox, 11-28).
 **Owner said:** "Yes on both, and email correct. Also just ran the commands on ssh."
+
+## 2026-12-07 · back end ("261114 back end 2"): no posts on a new device
+**Did:** The owner's first signed-in visit through agent.zelongyin.com worked, but showed no posts: on a browser new to the owl's mode, briefing.js puts the chat in the lab after the feed loads, so feed.js's setup() gave up and hid the chat. feed.js now sets up and opens the posts on pa:active. Checked fresh browsers with the chat on time and 1.5 s late (8 cards, panel open). The entrance's log showed every script and the feed at 200; the only refusals were POST /api/pieces/seen, which the front end now answers locally on public.
+**Why:** the owner: "Worked - woooo! Why is there no agent's tweets?"
+**Open:** refreshing the tunnel token (passed through chat once). The flight time-zone bug (inbox, 11-28).
+**Owner said:** "Worked - woooo! Why is there no agent's tweets?"
