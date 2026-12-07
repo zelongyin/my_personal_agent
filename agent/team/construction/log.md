@@ -158,3 +158,10 @@
 **Why:** Back end's note on owner Board tickets; the owner's "check if the claude connector works"; the furniture check's note that the feedback piece had no design note (constitution rule 2).
 **Open:** The Board listener for tickets waits on the back end. Slack, Zoom and the research connectors wait on the owner's sign-in.
 **Owner said:** "check if the claude connector works."
+
+## 2026-12-06 · construction (build round #12, restart of #11): the todo draft tool
+**Read first:** shared, construction memory and handoffs (from the brief). Nothing stale. Round #11 failed only because no handoff went into the resource log (it touched apps/games/module.md); its commits no longer applied and were redone by hand.
+**Did:** `7c523ec` apps/briefing/chat.py: twelfth tool `todo` (draft: text, due), `Reply.todo`, `todo_draft()` (cleaned, 300 characters, a readable day or an error, writes nothing), mock `todo:`; chat.v4.md names it and says it only adds; the card `todoCard` in briefing.js (also drawn in post threads through paCards), a failed Add is said on the card. Tool-text bound raised by 700. `ca28bbe` only adds `phase: workhorse` to apps/feedback/module.md.
+**Why:** request #43.
+**Open:** none. The builder here cannot run `git cherry-pick`, `git apply`, `git checkout <id> -- path` or `sed -i`; `git show <id>:path > path` works for new files.
+**Owner said:** "Yes file the request"; summary and check as quoted in the brief.

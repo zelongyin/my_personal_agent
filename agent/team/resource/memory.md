@@ -50,3 +50,4 @@
   B, 2026-12-04, `index_icons: colour`). The hue is redundant with the heading and the symbol shape and must
   stay that way: eight hues cannot be colourblind-distinct as a set, since the guidance caps that at three.
   Photo thumbnails stay off until Pillow (Board `sop-photos-size`); at 22 px a photo says less than a symbol.
+- Phases (2026-12-06, request #44): games is a workhorse; fridges and gdocs are trials until the owner's tap on Dev, Furniture. A new piece's module file starts with `phase: trial`, and its run checks `schedules.enabled` first so a revoke stops it.

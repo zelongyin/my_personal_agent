@@ -409,3 +409,9 @@ target, the sticky bar is 3.5 rem, the tool's number moved into the title and th
 paragraphs with a stray glyph; "remove the recently opened panel"; "make the SOP back button bigger".
 **Open** Nothing. Stripping the marker moved Raith EBPG's hash, so I refreshed the stored baseline without
 dating anything: a rendering change of ours must never read as the owner editing their document.
+
+## 2026-12-06 — phases on the resource pieces (construction round #12)
+**Read first** Shared and resource memory, last handoffs (from the brief). Nothing stale.
+**Did** `ca28bbe`: `phase: workhorse` in apps/games/module.md; fridges and the SOP copy (gdocs) start as trials, `phase: trial`. The fridges run now stops at its first line when the owner has revoked the piece (`schedules.enabled`), like the gdocs run already did for a pause. No game, feed or source changed.
+**Why** Request #44: each piece is a trial or a workhorse, and only the owner's tap promotes or revokes.
+**Open** Nothing. Whether fridges and the SOP become workhorses is the owner's tap on Dev, Furniture.

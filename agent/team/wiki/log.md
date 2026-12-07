@@ -93,3 +93,10 @@
 **Why:** the owner: "Display error on mobile".
 **Open:** confirm on the phone; Chromium cannot reproduce the Safari sizing.
 **Owner said:** "Display error on mobile".
+
+## 2026-12-06 · wiki (construction round #12, restart of #11)
+**Read first:** shared and wiki memory, last handoffs (from the brief). Nothing stale.
+**Did:** `ca28bbe` Dev, Furniture gains "Trials and workhorses" above The pieces: every piece with its phase chip, page opens, taps and runs of the last 14 days, and the owner's buttons (Make it a workhorse, Revoke, Bring back, Back to trial; each asks once). `apps/wiki/furniture.view` fills `h.phases` from `core/phases.listing`; styles `.fu-ph` in _furniture_style.html; design note `wiki/notes/piece-phases.md` (group House), linked from the wiki's module file.
+**Why:** request #44.
+**Open:** the list is built into the page and refreshed from GET /api/pieces on open; not checked at 390 px in the seven styles in this round.
+**Owner said:** as quoted in the request.

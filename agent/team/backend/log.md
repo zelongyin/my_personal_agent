@@ -504,3 +504,10 @@
 **Why:** the owner: "The new tweet panel often takes a second to load (freeze in the background scene) when open up."
 **Open:** headless Chromium can't show iPhone compositing costs; the owner's phone is the test. The flight time-zone bug (inbox, 11-28).
 **Owner said:** "The new tweet panel often takes a second to load (freeze in the background scene) when open up"
+
+## 2026-12-06 · back end (construction round #12, restart of #11): to-do drafts in the owl's chat, piece phases
+**Read first:** shared, back end memory and handoffs (from the brief). Nothing stale; round #11's commits (017d4a1, b483283) did not apply, so they were redone by hand on today's code.
+**Did:** `7c523ec` (#43): draft kind `todo_draft` in apps/active/store.py with `pending_draft`; the drafts route takes `?saved=1` and leaves a house line "Added to the owner's to-do list: …" from the kept draft; the card's Add calls the to-do piece's own POST /api/todo. `ca28bbe` (#44): `core/phases.py` (phase from the module file, the owner's taps in kv `phase.<piece>`, use counts in kv `use.<piece>.<day>`), routes GET /api/pieces, POST /api/pieces/{name}/phase, POST /api/pieces/seen; `schedules.enabled()` is also false for a revoked piece; `include_piece(app, router, piece)` answers 409 for a revoked piece's own routes and counts taps; `phase:` in all 15 module files (taste, fridges, gdocs trials; taste's status beta became standard, as the standard says); the fridges run checks `schedules.enabled` first.
+**Why:** requests #43 and #44.
+**Open:** routes still in the frame's api.py and signals to a revoked piece are not stopped; page opens count from deploy day. After deploy: restart pa-api (Deploy does it), ask the owl "Add todo replace car AirTag battery + tire pump", tap Add.
+**Owner said:** as quoted in the requests.

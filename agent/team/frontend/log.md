@@ -292,3 +292,10 @@
 - Did: app.js tab swipe ignores touches while any dialog[open] (PDF viewer, event boxes, sheets).
 - Why: owner: disable left/right page swipe in PDF mode.
 - Open: none.
+
+## 2026-12-06 — page opens are counted (construction round #12)
+- Read first: shared and front end memory, last handoffs (from the brief); nothing stale.
+- Did: `ca28bbe` core/web/shell/app.js: each page load POSTs its own address once to api/pieces/seen (keepalive, errors swallowed), so Dev, Furniture can show use per piece. Nothing else in the shell changed; the to-do card (`7c523ec`) reuses the draft card classes and `.bq-err`.
+- Why: request #44 (piece phases, "how much you used each lately").
+- Open: the Trials and workhorses list on Dev, Furniture and the to-do card were not screenshot-checked in the seven styles in this round.
+- Owner said: as quoted in the request.
