@@ -71,3 +71,8 @@ web:
     density: regular             # compact | regular | airy
     theme: auto                  # auto (follow the phone) | light | dark
     font: grotesk                # "" = each style's own | grotesk (Archivo, as in Swiss) | serif | legible | phone
+public:                          # the public sign-in behind Cloudflare Access (wiki/notes/public-portal.md); none of these is a secret
+  team: zelongyin                # https://zelongyin.cloudflareaccess.com
+  aud: 5db7bdbae267eadc0213e423c1e1ae8e187fc6cef6a52346af930268b4e8e46d   # the Access application's AUD tag
+  owner_email: zelongy2000@gmail.com   # the one address the Access policy lets in
+  origin: https://agent.zelongyin.com
