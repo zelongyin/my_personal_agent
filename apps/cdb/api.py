@@ -1,0 +1,154 @@
+"""Read cdb, the lab's chip-fabrication database, over its HTTP API (https://linqs-cdb.dev/api/v1/skill), and shape
+what was read for the Chips pages. Read only: this piece sends no write, so nothing lands in cdb's review queue.
+
+The token is CDB_TOKEN in .env (the owner made it in cdb, ⋯ → API tokens); it expires after at most 90 days, and a
+401 then says so on the page.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+import time
+from pathlib import Path
+
+import httpx
+import yaml
+
+from core.config import ROOT
+
+CFG = ROOT / "config" / "cdb.yaml"
+SNAPSHOT = ROOT / "data" / "cdb" / "snapshot.json"
+USER_AGENT = "pa-cdb/0.1 (personal lab dashboard; self-hosted; read-only)"  # honest about who it is (CLAUDE.md)
+
+
+def cfg(path: Path | None = None) -> dict:
+    path = path or CFG
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+
+
+def client(token: str, timeout: float = 30.0, transport=None) -> httpx.Client:
+    return httpx.Client(timeout=timeout, transport=transport, headers={
+        "User-Agent": USER_AGENT, "Accept": "application/json", "Authorization": f"Bearer {token}"})
+
+
+def _call(http: httpx.Client, method: str, url: str, **kw) -> dict:
+    for attempt in range(3):  # cdb answers 429 when asked too fast: wait, then go slower (its own rule)
+        r = http.request(method, url, **kw)
+        if r.status_code != 429:
+            break
+        time.sleep(5 * (attempt + 1))
+    if r.status_code == 401:
+        raise PermissionError("cdb refused the token (401): it may have expired; make a new one in cdb, ⋯ → API tokens")
+    r.raise_for_status()
+    return r.json()
+
+
+def op(http: httpx.Client, base: str, name: str, args: dict) -> dict:
+    return (_call(http, "POST", f"{base}/api/v1/ops/{name}", json=args) or {}).get("result") or {}
+
+
+def fetch(http: httpx.Client, base: str, projects: list[str]) -> dict:
+    """The projects' nodes (wafers, pieces, chips) with each one's whole process history."""
+    nodes: dict[str, dict] = {}
+    for p in projects:
+        off = 0
+        while off is not None and off < 5000:
+            page = _call(http, "GET", f"{base}/api/nodes/recent", params={"projects": p, "limit": 200, "offset": off})
+            for n in page.get("nodes") or []:
+                nodes.setdefault(n["id"], n)
+            off = page.get("next_offset")
+    history = {}
+    for nid in nodes:
+        h = op(http, base, "get_history", {"node": nid, "limit": 1000})
+        history[nid] = h.get("history") or []
+        time.sleep(0.2)  # gentle on a lab mate's server
+    return {"nodes": list(nodes.values()), "history": history}
+
+
+# ---- shaping, for the pages -------------------------------------------------------------------------------------
+
+def pretty(t: str) -> str:
+    """dielectric_deposition → Dielectric deposition"""
+    t = (t or "").replace("_", " ").strip()
+    return t[:1].upper() + t[1:] if t else "Step"
+
+
+NODE_REF = re.compile(r"^(.*) \((n-[0-9a-z]+)\)$")
+
+
+def ref(s: str) -> tuple[str, str]:
+    """'MERLIN05_C (n-v7kgkh)' → ('MERLIN05_C', 'n-v7kgkh')"""
+    m = NODE_REF.match(s or "")
+    return (m.group(1), m.group(2)) if m else (s, "")
+
+
+def when(s: str | None) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(s) if s else None
+    except ValueError:
+        return None
+
+
+def day_text(d: dt.datetime | None, today: dt.date) -> str:
+    if not d:
+        return ""
+    if d.date() == today:
+        return "Today"
+    if d.date() == today - dt.timedelta(days=1):
+        return "Yesterday"
+    return d.strftime("%a %b %-d") + ("" if d.year == today.year else d.strftime(" %Y"))
+
+
+def steps_of(nid: str, hist: list[dict], today: dt.date) -> list[dict]:
+    """A node's steps for its page: done ones newest first, then the planned and started ones in their order."""
+    out = []
+    for s in hist:
+        d = when(s.get("date"))
+        others = [ref(x) for x in (s.get("inputs") or []) + (s.get("outputs") or [])] if s.get("kind") == "edge" else []
+        seen, mates = set(), []
+        for name, oid in others:
+            if oid and oid != nid and oid not in seen:
+                seen.add(oid)
+                mates.append({"name": name, "id": oid})
+        fields = [(k.replace("_", " "), str(v)) for k, v in (s.get("fields") or {}).items() if v not in (None, "")]
+        out.append({"id": s["id"], "kind": s.get("kind"), "type": s.get("type") or "", "title": pretty(s.get("type") or ""),
+                    "status": s.get("status") or "done", "date": d, "day": day_text(d, today),
+                    "time": d.strftime("%H:%M") if d and (d.hour or d.minute) else "", "fields": fields,
+                    "notes": (s.get("notes") or "").strip(), "with": mates, "order": s.get("order")})
+    done = sorted([s for s in out if s["status"] in ("done", "started")], key=lambda s: s["date"] or dt.datetime.min, reverse=True)
+    todo = sorted([s for s in out if s["status"] == "planned"], key=lambda s: (s["order"] is None, s["order"] or 0))
+    skipped = [s for s in out if s["status"] == "skipped"]
+    return todo + done + skipped
+
+
+def shape(snap: dict, today: dt.date) -> list[dict]:
+    """One row per node: its last step, its next planned one, and the nodes it shares its whole history with
+    (pieces processed together), so the list can fold them into one row."""
+    rows = []
+    for n in snap.get("nodes") or []:
+        hist = (snap.get("history") or {}).get(n["id"]) or []
+        steps = steps_of(n["id"], hist, today)
+        done = [s for s in steps if s["status"] in ("done", "started") and s["date"]]
+        last = max(done, key=lambda s: s["date"]) if done else None
+        rows.append({**n, "steps": steps, "last": last, "n_done": len(done),
+                     "next": next((s for s in steps if s["status"] in ("planned", "started")), None),
+                     "started": any(s["status"] == "started" for s in steps),
+                     "sig": tuple(sorted(s["id"] for s in hist)), "active": last["date"] if last else None})
+    rows.sort(key=lambda r: (r["active"] or dt.datetime.min, r["name"]), reverse=True)
+    return rows
+
+
+def fold(rows: list[dict]) -> list[dict]:
+    """Nodes with the very same history (a wafer's pieces, processed together) as one entry with `twins`."""
+    by: dict[tuple, dict] = {}
+    out = []
+    for r in rows:
+        k = r["sig"]
+        if k and k in by:
+            by[k]["twins"].append(r)
+            continue
+        r = {**r, "twins": []}
+        if k:
+            by[k] = r
+        out.append(r)
+    return out

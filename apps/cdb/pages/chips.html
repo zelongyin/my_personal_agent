@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Chips · {{ agent_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}chips.css"><meta name="pa-keep" content="{{ sig }}">{% endblock %}
+{% macro last(r) %}{% if r.last %}<span class="ch-last"><b>{{ r.last.title }}</b> · {{ r.last.day }}</span>{% else %}<span class="ch-last muted">No steps yet</span>{% endif %}{% endmacro %}
+{% block body %}
+<h1>Chips</h1>
+<p class="sub">{{ projects|join(', ') }} in the lab's chip database · {{ n }} wafer{{ '' if n == 1 else 's' }} and chips{% if synced %} · read {{ synced }}{% endif %}</p>
+{% if error %}<p class="ch-err">The last read failed: {{ error }}. This is the copy from before.</p>{% endif %}
+{% if not rows %}<p class="empty">Nothing read yet. The first read runs within the hour.</p>{% endif %}
+
+{% if busy %}
+<h2 class="ch-h">In progress</h2>
+<ol class="ch-list">
+  {% for r in busy %}<li><a class="ch-row busy" href="{{ root }}chip-{{ r.id }}.html">
+    <span class="ch-top"><b class="ch-nm">{{ r.name }}</b><span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
+    <span class="ch-next"><i class="ch-dot{{ ' on' if r.next.status == 'started' }}"></i>{{ 'Doing' if r.next.status == 'started' else 'Next' }}: <b>{{ r.next.title }}</b></span>
+    {{ last(r) }}
+  </a></li>{% endfor %}
+</ol>
+{% endif %}
+
+{% if rows %}
+<h2 class="ch-h">By last step</h2>
+<ol class="ch-list">
+  {% for r in rows %}<li><a class="ch-row" href="{{ root }}chip-{{ r.id }}.html">
+    <span class="ch-top"><b class="ch-nm">{{ r.name }}</b>{% if r.twins %}<span class="ch-tw">+{{ r.twins|length }}</span>{% endif %}<span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
+    {% if r.twins %}<span class="ch-twn">with {{ r.twins|map(attribute='name')|join(', ') }}</span>{% endif %}
+    <span class="ch-meta">{{ last(r) }}<span class="ch-n">{{ r.n_done }} step{{ '' if r.n_done == 1 else 's' }}</span></span>
+  </a></li>{% endfor %}
+</ol>
+{% endif %}
+<p class="stats">Read only, every hour from 07:00 to 23:00. To record a step, use cdb itself{% if cdb %}: <a href="{{ cdb }}/" target="_blank" rel="noopener">open cdb</a>{% endif %}.</p>
+{% endblock %}
+{% block footer %}Private. Read from the lab's chip database with your token; nothing here is ever published.{% endblock %}

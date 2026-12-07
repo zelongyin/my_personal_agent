@@ -43,12 +43,13 @@ BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
 FRIDGES_TAB = {"key": "fridges", "label": "Fridges", "section": "lab", "href": "fridges.html"}  # apps/fridges: the lab's cryostats
 SOP_TAB = {"key": "sop", "label": "SOP", "section": "lab", "href": "sop.html"}  # apps/gdocs: the owner's nanofab SOP
+CHIPS_TAB = {"key": "chips", "label": "Chips", "section": "lab", "href": "chips.html"}  # apps/cdb: the lab's chip database, read only
 
 
 
 def lab_row(tabs: list[dict]) -> list[dict]:
     """The Lab section's tab row: the cryostat fleet first (it is the live one), then the Lab kinds, then the SOP."""
-    return [FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB]
+    return [FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB]
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:

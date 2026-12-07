@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ r.name }} · Chips · {{ agent_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}chips.css"><meta name="pa-keep" content="{{ sig }}">{% endblock %}
+{% block body %}
+<nav class="ch-crumb"><a class="up" href="{{ root }}chips.html">‹ Chips</a>{% if cdb %}<a class="ch-open" href="{{ cdb }}/entry/{{ r.id }}" target="_blank" rel="noopener">Open in cdb ↗</a>{% endif %}</nav>
+<h1 class="ch-title">{{ r.name }}</h1>
+<p class="sub">{{ r.type|replace('_', ' ') }}{% if r.projects %} · {{ r.projects|join(', ') }}{% endif %}{% if r.location %} · {{ r.location }}{% endif %} · {{ r.n_done }} step{{ '' if r.n_done == 1 else 's' }} done</p>
+{% if twins %}<p class="ch-twins">Same history as {% for t in twins %}<a href="{{ root }}chip-{{ t.id }}.html">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+{% if not r.steps %}<p class="empty">No steps recorded.</p>{% endif %}
+<ol class="ch-tl">
+{% set ns = namespace(day='') %}
+{% for s in r.steps %}
+  {% if s.status == 'planned' %}{% set head = 'Planned' %}{% elif s.status == 'skipped' %}{% set head = 'Skipped' %}{% else %}{% set head = s.day or 'Undated' %}{% endif %}
+  {% if head != ns.day %}{% set ns.day = head %}<li class="ch-day{{ ' plan' if s.status == 'planned' }}">{{ head }}</li>{% endif %}
+  <li class="ch-st {{ s.kind }} {{ s.status }}">
+    <details{% if loop.index <= 3 or s.status in ('planned', 'started') %} open{% endif %}>
+      <summary>
+        <i class="ch-ic" aria-hidden="true">{% if s.kind == 'char' %}<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>{% else %}<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>{% endif %}</i>
+        <span class="ch-sh"><b>{{ s.title }}{% if s.status == 'started' %}<em class="ch-badge on">in progress</em>{% elif s.status == 'planned' %}<em class="ch-badge">planned</em>{% endif %}</b>
+          <small>{{ 'Measurement' if s.kind == 'char' else 'Process' }}{% if s.time %} · {{ s.time }}{% endif %}{% for f in s.fields if f[0] == 'tool' %} · {{ f[1] }}{% endfor %}</small></span>
+      </summary>
+      {% if s.fields %}<dl class="ch-f">{% for k, v in s.fields if k != 'tool' %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>{% endif %}
+      {% if s.notes %}<p class="ch-notes">{{ s.notes }}</p>{% endif %}
+      {% if s.with %}<p class="ch-with">With {% for m in s.with %}{% if m.id in known %}<a href="{{ root }}chip-{{ m.id }}.html">{{ m.name }}</a>{% else %}{{ m.name }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+      {% if cdb %}<a class="ch-src" href="{{ cdb }}/entry/{{ s.id }}" target="_blank" rel="noopener">{{ s.id }} ↗</a>{% endif %}
+    </details>
+  </li>
+{% endfor %}
+</ol>
+{% endblock %}
+{% block footer %}Private. Read from the lab's chip database; change it in cdb itself.{% endblock %}

@@ -491,9 +491,9 @@ window.paAppearance = (function () {
   const DEV_PAGES = ["feedback.html", "board.html"];  // Dev pages that live outside dev/ (Feedback is Dev's first page)
   // the key is bumped whenever pages move between sections, so a remembered page from before the move is dropped
   // (2026-12-04: recipes moved from Wiki to Lab, and the Wiki button kept opening a stub that forwards to Lab)
-  const LAB_PAGES = ["fridges.html"];  // Lab pages that live outside lab/
-  const KEY = "pa.sect2.", owns = (sec, p) => sec === "agent" ? !/^(wiki|dev|lab)\//.test(p) && !DEV_PAGES.includes(p) && !LAB_PAGES.includes(p)
-    : sec === "dev" ? p.startsWith("dev/") || DEV_PAGES.includes(p) : sec === "lab" ? p.startsWith("lab/") || LAB_PAGES.includes(p) : p.startsWith(sec + "/");
+  const LAB_PAGES = /^(fridges|sop(-[^/]+)?|chips|chip-[^/]+)\.html$/;  // Lab pages that live outside lab/: Fridges, SOP, Chips
+  const KEY = "pa.sect2.", owns = (sec, p) => sec === "agent" ? !/^(wiki|dev|lab)\//.test(p) && !DEV_PAGES.includes(p) && !LAB_PAGES.test(p)
+    : sec === "dev" ? p.startsWith("dev/") || DEV_PAGES.includes(p) : sec === "lab" ? p.startsWith("lab/") || LAB_PAGES.test(p) : p.startsWith(sec + "/");
   if (cur && here && !here.includes("days/") && owns(cur.dataset.section, here)) { try { localStorage.setItem(KEY + cur.dataset.section, here); } catch (e) {} }
   bar.querySelectorAll("a[data-section]").forEach((a) => {
     if (a === cur) return;

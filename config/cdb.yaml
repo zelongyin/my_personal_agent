@@ -1,0 +1,3 @@
+# cdb, the lab's chip-fabrication database (a lab mate's service; owner, 2026-12-07). apps/cdb reads it, never writes.
+base_url: https://linqs-cdb.dev
+projects: [KESTREL]          # the projects whose chips the Chips page shows (the token may read every project)

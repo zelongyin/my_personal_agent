@@ -1,0 +1,14 @@
+name: cdb
+title: Chips
+schedule: "hourly at :20, 07:00-23:00"   # the owner's lab hours; about 30 reads of a lab mate's server per run
+entry: apps.cdb.run:main
+pages:
+  - route: /chips.html                   # private only: the lab's fabrication records
+    template: pages/chips.html
+    private_only: true
+  - route: /chip-<node>.html
+    template: pages/chip.html
+    private_only: true
+config: config/cdb.yaml
+budgets:
+  run_cost_cap_usd: 0                    # no model calls

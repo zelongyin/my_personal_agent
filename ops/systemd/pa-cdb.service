@@ -1,0 +1,13 @@
+[Unit]
+Description=pa cdb: read the lab's chip database and rebuild the Chips pages
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zelong
+WorkingDirectory=/home/zelong/pa
+EnvironmentFile=/home/zelong/pa/.env
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.cdb.run
+TimeoutStartSec=600
+Nice=10

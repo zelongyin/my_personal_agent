@@ -1,0 +1,46 @@
+---
+name: cdb
+title: Chips
+purpose: Show the owner's chips from the lab's fabrication database.
+status: standard
+phase: trial
+trigger:
+  clock: "hourly at :20, 07:00-23:00"
+sources:
+  chip database: {origin: outside, access: "linqs-cdb.dev, a lab mate's service, its own HTTP API with the owner's token, read-only use"}
+goal: none
+record:
+  owns: []
+  reads: [config/cdb.yaml, data/cdb/snapshot.json]
+  frame: [runs]
+acts: []
+emits: {}
+listens: {}
+shows: [Lab, Chips]
+notes: [wiki/notes/cdb-chips.md]
+budget: {run_cost_cap_usd: 0}
+flow:
+  - fetch: "Every hour in lab hours, reads the project's wafers and chips, then each one's process history"
+  - save: "Keeps the last reading in a file, so a site build does no network work"
+  - show: "Lays the chips out on the Lab tab: work in progress first, then by last step, and a page per chip"
+---
+
+## What it is for
+
+The lab records its fabrication in cdb, a chip database a lab mate runs: every wafer, piece and chip, each
+process step with its tool and recipe, and each measurement. The owner wanted that inside their own house,
+read on the phone beside the SOPs. This reads the owner's project (KESTREL in `config/cdb.yaml`) and lays it out:
+the chips with a planned or started step first, then every chip by its last step, and one page per chip with its
+whole history, newest first, planned steps on top.
+
+## How it decides
+
+No model. The frame does not build these pages: the hourly run does, after its read, and each page carries a
+fingerprint of its content so an open page reloads only when its chips changed. Pieces that share their whole history (a wafer diced and processed together) fold into one row with
+a count. A step's blank fields are left out. A failed read keeps the last good copy and says why at the top.
+
+## Its limits
+
+Read only: this piece sends no write, so nothing lands in cdb's review queue. Writing (the owl drafting a step
+from a note for the owner to send) would be a later piece with its own tap. The token is `CDB_TOKEN` in `.env`;
+cdb makes every token expire within 90 days, and a refused token shows on the page.

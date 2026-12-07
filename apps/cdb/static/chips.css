@@ -1,0 +1,48 @@
+/* The Chips pages (apps/cdb, owner 2026-12-07): the lab's chip database, read only, laid out for a phone */
+.ch-err{padding:.55rem .75rem;border:1px solid color-mix(in oklab,var(--bad) 45%,var(--line));border-radius:.7rem;background:color-mix(in oklab,var(--bad) 8%,var(--card));font-size:.875rem}
+.ch-h{margin:1.1rem 0 .45rem;font:700 .8125rem/1.2 var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ch-list{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.ch-row{display:grid;gap:.2rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.8rem;background:var(--card);color:var(--fg);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.ch-row:active{transform:scale(.995)}
+.ch-row.busy{border-color:color-mix(in oklab,var(--accent) 45%,var(--line))}
+.ch-top{display:flex;align-items:baseline;gap:.45rem;min-width:0}
+.ch-nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 .9875rem/1.25 var(--ui)}
+.ch-tw{flex:none;padding:0 .4rem;border-radius:999px;background:var(--soft,var(--bg));color:var(--muted);font:600 .6875rem/1.5 var(--ui)}
+.ch-ty{flex:none;margin-left:auto;color:var(--muted);font:500 .75rem/1.2 var(--ui)}
+.ch-twn{color:var(--muted);font:500 .75rem/1.3 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-meta{display:flex;align-items:baseline;gap:.5rem}
+.ch-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:500 .8125rem/1.3 var(--ui)}
+.ch-last b{color:var(--fg);font-weight:600}
+.ch-n{flex:none;color:var(--muted);font:500 .75rem/1 var(--ui);font-variant-numeric:tabular-nums}
+.ch-next{display:flex;align-items:center;gap:.4rem;font:500 .875rem/1.3 var(--ui)}
+.ch-dot{flex:none;width:.5rem;height:.5rem;border-radius:50%;border:2px solid var(--accent)}
+.ch-dot.on{background:var(--accent)}
+.ch-crumb{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 0 .5rem}
+.ch-crumb a{display:inline-flex;align-items:center;min-height:2.3rem;padding:0 .8rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);
+  font:600 .875rem/1 var(--ui);text-decoration:none}
+.ch-title{margin-bottom:.15rem;overflow-wrap:anywhere}
+.ch-twins{color:var(--muted);font-size:.875rem}
+.ch-twins a,.ch-with a{color:var(--accent)}
+.ch-tl{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.35rem}
+.ch-day{margin:.7rem 0 .1rem;color:var(--muted);font:700 .75rem/1.2 var(--ui);letter-spacing:.05em;text-transform:uppercase}
+.ch-day.plan{color:var(--accent)}
+.ch-st details{border:1px solid var(--line);border-radius:.8rem;background:var(--card)}
+.ch-st.planned details{border-style:dashed;background:transparent}
+.ch-st.started details{border-color:var(--accent)}
+.ch-st.skipped details{opacity:.55}
+.ch-st summary{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;cursor:pointer;list-style:none}
+.ch-st summary::-webkit-details-marker{display:none}
+.ch-ic{flex:none;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.5rem;background:color-mix(in oklab,var(--accent) 14%,var(--card));color:var(--accent)}
+.ch-st.char .ch-ic{background:color-mix(in oklab,#2f6fd6 14%,var(--card));color:#2f6fd6}
+.ch-ic svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ch-sh{flex:1;min-width:0;display:grid;gap:.05rem}
+.ch-sh b{font:650 .9375rem/1.25 var(--ui)}
+.ch-sh small{color:var(--muted);font:500 .75rem/1.3 var(--ui)}
+.ch-badge{margin-left:.4rem;padding:.05rem .45rem;border:1px dashed var(--accent);border-radius:999px;color:var(--accent);font:600 .6875rem/1.4 var(--ui);font-style:normal;vertical-align:.1em}
+.ch-badge.on{border-style:solid;background:var(--accent);color:var(--on-acc,#fff)}
+.ch-f{display:flex;flex-wrap:wrap;gap:.3rem;margin:0;padding:0 .7rem .5rem}
+.ch-f div{display:flex;gap:.3rem;max-width:100%;padding:.15rem .5rem;border-radius:.45rem;background:var(--soft,var(--bg));font:500 .75rem/1.35 var(--ui)}
+.ch-f dt{color:var(--muted)}.ch-f dd{margin:0;overflow-wrap:anywhere}
+.ch-notes{margin:0;padding:0 .75rem .55rem;white-space:pre-line;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.ch-with{margin:0;padding:0 .75rem .45rem;color:var(--muted);font:500 .75rem/1.35 var(--ui)}
+.ch-src{display:block;padding:0 .75rem .55rem;color:var(--muted);font:500 .6875rem/1.3 var(--ui);text-decoration:none}
