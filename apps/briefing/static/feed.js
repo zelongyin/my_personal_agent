@@ -201,7 +201,16 @@
     new MutationObserver(aside).observe(scene, { attributes: true, attributeFilter: ["class"] });
     feed.hidden = true;
   }
+  var lastFeed = null;
+  // A browser new to the owl's mode (the owner's first visit through agent.zelongyin.com, 2026-12-07): briefing.js
+  // moves the chat into the lab only after its own fetch, often after the feed has loaded, so setup() found no lab yet
+  // and the posts never showed. When the chat arrives (pa:active), the posts set up and open.
+  document.addEventListener("pa:active", function (e) {
+    if (!(e.detail && e.detail.on) || !lastFeed || !lastFeed.on || panelBtn) return;
+    setTimeout(function () { setup(); if (panelBtn) setPanel(true); }, 0);
+  });
   function show(j, cached) {  // the feed from the API, or this device's copy of the last one while the API answers
+    lastFeed = j;
     var was = ls("pa.feed") === "1";
     if (!cached) { html.classList.toggle("pa-feed", !!j.on); ls("pa.feed", j.on ? "1" : "0"); }
     if (!j.on) { if (panelBtn && panelOn) setPanel(false); return; }
