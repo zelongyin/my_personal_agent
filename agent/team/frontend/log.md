@@ -329,3 +329,8 @@
 - Did: inline animated SVG on lab_overview.html: hex transmon emblem, scrolling decorative Rabi trace (labelled not a measurement), dilution-fridge chandelier column in Cryo, spinning wafer + e-beam (Fab), circuit pulse (SOP); prefers-reduced-motion stops all. Cryo shows 6 tiles (alarms, cold, rest) in half a column.
 - Why: owner asked for style experiments with drawn, animated lab art.
 - Open: none.
+
+## 2026-12-07 — Home pictures and width
+- Did: feed card picture is span.post-pic (--pic blurred ::before) + img; .fit (contain) when the natural ratio is under 0.85× or over 1.5× the frame; sheet picture contain. scene.css ≥700px: .c1 clip-path inset(0 c1crop) to min(--measure, 100vw-2rem), c1crop from the column; thin scrollbars.
+- Why: owner: post image render problems; Home wider than other pages.
+- Open: none.
