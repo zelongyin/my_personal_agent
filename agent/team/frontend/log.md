@@ -319,3 +319,8 @@
 ## 2026-12-07 — KATS approved; Chips renamed CDB
 - Did: owner approved both KATS proposals (closed in cdb); KATS01_v1/_A-D and KATS01_v2/_A-D read in (KESTREL 36 nodes). Lab tab Chips → CDB (label, heading, titles, back link; addresses unchanged). Board item cdb-kats-review closed.
 - Open: owner to decide whether Dev › Board (same Board and Ideas as the lab Board button) stays.
+
+## 2026-12-07 — Lab Overview; Dev Board tab removed
+- Did: lab/index.html is Lab › Overview (first tab): neon HUD, Cryo fleet tiles with traces, CDB in progress and last steps, SOP changes (sections until change dates exist), fab logs and recipes, all read client-side from the Lab pages. Dev › Board removed; board.html forwards to Home; DEV_PAGES no longer holds it.
+- Why: owner asked for both.
+- Open: the overview parses other pages' markup (hooks listed in the wiki inbox note).
