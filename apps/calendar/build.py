@@ -218,8 +218,8 @@ def lay_out(timed: list[dict]) -> None:
 def timegrid(ds: list[dict], n: int = 7) -> dict:
     """The days view (owner, 2026-12-05: a week that scrolls sideways, shorter hours, overlaps that read): for the first
     `n` days, all-day and long events in a strip and timed ones placed on an hour grid (top and height in percent of the
-    shown hours). Shows 8:00–20:00, widened to fit any day's events."""
-    lo, hi, cols = 8 * 60, 20 * 60, []
+    shown hours). Shows the whole day, 0:00–24:00; the page zooms the hours (owner, 2026-12-07)."""
+    lo, hi, cols = 0, 24 * 60, []
     for d in ds[:n]:
         day = dt.date.fromisoformat(d["day"])
         timed, strip = [], []
@@ -238,15 +238,13 @@ def timegrid(ds: list[dict], n: int = 7) -> dict:
             f = max(f, s + 20)  # a zero-length event still gets a sliver
             timed.append({**e, "s": s, "f": f})
         lay_out(timed)
-        if timed:
-            lo, hi = min(lo, min(e["s"] for e in timed) // 60 * 60), max(hi, -(-max(e["f"] for e in timed) // 60) * 60)
         cols.append({"label": d["label"], "date": d["date"], "day": d["day"], "allday": strip, "timed": timed})
     span = max(60, hi - lo)
     for c in cols:
         for e in c["timed"]:
             e["top"], e["h"] = round((e["s"] - lo) / span * 100, 2), round((e["f"] - e["s"]) / span * 100, 2)
             e["mins"] = e["f"] - e["s"]
-            lines = max(1, int((e["mins"] / 60 * 32 - 4) // 12.65))  # how many title lines fit (2rem an hour, 11px type at 1.15)
+            lines = max(1, int((e["mins"] / 60 * 32 - 4) // 12.65))  # title lines at 2rem an hour; the page recounts them at its zoom
             e["lines"], e["timed_line"] = (lines - 1, True) if lines >= 3 and e["w"] > 50 else (lines, False)
     return {"lo": lo // 60, "hi": hi // 60, "hours": list(range(lo // 60, hi // 60)), "cols": cols}
 

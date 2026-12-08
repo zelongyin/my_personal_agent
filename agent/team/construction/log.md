@@ -171,3 +171,9 @@
 **Why:** Owner: "similar mails should be grouped together with a brief summary, and I can expand to view the specific ones"; "why is there two events created by the agent? … check and add feedback".
 **Open:** The two fixes wait on the back end. The bundle's score isn't in Pixel-tech's box style.
 **Owner said:** the two lines above.
+
+## 2026-12-07 · construction (Remote Control session) — the week view zooms
+**Did:** Calendar's Week view is a screen-tall box with both scrollbars: the whole day (0–24) fits at first; the wheel (PC) or a pinch (phone) zooms the hours around the pointer, up to 10×; − / Whole day / + buttons; Shift or sideways scroll pans the days; one finger pans inside the box and never switches tabs (`data-noswipe`). Day headers stick at the top, hours at the left; event title lines recount at each zoom. `timegrid` now always spans 0–24.
+**Why:** Owner: "by default i can look at the whole day's event (24 hrs range) and if i zoom it in i can start to see the event blocks expanded … always show 3 days at once … only swiping outside the calendar area switches pages."
+**Open:** not tried on a real iPhone yet; zoom is not remembered between visits.
+**Owner said:** the line above.

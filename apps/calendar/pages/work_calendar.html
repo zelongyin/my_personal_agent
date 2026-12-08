@@ -94,14 +94,20 @@
 .cv-switch{display:inline-flex;gap:2px;margin:0 0 .9rem;padding:2px;border:1px solid var(--line);border-radius:.6rem;background:var(--bg)}
 .cv-switch button{min-height:2rem;padding:0 .9rem;border:0;border-radius:.45rem;background:transparent;color:var(--muted);font:600 .8125rem/1 var(--ui);cursor:pointer}
 .cv-switch button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-/* the week (owner, 2026-12-05): seven days side by side, three to a screen, snapping by day; the hours stay at the left */
-.cg-wrap{--hh:2rem;--gut:1.9rem;container-type:inline-size;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
-  scroll-padding-left:var(--gut);padding-bottom:.3rem;scrollbar-width:none}
-.cg-wrap::-webkit-scrollbar{display:none}
+/* the week (owner, 2026-12-05): seven days side by side, three to a screen; the hours stay at the left.
+   A box with both scrollbars (owner, 2026-12-07): the whole day fits at first; the wheel or a pinch zooms the hours; one finger pans inside */
+.cg-wrap{--hh:2rem;--gut:1.9rem;container-type:inline-size;position:relative;height:30rem;overflow:auto;overscroll-behavior:contain;
+  scroll-snap-type:x proximity;scroll-padding-left:var(--gut);border:1px solid var(--line);border-radius:.6rem;touch-action:pan-x pan-y;
+  scrollbar-width:thin;scrollbar-color:var(--muted) transparent;-webkit-overflow-scrolling:touch}
+.cg-wrap::-webkit-scrollbar{width:6px;height:6px}.cg-wrap::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
 .cg{--dw:7.2rem;display:grid;grid-template-columns:var(--gut) repeat({{ grid.cols|length }},var(--dw));grid-template-rows:auto calc(var(--rows) * var(--hh));width:max-content}
 @supports (width:1cqw){.cg{--dw:calc((100cqw - var(--gut)) / 3)}}
+.cg-zoom{display:flex;align-items:center;gap:.4rem;margin:-.4rem 0 .4rem;color:var(--muted);font:500 .75rem/1.2 var(--ui)}
+.cg-zoom button{min-width:2rem;min-height:1.8rem;padding:0 .5rem;border:1px solid var(--line);border-radius:.45rem;background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer}
+.cg-zoom .hint{margin-left:auto}
 .cg-corner,.cg-hours{position:sticky;left:0;z-index:3;background:var(--bg)}
-.cg-dh{display:flex;flex-direction:column;gap:.2rem;min-width:0;padding:0 .25rem .4rem;border-left:1px solid transparent;scroll-snap-align:start;
+.cg-corner{top:0;z-index:5}
+.cg-dh{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;gap:.2rem;min-width:0;padding:.3rem .25rem .4rem;border-left:1px solid transparent;border-bottom:1px solid var(--line);scroll-snap-align:start;
   font:500 .75rem/1.2 var(--ui);color:var(--muted)}
 .cg-dh b{color:var(--fg);font-size:.8125rem}
 .cg-dh.today b{color:var(--accent)}
@@ -110,7 +116,7 @@
 .cg-all b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:650;overflow-wrap:anywhere}
 .cg-all small{display:block;color:var(--muted);font:500 .625rem/1.2 var(--ui)}
 .cg-hours{display:grid;grid-template-rows:repeat(var(--rows),1fr);font:500 .625rem/1 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
-.cg-hours span{padding-top:.1rem;border-top:1px solid var(--line)}
+.cg-hours span{padding-top:.1rem;border-top:1px solid var(--line);overflow:hidden}
 .cg-col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hh))}
 .cg-ev{all:unset;box-sizing:border-box;position:absolute;display:flex;flex-direction:column;gap:0;padding:.1rem .3rem;overflow:hidden;cursor:pointer;
   border:1px solid var(--bg);border-radius:.35rem;background:color-mix(in oklab,var(--mk,var(--accent)) 24%,var(--card));box-shadow:inset 3px 0 0 var(--mk,var(--accent));
@@ -171,13 +177,14 @@
 <div class="cv" data-view="days" hidden>
 {# a week that scrolls sideways, three days to a screen (owner, 2026-12-05); a tap opens the event's box #}
 {% macro evattrs(e, c) %}{% if e.mark %} data-mark="{{ e.mark }}"{% endif %} data-gid="{{ e.href or '' }}"{% if e.mail_id %} data-mail="{{ e.mail_id }}"{% endif %} data-ev='{{ dict(e.box, day=(c.label ~ ", " ~ c.date) if c.label in ("Today", "Tomorrow") else c.date, when=e.when)|tojson }}'{% endmacro %}
-  <div class="cg-wrap" id="cg-wrap">
+  <div class="cg-zoom" id="cg-zoom"><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-z="0">Whole day</button><button type="button" data-z="1" aria-label="Zoom in">+</button><span class="hint" id="cg-hint">Scroll to zoom</span></div>
+  <div class="cg-wrap" id="cg-wrap" data-noswipe>
     <div class="cg" style="--rows:{{ grid.hours|length }}" data-lo="{{ grid.lo }}" data-hi="{{ grid.hi }}">
       <div class="cg-corner"></div>
       {% for c in grid.cols %}<div class="cg-dh{{ ' today' if c.label == 'Today' }}"><b>{{ c.label if c.label in ('Today', 'Tomorrow') else c.date.split(' ')[0] }}</b><span>{{ c.date if c.label in ('Today', 'Tomorrow') else c.date.split(' ', 1)[1] }}</span>
         {% for e in c.allday %}<button type="button" class="cg-all cg-tap"{{ evattrs(e, c) }} title="{{ e.summary }} · {{ e.calendar }}"><b>{{ e.summary or '(untitled)' }}</b>{% if e.span %}<small>{{ e.span }}</small>{% endif %}</button>{% endfor %}</div>{% endfor %}
       <div class="cg-hours" aria-hidden="true">{% for h in grid.hours %}<span>{{ '%02d'|format(h) }}</span>{% endfor %}</div>
-      {% for c in grid.cols %}<div class="cg-col" data-day="{{ c.day }}">{% for e in c.timed %}<button type="button" class="cg-ev cg-tap{{ ' past' if e.past }}{{ ' now' if e.now }}{{ ' narrow' if e.w <= 50 }}"{{ evattrs(e, c) }} style="top:{{ e.top }}%;height:{{ e.h }}%;left:{{ e.left }}%;width:{{ e.w }}%;z-index:{{ loop.index }};--ln:{{ e.lines }}" title="{{ e.when }} · {{ e.summary }} · {{ e.calendar }}"><b>{{ e.summary or '(untitled)' }}</b>{% if e.timed_line %}<span>{{ e.when }}</span>{% endif %}</button>{% endfor %}</div>{% endfor %}
+      {% for c in grid.cols %}<div class="cg-col" data-day="{{ c.day }}">{% for e in c.timed %}<button type="button" class="cg-ev cg-tap{{ ' past' if e.past }}{{ ' now' if e.now }}{{ ' narrow' if e.w <= 50 }}"{{ evattrs(e, c) }} style="top:{{ e.top }}%;height:{{ e.h }}%;left:{{ e.left }}%;width:{{ e.w }}%;z-index:{{ loop.index }};--ln:{{ e.lines }}" data-min="{{ e.mins }}" title="{{ e.when }} · {{ e.summary }} · {{ e.calendar }}"><b>{{ e.summary or '(untitled)' }}</b><span{% if not e.timed_line %} hidden{% endif %}>{{ e.when }}</span></button>{% endfor %}</div>{% endfor %}
     </div>
   </div>
 </div>
@@ -363,6 +370,60 @@
       line.style.top = ((m - lo * 60) / ((hi - lo) * 60) * 100) + "%"; if(line.parentNode !== col) col.appendChild(line);
     }
     place(); setInterval(place, 60000);
+  })();
+  // the week's zoom (owner, 2026-12-07): the whole day fits the box at first; the wheel (PC) or a pinch (phone) stretches
+  // the hours around the pointer, the scrollbars and one finger pan; the box never hands a swipe to the tab switcher
+  (function(){
+    var w = document.getElementById("cg-wrap"), g = w && w.querySelector(".cg"); if(!g) return;
+    var rows = g.querySelectorAll(".cg-hours span").length || 24, zbar = document.getElementById("cg-zoom"), z = 1, base = 0, MAX = 10, raf = 0;
+    var hint = document.getElementById("cg-hint");
+    if(hint) hint.textContent = matchMedia("(pointer:coarse)").matches ? "Pinch to zoom, one finger to move" : "Scroll to zoom, Shift+scroll for days";
+    function head(){ var h = g.querySelector(".cg-dh"); return h ? h.offsetHeight : 0; }
+    function lines(){
+      var hh = base * z;
+      g.querySelectorAll(".cg-ev[data-min]").forEach(function(e){
+        var px = +e.dataset.min / 60 * hh, n = Math.max(1, Math.floor((px - 4) / 12.65)), t = e.querySelector("span"), wide = e.offsetWidth > g.querySelector(".cg-col").offsetWidth / 2;
+        var show = n >= 3 && wide; e.style.setProperty("--ln", show ? n - 1 : n); if(t) t.hidden = !show;
+      });
+    }
+    function apply(k, ay){  // k: new zoom; ay: the box's y (px from its top) that stays put
+      k = Math.min(MAX, Math.max(1, k)); if(!base) return;
+      var hd = head(), y = w.scrollTop + ay - hd, r = k / z; z = k;
+      g.style.setProperty("--hh", (base * z) + "px");
+      w.scrollTop = y * r + hd - ay;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(lines);
+    }
+    function fit(){  // the box fills the screen below its top; base is the hour height that shows all 24 hours
+      if(!w.offsetWidth) return;
+      var top = w.getBoundingClientRect().top + scrollY, bar = document.querySelector(".sections"), low = bar ? bar.offsetHeight : 0;
+      w.style.height = Math.max(320, innerHeight - Math.min(top, innerHeight * .45) - low - 12) + "px";
+      var b = (w.clientHeight - head()) / rows; if(b <= 0) return;
+      var keep = w.scrollTop; base = b; g.style.setProperty("--hh", (base * z) + "px"); w.scrollTop = keep; lines();
+    }
+    new ResizeObserver(fit).observe(w); addEventListener("resize", fit);
+    // PC: up/down zooms around the pointer; sideways (a trackpad or Shift) pans the days
+    w.addEventListener("wheel", function(e){
+      if(e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      var d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      apply(z * Math.exp(-d * (e.ctrlKey ? .01 : .0025)), e.clientY - w.getBoundingClientRect().top);
+    }, {passive:false});
+    // phone: two fingers pinch the hours; one finger scrolls the box natively
+    var p0 = 0, z0 = 1;
+    function gap(t){ return Math.abs(t[0].clientY - t[1].clientY) + Math.abs(t[0].clientX - t[1].clientX) * .25; }
+    w.addEventListener("touchstart", function(e){ if(e.touches.length === 2){ p0 = gap(e.touches); z0 = z; } }, {passive:true});
+    w.addEventListener("touchmove", function(e){
+      if(e.touches.length !== 2 || !p0) return;
+      e.preventDefault();
+      var t = e.touches, mid = (t[0].clientY + t[1].clientY) / 2 - w.getBoundingClientRect().top;
+      apply(z0 * gap(t) / p0, mid);
+    }, {passive:false});
+    w.addEventListener("touchend", function(e){ if(e.touches.length < 2) p0 = 0; });
+    ["gesturestart", "gesturechange"].forEach(function(n){ w.addEventListener(n, function(e){ e.preventDefault(); }); });
+    zbar.addEventListener("click", function(e){
+      var b = e.target.closest("button"); if(!b) return; var d = +b.dataset.z, mid = (w.clientHeight + head()) / 2;
+      if(!d) apply(1, mid); else apply(z * (d > 0 ? 1.6 : 1 / 1.6), mid);
+    });
   })();
   document.querySelectorAll(".ag .cal-ev").forEach(function(li){
     li.addEventListener("click", function(e){ if(e.target.closest("a")) return; open(li); });

@@ -36,4 +36,4 @@ def test_long_event_goes_to_the_strip():
                         {"day": "2026-12-07", "label": "Mon", "date": "Mon Dec 7", "events": [over, short]}])
     assert [e["span"] for e in g["cols"][0]["allday"]] == ["from 22:00"] and not g["cols"][0]["timed"]
     assert [e["span"] for e in g["cols"][1]["allday"]] == ["until 17:00"] and [e["summary"] for e in g["cols"][1]["timed"]] == ["meeting"]
-    assert g["hours"][0] == 8  # the booking does not stretch the grid to midnight
+    assert g["hours"] == list(range(24))  # the whole day, zoomed on the page (owner, 2026-12-07)
