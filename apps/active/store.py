@@ -211,8 +211,9 @@ MSG_SQL = ("SELECT m.*, f.verdict AS fb_verdict, f.note AS fb_note, (m.role = 'a
 
 def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[dict]:
     """The current chat (Refresh puts it away), oldest first; only messages after `after` when given."""
-    rows = conn.execute(MSG_SQL + " WHERE m.archived_at IS NULL AND m.parent_id IS NULL AND COALESCE(m.model, '') != ?"
-                        " AND m.id > ? ORDER BY m.id DESC LIMIT ?", (OWNER_POST, after, limit)).fetchall()
+    skip = (OWNER_POST, *FEED_ONLY) if feed_on(conn) else (OWNER_POST,)  # with the feed on, briefings and notices live there
+    rows = conn.execute(MSG_SQL + f" WHERE m.archived_at IS NULL AND m.parent_id IS NULL AND COALESCE(m.model, '') NOT IN ({','.join('?' * len(skip))})"
+                        " AND m.id > ? ORDER BY m.id DESC LIMIT ?", (*skip, after, limit)).fetchall()
     return [_msg(r) for r in reversed(rows)]  # a post's comments live in its thread (post()), not in the chat; so do the owner's posts
 
 
@@ -221,6 +222,10 @@ def thread(conn: sqlite3.Connection, after: int = 0, limit: int = 60) -> list[di
 FEED_KEY = "active.feed"  # "1": Home shows the feed (Settings, Home); the owl then also adds a topic's updates as comments
 NOT_POSTS = ("preview", "push")  # a placed preview, and a copy of a push notification, are chat lines, not posts
 OWNER_POST = "owner-post"  # model of a post the owner wrote on the feed (owner, 2026-12-04): the owl answers in its thread
+NOTICE = "notice"  # model of a post that gathers one kind of push notification for one day; each push is a comment under it
+FEED_ONLY = ("briefing", NOTICE)  # with the feed on, these are posts only, never chat lines (owner, 2026-12-07)
+NOTICE_KINDS = {"mail": "Priority mail", "construction": "Construction", "build": "Construction", "round": "Construction",
+                "reminder": "Reminders"}
 IS_POST = "(m.role = 'agent' OR (m.role = 'owner' AND m.model = 'owner-post'))"
 
 
@@ -286,6 +291,10 @@ def _post_row(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     d["pushed"] = bool(d.get("pushed_at"))
     d["pinned"] = r["model"] == "briefing"  # the feed labels it Morning briefing; it sorts by time like the rest
     d["mine"] = r["role"] == "owner"  # the owner's own post
+    d["notice"] = r["model"] == NOTICE  # a day's notifications of one kind, gathered (the feed labels it by its kind)
+    if d["notice"]:
+        d["notice_label"] = NOTICE_KINDS.get((r["topic"] or "notice:house:").split(":")[1], "Notifications")
+        d["last_id"] = int(conn.execute("SELECT COALESCE(MAX(id), ?) FROM active_messages WHERE parent_id = ?", (r["id"], r["id"])).fetchone()[0])
     return d
 
 
@@ -302,6 +311,8 @@ def _posts(conn: sqlite3.Connection, days: int, done: bool, limit: int) -> list[
                 continue
             brief = True
         posts.append(_post_row(conn, r))
+    if not done:  # a gathered post rises with its newest notification, as a thread with a new reply would
+        posts.sort(key=lambda p: p["active_at"] if p["notice"] else p["created_at"], reverse=True)
     return posts[:limit]
 
 
@@ -332,6 +343,42 @@ def post(conn: sqlite3.Connection, post_id: int) -> dict | None:
     d = _post_row(conn, r)
     d["thread"] = comments(conn, d["id"])
     return d
+
+
+def notice_kind(tag: str) -> str:
+    """The kind of a push from its tag: mail-11602 → mail, construction → construction, reminder-7 → reminder."""
+    k = re.sub(r"[-_:]?\d+$", "", str(tag or "").strip()).split("-")[0].lower()
+    return k or "house"
+
+
+def _plain(title: str) -> str:
+    """A push title without its leading emoji, for the summary lines."""
+    return re.sub(r"^[^\w\[(]+", "", str(title or "")).strip()
+
+
+def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True) -> tuple[int, int]:
+    """File one push notification on the Home feed (owner, 2026-12-07): today's post for its kind gets it as a comment,
+    and the post's headline and text become a summary of all of them. A kind's post the owner marked done starts a new
+    one. Returns (post id, comment id). Every field is data, shown as written."""
+    kind = notice_kind(tag)
+    label = NOTICE_KINDS.get(kind, kind.replace("_", " ").capitalize())
+    day = utcnow().astimezone(tz()).date().isoformat()
+    key = f"notice:{kind}:{day}"
+    title, body = str(title or "").strip(), str(body or "").strip()
+    line = (f"{title}: {body}" if title and body else title or body) + ("" if delivered else " (the push did not reach a phone)")
+    r = conn.execute("SELECT id FROM active_messages WHERE topic = ? AND model = ? AND parent_id IS NULL AND done_at IS NULL"
+                     " ORDER BY id DESC LIMIT 1", (key, NOTICE)).fetchone()
+    pid = int(r[0]) if r else add_message(conn, "agent", label, topic=key, model=NOTICE, headline=label)
+    cid = add_message(conn, "house", line, parent_id=pid, model="push")
+    items = [x[0] for x in conn.execute("SELECT text FROM active_messages WHERE parent_id = ? AND model = 'push' ORDER BY id DESC", (pid,))]
+    heads = [_plain(t.split(": ", 1)[0]) or _plain(t)[:80] for t in items]
+    n = len(items)
+    headline = f"{label}: {heads[0]}" if n == 1 else f"{label}: {n} today"
+    text = "\n".join("• " + h for h in heads[:5]) + (f"\n…and {n - 5} more in the thread" if n > 5 else "")
+    conn.execute("UPDATE active_messages SET headline = ?, text = ?, pushed_at = COALESCE(pushed_at, ?) WHERE id = ?",
+                 (headline, text, iso(utcnow()), pid))
+    conn.commit()
+    return pid, cid
 
 
 def set_pushed(conn: sqlite3.Connection, mid: int) -> None:
@@ -596,8 +643,8 @@ def lift(conn: sqlite3.Connection, topic: str, by: str = "owner") -> bool:
 
 
 def pieces_since(conn: sqlite3.Connection, since: dt.datetime) -> int:
-    return int(conn.execute("SELECT COUNT(*) FROM active_messages WHERE role = 'agent' AND created_at >= ? AND COALESCE(model, '') != ?",
-                            (iso(since), PREVIEW)).fetchone()[0])
+    return int(conn.execute("SELECT COUNT(*) FROM active_messages WHERE role = 'agent' AND created_at >= ? AND COALESCE(model, '') NOT IN (?, ?)",
+                            (iso(since), PREVIEW, NOTICE)).fetchone()[0])
 
 
 def recent_pieces(conn: sqlite3.Connection, n: int = 30) -> list[str]:

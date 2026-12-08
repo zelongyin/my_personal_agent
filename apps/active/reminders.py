@@ -114,8 +114,11 @@ def send_due(conn: sqlite3.Connection, now: dt.datetime | None = None, log=print
         except Exception as e:  # noqa: BLE001  (the line in the chat still goes; the record says it did not reach a phone)
             log(f"active: reminder {r['id']} push failed: {type(e).__name__}: {e}")
             ok, failed = 0, 1
-        mid = store.add_message(conn, "house", f"⏰ Reminder you booked for {when_words(r['at'])}: {r['text']}"
-                                + ("" if ok else " (the push did not reach a phone)"), model="push")  # shown as a notification
+        if store.feed_on(conn):  # with the Home feed on, a fired reminder joins today's Reminders post (owner, 2026-12-07)
+            _, mid = store.notice(conn, f"reminder-{r['id']}", f"⏰ Reminder you booked for {when_words(r['at'])}", r["text"], bool(ok))
+        else:
+            mid = store.add_message(conn, "house", f"⏰ Reminder you booked for {when_words(r['at'])}: {r['text']}"
+                                    + ("" if ok else " (the push did not reach a phone)"), model="push")  # shown as a notification
         conn.execute("UPDATE active_reminders SET delivered = ?, failed = ?, message_id = ? WHERE id = ?", (ok, failed, mid, r["id"]))
         conn.commit()
         log(f"active: reminder {r['id']} sent to {ok} device(s)")

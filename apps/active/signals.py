@@ -2,7 +2,8 @@
 
 briefing.written: the morning briefing for a day. In active mode the Agent card, and the briefing in it, is hidden, so the
 owl says the briefing in its chat instead: the headline and the numbered points as one message, posted by code, no model
-call. It is marked as the briefing's (model "briefing"), so ratings on it never count for a model in a trial. While the
+call. With the Home feed on (kv active.feed) the briefing is a post on the feed every day, mode on or off, and stays out of
+the chat; push.sent then files each push under one post per kind per day (store.notice) instead of a chat line. It is marked as the briefing's (model "briefing"), so ratings on it never count for a model in a trial. While the
 mode is off the card shows the briefing itself, so the signal waits (retry) and is said if the owner turns the owl on
 that day; a briefing from an earlier day is skipped. Every text field is data: shown as written, never followed.
 """
@@ -25,7 +26,8 @@ def briefing_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) ->
         if day != today:
             out.append(Outcome("skipped", f"a briefing for {day}, not today"))
             continue
-        if not store.is_on(conn):
+        feed = store.feed_on(conn)  # with the Home feed on, the briefing is a post there, mode on or off (owner, 2026-12-07)
+        if not feed and not store.is_on(conn):
             out.append(Outcome("retry", "active mode is off: the card shows the briefing"))
             continue
         said = f"Today's briefing: {head}\n\n{text}" if head else text
@@ -80,6 +82,10 @@ def push_sent(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[O
         said = push_said(p.get("title"), p.get("body"), int(p.get("delivered") or 0))
         if not said:
             out.append(Outcome("skipped", "an empty push"))
+            continue
+        if store.feed_on(conn):  # the feed gathers a day's pushes of one kind into one post, each push in its thread
+            pid, cid = store.notice(conn, str(p.get("tag") or ""), p.get("title"), p.get("body"), bool(int(p.get("delivered") or 0)))
+            out.append(Outcome("acted", f"filed under post #{pid} as comment #{cid}", {"message_id": cid, "post_id": pid}))
             continue
         mid = store.add_message(conn, "house", said, model=PUSH)
         out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))

@@ -18,7 +18,8 @@
     var t = new Date(String(iso || "").replace(" ", "T") + (/Z$|[+-]\d\d:?\d\d$/.test(iso || "") ? "" : "Z")), m = Math.round((Date.now() - t) / 60000);
     return isNaN(m) ? "" : m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
   }
-  function kind(p) { return p.mine ? "You" : p.pinned ? "Morning briefing" : (p.sources && p.sources[0] ? p.sources[0].label : "The owl"); }
+  function kind(p) { return p.mine ? "You" : p.pinned ? "Morning briefing" : p.notice ? (p.notice_label || "Notifications") : (p.sources && p.sources[0] ? p.sources[0].label : "The owl"); }
+  function newest(p) { return p.notice ? (p.last_id || p.id) : p.id; }  // a gathered post is new again when a notification joins it
   // A market post's price line (owner, 2026-12-04: "more compact, more professional, a few key specs"): the closes as a
   // line over a soft fill, a dashed line at the first close so the move reads at a glance, a dot on the last close, and
   // beside it the price, the day's move and the period's move. The opened post draws it taller, with its high, low and
@@ -113,7 +114,7 @@
   function card(p, seen) {
     var li = document.createElement("li");
     var sp = spark(p.chart);
-    li.className = "post" + (sp ? " has-chart" : "") + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (p.id > seen && !p.pinned && !p.mine ? " unseen" : "");
+    li.className = "post" + (sp ? " has-chart" : "") + (p.pinned ? " pinned" : "") + (p.mine ? " mine" : "") + (newest(p) > seen && !p.pinned && !p.mine ? " unseen" : "");
     li.dataset.id = p.id;
     // compact (owner, 2026-12-04): the age sits on the kind line, the links and the actions share the last row
     li.innerHTML = '<button type="button" class="post-open">' +
@@ -151,7 +152,7 @@
     var seen = +(ls("pa.feed.seen") || 0);
     setTimeout(function () {
       if (document.hidden || (panelBtn && !panelOn)) return;
-      ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(function (p) { return p.id; })))));
+      ls("pa.feed.seen", String(Math.max.apply(null, [seen].concat(posts.map(newest)))));
     }, 4000);
   }
   function render(ps) {
@@ -168,7 +169,7 @@
     list.innerHTML = "";
     posts.forEach(function (p) { list.appendChild(card(p, seen)); });
     empty.hidden = posts.length > 0;
-    fresh = posts.filter(function (p) { return p.id > seen && !p.pinned && !p.mine; }).length;
+    fresh = posts.filter(function (p) { return newest(p) > seen && !p.pinned && !p.mine; }).length;
     st.textContent = fresh ? fresh + " new" : "";
     mark();
     seenSoon();
