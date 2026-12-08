@@ -216,3 +216,20 @@ def test_intraday_updates_todays_row_without_losing_the_days_range(tmp_path):
     assert r["high"] == 100.0         # the day's high widened
     assert r["low"] == 88.0           # the low and the open are kept
     assert r["open"] == 90.0
+
+
+def test_an_implausible_newest_volume_waits_for_the_settled_count(tmp_path):
+    """The provider's newest daily bar carried about ten times the real volume (NVDA 2.9 billion, 2026-12-07), which
+    a post read as a 9x day. It is stored as unknown until a later run settles it; older bars and sane days are kept."""
+    from apps.markets import store as mstore
+    from apps.markets.provider import Bar
+    from core import db
+
+    c = db.connect(tmp_path / "m.sqlite")
+    db.init(c)
+    days = [Bar(f"2026-11-{d:02d}", 1, 1, 1, 1, 300_000_000) for d in range(2, 28)]
+    mstore.upsert_bars(c, "NVDA", days + [Bar("2026-11-30", 1, 1, 1, 1, 2_900_000_000)])
+    vol = lambda d: c.execute("SELECT volume FROM prices WHERE symbol='NVDA' AND date=?", (d,)).fetchone()[0]  # noqa: E731
+    assert vol("2026-11-30") == 0 and vol("2026-11-27") == 300_000_000
+    mstore.upsert_bars(c, "NVDA", [Bar("2026-11-30", 1, 1, 1, 1, 340_000_000), Bar("2026-12-01", 1, 1, 1, 1, 900_000_000)])
+    assert vol("2026-11-30") == 340_000_000 and vol("2026-12-01") == 900_000_000  # settled; a 3x day is real

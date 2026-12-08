@@ -57,8 +57,32 @@ def reorder(symbols: list[str], path: Path | None = None) -> list[dict]:
     return cfg["watchlist"]
 
 
+PROVISIONAL_X = 5  # the newest day's volume above this many times the 20-day median is the provider's provisional count
+
+
+def _sane_newest(conn: sqlite3.Connection, symbol: str, bars: list[Bar]) -> list[Bar]:
+    """The provider's bar for the newest day often carries a volume about ten times the real one (NVDA 2.9 billion on
+    2026-12-07; corrected to 342 million by the next run for 12-04). Over PROVISIONAL_X times the median of the 20 days
+    before it, that volume is stored as 0, unknown, until a later run brings the settled count."""
+    if not bars:
+        return bars
+    import statistics
+    from dataclasses import replace
+
+    newest = max(bars, key=lambda b: b.date)
+    prior = [b.volume for b in sorted(bars, key=lambda b: b.date) if b.date < newest.date and b.volume][-20:]
+    if len(prior) < 5:
+        prior += [r[0] for r in conn.execute("SELECT volume FROM prices WHERE symbol = ? AND date < ? AND volume > 0"
+                                             " ORDER BY date DESC LIMIT 20", (symbol, newest.date))]
+        prior = prior[:20]
+    if len(prior) >= 5 and newest.volume > PROVISIONAL_X * statistics.median(prior):
+        return [replace(b, volume=0) if b is newest else b for b in bars]
+    return bars
+
+
 def upsert_bars(conn: sqlite3.Connection, symbol: str, bars: list[Bar]) -> int:
     before = conn.total_changes
+    bars = _sane_newest(conn, symbol, bars)
     conn.executemany(
         "INSERT INTO prices(symbol, date, open, high, low, close, volume) VALUES (?,?,?,?,?,?,?)"
         " ON CONFLICT(symbol, date) DO UPDATE SET open=excluded.open, high=excluded.high, low=excluded.low,"
