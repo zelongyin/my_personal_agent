@@ -4,6 +4,18 @@
 # Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
 #   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
+- id: ticket-1207-12
+  title: https://linqs.stanford.edu/EducationalModules/2026_QuantumHa…
+  text: 'https://linqs.stanford.edu/EducationalModules/2026_QuantumHardware/
+
+    This is our lab''s quantum hardware wiki notes. Can you add a wiki section that connects to the content on this url? I
+    mean see if i can interact with this website through this app''s interface.'
+  who: agent
+  role: backend
+  since: '2026-12-07'
+  by: owner
+  route: now
+  at: '22:41'
 - id: owner-commands
   title: Commands to run
   text: The server commands waiting on you, in order, to run in one sitting; they connect your Stanford OneDrive as the house's
