@@ -16,6 +16,13 @@ items:
   by: owner
   route: now
   at: '22:41'
+  replies:
+  - text: 'Done: Wiki now has a Quantum Hardware tab beside Devices. It shows the course site in place, with its menu, modules,
+      math and exercises working, plus Open in a new tab. Your browser loads it from linqs.stanford.edu; the house keeps no
+      copy. Next step if you want it: let the owl read the modules so you can ask it about them.'
+    'on': '2026-12-08'
+    by: backend
+    at: 00:25
 - id: owner-commands
   title: Commands to run
   text: The server commands waiting on you, in order, to run in one sitting; they connect your Stanford OneDrive as the house's
