@@ -334,3 +334,8 @@
 - Did: feed card picture is span.post-pic (--pic blurred ::before) + img; .fit (contain) when the natural ratio is under 0.85× or over 1.5× the frame; sheet picture contain. scene.css ≥700px: .c1 clip-path inset(0 c1crop) to min(--measure, 100vw-2rem), c1crop from the column; thin scrollbars.
 - Why: owner: post image render problems; Home wider than other pages.
 - Open: none.
+
+## 2026-12-08 — ticket answers as a conversation
+- Did: feed.js ticket(): a notice post whose house lines say "<Role> answered: <title>" is matched to board.json items; the sheet shows the ticket text and replies as chat bubbles (by role, Dec 7 22:41), composer replies via POST board/{id} route now; .pd-ticket hides other actions.
+- Why: owner: make the ticket interaction look like a real conversation.
+- Open: closed tickets (gone from board.json) fall back to the old note line.
