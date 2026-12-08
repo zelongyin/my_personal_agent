@@ -117,7 +117,8 @@
     li.dataset.id = p.id;
     // compact (owner, 2026-12-04): the age sits on the kind line, the links and the actions share the last row
     li.innerHTML = '<button type="button" class="post-open">' +
-      (p.pic ? '<img class="post-pic" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '">' : "") +
+      // the picture in a frame that holds a blurred copy of it behind, so a logo or a tall picture can show whole (fit)
+      (p.pic ? '<span class="post-pic" style="--pic:url(&quot;' + esc(p.pic) + '&quot;)"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="' + esc(p.pic) + '"></span>' : "") +
       '<span class="post-top"><span class="post-kind">' + esc(kind(p)) + '</span><span class="post-meta" data-at="' + esc(p.created_at) + '">' + esc(ago(p.created_at)) +
       (p.cleared ? " · 🔕" : "") + "</span></span>" +
       '<b class="post-h">' + esc(p.headline) + (p.pushed ? '<span class="bell" title="Also sent to your phone" aria-label="Also sent to your phone">🔔</span>' : "") + "</b>" +
@@ -128,7 +129,16 @@
       '<button type="button" data-q="-1" aria-pressed="' + (verdict(p) < 0) + '" aria-label="Not useful">👎</button>' +
       '<button type="button" data-q="talk" aria-label="Comment' + (p.comments ? ", " + p.comments + " so far" : "") + '">💬' + (p.comments ? "<small>" + p.comments + "</small>" : "") + "</button>" +
       '<button type="button" class="q-done" data-q="done" aria-label="Done: fold it away" title="Done: fold it away">✓</button></div>';
-    var img = li.querySelector(".post-pic"); if (img) img.addEventListener("error", function () { img.remove(); });
+    var box = li.querySelector(".post-pic"), img = box && box.querySelector("img");
+    if (img) {
+      img.addEventListener("error", function () { box.remove(); });
+      // a picture whose shape is far from the banner's (a site's logo card, a portrait) is shown whole, not cropped
+      // (owner, 2026-12-07: the Yahoo logo was cut in half); a wide photo still fills the frame
+      img.addEventListener("load", function () {
+        var r = img.naturalWidth / Math.max(1, img.naturalHeight), R = box.clientWidth / Math.max(1, box.clientHeight);
+        if (r < R * 0.85 || r > R * 1.5) box.classList.add("fit");
+      });
+    }
     return li;
   }
   // Cards are rebuilt only when what they show changed: a rebuild makes every picture load and decode again, which froze

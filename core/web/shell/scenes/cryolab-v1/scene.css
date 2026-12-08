@@ -148,6 +148,11 @@ span.c1-obj{cursor:default;pointer-events:none}
     --c1h:max(24rem, min(calc(var(--vh, 100svh) - var(--c1top, 8rem) - var(--c1bot, 6rem)), calc((100vw - 2rem) * 1448 / 1086)));
     --c1w:calc(var(--c1h) * 1086 / 1448);  /* from the height, so the art keeps its shape */
     height:var(--c1h);border-radius:.9rem;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.25)}
+  /* no wider than the page's column (owner, 2026-12-07: Home was wider than the other pages): a tall window gives a wide
+     portrait panel, so its sides are cropped evenly to the column, as phones crop to the screen; overlays inset by c1crop */
+  :root.pa-active .c1:has(>.brief.act){--colw:min(var(--measure), calc(100vw - 2rem));--c1crop:max(0px, calc((var(--c1w) - var(--colw)) / 2));
+    margin-left:calc(50% - var(--c1w) / 2);clip-path:inset(0 var(--c1crop) round .9rem);box-shadow:none}
+  :root.pa-active .c1 :is(#feed,.c1-board,.bq-log){scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
   :root.pa-active .c1>section.brief.act{padding-inline:1rem;font-size:1.125rem}  /* the chat's type here: 50% up, then 25% down (owner, 2026-11-14) */
   :root.pa-active .c1>section.brief.act .bq-log li:is(.me,.ai){font-size:.92rem}
   :root.pa-active .c1>section.brief.act .bq-log li.note{font-size:.78rem}

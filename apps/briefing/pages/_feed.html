@@ -18,7 +18,12 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
   .post.pinned{border-width:2px}
   .post-open{all:unset;box-sizing:border-box;display:grid;gap:.2rem;width:100%;padding:.6rem .8rem .3rem;cursor:pointer}
   .post-open:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-  .post-pic{display:block;width:calc(100% + 1.6rem);max-width:none;margin:-.6rem -.8rem .3rem;aspect-ratio:21/8;object-fit:cover;background:var(--soft)}
+  .post-pic{position:relative;display:block;overflow:hidden;width:calc(100% + 1.6rem);max-width:none;margin:-.6rem -.8rem .3rem;aspect-ratio:21/8;background:var(--soft)}
+  .post-pic::before{content:"";position:absolute;inset:-12%;background:var(--pic) center/cover;filter:blur(16px) brightness(.55) saturate(1.2);opacity:0;transition:opacity .2s}
+  .post-pic img{position:relative;display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 30%}
+  .post-pic.fit::before{opacity:1}
+  .post-pic.fit img{object-fit:contain;object-position:center}
+  .pd-pic{object-fit:contain!important;background:#0b1220}
   .post-top{display:flex;align-items:baseline;gap:.5rem;min-width:0}
   .post-top .post-kind{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .post-top .post-meta{flex:none}

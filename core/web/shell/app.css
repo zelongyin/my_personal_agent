@@ -587,7 +587,7 @@ body:has(nav.sections){padding-bottom:calc(5rem + max(.2rem,calc(env(safe-area-i
    price line, two lines of text, and the links sharing the action row */
 #feed .feed-list{gap:.6rem}
 #feed .post-open{gap:0;padding:0}
-#feed .post-pic{max-width:none;width:100%;margin:0;aspect-ratio:21/8;max-height:8.5rem;object-fit:cover;object-position:center 30%}
+#feed .post-pic{max-width:none;width:100%;margin:0;aspect-ratio:21/8;max-height:8.5rem}
 #feed .post-open>:not(.post-pic){margin-left:.85rem;margin-right:.85rem}
 #feed .post-open>.post-top{margin-top:.65rem}
 #feed .post-open>:last-child{margin-bottom:.55rem}
