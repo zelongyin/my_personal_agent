@@ -41,6 +41,7 @@ def tabs(wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:
 FEEDBACK_TAB = {"key": "feedback", "label": "Feedback", "section": "dev", "href": "feedback.html"}  # apps/digest's page
 BOARD_TAB = {"key": "board", "label": "Board", "section": "dev", "href": "board.html"}  # apps/board: the board and Ideas
 FURNITURE_TAB = {"key": "furniture", "label": "Furniture", "section": "dev", "href": "dev/furniture/index.html"}  # every piece, checked (core/furniture.py)
+OVERVIEW_TAB = {"key": "overview", "label": "Overview", "section": "lab", "href": "lab/index.html"}  # Lab's front panel (owner, 2026-12-07)
 FRIDGES_TAB = {"key": "fridges", "label": "Fridges", "section": "lab", "href": "fridges.html"}  # apps/fridges: the lab's cryostats
 SOP_TAB = {"key": "sop", "label": "SOP", "section": "lab", "href": "sop.html"}  # apps/gdocs: the owner's nanofab SOP
 CHIPS_TAB = {"key": "chips", "label": "CDB", "section": "lab", "href": "chips.html"}  # apps/cdb: the lab's chip database, read only
@@ -49,13 +50,14 @@ CHIPS_TAB = {"key": "chips", "label": "CDB", "section": "lab", "href": "chips.ht
 
 def lab_row(tabs: list[dict]) -> list[dict]:
     """The Lab section's tab row: the cryostat fleet first (it is the live one), then the Lab kinds, then the SOP."""
-    return [FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB]
+    return [OVERVIEW_TAB, FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB]
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:
-    """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), Board (open items and
-    Ideas), Furniture (every piece drawn from its module file and checked), then the Dev kinds."""
-    return [FEEDBACK_TAB, BOARD_TAB, FURNITURE_TAB, *[t for t in tabs if t["section"] == "dev"]]
+    """The Dev section's tab row: Feedback first (the owner's votes, notes and build rounds), Furniture (every piece
+    drawn from its module file and checked), then the Dev kinds. The Board tab left on 2026-12-07 (owner): the Board
+    and Ideas open from the lab's Board button on Home."""
+    return [FEEDBACK_TAB, FURNITURE_TAB, *[t for t in tabs if t["section"] == "dev"]]
 
 
 def section_tabs(section: str, wiki_dir: Path = WIKI_DIR, team_dir: Path | None = None) -> list[dict]:

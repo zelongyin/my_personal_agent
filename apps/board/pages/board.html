@@ -1,11 +1,7 @@
-{% extends "base.html" %}
-{# Dev → Board: the bulletin board and the agents' Ideas on one page (owner, 2026-11-14: in Active mode Home is the
-   chat alone). The same lists as on Home, filled by board.js from board.json, suggestions.json and the API. #}
-{% block title %}Board · Dev · {{ agent_name }}{% endblock %}
-{% block body %}
-<h1>Board</h1>
-<p class="sub">Open items from the agents, and their ideas for you to judge.</p>
-{% include "_board.html" %}
-{% endblock %}
-{% block scripts %}<script src="{{ root }}board.js" defer></script>{% endblock %}
-{% block footer %}Private. Built {{ built_at }}.{% endblock %}
+<!doctype html>
+{# Dev → Board left the Dev row (owner, 2026-12-07): the Board and Ideas open from the lab's Board button on Home. This
+   address stays so old links and saved places land there. #}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board · {{ agent_name }}</title><meta http-equiv="refresh" content="0; url={{ root }}index.html">
+<script>location.replace("{{ root }}index.html")</script></head>
+<body><p><a href="{{ root }}index.html">The Board is on Home now</a>.</p></body></html>

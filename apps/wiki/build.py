@@ -161,6 +161,10 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
                                            e.get_template("wiki_team_note.html").render(**tm, root="../../../../", m=m, n=n, page="notes")))
     # <section>/index.html: where a bottom-bar button lands when its section has no tab yet (otherwise it goes to the first tab)
     for key, title in content.SECTIONS.items():
+        if key == "lab":  # Lab › Overview (owner, 2026-12-07): panels read from the Lab's own pages, in the browser
+            out.append(web_build.write(priv / "lab" / "index.html", e.get_template("lab_overview.html").render(
+                **base0, section="lab", tab="overview", root="../")))
+            continue
         out.append(web_build.write(priv / key / "index.html", e.get_template("wiki_empty.html").render(
             **base0, section=key, tab=key, root="../", title=title, tabs=[t for t in tabs if t["section"] == key])))
     # the dev kinds used to live under wiki/ (before the Dev button, 2026-11-11): every moved page keeps a redirect at its

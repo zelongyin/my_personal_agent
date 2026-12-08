@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{# Lab › Overview (owner, 2026-12-07: "an overview page for lab section, just combinations of panels of different pages,
+   super cool, cyberpunk or future like"). Each panel is read from the Lab page it summarises, in the browser, so it is
+   as fresh as that page and this page owns no data: Fridges, CDB, SOP, the fab logs and Recipes. A tap opens the page. #}
+{% block title %}Lab · {{ agent_name }}{% endblock %}
+{% block head %}
+<script>document.documentElement.classList.add("lx-on")</script>
+<style>
+  /* a dark, neon instrument panel, whatever the chosen style: the page's own palette */
+  html.lx-on{--bg:#05070d;--fg:#d9f7ff;--muted:#6f8fa3;--card:#0a1020;--line:#163049;--soft:#0d1628;--accent:#19f0ff;--on-acc:#001318;
+    --lx-c:#19f0ff;--lx-m:#ff2bd6;--lx-y:#f5ff3b;--lx-g:#3dff9a;--lx-r:#ff3d5a;color-scheme:dark}
+  html.lx-on body{background:
+      radial-gradient(1200px 600px at 80% -10%,rgba(255,43,214,.12),transparent 60%),
+      radial-gradient(900px 500px at -10% 30%,rgba(25,240,255,.10),transparent 60%),
+      linear-gradient(rgba(25,240,255,.05) 1px,transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg,rgba(25,240,255,.05) 1px,transparent 1px) 0 0/28px 100%,#05070d;background-attachment:fixed}
+  html.lx-on body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+  .lx{--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-family:var(--mono)}
+  .lx-hud{position:relative;margin:.2rem 0 1rem;padding:.9rem 1rem .8rem;border:1px solid rgba(25,240,255,.35);
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
+    background:linear-gradient(135deg,rgba(25,240,255,.10),rgba(255,43,214,.06) 60%,transparent)}
+  .lx-hud h1{margin:0;font:800 clamp(1.7rem,8vw,2.6rem)/1 var(--mono);letter-spacing:.06em;color:#fff;text-transform:uppercase;
+    text-shadow:0 0 12px rgba(25,240,255,.7),2px 0 0 rgba(255,43,214,.55),-2px 0 0 rgba(25,240,255,.55)}
+  .lx-hud h1 em{font-style:normal;color:var(--lx-m);text-shadow:0 0 14px rgba(255,43,214,.8)}
+  .lx-sub{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:.55rem 0 0;color:var(--muted);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .lx-sub b{color:var(--lx-c);font-weight:700}
+  .lx-clock{position:absolute;top:.8rem;right:1rem;z-index:1;color:var(--lx-y);font:700 .95rem/1 var(--mono);letter-spacing:.06em;text-shadow:0 0 10px rgba(245,255,59,.55)}
+  @media (max-width:520px){.lx-clock{position:static;display:block;margin:.5rem 0 0}}
+  .lx-scan{position:absolute;left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,var(--lx-c),transparent);opacity:.7;animation:lx-scan 4.5s linear infinite}
+  @keyframes lx-scan{to{top:100%}}
+  .lx-grid{display:grid;gap:.85rem;grid-template-columns:1fr}
+  @media (min-width:760px){.lx-grid{grid-template-columns:1fr 1fr}.lx-p.wide{grid-column:1 / -1}}
+  .lx-p{position:relative;display:block;padding:.75rem .85rem .8rem;border:1px solid var(--line);background:rgba(10,16,32,.82);color:var(--fg);text-decoration:none;
+    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(25,240,255,.06)}
+  .lx-p::before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--pc,var(--lx-c));box-shadow:0 0 12px var(--pc,var(--lx-c))}
+  .lx-p.m{--pc:var(--lx-m)}.lx-p.y{--pc:var(--lx-y)}.lx-p.g{--pc:var(--lx-g)}
+  .lx-ph{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .55rem}
+  .lx-ph h2{margin:0;font:800 .78rem/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--pc,var(--lx-c));text-shadow:0 0 8px var(--pc,var(--lx-c))}
+  .lx-ph a{margin-left:auto;color:var(--muted);font:600 .68rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+  .lx-ph a:hover{color:var(--fg)}
+  .lx-big{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .5rem;font:800 1.9rem/1 var(--mono);color:#fff}
+  .lx-big small{color:var(--muted);font:600 .7rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+  .lx-rows{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+  .lx-rows a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;align-items:baseline;padding:.4rem .5rem;border:1px solid transparent;
+    background:rgba(25,240,255,.035);color:var(--fg);text-decoration:none}
+  .lx-rows a:hover,.lx-rows a:focus-visible{border-color:rgba(25,240,255,.4);outline:none}
+  .lx-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .86rem/1.25 var(--mono)}
+  .lx-v{font:700 .86rem/1.25 var(--mono);color:var(--pc,var(--lx-c));font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lx-s{grid-column:1 / -1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:500 .72rem/1.3 var(--mono)}
+  .lx-s b{color:var(--fg);font-weight:600}
+  .lx-tag{display:inline-block;margin-left:.35rem;padding:0 .3rem;border:1px solid currentColor;font:700 .6rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:.1em}
+  .lx-ok{color:var(--lx-g)}.lx-warn{color:var(--lx-y)}.lx-bad{color:var(--lx-r)}
+  .lx-fr{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.4rem}
+  .lx-fr a{display:grid;gap:.15rem;padding:.45rem .5rem .4rem;border:1px solid var(--line);background:rgba(25,240,255,.03);color:var(--fg);text-decoration:none}
+  .lx-fr a.bad{border-color:rgba(255,61,90,.6);box-shadow:0 0 10px rgba(255,61,90,.25)}
+  .lx-fr a.stale{opacity:.55}
+  .lx-fr .lx-n{font-size:.78rem}
+  .lx-fr .lx-t{font:800 1.05rem/1.1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lx-fr .lx-t.cold{color:var(--lx-c);text-shadow:0 0 8px rgba(25,240,255,.6)}
+  .lx-fr .lx-s{grid-column:auto}
+  .lx-fr svg{display:block;width:100%;height:16px}
+  .lx-fr svg path{stroke:var(--lx-c)!important;filter:drop-shadow(0 0 3px rgba(25,240,255,.8))}
+  .lx-fr svg circle{fill:var(--lx-m)!important}
+  .lx-wait{color:var(--muted);font:600 .75rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .lx-wait::after{content:"_";animation:lx-blink 1s steps(1) infinite}
+  @keyframes lx-blink{50%{opacity:0}}
+  .lx-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+  .lx-chips a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.1rem;padding:0 .75rem;border:1px solid var(--pc,var(--lx-c));color:var(--fg);
+    font:700 .76rem/1 var(--mono);letter-spacing:.04em;text-decoration:none;background:rgba(255,43,214,.06)}
+  .lx-chips a::before{content:"▸";color:var(--pc,var(--lx-c))}
+  @media (prefers-reduced-motion:reduce){.lx-scan,.lx-wait::after{animation:none}}
+</style>
+{% endblock %}
+{% block body %}
+<div class="lx">
+  <header class="lx-hud"><i class="lx-scan" aria-hidden="true"></i>
+    <h1>Lab <em>//</em> Ops</h1>
+    <span class="lx-clock" id="lx-clock" aria-hidden="true"></span>
+    <p class="lx-sub" id="lx-sub"><span>Link <b>online</b></span></p>
+  </header>
+  <div class="lx-grid">
+    <a class="lx-p wide" href="{{ root }}fridges.html" id="lx-cryo"><div class="lx-ph"><h2>Cryo // fleet</h2><span class="lx-ph-r"></span></div><p class="lx-wait">Linking</p></a>
+    <section class="lx-p m" id="lx-queue"><div class="lx-ph"><h2>Fab // in progress</h2><a href="{{ root }}chips.html">CDB ›</a></div><p class="lx-wait">Linking</p></section>
+    <section class="lx-p" id="lx-recent"><div class="lx-ph"><h2>Fab // last steps</h2><a href="{{ root }}chips.html">All ›</a></div><p class="lx-wait">Linking</p></section>
+    <section class="lx-p y" id="lx-sop"><div class="lx-ph"><h2>SOP // changed</h2><a href="{{ root }}sop.html">SOP ›</a></div><p class="lx-wait">Linking</p></section>
+    <section class="lx-p g" id="lx-docs"><div class="lx-ph"><h2>Logs // recipes</h2></div><p class="lx-wait">Linking</p></section>
+  </div>
+</div>
+<script>
+(function () {
+  var R = "{{ root }}", P = new DOMParser();
+  function get(u) { return fetch(R + u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return P.parseFromString(t, "text/html"); }); }
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function body(id) { var s = document.getElementById(id), w = s.querySelector(".lx-wait"); if (w) w.remove(); return s; }
+  function fail(id) { var s = document.getElementById(id), w = s.querySelector(".lx-wait"); if (w) { w.textContent = "No signal"; w.classList.add("lx-bad"); } }
+  function txt(n, sel) { var e = n.querySelector(sel); return e ? e.textContent.trim().replace(/\s+/g, " ") : ""; }
+  var sub = document.getElementById("lx-sub");
+  function stat(label, val, cls) { var s = el("span"); s.append(label + " "); var b = el("b", cls || "", val); s.append(b); sub.append(s); }
+  (function tick() {  // the lab's clock, Pacific
+    var c = document.getElementById("lx-clock");
+    try { c.textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " PT"; } catch (e) {}
+    setTimeout(tick, 1000);
+  })();
+
+  get("fridges.html").then(function (d) {  // Cryo: every fridge's lead temperature, phase and trend
+    var s = body("lx-cryo"), lis = d.querySelectorAll(".fr-list > li"), g = el("div", "lx-fr"), cold = 0, bad = 0;
+    lis.forEach(function (li) {
+      var a = el("a" , li.className.replace(/\bfr\b/, "").trim()), name = (li.querySelector(".nm") || {}).firstChild, t = txt(li, ".t"), ph = txt(li, ".ph");
+      a.href = R + "fridges.html";
+      a.append(el("span", "lx-n", name ? name.textContent.trim() : "?"));
+      var tEl = li.querySelector(".t"), sn = txt(li, ".t .sn"), val = tEl && tEl.firstChild && tEl.firstChild.nodeType === 3 ? tEl.firstChild.textContent.trim() : t;
+      var tv = el("span", "lx-t" + (/mK/.test(val) ? " cold" : ""), val || "–"); a.append(tv);
+      if (/mK/.test(t)) cold++;
+      if (li.classList.contains("bad")) bad++;
+      var sp = li.querySelector("svg.spk"); if (sp) a.append(sp.cloneNode(true));
+      a.append(el("span", "lx-s", ph + (sn ? " · " + sn : "")));
+      g.append(a);
+    });
+    s.append(g);
+    s.querySelector(".lx-ph-r").append(el("span", "lx-big", ""));
+    stat("Cryo", cold + "/" + lis.length + " cold", "");
+    if (bad) stat("Alarms", String(bad), "lx-bad");
+  }).catch(function () { fail("lx-cryo"); });
+
+  get("chips.html").then(function (d) {  // CDB: the open project's work in progress and last steps, and the fab logs
+    var proj = d.querySelector(".ch-proj:not([hidden])") || d.querySelector(".ch-proj");
+    var q = body("lx-queue"), busy = proj ? proj.querySelectorAll(".ch-row.busy") : [], ul = el("ul", "lx-rows");
+    q.insertBefore(Object.assign(el("p", "lx-big", String(busy.length)), {}), null).append(el("small", "", " chips with a next step · " + (proj ? proj.dataset.proj : "")));
+    busy.forEach(function (a) {
+      var li = el("li"), x = el("a"); x.href = R + a.getAttribute("href");
+      x.append(el("span", "lx-n", txt(a, ".ch-nm")), el("span", "lx-v", txt(a, ".ch-next b")));
+      var s2 = el("span", "lx-s"); s2.textContent = "last: " + txt(a, ".ch-last"); x.append(s2);
+      li.append(x); ul.append(li);
+    });
+    if (busy.length) q.append(ul);
+    var r = body("lx-recent"), ul2 = el("ul", "lx-rows"), rows = proj ? Array.prototype.slice.call(proj.querySelectorAll(".ch-row:not(.busy)"), 0, 6) : [];
+    rows.forEach(function (a) {
+      var li = el("li"), x = el("a"); x.href = R + a.getAttribute("href");
+      var tw = txt(a, ".ch-tw");
+      x.append(el("span", "lx-n", txt(a, ".ch-nm") + (tw ? " " + tw : "")), el("span", "lx-v", txt(a, ".ch-n")));
+      x.append(el("span", "lx-s", txt(a, ".ch-last")));
+      li.append(x); ul2.append(li);
+    });
+    r.append(ul2);
+    var when = txt(d, ".ch-when"); if (when) stat("CDB", when.replace(/^read /, ""), "");
+    var logs = d.querySelectorAll(".ch-logs a"), dc = body("lx-docs"), ch = el("div", "lx-chips");
+    logs.forEach(function (a) { var x = el("a", "", a.textContent.trim()); x.href = R + a.getAttribute("href"); ch.append(x); });
+    dc.append(ch);
+    return get("lab/recipes/index.html").then(function (rd) {
+      var rs = rd.querySelectorAll(".wk-item"), c2 = el("div", "lx-chips"); c2.style.marginTop = ".5rem";
+      rs.forEach(function (a) { var x = el("a", "", txt(a, "b") || a.textContent.trim()); x.href = R + "lab/recipes/" + a.getAttribute("href"); c2.append(x); });
+      dc.append(c2);
+    }).catch(function () {});
+  }).catch(function () { fail("lx-queue"); fail("lx-recent"); fail("lx-docs"); });
+
+  get("sop.html").then(function (d) {  // SOP: the tools whose text changed most recently
+    var s = body("lx-sop"), j = [];
+    try { j = JSON.parse((d.getElementById("sop-index") || {}).textContent || "[]"); } catch (e) {}
+    var big = el("p", "lx-big", String(j.length)); big.append(el("small", "", " tools"));
+    s.append(big);
+    var ul = el("ul", "lx-rows"), changed = j.filter(function (x) { return x.c; });
+    if (changed.length) {  // the tools whose text moved most recently
+      changed.sort(function (a, b) { return a.c < b.c ? 1 : -1; }).slice(0, 5).forEach(function (x) {
+        var li = el("li"), a = el("a"); a.href = R + "sop-" + x.s + ".html";
+        a.append(el("span", "lx-n", x.n + " " + x.t), el("span", "lx-v", x.w || x.c), el("span", "lx-s", x.g));
+        li.append(a); ul.append(li);
+      });
+    } else {  // no change dates yet: the sections, with how many tools each holds
+      s.querySelector("h2").textContent = "SOP // index";
+      var secs = [], by = {};
+      j.forEach(function (x) { if (!by[x.g]) { by[x.g] = { g: x.g, n: x.n.split(".")[0], k: 0, first: x.s }; secs.push(by[x.g]); } by[x.g].k++; });
+      secs.forEach(function (x) {
+        var li = el("li"), a = el("a"); a.href = R + "sop-" + x.first + ".html";
+        a.append(el("span", "lx-n", x.n + " " + x.g), el("span", "lx-v", x.k + (x.k === 1 ? " tool" : " tools")));
+        li.append(a); ul.append(li);
+      });
+    }
+    s.append(ul);
+  }).catch(function () { fail("lx-sop"); });
+})();
+</script>
+{% endblock %}
+{% block footer %}Lab overview · read from the Lab's own pages · built {{ built_at }}{% endblock %}

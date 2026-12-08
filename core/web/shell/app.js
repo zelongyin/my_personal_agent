@@ -530,7 +530,7 @@ window.paAppearance = (function () {
   const cur = bar.querySelector("a[aria-current=page]");
   // a page belongs to a section when it sits in that section's folder (wiki/, dev/); the agent's pages sit anywhere else.
   // Pages that moved between sections (2026-11-11) would otherwise be remembered at a dead address, so the key changed too.
-  const DEV_PAGES = ["feedback.html", "board.html"];  // Dev pages that live outside dev/ (Feedback is Dev's first page)
+  const DEV_PAGES = ["feedback.html"];  // Dev pages that live outside dev/ (Feedback is Dev's first page; Board left 2026-12-07)
   // the key is bumped whenever pages move between sections, so a remembered page from before the move is dropped
   // (2026-12-04: recipes moved from Wiki to Lab, and the Wiki button kept opening a stub that forwards to Lab)
   const LAB_PAGES = /^(fridges|sop(-[^/]+)?|chips|chip-[^/]+)\.html$/;  // Lab pages that live outside lab/: Fridges, SOP, Chips
