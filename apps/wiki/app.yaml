@@ -15,3 +15,9 @@ pages:
     private_only: true
 budgets:
   run_cost_cap_usd: 0            # no LLM calls
+sites:                          # the owner's lab's own sites, shown in place in the Wiki section (owner's ticket, 2026-12-07); the
+  - key: quantum-hardware       # browser loads each straight from its home: the house fetches and copies nothing
+    label: Quantum Hardware
+    title: Quantum Hardware
+    about: The lab's course notes on quantum hardware, from LINQS
+    url: https://linqs.stanford.edu/EducationalModules/2026_QuantumHardware/

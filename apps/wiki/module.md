@@ -22,7 +22,7 @@ acts: []
 emits: {}
 listens:
   page.written: {mode: contained, daily_cap: 20, does: "rebuilds the Wiki and Dev pages (signals.py)"}
-shows: [Lab, Recipes, Wiki, Devices, Dev, Furniture, Blog, Notes, Diary, History, Team]
+shows: [Lab, Recipes, Wiki, Devices, Quantum Hardware, Dev, Furniture, Blog, Notes, Diary, History, Team]
 routes:
   - POST /api/wiki/notes/{slug}/pin
   - GET /api/wiki/recipes/{slug}

@@ -191,3 +191,25 @@ def test_devices_pages_with_their_figures(tmp_path):
     assert 'class="on">Devices' in page and "<h1>ATS</h1>" in page and 'src="map.png"' in page and 'class="back" href="index.html"' in page
     assert 'data-section="wiki" aria-current="page"' in page
     assert "The asymmetrically threaded SQUID." in (priv / "wiki" / "devices" / "index.html").read_text()
+
+
+def test_a_lab_site_shows_in_place_in_the_wiki(tmp_path, monkeypatch):
+    """The owner's ticket (2026-12-07): the lab's Quantum Hardware course site as a Wiki tab, shown in a frame of its own
+    and loaded by the browser from its home. Only https sites; the frame cannot steer this page."""
+    from pathlib import Path
+
+    from apps.wiki import content
+
+    live = content.sites(Path(content.__file__).with_name("app.yaml"))
+    assert any(s["key"] == "quantum-hardware" and s["url"].startswith("https://linqs.stanford.edu/") for s in live)
+    cfg = tmp_path / "sites.yaml"
+    cfg.write_text("sites:\n  - {key: quantum-hardware, label: Quantum Hardware, url: 'https://linqs.stanford.edu/qh/'}\n"
+                   "  - {key: plain, label: Plain, url: 'http://example.com/'}\n")
+    monkeypatch.setattr(content, "APP_YAML", cfg)
+    assert [s["key"] for s in content.sites()] == ["quantum-hardware"]  # https only
+    assert {"key": "quantum-hardware", "label": "Quantum Hardware", "section": "wiki",
+            "href": "wiki/quantum-hardware/index.html"} in content.site_tabs()
+    wbuild.build(None, site_root=tmp_path / "site", log=lambda *_: None, wiki_dir=tmp_path / "wiki", team_dir=tmp_path / "no-team")
+    page = (tmp_path / "site" / "private" / "wiki" / "quantum-hardware" / "index.html").read_text()
+    assert 'src="https://linqs.stanford.edu/qh/"' in page and "sandbox=" in page and "allow-top-navigation" not in page
+    assert "Open in a new tab" in page

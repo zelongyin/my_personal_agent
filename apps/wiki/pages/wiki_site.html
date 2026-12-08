@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }} · Wiki · {{ agent_name }}{% endblock %}
+{% block head %}<style>
+  .wk-site-hd{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:0 0 .5rem}
+  .wk-site-hd h1{margin:0}
+  .wk-site-hd a{margin-left:auto;font:600 .875rem/1 var(--ui);color:var(--accent);text-decoration:none}
+  .wk-site{display:block;width:100%;height:calc(100svh - 12.5rem);min-height:28rem;border:1px solid var(--line);border-radius:.8rem;background:#fff}
+</style>{% endblock %}
+{% block body %}
+<div class="wk-site-hd"><h1>{{ s.title }}</h1>{% if s.about %}<span class="small muted">{{ s.about }}</span>{% endif %}
+  <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a></div>
+{# The site runs in a frame of its own: its scripts, forms and links work there, but it cannot reach this page or the house
+   (sandbox without top navigation), and the browser loads it straight from its home: the house copies nothing. #}
+<iframe class="wk-site" src="{{ s.url }}" title="{{ s.title }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+{% endblock %}
+{% block footer %}Shown from {{ s.url }} · the house keeps no copy{% endblock %}

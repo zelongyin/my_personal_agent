@@ -20,6 +20,33 @@ KINDS = (("recipes", "Recipes", "*.yaml", "lab"), ("devices", "Devices", "*.md",
          ("blog", "Blog", "*.md", "dev"), ("notes", "Notes", "*.md", "dev"),
          ("diary", "Diary", "*.md", "dev"))  # diary: apps/diary writes <day>.md
 SECTION = {k: sec for k, _, _, sec in KINDS} | {"history": "dev", "team": "dev", "furniture": "dev"}
+
+
+APP_YAML = Path(__file__).with_name("app.yaml")
+
+
+def site_tabs(path: Path | None = None) -> list[dict]:
+    """The Wiki section's tabs for the lab sites, after the wiki's own kinds."""
+    return [{"key": s["key"], "label": s["label"], "section": "wiki", "href": f"wiki/{s['key']}/index.html"} for s in sites(path)]
+
+
+def sites(path: Path | None = None) -> list[dict]:
+    """The owner's lab's own sites shown in place in the Wiki section (apps/wiki/app.yaml `sites`): key, label, title,
+    about, url. Only https addresses; the browser loads them, the house fetches nothing."""
+    import re
+
+    import yaml
+
+    try:
+        raw = (yaml.safe_load((path or APP_YAML).read_text(encoding="utf-8")) or {}).get("sites") or []
+    except (OSError, yaml.YAMLError):
+        return []
+    out = []
+    for s in raw:
+        if isinstance(s, dict) and re.fullmatch(r"[a-z0-9-]{1,40}", str(s.get("key") or "")) and str(s.get("url") or "").startswith("https://"):
+            out.append({"key": s["key"], "label": str(s.get("label") or s["key"]), "title": str(s.get("title") or s.get("label") or s["key"]),
+                        "about": str(s.get("about") or ""), "url": str(s["url"])})
+    return out
 SECTIONS = {"lab": "Lab", "wiki": "Wiki", "dev": "Dev"}
 
 
