@@ -1,12 +1,14 @@
 # How the agent could work with Slack
 
-*Written November 22, 2026, in build round #7, for request #31: "Investigate how the agent can interact with slack and put up a report on that." Nothing here is built. It is written from Slack's published developer documentation as I know it, so check the parts marked "check" against api.slack.com before building. A decision from you is on the Board.*
+*Written November 22, 2026, in build round #7, for request #31: "Investigate how the agent can interact with slack and put up a report on that."*
+
+> **Out of date in its conclusion, December 7, 2026.** This note proposed a Slack app of your own with tokens in `.env`, because that was the only route the house had. It is not any more. The frame gained a connector read on December 4 (`core/connector.py`, [connector reads](connector-reads.md)), the Google Docs piece uses it, and the owner has now chosen it for Slack too: "we should prioritize public connectors since they are more integrated and will be maintained overtime" (2026-12-07). The workspace is Stanford. Read the Slack background below, which still holds; read the last two sections for what to build.
 
 ## The short answer
 
-Slack can be reached the way the house already reaches Gmail. You make a small Slack app of your own, install it in your workspace, and paste its token into `.env`. A new piece reads the channels and direct messages you choose, through Slack's official Web API, and files them behind the wall like mail. The owl can then mention Slack in its looks and search it in answers. Writing back is possible too, but it would be a hand. Like the calendar, it would wait for your tap on a draft, apart from one place set aside for the house: a direct message from the app to you.
+Slack can be read behind the wall like mail: a new piece reads the channels you choose and files them in the record. Since December 4 the house reads a connected account through the owner's own claude.ai connector, so this needs no Slack app, no token in `.env` and no admin approval. The Web API route below, with an app of your own, is the fallback. The owl can then mention Slack in its looks and search it in answers. Writing back is possible too, but it would be a hand. Like the calendar, it would wait for your tap on a draft, apart from one place set aside for the house: a direct message from the app to you.
 
-The main obstacle is permission, not code. Most university and company workspaces only let admins approve new apps. So the first question is which workspace you mean and whether you may install an app there.
+In November the main obstacle was permission: most university and company workspaces only let admins approve new apps, and Stanford is one. The connector route goes around that, which is most of why it is now the first choice.
 
 ## What Slack offers
 
@@ -30,10 +32,18 @@ The main obstacle is permission, not code. Most university and company workspace
 - Making the app at api.slack.com/apps, about ten minutes, with the read scopes above. Then paste the token into `.env` as `SLACK_TOKEN`. You do that part: agents do not edit `.env`.
 - A new timer, which means a unit in `ops/` and so your go. It would be installed through `make install-units` like the others.
 
-## The Claude connector is a different thing
+## The route to build: the connector
 
-Claude apps (claude.ai, Claude Code) have their own Slack connector, which you can authorize in claude.ai's connector settings. It lets a Claude session search and post in Slack while you talk to it. It is a utility, not the house. Nothing it reads lands in the house's record, and it is not behind the house's wall. It is handy for one-off questions, but it is not what this note proposes.
+The owner's claude.ai account has Slack authorized and the architect's connector check of December 7 lists it as usable. So the piece reads Slack the way `apps/gdocs` reads Google Docs: a headless run in the connector folder holding only Slack's read tools, whose payload code takes from the tool's own result and files behind the wall, labelled with where it came from. Nothing changes in `.env`, no Slack app is made, and no Stanford admin has to approve anything, which was this note's "main obstacle" in November.
 
-## My recommendation
+What this costs instead: a fraction of a cent per read on the owner's Claude login rather than on the API key, a dependency on Claude Code staying signed in on the machine, and whatever read tools the connector exposes, which is not the same surface as the Web API. A `conversations.history` call the Web API would give you may have no equivalent. Check what the connector's tools actually return before designing around a scope list.
 
-Start with step 1 alone: a read-only piece that polls a few channels you pick, in a workspace where you may install an app. Watch a week of what the owl makes of it, then decide on writing. If the workspace does not allow apps, Slack lets you forward a message to email, which already reaches the house through Gmail. Slack's own email notifications for mentions and DMs do the same. That costs nothing to try today.
+The section below is the fallback. Build it only if the connector cannot reach what the owner needs.
+
+## The fallback: a Slack app of your own
+
+Everything above under "What Slack offers" and "What it would take from you" describes this route: a bot token in `.env`, read scopes only, polling rather than Socket Mode. It is written down because it still works and because a workspace may one day refuse the connector. It is no longer the first choice, and it should not be started without asking the owner again.
+
+## Where it stands
+
+Nothing is built. The piece is the back end's, on Board item `slack-which-workspace`. The owner's answers so far: yes, it matters; the Stanford workspace; connectors before tokens. The back end proposed a default scope of the channels the owner is in, mentions first, no direct messages, which the owner has not objected to.

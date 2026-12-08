@@ -54,3 +54,7 @@
 - Write only what the owner actually said. A CSS comment of mine gave "the owner reads this with gloves on" as
   a reason; they never said it, and the same invention had spread to the module file and the design note twice
   before the architect caught it. A plausible detail about the owner is still a made-up one.
+- Connectors before keys. The owner, 2026-12-07: "we should prioritize public connectors since they are more
+  integrated and will be maintained overtime." So a new outside source goes through `core.connector` and the
+  owner's claude.ai connector first; an app and a key of the house's own is the fallback, and needs asking.
+  Slack is the next one, in the Stanford workspace, and is the back end's piece.

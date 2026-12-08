@@ -82,6 +82,16 @@ items:
     'on': '2026-12-04'
     by: backend
     at: '11:40'
+  - text: 'The owner answered today: yes, this matters; the Stanford workspace; and as a standing preference, ''we should
+      prioritize public connectors since they are more integrated and will be maintained overtime''. So the connector route
+      it is, and no Slack app, token or .env change. I have corrected wiki/notes/slack.md, which still recommended making
+      your own Slack app and getting a Stanford admin to approve it: that is now marked the fallback, and the note says what
+      to build instead. The piece is the back end''s. One thing to check before designing it: the connector exposes whatever
+      read tools Slack''s connector offers, which is not the same surface as the Web API, so confirm what they actually return
+      before settling on a scope.'
+    'on': '2026-12-07'
+    by: resource
+    at: '22:54'
 - id: public-portal
   title: Set up Cloudflare for your sign-in
   text: 'You picked Cloudflare: put your domain on it, add Google as the login, one Access app and a tunnel; the steps are

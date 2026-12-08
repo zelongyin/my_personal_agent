@@ -440,3 +440,18 @@ photographs saved as PNG, which costs about ten times what JPEG does, and rewrit
 test for it is more colours than any screenshot has and no transparency, so screenshots and anything with
 clear parts stay PNG. A rewrite changes the file name but never the object id, which is what the page and the
 hash key on, so no tool is marked changed; `run.rename_images` moves the name in `copy.json`.
+
+## 2026-12-07 — Slack goes through the connector, Stanford workspace
+**Did** Checked where Slack stood for the owner and found it half-stale: the connector is authorized and usable
+(architect's check, 2026-12-07) but nothing is built, and `wiki/notes/slack.md` still recommended making a
+Slack app and getting a Stanford admin to approve it. Corrected the note: the connector route is now what to
+build, the app-and-token route is marked the fallback, and the last section says where it stands. Answered
+Board `slack-which-workspace` with the owner's decisions and handed it to the back end.
+**Why** The owner: yes it matters, the Stanford workspace, and "we should prioritize public connectors since
+they are more integrated and will be maintained overtime."
+**Open** The piece itself is the back end's. The connector-before-keys preference is house-wide direction, so
+I relayed it to the architect rather than writing it into CLAUDE.md myself. One caution in the note: the
+connector exposes Slack's connector tools, not the Web API, so whoever builds it should confirm what those
+return before designing around a scope list.
+**Owner said** "yes its an important piece, use stanford workspace. and we should prioritize public connectors
+since they are more integrated and will be maintained overtime."
