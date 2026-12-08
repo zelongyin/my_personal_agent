@@ -16,9 +16,9 @@
   instrument noise into a mountain (`FLAT_REL = 0.004` draws a trace flat when its whole range is a rounding error on
   the value), and a change written in the wrong unit reads as an emergency ("+953.1 mK" beside "98.2 K"), so
   `change_text` scales by the larger of the reading and the move.
-- Chart ink must be measured, not judged: the first sparkline mix passed dark and failed light at 2.71 against the
-  3:1 floor. Resolve colours through a canvas, never by parsing an `oklab()` string as RGB, and sweep all 7 styles ×
-  light and dark. 62% ink into the surface clears every combination (4.30–7.84).
+- Chart ink must be measured, not judged: the first sparkline mix passed dark and failed light at 2.71 against
+  the 3:1 floor. Resolve colours through a canvas, never by parsing `oklab()` as RGB, and sweep all 7 styles in
+  both schemes.
 - A warm fridge's tile leads with its 4 K flange, not its base thermometer, and prints the plate's own label under
   the number (owner, 2026-12-04, over the 50 K flange and over a labelled base reading: the flange tracks a
   cooldown the whole way down). Fallback 4k → 50k → named base. A fridge at base is unchanged, and the yes covers
