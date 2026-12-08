@@ -274,6 +274,64 @@
     $("pd-asks").innerHTML = (p.asks || []).map(function (a) { return '<button type="button" data-ask="' + esc(a) + '">' + esc(a) + "</button>"; }).join("");
     thread.innerHTML = "";
     (p.thread || []).forEach(function (m) { thread.appendChild(bubble(m)); if (m.drafts && window.paCards) window.paCards.draw(thread, m); });
+    ticket(p);
+  }
+  // A ticket's answer (owner, 2026-12-08: "make it look more like a real conversation"): the notice carries only a clipped
+  // line, so the sheet reads the ticket from the Board (board.json) and shows it as a chat: your ticket and replies on
+  // the right, each role's answers on the left with its name. The box below then replies on the ticket itself.
+  var ROLES = { backend: "Back end", frontend: "Front end", wiki: "Wiki", construction: "Construction", resource: "Resource", architect: "Architect" };
+  var boardAt = 0, boardItems = [];
+  function board() {
+    if (Date.now() - boardAt < 20000) return Promise.resolve(boardItems);
+    return fetch(root + "board.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { items: [] }; })
+      .then(function (j) { boardAt = Date.now(); boardItems = j.items || []; return boardItems; }).catch(function () { return []; });
+  }
+  function hm(s) { return s ? String(s).slice(0, 5) : ""; }
+  function md(s) { var d = new Date((s || "") + "T12:00:00"); return isNaN(d) ? (s || "") : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  function chatLi(who, text, by) {
+    var li = document.createElement("li"); li.className = who; linked(li, text);
+    if (by) { var b = document.createElement("span"); b.className = "by"; b.textContent = by; li.appendChild(b); }
+    return li;
+  }
+  function ticket(p) {
+    dlg.classList.remove("pd-ticket"); q.placeholder = "Comment, or ask the owl…";
+    if (!p.notice) return;
+    var notes = (p.thread || []).filter(function (m) { return m.role === "house" && /answered:/.test(m.text || ""); });
+    if (!notes.length) return;
+    board().then(function (items) {
+      if (!current || current.id !== p.id) return;
+      var found = [];
+      notes.forEach(function (m) { var it = items.find(function (x) { return x.title && (m.text || "").indexOf(x.title) >= 0; }); if (it && found.indexOf(it) < 0) found.push(it); });
+      if (!found.length) return;
+      thread.innerHTML = "";
+      found.forEach(function (it, k) {
+        if (found.length > 1) { var h = document.createElement("li"); h.className = "note"; h.textContent = it.title; thread.appendChild(h); }
+        thread.appendChild(chatLi("me", it.text || it.title, "You · " + md(it.since) + (it.at ? " " + hm(it.at) : "")));
+        (it.replies || []).forEach(function (r) {
+          var mine = !r.by || r.by === "owner";
+          thread.appendChild(chatLi(mine ? "me" : "ai", r.text, mine ? "You · " + hm(r.at) : "🛠 " + (ROLES[r.by] || r.by) + " · " + md(r.on) + " " + hm(r.at)));
+        });
+      });
+      var last = found[found.length - 1];
+      current.ticket = { id: last.id, role: last.role };
+      dlg.classList.add("pd-ticket");
+      $("pd-kind").textContent = "Ticket · " + (ROLES[last.role] || last.role || "the team");
+      $("pd-h").textContent = found.length > 1 ? found.length + " tickets answered" : (last.title || "").replace(/^https?:\/\//, "").slice(0, 70);
+      $("pd-text").textContent = "";
+      q.placeholder = "Reply to " + (ROLES[last.role] || "the team") + "…";
+    });
+  }
+  function ticketReply(text) {
+    var tk = current.ticket;
+    thread.appendChild(chatLi("me", text, "You · now"));
+    var w = chatLi("note", "Sending to " + (ROLES[tk.role] || "the team") + "…"); thread.appendChild(w);
+    w.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    form.querySelector("button").disabled = true;
+    fetch(api + "board/" + encodeURIComponent(tk.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, route: "now" }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
+      .then(function (j) { boardAt = 0; w.textContent = j.notified && j.notified.delivered ? "Sent: " + (ROLES[tk.role] || "the team") + " has it now; the answer comes here." : "Saved on the ticket; " + (ROLES[tk.role] || "the team") + " picks it up next."; })
+      .catch(function (e) { w.textContent = "Not sent: " + e.message; })
+      .then(function () { form.querySelector("button").disabled = false; });
   }
   function open(id) {
     pst.textContent = "";
@@ -374,7 +432,10 @@
     $("pd-menu").hidden = true; act({ action: "remind", when: b.dataset.when });
   });
   $("pd-asks").addEventListener("click", function (e) { var b = e.target.closest("button[data-ask]"); if (b) comment(b.dataset.ask); });
-  form.addEventListener("submit", function (e) { e.preventDefault(); var t = q.value; q.value = ""; comment(t); });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); var t = q.value; q.value = "";
+    if (current && current.ticket && t.trim()) ticketReply(t); else comment(t);
+  });
   q.addEventListener("keydown", function (e) { if (window.paEnterSends ? window.paEnterSends(e) : (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); form.requestSubmit(); } });
   // ---- raise a post for the owl, or a ticket for the team (owner, 2026-12-04) -------------------------------------
   var rz = $("raise-dlg"), rzq = $("rz-q"), rzst = $("rz-st"), rzb = $("rz-send");
