@@ -491,3 +491,14 @@ saying why: the connector's tools have not been read, so an id here would be inv
 matches no real channel must be reported rather than silently ignored. Also told them not to let the piece
 guess `feed` at first run.
 **Owner said** 'turn off "arxiv-daily" and "wendy-claude-updates" for now' and "receive the rest".
+
+## 2026-12-07 — "tweets" meant the Home feed
+**Did** Asked the owner whether "send tweets summarizing key slack messages" meant X or the Home feed. They
+meant the Home feed. So the answer is yes: the owl may post Slack summaries there, it needs no send path and
+no decision from the architect, and my confidentiality answer did not apply.
+**Why** I had answered assuming X and was wrong. The back end caught it, having heard the owner say "tweet
+mode" and "the new tweet panel" for the Home feed in their session.
+**Open** One caution that survives, passed to the back end: Slack items will now sit in the record the public
+build reads from, so they must be excluded by name the way profile.md, feedback, mail and notes are, not by
+happening not to be selected. Also worth knowing: "tweet" appears nowhere in the house's code or notes, so the
+owner's word for that feed and the code's word for it differ, which is what made the question ambiguous.

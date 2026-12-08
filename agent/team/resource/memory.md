@@ -55,6 +55,8 @@
   integrated and will be maintained overtime." So a new outside source goes through `core.connector` and the
   owner's claude.ai connector first; an app and a key of the house's own is the fallback, and needs asking.
   Slack is the next one, in the Stanford workspace, and is the back end's piece.
+- The owner says "tweet" for a post on the Home feed, not X. The word appears nowhere in the house, which is
+  how I nearly answered the wrong question. Ask which they mean before treating anything as public.
 - Slack, the owner's shape (2026-12-07): every channel is received by default and they mute the noisy ones
   (`receive_default: on`, their pick from four options); sending is allowed everywhere but waits for review.
   The owl may mute a feed too, which goes in the piece's table with a reason, never in the owner's yaml.
