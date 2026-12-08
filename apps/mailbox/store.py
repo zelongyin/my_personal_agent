@@ -161,3 +161,85 @@ def listing(conn: sqlite3.Connection, limit_done: int = 60, since: str | None = 
                 continue
         out.append(r)
     return out
+
+
+# ---- bundles: similar mail as one card with a short summary (owner, 2026-12-07) ----------------------------------------
+
+BUNDLE_MIN_RULE = 2   # mail matched by the same rule of the owner's, from this many messages on
+BUNDLE_MIN_LIST = 3   # mail from one mailing list, from this many on (one person's mails are never bundled)
+_TAGS = re.compile(r"^\s*(?:(?:re|fwd?|aw|wg)\s*:\s*|\[[^\]]{1,40}\]\s*)+", re.I)
+
+
+def short_subject(title: str | None) -> str:
+    """A subject without its reply marks and bracket tags: "[NEMO] [EBL: EBPG 2] EBPG 2 UP" → "EBPG 2 UP"."""
+    t = _TAGS.sub("", title or "").strip()
+    return t or (title or "").strip()
+
+
+def bundle_key(r: dict, rule_names: dict[int, str]) -> tuple[str, str] | None:
+    """(key, label) of the bundle a message belongs to: the first of the owner's rules that matched it, else its list."""
+    try:
+        ids = [int(i) for i in json.loads(r.get("rules") or "[]")]
+    except (ValueError, TypeError):
+        ids = []
+    for i in ids:
+        if i in rule_names:  # keyed on the rule's words: an "EBPG" rule set again later is the same bundle
+            label = rule_names[i]
+            return "rule-" + re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:60], label
+    if r.get("list_id"):
+        from .imap import list_display
+        return "list-" + re.sub(r"[^a-z0-9]+", "-", (r["list_id"] or "").lower()).strip("-")[:60], list_display(r["list_id"])
+    return None
+
+
+def _day(ts: str) -> str:
+    """A stored UTC time as the owner's local date, "Dec 7", for a bundle's span (sortable within a year)."""
+    from zoneinfo import ZoneInfo
+
+    from core.config import settings
+    t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    t = (t if t.tzinfo else t.replace(tzinfo=dt.UTC)).astimezone(ZoneInfo(settings().tz))
+    return t.strftime("%m-%d|") + f"{t.strftime('%b')} {t.day}"
+
+
+def bundles(rows: list[dict], rule_names: dict[int, str]) -> list[dict]:
+    """The rows as they are listed, with similar ones folded into a bundle at the place of its first member:
+    {"bundle": True, key, label, n, rows, top (highest priority), first, last (local times), summary}. The summary is
+    code-made from the newest subjects, so it costs nothing. Rows are kept in order inside a bundle."""
+    keys = [bundle_key(r, rule_names) for r in rows]
+    count: dict[str, int] = {}
+    for k in keys:
+        if k:
+            count[k[0]] = count.get(k[0], 0) + 1
+
+    def bundled(k) -> bool:
+        return bool(k) and count[k[0]] >= (BUNDLE_MIN_RULE if k[0].startswith("rule-") else BUNDLE_MIN_LIST)
+
+    out: list[dict] = []
+    at: dict[str, dict] = {}
+    for r, k in zip(rows, keys, strict=True):
+        if not bundled(k):
+            out.append(r)
+            continue
+        b = at.get(k[0])
+        if b is None:
+            b = at[k[0]] = {"bundle": True, "key": k[0], "label": k[1], "rows": []}
+            out.append(b)
+        b["rows"].append(r)
+    for b in at.values():
+        rs = b["rows"]
+        b["n"] = len(rs)
+        b["top"] = max((x.get("priority") or 0) for x in rs)
+        days = sorted(_day(x.get("published_at")) for x in rs if x.get("published_at"))
+        b["first"], b["last"] = (days[0].split("|")[1], days[-1].split("|")[1]) if days else ("", "")
+        newest = sorted(rs, key=lambda x: x.get("published_at") or "", reverse=True)
+        seen, subs = set(), []
+        for x in newest:
+            s = short_subject(x.get("title"))
+            if s.lower() not in seen:
+                seen.add(s.lower())
+                subs.append(s)
+            if len(subs) == 3:
+                break
+        b["summary"] = " · ".join(subs) + (" …" if len({short_subject(x.get('title')).lower() for x in rs}) > 3 else "")
+    return out

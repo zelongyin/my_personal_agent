@@ -329,3 +329,28 @@ def test_event_verdicts_reach_the_reader_with_their_notes(tmp_path):
     system, version = triage.system_prompt(c)
     assert version == "5" and "<event_examples>\n" + ex + "\n</event_examples>" in system
     assert triage.event_examples(None) == "(none yet)"
+
+
+def test_similar_mail_is_bundled_with_a_short_summary():
+    """Mail an owner's rule matched, and one mailing list's mail, fold into one bundle; one person's mail never does."""
+    rule_names = {2: "EBPG", 4: "EBPG", 3: "Mercedes service"}
+    def m(i, title, rules=None, list_id="", frm="x@y", t="2026-12-0%dT18:00:00Z", p=8):
+        return {"item_id": i, "title": title, "rules": json.dumps(rules or []), "list_id": list_id, "from_addr": frm,
+                "published_at": t % (1 + i % 7), "priority": p}
+    rows = [m(1, "[NEMO] [EBL: EBPG 2] EBPG 2 UP", [4]), m(2, "Advisor: draft due", p=9),
+            m(3, "Re: [NEMO] ebpg2 wednesday reservation", [2]), m(4, "[EBL: EBPG 1] EBPG1 Free till 6", [4]),
+            m(5, "Seminar Tuesday", list_id='"AMO" <amo.lists.stanford.edu>'), m(6, "Seminar Thursday", list_id='"AMO" <amo.lists.stanford.edu>'),
+            m(7, "Advisor: second note", p=9)]
+    out = store.bundles(rows, rule_names)
+    assert [x.get("item_id") or x["label"] for x in out] == ["EBPG", 2, 5, 6, 7]  # the bundle sits where its first member was
+    b = out[0]
+    assert b["bundle"] and b["n"] == 3 and b["top"] == 8 and [r["item_id"] for r in b["rows"]] == [1, 3, 4]
+    assert b["summary"].startswith("EBPG1 Free till 6 · ebpg2 wednesday reservation · EBPG 2 UP")  # newest first, tags gone
+    assert b["first"] and b["last"]
+    # two mails of one list are not enough (three are), and one person's mails are never bundled
+    out = store.bundles(rows + [m(8, "Seminar Friday", list_id='"AMO" <amo.lists.stanford.edu>')], rule_names)
+    amo = next(x for x in out if x.get("bundle") and x["label"] == "AMO")
+    assert amo["n"] == 3 and all(not (x.get("bundle") and "Advisor" in x["label"]) for x in out)
+    assert store.short_subject("Fwd: [NEMO] [EBL: EBPG 2] Released 10:30-11am") == "Released 10:30-11am"
+    assert store.short_subject("[NEMO]") == "[NEMO]"  # nothing left after the tags: keep the subject
+    assert store.bundles([m(1, "a", [4])], rule_names) == [m(1, "a", [4])]  # one alone is not a bundle

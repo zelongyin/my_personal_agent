@@ -29,10 +29,41 @@
   <button type="button" class="done-btn" data-done="{{ 1 if m.status == 'done' else 0 }}" aria-pressed="{{ 'true' if m.status == 'done' else 'false' }}" title="{{ 'Undo' if m.status == 'done' else 'Done' }}" aria-label="{{ 'Undo' if m.status == 'done' else 'Done' }}">✓</button>
 </li>
 {% endmacro %}
+{# Similar mail as one bundle (owner, 2026-12-07): what one of the owner's rules matched, or one mailing list's mail.
+   The summary line is the newest subjects, without their tags; the bundle opens to its messages. #}
+{% macro bundle_card(b) %}
+<details class="ml-bundle" id="ml-b-{{ b.key }}">
+  <summary><span class="score" title="highest priority"><span class="vh">Priority </span>{{ b.top }}</span>
+    <span class="bl"><b>{{ b.label }}</b> <span class="bn">· {{ b.n }} emails, {{ b.first }}{% if b.last != b.first %} to {{ b.last }}{% endif %}</span>
+    <span class="bs">{{ b.summary }}</span></span></summary>
+  <div class="ml-bundle-acts"><button type="button" class="toggle ml-alldone">Mark all {{ b.n }} done</button></div>
+  {% for m in b.rows %}{{ card(m) }}{% endfor %}
+</details>
+{% endmacro %}
+{% macro bundle_row(b) %}
+<li class="mlr-bundle"><details><summary><span class="p">{{ b.top }}</span> <b>{{ b.label }}</b> <span class="bn">· {{ b.n }}</span> <span class="bs">{{ b.summary }}</span></summary>
+  <ol class="mlrows">{% for m in b.rows %}{{ row(m) }}{% endfor %}</ol></details></li>
+{% endmacro %}
 {% block body %}
 <style>
 .ml .outlet .kind{margin-left:.35rem;cursor:default}.ml .outlet .kind.reply{color:var(--bad);border-color:var(--bad)}
 .ml .outlet .when{float:right;color:var(--muted);font-weight:400}
+.ml-bundle{margin:0 0 .75rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+.ml-bundle>summary{position:relative;display:flex;gap:.6rem;align-items:flex-start;padding:.7rem .8rem;list-style:none;cursor:pointer}
+.ml-bundle>summary::-webkit-details-marker{display:none}
+.ml-bundle>summary .score{position:static;flex:none}
+.ml-bundle .bl{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.ml-bundle .bl b::after{content:" ▸";color:var(--muted);font-weight:400}
+.ml-bundle[open] .bl b::after{content:" ▾"}
+.ml-bundle .bn{font:400 .8125rem var(--ui);color:var(--muted)}
+.ml-bundle .bs{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
+.ml-bundle[open]{padding-bottom:.4rem}
+.ml-bundle>.card{margin:.4rem .5rem}
+.ml-bundle-acts{display:flex;justify-content:flex-end;padding:0 .8rem}
+.mlr-bundle>details>summary{display:flex;gap:.4rem;align-items:baseline;flex-wrap:wrap;padding:.45rem 0;cursor:pointer;list-style:none}
+.mlr-bundle>details>summary::-webkit-details-marker{display:none}
+.mlr-bundle .bs{flex-basis:100%;font-size:.8125rem;color:var(--muted)}
+.mlr-bundle .mlrows{margin-left:1rem}
 .ml .title .copies{font:600 .75rem/1 var(--ui);color:var(--muted);border:1px solid var(--line, currentColor);border-radius:.6rem;padding:.1rem .4rem;vertical-align:middle;margin-left:.3rem;white-space:nowrap}
 .ml .title .open{all:unset;cursor:pointer;color:inherit;font:inherit;text-align:left}.ml .title .open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ml-dlg{width:min(100% - 2rem,42rem);max-height:88vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:.75rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
@@ -126,7 +157,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 <p class="sub">What to read first, then everything else by kind. The last {{ days }} days{% if aged %}; {{ aged }} older messages are no longer listed{% endif %}.</p>
 
 <div class="band">Top <span class="small muted">({{ top|length }}{% if top %} · {{ threshold }}+ or waiting on a reply, last {{ top_days }} days{% endif %})</span></div>
-<section id="ml-top">{% for m in top %}{{ card(m) }}{% else %}<p class="ml-empty">Nothing waiting.</p>{% endfor %}</section>
+<section id="ml-top">{% for it in top_items %}{% if it.bundle %}{{ bundle_card(it) }}{% else %}{{ card(it) }}{% endif %}{% else %}<p class="ml-empty">Nothing waiting.</p>{% endfor %}</section>
 {% if events %}
 <div class="band">Events in your mail <span class="small muted">({{ events|length }})</span></div>
 <ol class="ml-evlist" id="ml-events">{% for m in events %}<li class="{{ 'on' if m.ev_on }}"{% if loop.index > 5 %} hidden data-more{% endif %}>
@@ -141,7 +172,7 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
 {% for g in groups %}
 <details class="ml-done ml-grp" id="ml-grp-{{ g.kind }}">
   <summary>{{ g.label }} <span class="small muted">({{ g.n }}{% if g.n_top %} · {{ g.n_top }} in Top{% endif %})</span></summary>
-  <ol class="mlrows" id="ml-k-{{ g.kind }}">{% for m in g.rows %}{{ row(m) }}{% endfor %}</ol>
+  <ol class="mlrows" id="ml-k-{{ g.kind }}">{% for it in g.entries %}{% if it.bundle %}{{ bundle_row(it) }}{% else %}{{ row(it) }}{% endif %}{% endfor %}</ol>
   {% if g.hidden %}<p class="ml-empty">{{ g.hidden }} more in this group are not listed.</p>{% endif %}
 </details>
 {% endfor %}
@@ -185,12 +216,21 @@ details.ml-done>summary{cursor:pointer;margin:1.5rem 0 .5rem;font:600 .9375rem/1
     var target=document.getElementById(section(card)); if(!target || card.parentElement===target) return;
     var empty=target.querySelector('.ml-empty'); if(empty) empty.remove();
     // keep newest first: insert before the first card whose id (insertion order) is lower
-    var ins=null; target.querySelectorAll('.card').forEach(function(c){ if(!ins && +c.dataset.id < +card.dataset.id) ins=c; });
+    var ins=null; target.querySelectorAll(':scope > .card').forEach(function(c){ if(!ins && +c.dataset.id < +card.dataset.id) ins=c; });  // not into a bundle
     target.insertBefore(card, ins);
     document.querySelectorAll('#ml-top, #ml-done').forEach(function(s){ if(!s.querySelector('.card') && !s.querySelector('.ml-empty')) s.insertAdjacentHTML('beforeend','<p class="ml-empty">'+(s.id==='ml-top'?'Nothing waiting.':'Nothing completed yet.')+'</p>'); });
     var n=document.querySelectorAll('#ml-done .card').length; document.getElementById('ml-done-count').textContent='('+n+')';
   }
   function paint(card, done){ var b=card.querySelector('.done-btn'); b.dataset.done=done?'1':'0'; b.setAttribute('aria-pressed', done?'true':'false'); b.textContent=done?'Undo':'Done'; card.classList.toggle('is-done', done); place(card); }
+  // a link to one message (a push opens mailbox.html#m<id>) opens the bundle it sits in
+  function reveal(){ var el=location.hash && document.getElementById(location.hash.slice(1)); var b=el && el.closest && el.closest('details.ml-bundle, .mlr-bundle details'); if(b){ b.open=true; el.scrollIntoView({block:'center'}); } }
+  window.addEventListener('hashchange', reveal); setTimeout(reveal, 0);
+  // a bundle's "Mark all done": each message's own Done, so each is recorded as the owner's mark
+  document.querySelectorAll('.ml-alldone').forEach(function(btn){ btn.addEventListener('click', function(){
+    var bundle=btn.closest('details.ml-bundle'), open=[].slice.call(bundle.querySelectorAll('.card .done-btn[data-done="0"]'));
+    if(!open.length || !confirm('Mark all '+open.length+' as done?')) return;
+    btn.disabled=true; open.forEach(function(b){ b.click(); });
+  }); });
   document.querySelectorAll('.card.ml').forEach(function(card){
     card.querySelector('.done-btn').addEventListener('click', async function(){
       var b=this, done=b.dataset.done!=='1';

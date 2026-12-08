@@ -111,13 +111,20 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
            if ((r["priority"] or 0) >= thr or r["needs_reply"] or ruled(r)) and (r["published_at"] or "")[:10] >= top_cut]
     top.sort(key=lambda r: (r["published_at"] or ""), reverse=True)   # newest first
     top.sort(key=lambda r: -(r["priority"] or 0))                     # then priority, highest first
+    # similar mail as one bundle with a short summary (owner, 2026-12-07: "emails like EBPG come in a lot"): what the
+    # owner's own rules matched, or one mailing list's mail; each opens to its messages
+    try:
+        rule_names = {int(r["id"]): str(r["match"]).split(",")[0].strip() for r in conn.execute("SELECT id, match FROM mail_rules")}
+    except sqlite3.OperationalError:
+        rule_names = {}
+    top_items = store.bundles(top, rule_names)
     groups = []
     for kind, label in KIND_GROUPS:
         rs = [r for r in open_rows if (r["kind"] or "other") == kind]
         rs.sort(key=lambda r: (r["published_at"] or ""), reverse=True)     # newest first
         rs.sort(key=lambda r: -(r["priority"] or 0))                      # then priority, highest first
         if rs:
-            groups.append({"kind": kind, "label": label, "rows": rs[:cap], "n": len(rs),
+            groups.append({"kind": kind, "label": label, "rows": rs[:cap], "entries": store.bundles(rs[:cap], rule_names), "n": len(rs),
                            "hidden": max(0, len(rs) - cap), "n_top": sum(1 for r in rs if r in top)})
     del order
 
@@ -126,7 +133,7 @@ def build(conn: sqlite3.Connection, site_root: Path | None = None, log=print) ->
     ctx = {
         "learned_at": learned[0] if learned else "",
         "events": events,
-        "top": top, "groups": groups, "aged": aged, "days": days, "cap": cap, "top_days": top_days,
+        "top": top, "top_items": top_items, "groups": groups, "aged": aged, "days": days, "cap": cap, "top_days": top_days,
         "done": [r for r in rows if r["status"] == "done"],
         "untriaged": sum(1 for r in open_rows if r["priority"] is None),
         "n_open": len(open_rows), "threshold": thr, "public": False, "tab": "work", "sub": "mail", "root": "", "archived": False, "sections": None, "day": None,
