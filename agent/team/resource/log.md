@@ -481,3 +481,13 @@ ways, and the two readings mean materially different work on a Stanford-sized wo
 the file, so the key is a real channel identity rather than an invented one.
 **Owner said** Everything on, then they mute. They passed over "channels that look like feeds start off", so
 the piece must not guess which channels are feeds at first run.
+
+## 2026-12-07 — config/slack.yaml, and the bare `on` trap again
+**Did** Wrote `config/slack.yaml` with the owner's first two instructions: `receive_default: true`, and
+`arxiv-daily` and `wendy-claude-updates` off, both marked `feed: true`. `id` is left empty with a comment
+saying why: the connector's tools have not been read, so an id here would be invented.
+**Why** The owner: turn those two off, receive the rest.
+**Open** The back end needs to know these two are keyed by name, not id, and that a name in this file which
+matches no real channel must be reported rather than silently ignored. Also told them not to let the piece
+guess `feed` at first run.
+**Owner said** 'turn off "arxiv-daily" and "wendy-claude-updates" for now' and "receive the rest".

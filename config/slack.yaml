@@ -1,0 +1,40 @@
+# Slack channels for the Slack piece. Managed from Settings or by hand.
+#
+# The house reads Slack through the owner's claude.ai connector (core/connector.py), so there is no Slack app,
+# no token here and nothing in .env. Workspace: Stanford (owner, 2026-12-07).
+#
+# receive_default decides a channel the list does not mention. The owner chose "on" from four options on
+# 2026-12-07: everything arrives and they mute the noisy ones. A channel's own `on:` overrides it, so this
+# file only needs the exceptions. With this file missing, or with no default set, nothing is received and the
+# page says to choose: an absent file is not the same as a stated default.
+receive_default: true
+
+# Sending is allowed to every channel, but no message leaves without the owner's review (owner, 2026-12-07).
+# A per-channel `send: off` can be added later; nothing reads it yet.
+
+# Fields per channel:
+#   id       Slack's own channel id (C…, G…, D…), the stable key, since a channel can be renamed. Left empty
+#            until the first run fills it in: the connector's tools have not been read yet, so inventing one
+#            here would be a guess. Until then the name is the key.
+#   name     the channel name, without the leading #
+#   kind     channel | private | dm | group-dm
+#   "on"     receive from it; omit to follow receive_default. Quote the key: YAML reads a bare `on` as the
+#            boolean true, so `on: false` becomes the key True and the piece never sees it. Same trap as the
+#            bare `off` that silently disabled a newsletter rule in apps/mailbox/app.yaml.
+#   feed     true for a channel that only posts periodic updates, so the page and the owl weight it low.
+#            The piece must not guess this at first run: the owner was offered that and passed on it.
+#
+# The owl may also mute a channel. That does NOT go here: this is the owner's file, written by their taps, and
+# an owl mute is a contained action that belongs in the piece's own table with its reason and an Undo.
+# A channel is received when (its `on`, else receive_default) is true AND it is not muted.
+channels:
+- name: arxiv-daily
+  id:
+  kind: channel
+  "on": false          # owner, 2026-12-07: off for now
+  feed: true
+- name: wendy-claude-updates
+  id:
+  kind: channel
+  "on": false          # owner, 2026-12-07: off for now
+  feed: true
