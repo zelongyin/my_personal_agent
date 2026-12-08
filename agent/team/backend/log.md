@@ -541,3 +541,9 @@
 **Why:** the token had passed through chat once.
 **Open:** the flight time-zone bug (inbox, 11-28); Slack through core/connector.py.
 **Owner said:** "done with the refreshed token"; "done"
+
+## 2026-12-08 · back end ("261114 back end 2"): mail events, a lab site in the Wiki, market volumes, inbox
+**Did:** (1) Construction's two (owner's ask): a same-title event on From the agent, same day, other time is moved by the newer mail (calendar/signals.moved, via write.apply edit); mail text keeps <s>/<del>/line-through as ~~text~~. (2) The 11-28 flight bug: triage prompt v6 returns tz (IANA), mailbox/events.localize converts to the owner's zone before event.found; checked live on DL1732 (America/New_York). (3) Owner ticket-1207-12: Wiki › Quantum Hardware shows linqs.stanford.edu's course site in a sandboxed frame, listed in apps/wiki/app.yaml sites (site_tabs; tests leave configured sites out via conftest). (4) markets: the newest bar's volume over 5x the 20-day median is held at 0 (provider gives ~10x, settles later); today's NVDA, IONQ, QQQ cleared. Inbox emptied (frontend FYIs read).
+**Why:** construction's report, the frontend's 11-28 and 12-04 notes, the owner's ticket and "check in box".
+**Open:** Slack: waiting on the architect for the connector's real tool names and result shape, and on the timer and send decisions; config/slack.yaml is in (b1b9392, receive_default on). The wiki session's tests/test_notices.py is uncommitted and fails (told them).
+**Owner said:** "check in box"
