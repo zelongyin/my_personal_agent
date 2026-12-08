@@ -55,6 +55,7 @@
   integrated and will be maintained overtime." So a new outside source goes through `core.connector` and the
   owner's claude.ai connector first; an app and a key of the house's own is the fallback, and needs asking.
   Slack is the next one, in the Stanford workspace, and is the back end's piece.
-- Slack, the owner's shape (2026-12-07): receiving is per channel and selectable in Settings, because some
-  channels are periodic feeds worth turning off; sending is allowed to all channels but every message waits
-  for their review. The owl may turn a noisy feed off too, so the toggle is not owner-only.
+- Slack, the owner's shape (2026-12-07): every channel is received by default and they mute the noisy ones
+  (`receive_default: on`, their pick from four options); sending is allowed everywhere but waits for review.
+  The owl may mute a feed too, which goes in the piece's table with a reason, never in the owner's yaml.
+  `config/slack.yaml` is mine, in `feeds.yaml`'s shape; the piece and its table are the back end's.

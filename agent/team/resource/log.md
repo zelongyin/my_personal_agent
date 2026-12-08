@@ -468,3 +468,16 @@ architect's call. And a one-minute connector cadence is dearer than it looks: ei
 47 s at 149k to 152k input tokens and $0.0045 to $0.0089, and that is a 503 KB document, so the cost is
 per-run overhead rather than payload. At 60 s that is about 1,440 runs and $7 a day on the owner's Claude
 login, with a 44 s job overlapping a 60 s timer.
+
+## 2026-12-07 — Slack: the channel list is mine, and a gloss I had to take back
+**Did** Settled the config split with the back end: `config/slack.yaml` is mine in `feeds.yaml`'s shape, with
+`receive_default`, and per channel `id`, `name`, `kind`, `on`, `feed`, room for `send`. The owl's mutes go in
+the piece's table with a reason and an Undo, not in the owner's file, so one writer per table holds and an
+owner file is still only written by the owner's tap. Asked the owner the default as a choice between four:
+they chose everything on, then they mute.
+**Why** Their words were "select which channels to receive" and "turn those feeds off", which point opposite
+ways, and the two readings mean materially different work on a Stanford-sized workspace.
+**Open** Waiting on the architect for the real Slack tool names, schemas and one result's shape before I write
+the file, so the key is a real channel identity rather than an invented one.
+**Owner said** Everything on, then they mute. They passed over "channels that look like feeds start off", so
+the piece must not guess which channels are feeds at first run.
