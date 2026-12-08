@@ -354,3 +354,63 @@ def test_similar_mail_is_bundled_with_a_short_summary():
     assert store.short_subject("Fwd: [NEMO] [EBL: EBPG 2] Released 10:30-11am") == "Released 10:30-11am"
     assert store.short_subject("[NEMO]") == "[NEMO]"  # nothing left after the tags: keep the subject
     assert store.bundles([m(1, "a", [4])], rule_names) == [m(1, "a", [4])]  # one alone is not a bundle
+
+
+def test_a_time_change_mail_moves_its_event_instead_of_adding_a_second(conn, monkeypatch):
+    """The owner, 2026-12-07: a defense announced for 9:00, then a TIME CHANGE mail for 10:00, became two events on From
+    the agent. The second mail now moves the first event; a different talk the same day is still added."""
+    import datetime as dt
+    import json
+
+    from apps.calendar import write
+    from apps.calendar.tests.test_write import FakeGoogle
+    from apps.mailbox import events
+
+    class Fake(FakeGoogle):
+        def _get(self, path, **params):
+            j = super()._get(path, **params)
+            j["items"].append({"id": "frommail-id", "accessRole": "owner", "summary": "From the agent"})
+            return j
+
+    import apps.calendar.build as cbuild
+    import apps.calendar.policy as policy
+    monkeypatch.setattr(cbuild, "build", lambda *a, **k: [])
+    policy.RANKER = policy.MockPolicy()
+    write.CLIENT = Fake()
+    try:
+        day = (dt.date.today() + dt.timedelta(days=4)).isoformat()
+        first = {"title": "Yawen Xiao PhD defense", "date": day, "start": "09:00", "end": "10:00", "location": "Spilker 232"}
+
+        def mail(item_id, subject, ev):
+            conn.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (?, 'mailbox', 'gmail', ?, 'u', ?, ?)",
+                         (item_id, f"x{item_id}", subject, f"h{item_id}"))
+            conn.execute("INSERT INTO mail(item_id, account, uidvalidity, uid, from_addr, event) VALUES (?, 'me@example.com', 1, ?, 'a@b', ?)",
+                         (item_id, item_id, json.dumps(ev)))
+            conn.commit()
+            return events.to_calendar(conn, {"events_calendar": "From the agent"}, dry=False, log=lambda *_: None)
+
+        assert mail(1, "PhD defense: Yawen Xiao", first) == (1, [])
+        assert write.CLIENT.calls[-1][0] == "POST"
+        assert mail(2, "TIME CHANGE: Yawen Xiao defense", {**first, "title": "Time change: Yawen Xiao PhD defense", "start": "10:00",
+                                                          "end": "11:00"}) == (1, [])
+        method, path, body = write.CLIENT.calls[-1]
+        assert method == "PATCH" and path.startswith("/calendars/frommail-id/events/") and body["start"]["dateTime"] == f"{day}T10:00:00"
+        rows = conn.execute("SELECT summary, start_utc FROM events WHERE calendar = 'Google · From the agent'").fetchall()
+        assert len(rows) == 1 and rows[0]["summary"] == "Yawen Xiao PhD defense"
+        assert conn.execute("SELECT note FROM mail_events WHERE item_id = 2").fetchone()[0].startswith("moved from")
+        assert conn.execute("SELECT COUNT(*) FROM event_writes WHERE action = 'edit'").fetchone()[0] == 1
+        assert mail(3, "Another talk", {**first, "title": "AMO seminar", "start": "15:00", "end": "16:00"}) == (1, [])
+        assert write.CLIENT.calls[-1][0] == "POST"  # another event the same day is its own
+    finally:
+        policy.RANKER = None
+        write.CLIENT = None
+
+
+def test_crossed_out_text_stays_visible():
+    from apps.mailbox.text import html_to_text
+
+    assert html_to_text("<p>Time: <s>9:00 AM</s> <b>10:00 AM</b></p>") == "Time: ~~9:00 AM~~ 10:00 AM"
+    assert html_to_text('<p><span style="text-decoration: line-through">Room 101 <span>(old)</span></span> Room 202</p>') \
+        == "~~Room 101 (old)~~ Room 202"
+    assert html_to_text("<del>Tuesday</del> Wednesday<br>at <strike>3pm</strike>4pm") == "~~Tuesday~~ Wednesday\nat ~~3pm~~4pm"
+    assert html_to_text("<p>No marks <s> </s> here</p>") == "No marks here"

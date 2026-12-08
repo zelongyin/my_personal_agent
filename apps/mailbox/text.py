@@ -8,6 +8,9 @@ from urllib.parse import urlparse
 
 BLOCK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "section", "article", "table", "ul", "ol"}
 SKIP = {"script", "style", "head", "title", "noscript"}
+STRIKE = {"s", "strike", "del"}  # crossed out: kept as ~~text~~, so a moved time reads "~~9:00 AM~~ 10:00 AM" (2026-12-07)
+STRIKE_STYLE = re.compile(r"text-decoration(?:-line)?\s*:[^;]*line-through", re.I)
+VOID = {"br", "img", "hr", "meta", "link", "input", "wbr", "col", "area", "base", "source", "track"}
 NOISE_TEXT = re.compile(r"unsubscribe|manage (your )?(preferences|subscription)|view (this|in) browser|privacy|terms|update (your )?profile|"
                         r"^(read more|learn more|click here|here|more|open|view|share|tweet|forward|download|sign ?in|log ?in)\.?$", re.I)
 NOISE_HOST = re.compile(r"(^|\.)(facebook|twitter|x|linkedin|instagram|youtube|t|google|apple|threads|bsky)\.(com|app|co)$|"
@@ -21,17 +24,30 @@ class _Text(HTMLParser):
         self.skip = 0
         self.links: list[dict] = []
         self._a: dict | None = None
+        self.open: dict[str, int] = {}          # tag -> how many are open, to close a crossed-out span at its own end
+        self.strikes: list[tuple[str, int]] = []
 
     def handle_starttag(self, tag, attrs):
         if tag in SKIP:
             self.skip += 1
         if tag in BLOCK:
             self.parts.append("\n")
+        if tag not in VOID:
+            depth = self.open[tag] = self.open.get(tag, 0) + 1
+            if not self.skip and (tag in STRIKE or STRIKE_STYLE.search(dict(attrs).get("style") or "")):
+                self.strikes.append((tag, depth))
+                self.parts.append("~~")
         if tag == "a":
             href = dict(attrs).get("href") or ""
             self._a = {"href": href.strip(), "text": []}
 
     def handle_endtag(self, tag):
+        depth = self.open.get(tag, 0)
+        if self.strikes and self.strikes[-1] == (tag, depth):
+            self.strikes.pop()
+            self.parts.append("~~")
+        if depth:
+            self.open[tag] = depth - 1
         if tag in SKIP and self.skip:
             self.skip -= 1
         if tag in BLOCK:
@@ -58,7 +74,9 @@ def parse_html(html: str) -> tuple[str, list[dict]]:
         p.close()
     except Exception:  # noqa: BLE001 - malformed HTML: keep whatever was parsed
         pass
+    p.parts += ["~~"] * len(p.strikes)  # a crossed-out part the mail never closed
     text = unescape("".join(p.parts))
+    text = re.sub(r"~~(\s*)~~", r"\1", text)  # nothing crossed out: no marks
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     text = re.sub(r"\n\s*\n+", "\n\n", text).strip()
     for lk in p.links:
