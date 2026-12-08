@@ -535,3 +535,9 @@
 **Why:** the owner: "Worked - woooo! Why is there no agent's tweets?"
 **Open:** refreshing the tunnel token (passed through chat once). The flight time-zone bug (inbox, 11-28).
 **Owner said:** "Worked - woooo! Why is there no agent's tweets?"
+
+## 2026-12-07 · back end ("261114 back end 2"): the tunnel token refreshed
+**Did:** The owner refreshed the tunnel token in Cloudflare, put the new one in .env and restarted pa-tunnel (my sudo cannot restart it). Checked: four connections registered on the new token at 22:47 PST, no auth errors; agent.zelongyin.com still answers 302 to Access's login. cloudflared's ICMP-proxy warning (GID outside ping_group_range) is harmless: ping is not carried.
+**Why:** the token had passed through chat once.
+**Open:** the flight time-zone bug (inbox, 11-28); Slack through core/connector.py.
+**Owner said:** "done with the refreshed token"; "done"
