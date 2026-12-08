@@ -40,3 +40,16 @@ def test_long_timed_event_sits_on_the_grid_cut_to_each_day():
     assert sorted(e["summary"] for e in g["cols"][1]["timed"]) == ["booking", "meeting"]
     assert min(e["s"] for e in g["cols"][1]["timed"]) == 0
     assert g["hours"] == list(range(24))  # the whole day, zoomed on the page (owner, 2026-12-07)
+
+
+def test_a_long_event_is_a_band_that_does_not_push_others_aside():
+    def t(h, m=0):
+        return dt.datetime(2026, 12, 8, h, m, tzinfo=TZ)
+    long = {"all_day": False, "start": t(12, 30), "end": t(20, 30), "summary": "ZY-JJ"}
+    talk = {"all_day": False, "start": t(15, 30), "end": t(16, 30), "summary": "AP colloquium"}
+    late = {"all_day": False, "start": t(21), "end": t(22), "summary": "call"}
+    g = build.timegrid([{"day": "2026-12-08", "label": "Tue", "date": "Tue Dec 8", "events": [long, talk, late]}])
+    ev = {e["summary"]: e for e in g["cols"][0]["timed"]}
+    assert ev["ZY-JJ"].get("band") and ev["ZY-JJ"]["w"] == 100
+    assert ev["AP colloquium"]["w"] == 100 and ev["AP colloquium"]["on_band"]  # full width, set in on the band (owner, 2026-12-07)
+    assert not ev["call"]["on_band"]

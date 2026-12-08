@@ -183,3 +183,9 @@
 **Why:** Owner: "there's no way i can edit the content of calendar events"; "events like ZY-JJ is still showing at the top … only whole day events get showed there."
 **Open:** an edited note loses Google's HTML formatting (links stay as URLs). apps/diary's tab test fails because of the wiki role's uncommitted content.py work.
 **Owner said:** the two lines above.
+
+## 2026-12-07 · construction (Remote Control session) — long events are a band behind
+**Did:** Week view: a timed event of 4 hours or more (`BAND_MIN`) is drawn as a faded, striped band behind the column. Shorter events are laid out among themselves at full width on top, set in .55rem where a band covers them (`on_band`). The class is `long`, because Pixel-tech already styles `.band`. Offered the owner a narrow side rail as the other option.
+**Why:** Owner: "let long events like ZY-JJ not squeezing other events to the sides".
+**Open:** the owner picks band or rail.
+**Owner said:** the line above.

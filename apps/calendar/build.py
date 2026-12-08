@@ -214,10 +214,15 @@ def lay_out(timed: list[dict]) -> None:
             e["left"], e["w"], e["cols"] = round(e["col"] / n * 100, 2), round(span / n * 100, 2), n
 
 
+BAND_MIN = 4 * 60  # a timed event this long (a fridge booking, an overnight run) is a band behind the others (owner, 2026-12-07)
+
+
 def timegrid(ds: list[dict], n: int = 7) -> dict:
     """The days view (owner, 2026-12-05: a week that scrolls sideways, shorter hours, overlaps that read): for the first
-    `n` days, all-day events in a strip and every timed one, however long, on the hour grid, cut to the day (owner, 2026-12-07) (top and height in percent of the
-    shown hours). Shows the whole day, 0:00–24:00; the page zooms the hours (owner, 2026-12-07)."""
+    `n` days, all-day events in a strip and every timed one, however long, on the hour grid, cut to the day (top and
+    height in percent of the shown hours). An event of BAND_MIN or more is a faded band behind the column, so it does
+    not push the shorter ones aside; they are laid out among themselves on top (`on_band` where one covers them).
+    Shows the whole day, 0:00–24:00; the page zooms the hours (owner, 2026-12-07)."""
     lo, hi, cols = 0, 24 * 60, []
     for d in ds[:n]:
         day = dt.date.fromisoformat(d["day"])
@@ -230,7 +235,15 @@ def timegrid(ds: list[dict], n: int = 7) -> dict:
             f = min(24 * 60, int((e["end"] - dt.datetime.combine(day, dt.time.min, e["end"].tzinfo)).total_seconds() // 60))
             f = max(f, s + 20)  # a zero-length event still gets a sliver
             timed.append({**e, "s": s, "f": f})
-        lay_out(timed)
+        bands = [e for e in timed if e["f"] - e["s"] >= BAND_MIN]
+        rest = [e for e in timed if e["f"] - e["s"] < BAND_MIN]
+        lay_out(bands)
+        lay_out(rest)
+        for e in bands:
+            e["band"] = True
+        for e in rest:
+            e["on_band"] = any(_meet(e, b) for b in bands)
+        timed = bands + rest
         cols.append({"label": d["label"], "date": d["date"], "day": d["day"], "allday": strip, "timed": timed})
     span = max(60, hi - lo)
     for c in cols:
