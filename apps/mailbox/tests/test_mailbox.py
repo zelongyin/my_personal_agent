@@ -176,7 +176,7 @@ def test_done_marks_and_votes_become_triage_examples(conn):
     assert len(lines) == 2 and any(ln.startswith("- done (given 6, personal):") for ln in lines)
     assert any(ln.startswith("- not useful (given 3):") and "This week" in ln and 'they wrote: "never need these"' in ln for ln in lines)
     system, version = triage.system_prompt(conn)
-    assert version == "5" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
+    assert version == "6" and "<examples>\n" + ex + "\n</examples>" in system and "{{" not in system
     assert "<rules>\n(none in force)\n</rules>" in system and system.index("<rules>") < system.index("<examples>")
 
 
@@ -327,7 +327,7 @@ def test_event_verdicts_reach_the_reader_with_their_notes(tmp_path):
     assert "- not wanted: event “Heidelberg tool reservation” on 2026-11-20 09:00, from snf-access: [NEMO] heidelberg reservation reminder — they wrote: \"wrong date\"" in ex
     assert "- wanted: event “PhD defense”" in ex and "Taken back" not in ex
     system, version = triage.system_prompt(c)
-    assert version == "5" and "<event_examples>\n" + ex + "\n</event_examples>" in system
+    assert version == "6" and "<event_examples>\n" + ex + "\n</event_examples>" in system
     assert triage.event_examples(None) == "(none yet)"
 
 
@@ -414,3 +414,49 @@ def test_crossed_out_text_stays_visible():
         == "~~Room 101 (old)~~ Room 202"
     assert html_to_text("<del>Tuesday</del> Wednesday<br>at <strike>3pm</strike>4pm") == "~~Tuesday~~ Wednesday\nat ~~3pm~~4pm"
     assert html_to_text("<p>No marks <s> </s> here</p>") == "No marks here"
+
+
+def test_a_time_given_in_another_zone_is_moved_into_the_owners(conn, monkeypatch):
+    """DL1732, 2026-11-28: the mail said 21:35 New York time and the house wrote 21:35 Pacific, so it also missed the
+    owner's own Gmail event at 18:35. The triage now names the zone, and the event is checked and written in the owner's."""
+    import datetime as dt
+    import json
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar import write
+    from apps.calendar.tests.test_write import FakeGoogle
+    from apps.mailbox import events
+    from apps.mailbox.triage import MailEvent
+
+    assert MailEvent(title="x", date="2026-12-20", tz="America/New_York").tz == "America/New_York"
+    assert MailEvent(title="x", date="2026-12-20", tz="Eastern").tz == "" and MailEvent(title="x", date="2026-12-20", tz="../etc").tz == ""
+    la = ZoneInfo("America/Los_Angeles")
+    flight = {"title": "Flight DL1732 JFK to SFO", "date": "2026-12-20", "start": "21:35", "end": "00:55", "tz": "America/New_York"}
+    assert {k: events.localize(flight, la)[k] for k in ("date", "start", "end")} == {"date": "2026-12-20", "start": "18:35", "end": "21:55"}
+    talk = events.localize({"title": "Talk", "date": "2026-12-20", "start": "09:00", "end": "10:00", "tz": "Asia/Shanghai"}, la)
+    assert (talk["date"], talk["start"]) == ("2026-12-19", "17:00")
+    plain = {"title": "Seminar", "date": "2026-12-20", "start": "13:00", "end": "14:00", "tz": ""}
+    assert events.localize(plain, la) == plain and events.localize({**plain, "tz": "America/Los_Angeles"}, la)["start"] == "13:00"
+
+    import apps.calendar.build as cbuild
+    import apps.calendar.policy as policy
+    monkeypatch.setattr(cbuild, "build", lambda *a, **k: [])
+    monkeypatch.setattr(events, "settings", lambda: type("S", (), {"tz": "America/Los_Angeles"})())
+    policy.RANKER = policy.MockPolicy()
+    write.CLIENT = FakeGoogle()
+    try:
+        day = (dt.date.today() + dt.timedelta(days=6)).isoformat()
+        leaves = dt.datetime.fromisoformat(f"{day}T21:35").replace(tzinfo=ZoneInfo("America/New_York")).astimezone(dt.UTC)
+        conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES ('Google · Gmail', 'fl',"
+                     " 'Flight to San Francisco (DL 1732)', 0, ?, ?, 'h')", (leaves.strftime("%Y-%m-%dT%H:%M:%SZ"), leaves.strftime("%Y-%m-%dT%H:%M:%SZ")))
+        conn.execute("INSERT INTO items(id, app, source, external_id, url, title, content_hash) VALUES (7, 'mailbox', 'gmail', 'x7', 'u', 'Your trip', 'h7')")
+        conn.execute("INSERT INTO mail(item_id, account, uidvalidity, uid, from_addr, event) VALUES (7, 'me@example.com', 1, 7, 'delta@x', ?)",
+                     (json.dumps({**flight, "date": day}),))
+        conn.commit()
+        assert events.to_calendar(conn, {"events_calendar": "From the agent"}, dry=False, log=lambda *_: None) == (0, [])
+        row = conn.execute("SELECT note, event FROM mail_events WHERE item_id = 7").fetchone()
+        assert row["note"] == "already on a calendar" and "Time as written: 21:35–00:55 New York time" in json.loads(row["event"])["description"]
+        assert write.CLIENT.calls == []  # nothing written: the owner's own copy is the event
+    finally:
+        policy.RANKER = None
+        write.CLIENT = None

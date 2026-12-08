@@ -112,7 +112,7 @@ def test_rules_reach_the_reader_as_the_owners_words(conn):
     rules.add(conn, "Plassys, quac.org", "high", push=True, note="the contract is due")
     system, version = triage.system_prompt(conn)
     block = system[system.index("<rules>"):system.index("</rules>")]
-    assert version == "5" and "'Plassys' or 'quac.org'" in block and "priority 8" in block and "the contract is due" in block
+    assert version == "6" and "'Plassys' or 'quac.org'" in block and "priority 8" in block and "the contract is due" in block
     assert system.index("</rules>") < system.index("<examples>")
     assert triage.rules_text(None) == "(none in force)"
 

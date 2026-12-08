@@ -12,7 +12,7 @@ sources:
   owner's mail rules: {origin: owner, access: "typed on the Mail page, or drafted by the owl and saved by the owner's tap"}
 goal:
   does: "Sort each new message: priority, kind, a one-line summary, whether it needs a reply, and any event it announces"
-  prompt: prompts/triage.v5.md
+  prompt: prompts/triage.v6.md
   tools: none
   output: Triage checked with pydantic, with at most one MailEvent per message
 record:

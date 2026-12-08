@@ -6,14 +6,18 @@ calendar at once. The calendar decides with its own rules (past dates and events
 the rest go into its contained From the agent calendar, ledgered in event_writes and ranked) and writes the outcome on
 the signal; this module copies that outcome into `mail_events`, the mailbox's record of what became of each message's
 event. When the calendar cannot act now (the calendar does not exist yet) the signal waits and so does the message.
+A time the mail gives in another zone (triage's `tz`) is turned into the owner's own before it is sent (`localize`).
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import sqlite3
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from core import signals
+from core.config import settings
 
 DEFAULT_CALENDAR = "From the agent"
 
@@ -29,11 +33,39 @@ def _record(conn: sqlite3.Connection, item_id: int, calendar: str, ev: dict, goo
     conn.commit()
 
 
+def localize(ev: dict, tz: ZoneInfo) -> dict:
+    """An event the mail timed in another zone, in the owner's own: a flight out of JFK at 21:35 New York time is 18:35
+    in California, so the calendar finds the owner's own copy at that time instead of adding one at 21:35 (DL1732,
+    2026-11-28). The times as written stay in the event's note. Without a zone, or in the owner's, it is unchanged."""
+    z = str(ev.get("tz") or "")
+    if not z or not ev.get("start") or z == getattr(tz, "key", ""):
+        return ev
+    try:
+        src = ZoneInfo(z)
+        start = dt.datetime.fromisoformat(f"{ev['date']}T{ev['start']}").replace(tzinfo=src)
+    except (ValueError, KeyError):
+        return ev
+    here = start.astimezone(tz)
+    out = {**ev, "date": here.date().isoformat(), "start": here.strftime("%H:%M"), "end": "",
+           "given": f"{ev['start']}" + (f"–{ev['end']}" if ev.get("end") else "") + f" {z.split('/')[-1].replace('_', ' ')} time"}
+    if ev.get("end"):
+        try:
+            end = dt.datetime.fromisoformat(f"{ev['date']}T{ev['end']}").replace(tzinfo=src)
+        except ValueError:
+            return out
+        if end <= start:  # past midnight where it was given
+            end += dt.timedelta(days=1)
+        e = end.astimezone(tz)
+        out["end"] = e.strftime("%H:%M") if e.date() == here.date() else "23:59"
+    return out
+
+
 def payload(r: sqlite3.Row, ev: dict, calendar: str) -> dict:
     who = r["from_name"] or r["from_addr"] or ""
+    given = f"\nTime as written: {ev['given']}" if ev.get("given") else ""
     return {"title": str(ev.get("title") or "")[:200], "date": ev.get("date", ""), "start": ev.get("start", "") or "",
             "end": ev.get("end", "") or "", "location": str(ev.get("location") or "")[:300], "calendar": calendar,
-            "description": f"From mail: {r['subject']}\n{who}"[:1000]}
+            "description": f"From mail: {r['subject']}\n{who}{given}"[:1000]}
 
 
 def to_calendar(conn: sqlite3.Connection, cfg: dict, dry: bool, site_root: Path | None = None, log=print) -> tuple[int, list[str]]:
@@ -42,9 +74,10 @@ def to_calendar(conn: sqlite3.Connection, cfg: dict, dry: bool, site_root: Path 
         return 0, []
     calendar = str(cfg.get("events_calendar") or DEFAULT_CALENDAR)
     sent: list[tuple[sqlite3.Row, dict]] = []
+    tz = ZoneInfo(settings().tz)
     for r in pending(conn):
         try:
-            ev = payload(r, json.loads(r["event"]), calendar)
+            ev = payload(r, localize(json.loads(r["event"]), tz), calendar)
             signals.KINDS["event.found"].model_validate(ev)
         except (TypeError, ValueError):
             _record(conn, r["item_id"], calendar, {}, note="unreadable")

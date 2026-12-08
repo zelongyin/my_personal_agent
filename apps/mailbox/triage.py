@@ -6,6 +6,7 @@ validated with pydantic. Invalid or missing entries are dropped and counted.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,7 +21,7 @@ from core.llm.reader import DATA_PREAMBLE, chunks
 
 from . import rules
 
-PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v5.md"
+PROMPT_FILE = Path(__file__).with_name("prompts") / "triage.v6.md"
 KINDS = ("personal", "work", "action", "newsletter", "notification", "promotion", "other")
 
 TRIAGE_TOOL = {
@@ -48,8 +49,9 @@ TRIAGE_TOOL = {
                                 "start": {"type": "string", "description": "HH:MM 24h local, or '' for an all-day event or a deadline without a time."},
                                 "end": {"type": "string", "description": "HH:MM, or '' when unknown."},
                                 "location": {"type": "string"},
+                                "tz": {"type": "string", "description": "The IANA zone the message gives the time in when it is not the reader's own ('America/New_York' for a flight out of JFK); '' otherwise."},
                             },
-                            "required": ["title", "date", "start", "end", "location"],
+                            "required": ["title", "date", "start", "end", "location", "tz"],
                         },
                     },
                     "required": ["id", "priority", "kind", "summary", "needs_reply", "event"],
@@ -79,6 +81,22 @@ class MailEvent(BaseModel):
     start: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
     end: str = Field(default="", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
     location: str = Field(default="", max_length=200)
+    tz: str = Field(default="", max_length=64)  # the zone the mail gives the time in, when not the owner's (events.localize)
+
+    @field_validator("tz", mode="before")
+    @classmethod
+    def _zone(cls, v: Any) -> str:
+        """An IANA zone the house knows, else '' (the time is then taken as the owner's own, as before)."""
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        z = str(v or "").strip()
+        if not z or not re.fullmatch(r"[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}", z):
+            return ""
+        try:
+            ZoneInfo(z)
+        except (ZoneInfoNotFoundError, ValueError):
+            return ""
+        return z
 
     @field_validator("title", "location", mode="before")
     @classmethod
