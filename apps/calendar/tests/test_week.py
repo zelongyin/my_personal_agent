@@ -27,13 +27,16 @@ def test_real_overlap_and_widening():
     assert sorted(e["w"] for e in (x, y, z)) == [33.33] * 3
 
 
-def test_long_event_goes_to_the_strip():
+def test_long_timed_event_sits_on_the_grid_cut_to_each_day():
     def t(d, h):
         return dt.datetime(2026, 12, d, h, tzinfo=TZ)
     over = {"all_day": False, "start": t(6, 22), "end": t(7, 17), "summary": "booking"}
     short = {"all_day": False, "start": t(7, 16), "end": t(7, 17), "summary": "meeting"}
     g = build.timegrid([{"day": "2026-12-06", "label": "Sun", "date": "Sun Dec 6", "events": [over]},
                         {"day": "2026-12-07", "label": "Mon", "date": "Mon Dec 7", "events": [over, short]}])
-    assert [e["span"] for e in g["cols"][0]["allday"]] == ["from 22:00"] and not g["cols"][0]["timed"]
-    assert [e["span"] for e in g["cols"][1]["allday"]] == ["until 17:00"] and [e["summary"] for e in g["cols"][1]["timed"]] == ["meeting"]
+    assert not g["cols"][0]["allday"] and not g["cols"][1]["allday"]  # only all-day events ride at the top (owner, 2026-12-07)
+    sun, = g["cols"][0]["timed"]
+    assert (sun["s"], sun["f"]) == (22 * 60, 24 * 60)
+    assert sorted(e["summary"] for e in g["cols"][1]["timed"]) == ["booking", "meeting"]
+    assert min(e["s"] for e in g["cols"][1]["timed"]) == 0
     assert g["hours"] == list(range(24))  # the whole day, zoomed on the page (owner, 2026-12-07)

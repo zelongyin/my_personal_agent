@@ -76,6 +76,24 @@ def test_edit_patches_the_event_and_only_on_own_calendars(conn):
         write.apply(conn, {"action": "edit", "ref": sid, "date": day, "start": "10:00"})
 
 
+def test_edit_from_the_page_changes_or_clears_the_notes_and_place(conn):
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=3)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, location, description, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u5', 'Cooldown', 'B12', 'old notes', 0, ?, ?, 'ev-5')", (f"{day}T20:00:00Z", f"{day}T21:00:00Z"))
+    conn.commit()
+    ref = conn.execute("SELECT id FROM events").fetchone()[0]
+    base = {"action": "edit", "ref": ref, "title": "Cooldown", "date": day, "start": "12:00", "end": "13:00"}
+    write.apply(conn, base | {"location": "B12", "exact": True, "notes": "Fridge 3, check the PT\nthen log it"})
+    body = write.CLIENT.calls[-1][2]
+    assert body["description"] == "Fridge 3, check the PT\nthen log it" and body["location"] == "B12"
+    write.apply(conn, base | {"location": "", "exact": True, "notes": ""})
+    body = write.CLIENT.calls[-1][2]
+    assert body["description"] == "" and body["location"] == ""  # emptied boxes clear them on Google
+    assert tuple(conn.execute("SELECT location, description FROM events WHERE id = ?", (ref,)).fetchone()) == (None, None)
+    write.apply(conn, base | {"location": ""})  # the owl's edits keep the old ways: no notes key, no place given
+    assert "description" not in write.CLIENT.calls[-1][2] and "location" not in write.CLIENT.calls[-1][2]
+
+
 def test_every_write_is_recorded(conn):
     import json
     day = (dt.date.today() + dt.timedelta(days=2)).isoformat()

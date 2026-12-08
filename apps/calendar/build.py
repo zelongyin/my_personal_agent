@@ -178,7 +178,6 @@ def low(conn: sqlite3.Connection, tz: ZoneInfo, ahead: int, threshold: int, now:
     return out
 
 
-LONG_MIN = 8 * 60  # a timed event this long (an overnight booking, a trip) rides in the day's top strip, not the hour grid
 TOUCH_MIN = 15  # back-to-back events that overlap this little share a column; the later one is drawn over the earlier one's end
 
 
@@ -217,7 +216,7 @@ def lay_out(timed: list[dict]) -> None:
 
 def timegrid(ds: list[dict], n: int = 7) -> dict:
     """The days view (owner, 2026-12-05: a week that scrolls sideways, shorter hours, overlaps that read): for the first
-    `n` days, all-day and long events in a strip and timed ones placed on an hour grid (top and height in percent of the
+    `n` days, all-day events in a strip and every timed one, however long, on the hour grid, cut to the day (owner, 2026-12-07) (top and height in percent of the
     shown hours). Shows the whole day, 0:00–24:00; the page zooms the hours (owner, 2026-12-07)."""
     lo, hi, cols = 0, 24 * 60, []
     for d in ds[:n]:
@@ -229,12 +228,6 @@ def timegrid(ds: list[dict], n: int = 7) -> dict:
                 continue
             s = max(0, int((e["start"] - dt.datetime.combine(day, dt.time.min, e["start"].tzinfo)).total_seconds() // 60))
             f = min(24 * 60, int((e["end"] - dt.datetime.combine(day, dt.time.min, e["end"].tzinfo)).total_seconds() // 60))
-            if (e["end"] - e["start"]).total_seconds() >= LONG_MIN * 60:
-                a, b = e["start"].date() < day, e["end"].date() > day
-                span = ("all day" if a and b else "until " + e["end"].strftime("%H:%M") if a
-                        else "from " + e["start"].strftime("%H:%M") if b else e["start"].strftime("%H:%M") + "–" + e["end"].strftime("%H:%M"))
-                strip.append({**e, "span": span})
-                continue
             f = max(f, s + 20)  # a zero-length event still gets a sliver
             timed.append({**e, "s": s, "f": f})
         lay_out(timed)

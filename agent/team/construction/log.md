@@ -177,3 +177,9 @@
 **Why:** Owner: "by default i can look at the whole day's event (24 hrs range) and if i zoom it in i can start to see the event blocks expanded … always show 3 days at once … only swiping outside the calendar area switches pages."
 **Open:** not tried on a real iPhone yet; zoom is not remembered between visits.
 **Owner said:** the line above.
+
+## 2026-12-07 · construction (Remote Control session) — event notes editable; only all-day events at the top
+**Did:** The Calendar's Add and Edit form has a Notes box. A changed note is written to Google as plain text, and an emptied one clears it. An edit from the page writes Place exactly as given, so an empty box clears it too (`notes`, `exact` in routes.py and write.check). The owl's drafts keep their shape. Week view: timed events of any length now sit on the hour grid, cut to each day; the top strip holds only all-day events (LONG_MIN removed).
+**Why:** Owner: "there's no way i can edit the content of calendar events"; "events like ZY-JJ is still showing at the top … only whole day events get showed there."
+**Open:** an edited note loses Google's HTML formatting (links stay as URLs). apps/diary's tab test fails because of the wiki role's uncommitted content.py work.
+**Owner said:** the two lines above.

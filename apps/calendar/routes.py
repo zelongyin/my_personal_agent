@@ -25,6 +25,8 @@ class PageEventIn(BaseModel):
     end: str = Field(default="", max_length=5)
     all_day: bool = False
     location: str = Field(default="", max_length=200)
+    notes: str | None = Field(default=None, max_length=8000)  # the Notes box, sent only when changed
+    exact: bool = False  # an edit from the page: its Place is written as given, even empty
 
 
 class RemoveIn(BaseModel):
