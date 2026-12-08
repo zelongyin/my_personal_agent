@@ -455,3 +455,16 @@ connector exposes Slack's connector tools, not the Web API, so whoever builds it
 return before designing around a scope list.
 **Owner said** "yes its an important piece, use stanford workspace. and we should prioritize public connectors
 since they are more integrated and will be maintained overtime."
+
+## 2026-12-07 — the owner's Slack spec, and what blocks it
+**Did** Relayed the owner's spec to the back end and the architect rather than building: a connector piece
+that receives and sends, send under human review, read on a timer like mail and the feeds, a test version for
+drafting direct-message replies the owner edits and the app sends, and a one-minute incoming timer.
+**Why** The piece is the back end's and two parts of the spec are the architect's.
+**Open** Two findings they both have. `core.connector.read` refuses any tool with a write verb, checked
+against the real function: `search_messages`, `read_channel` and `list_channels` pass, `send_message`,
+`post_message` and `reply_to_thread` are refused. So the send half has no path and widening the wall is the
+architect's call. And a one-minute connector cadence is dearer than it looks: eight real gdocs runs took 39 to
+47 s at 149k to 152k input tokens and $0.0045 to $0.0089, and that is a 503 KB document, so the cost is
+per-run overhead rather than payload. At 60 s that is about 1,440 runs and $7 a day on the owner's Claude
+login, with a 44 s job overlapping a 60 s timer.
