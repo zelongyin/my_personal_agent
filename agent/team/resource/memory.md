@@ -1,8 +1,5 @@
 # Resource memory
 
-- The role was called `games` until 2026-11-25; the owner widened it to sources, outside data, games and
-  later plugins. Everything below the Minesweeper lines is source and data work done under the old name.
-
 - Minesweeper lives in `apps/games/`: a pure `Board` model in `static/minesweeper.js` (Node loads it in the
   tests) and a DOM view; defaults from `config/games.yaml` via `data-defaults`, per-device choices under
   `pa.minesweeper.*`, reset once when the defaults change. The owner chose Classic style and classic mine
@@ -59,3 +56,6 @@
   integrated and will be maintained overtime." So a new outside source goes through `core.connector` and the
   owner's claude.ai connector first; an app and a key of the house's own is the fallback, and needs asking.
   Slack is the next one, in the Stanford workspace, and is the back end's piece.
+- Slack, the owner's shape (2026-12-07): receiving is per channel and selectable in Settings, because some
+  channels are periodic feeds worth turning off; sending is allowed to all channels but every message waits
+  for their review. The owl may turn a noisy feed off too, so the toggle is not owner-only.
