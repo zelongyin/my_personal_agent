@@ -100,3 +100,10 @@
 **Why:** request #44.
 **Open:** the list is built into the page and refreshed from GET /api/pieces on open; not checked at 390 px in the seven styles in this round.
 **Owner said:** as quoted in the request.
+
+## 2026-12-08 · wiki (Remote Control session pa-c7), working in the back end's apps/active at the owner's ask
+**Read at start:** wiki/memory.md, the last handoffs, wiki/inbox.md (resource's SOP tab and `sop:` key; front end's Lab Overview hooks and Dev's Board tab removal; an unclaimed sites change in apps/wiki).
+**Did:** `0568741`: with the Home feed on, the briefing and push notifications go to the feed instead of the chat. `store.notice()` files each push under one post per kind per local day (tag → mail / construction / reminder …), each push a house comment; the post's headline counts them, its text lists the latest five, it rises with its newest push (`_posts` sorts notices by `active_at`) and turns unseen again (`last_id`, feed.js `newest()`); Done starts a fresh one. The briefing posts every day, mode on or off. `store.FEED_ONLY` keeps both out of `thread()`. Reminders file the same way. `core/llm/turns.py` labels `notice` as house words; `pieces_since` leaves notices out. Round updates stay in the chat. Tests: apps/active/tests/test_notices.py. pa-api restarted, site rebuilt.
+**Why:** the owner: "let the owl stop sending daily briefs and notifications to my chat and send instead to the tweet/post section… similar notifications should be aggregated together where the post just shows a summary and details shown as follow ups."
+**Open:** uncommitted "sites" tabs work in apps/wiki (app.yaml, build.py, content.py, module.md, tests, wiki_site.html, tests/conftest.py) belongs to no session that has claimed it; it breaks three tests (diary tab list, two wiki tab assertions). Verified on a clean worktree that main plus 0568741 passes. Old push lines already in the chat stay until the owner refreshes it.
+**Owner said:** the request above.
