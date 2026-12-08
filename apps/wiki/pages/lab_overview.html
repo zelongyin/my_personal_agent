@@ -52,9 +52,11 @@
   .lx-tag{display:inline-block;margin-left:.35rem;padding:0 .3rem;border:1px solid currentColor;font:700 .6rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:.1em}
   .lx-ok{color:var(--lx-g)}.lx-warn{color:var(--lx-y)}.lx-bad{color:var(--lx-r)}
   .lx-fr{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.4rem}
-  .lx-fr a{display:grid;gap:.15rem;padding:.45rem .5rem .4rem;border:1px solid var(--line);background:rgba(25,240,255,.03);color:var(--fg);text-decoration:none}
-  .lx-fr a.bad{border-color:rgba(255,61,90,.6);box-shadow:0 0 10px rgba(255,61,90,.25)}
-  .lx-fr a.stale{opacity:.55}
+  .lx-fr>span:not(.lx-more){display:grid;gap:.15rem;padding:.45rem .5rem .4rem;border:1px solid var(--line);background:rgba(25,240,255,.03);color:var(--fg);text-decoration:none}
+  .lx-fr>span.bad{border-color:rgba(255,61,90,.6);box-shadow:0 0 10px rgba(255,61,90,.25)}
+  .lx-fr>span.stale{opacity:.55}
+  .lx-fr{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lx-more{grid-column:1 / -1;justify-self:end;color:var(--muted);font:700 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
   .lx-fr .lx-n{font-size:.78rem}
   .lx-fr .lx-t{font:800 1.05rem/1.1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
   .lx-fr .lx-t.cold{color:var(--lx-c);text-shadow:0 0 8px rgba(25,240,255,.6)}
@@ -80,7 +82,7 @@
     <p class="lx-sub" id="lx-sub"><span>Link <b>online</b></span></p>
   </header>
   <div class="lx-grid">
-    <a class="lx-p wide" href="{{ root }}fridges.html" id="lx-cryo"><div class="lx-ph"><h2>Cryo // fleet</h2><span class="lx-ph-r"></span></div><p class="lx-wait">Linking</p></a>
+    <a class="lx-p" href="{{ root }}fridges.html" id="lx-cryo"><div class="lx-ph"><h2>Cryo // fleet</h2><span class="lx-ph-r"></span></div><p class="lx-wait">Linking</p></a>
     <section class="lx-p m" id="lx-queue"><div class="lx-ph"><h2>Fab // in progress</h2><a href="{{ root }}chips.html">CDB ›</a></div><p class="lx-wait">Linking</p></section>
     <section class="lx-p" id="lx-recent"><div class="lx-ph"><h2>Fab // last steps</h2><a href="{{ root }}chips.html">All ›</a></div><p class="lx-wait">Linking</p></section>
     <section class="lx-p y" id="lx-sop"><div class="lx-ph"><h2>SOP // changed</h2><a href="{{ root }}sop.html">SOP ›</a></div><p class="lx-wait">Linking</p></section>
@@ -104,21 +106,23 @@
   })();
 
   get("fridges.html").then(function (d) {  // Cryo: every fridge's lead temperature, phase and trend
-    var s = body("lx-cryo"), lis = d.querySelectorAll(".fr-list > li"), g = el("div", "lx-fr"), cold = 0, bad = 0;
-    lis.forEach(function (li) {
-      var a = el("a" , li.className.replace(/\bfr\b/, "").trim()), name = (li.querySelector(".nm") || {}).firstChild, t = txt(li, ".t"), ph = txt(li, ".ph");
-      a.href = R + "fridges.html";
+    var s = body("lx-cryo"), lis = d.querySelectorAll(".fr-list > li"), g = el("div", "lx-fr"), cold = 0, bad = 0, SHOW = 6;
+    // six tiles (owner, 2026-12-07: fewer, half a column): alarms first, then the fridges that are cold, then the rest
+    var rank = function (li) { return li.classList.contains("bad") ? 0 : /mK/.test(txt(li, ".t")) ? 1 : 2; };
+    var all = Array.prototype.slice.call(lis);
+    all.forEach(function (li) { if (/mK/.test(txt(li, ".t"))) cold++; if (li.classList.contains("bad")) bad++; });
+    all.map(function (li, i) { return [rank(li), i, li]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, SHOW).forEach(function (x) {
+      var li = x[2];
+      var a = el("span", li.className.replace(/\bfr\b/, "").trim()), name = (li.querySelector(".nm") || {}).firstChild, t = txt(li, ".t"), ph = txt(li, ".ph");
       a.append(el("span", "lx-n", name ? name.textContent.trim() : "?"));
       var tEl = li.querySelector(".t"), sn = txt(li, ".t .sn"), val = tEl && tEl.firstChild && tEl.firstChild.nodeType === 3 ? tEl.firstChild.textContent.trim() : t;
       var tv = el("span", "lx-t" + (/mK/.test(val) ? " cold" : ""), val || "–"); a.append(tv);
-      if (/mK/.test(t)) cold++;
-      if (li.classList.contains("bad")) bad++;
       var sp = li.querySelector("svg.spk"); if (sp) a.append(sp.cloneNode(true));
       a.append(el("span", "lx-s", ph + (sn ? " · " + sn : "")));
       g.append(a);
     });
+    if (lis.length > SHOW) { var more = el("span", "lx-more", "+" + (lis.length - SHOW) + " more ›"); g.append(more); }
     s.append(g);
-    s.querySelector(".lx-ph-r").append(el("span", "lx-big", ""));
     stat("Cryo", cold + "/" + lis.length + " cold", "");
     if (bad) stat("Alarms", String(bad), "lx-bad");
   }).catch(function () { fail("lx-cryo"); });
