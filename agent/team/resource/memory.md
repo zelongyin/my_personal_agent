@@ -11,7 +11,6 @@
   current readings and `/api/fleet/sparks` for 24 h of history (96 points per stage, `base` and `4k`). `run.py`
   fetches both every 10 minutes into `data/fridges.json`; `build.py` reads that file and never touches the network,
   so a site build works offline and keeps the last good reading when the lab's API is down.
-- Never show one stage's trace beside another stage's number: move the number too, or draw nothing.
 - Two chart bugs worth not repeating, both found by looking at the render and neither by a test: autoscaling turns
   instrument noise into a mountain (`FLAT_REL = 0.004` draws a trace flat when its whole range is a rounding error on
   the value), and a change written in the wrong unit reads as an emergency ("+953.1 mK" beside "98.2 K"), so

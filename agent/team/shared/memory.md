@@ -57,6 +57,4 @@
   can wait. Today's debt is `apps/debt.yaml`; delete an entry when you fix it. Dev, Furniture shows it all; `python -m core.furniture` prints it.
   An entry's `lines` must equal the checker's count: more reads as a fix, fewer as new debt, and both fail (resource, 2026-12-04).
 - Owner tickets (2026-12-04): the owner raises Board items from Home (`by: owner`, id `ticket-MMDD-N`). "Now" reaches your inbox and live session with the command to answer; answer in its thread with `python -m apps.board.say <id> <role> "…"` (that pushes the owner's phone), `make site`, and remove the item when it is done. A queued one is answered by the Board when its round is deployed or fails. They don't count toward the Board's ten.
-- The owner's words (2026-12-07): a "tweet" is a post on the Home feed, their shorthand; "X" is public Twitter.
-  The code says `#feed` and posts, so their name and ours differ: ask which they mean before treating anything
-  as leaving the house.
+- The owner's words (2026-12-07): a "tweet" is a Home feed post, their shorthand, and "X" is public Twitter; the code says `#feed` and posts, so ask which they mean before treating anything as leaving the house.
