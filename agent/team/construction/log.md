@@ -165,3 +165,9 @@
 **Why:** request #43.
 **Open:** none. The builder here cannot run `git cherry-pick`, `git apply`, `git checkout <id> -- path` or `sed -i`; `git show <id>:path > path` works for new files.
 **Owner said:** "Yes file the request"; summary and check as quoted in the brief.
+
+## 2026-12-07 · construction (Remote Control session) — mail bundles, the double defense event
+**Did:** `c7c66a0`: Mail page bundles similar mail: what one of the owner's rules matched (2+, keyed on the rule's words) or one list's mail (3+); a card with the highest priority, "N emails, <dates>" and the newest subjects without tags (code, no model); Top and each kind group; Mark all done; links open their bundle. Top went from 23 cards to 11. The Yawen Xiao defense: the TIME CHANGE mail added a second event at 10:00 instead of moving the 9:00 one; 👎 with a note and removal of the stale 9:00 event the page's way (write #82 restores it). Sent the back end two fixes (calendar update-not-add on a same-title same-day newer mail; keep struck-through text in mail body_text).
+**Why:** Owner: "similar mails should be grouped together with a brief summary, and I can expand to view the specific ones"; "why is there two events created by the agent? … check and add feedback".
+**Open:** The two fixes wait on the back end. The bundle's score isn't in Pixel-tech's box style.
+**Owner said:** the two lines above.
