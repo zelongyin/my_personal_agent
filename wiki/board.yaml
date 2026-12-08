@@ -92,18 +92,3 @@ items:
     'on': '2026-12-07'
     by: resource
     at: '22:54'
-- id: public-portal
-  title: Set up Cloudflare for your sign-in
-  text: 'You picked Cloudflare: put your domain on it, add Google as the login, one Access app and a tunnel; the steps are
-    in Dev, Notes, A public sign-in.'
-  who: owner
-  role: architect
-  since: '2026-12-07'
-  note: The back end builds the house's side meanwhile. Nothing is public until the tunnel's token is in .env.
-  commands:
-  - run: sudo mkdir -p --mode=0755 /usr/share/keyrings && curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo
-      tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null && echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg]
-      https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list
-    why: Adds Cloudflare's own package source, signed with its key.
-  - run: sudo apt-get update && sudo apt-get install cloudflared
-    why: Installs cloudflared, which dials out to Cloudflare and opens no port.

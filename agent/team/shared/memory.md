@@ -27,7 +27,7 @@
   quotes the owner's words; it carries their request, never a permission the receiving session lacks.
 - Agents may start and close Remote Control servers (owner, 2026-12-04): `claude remote-control --name <name>` in its folder,
   in a tmux window of session `pa`. A folder's first trust prompt is the owner's: the auto-mode check refuses an agent's yes
-  and `!` does not run over Remote Control, so the owner answers over SSH. `~/life` runs one named life, in manual mode.
+  and `!` does not run over Remote Control, so the owner answers over SSH. `~/life` runs one named life, in manual mode. If every pa session shows offline, the bridge's tmux window `rc` is gone: `bash agent/team/sessions.sh` restarts it and the sessions reattach (2026-12-08).
 - The owner does not want alert emails; the phone app's push is the only alarm, and only for high-priority items.
 - Official APIs and feeds only; no scraping, no browser user-agent or fingerprint spoofing. If a feed blocks plain clients, look for the platform's official API (WordPress.com has one) or leave it off.
 - `.env` is 600, holds every secret, is never printed; the Console API key powers the pipeline, the Claude Code login powers the builder.

@@ -1,0 +1,684 @@
+<title>Agent House Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a drawing set. A title block, then a sticky sheet bar over one column of stacked layers read top to bottom. */
+:root{
+  --paper:#f2f4f7; --sheet:#ffffff; --ink:#142033; --muted:#556275; --rule:#d2d9e3; --rule-strong:#9aa7b8;
+  --accent:#1d4fd7; --accent-soft:#e7edff; --wall:#c2410c; --wall-soft:#fff1e8;
+  --g-reading:#0369a1; --g-work:#0f766e; --g-lab:#6d28d9; --g-money:#3f6212; --g-agent:#be185d; --g-house:#475569;
+  --ok:#15803d; --no:#b91c1c; --part:#a16207;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0c121a; --sheet:#131b26; --ink:#e6ebf2; --muted:#9ba8b9; --rule:#253141; --rule-strong:#4a5a70;
+  --accent:#7ea2ff; --accent-soft:#1a2747; --wall:#fb923c; --wall-soft:#2a1a10;
+  --g-reading:#38bdf8; --g-work:#2dd4bf; --g-lab:#a78bfa; --g-money:#a3e635; --g-agent:#f472b6; --g-house:#a5b4c8;
+  --ok:#4ade80; --no:#f87171; --part:#facc15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0c121a; --sheet:#131b26; --ink:#e6ebf2; --muted:#9ba8b9; --rule:#253141; --rule-strong:#4a5a70;
+  --accent:#7ea2ff; --accent-soft:#1a2747; --wall:#fb923c; --wall-soft:#2a1a10;
+  --g-reading:#38bdf8; --g-work:#2dd4bf; --g-lab:#a78bfa; --g-money:#a3e635; --g-agent:#f472b6; --g-house:#a5b4c8;
+  --ok:#4ade80; --no:#f87171; --part:#facc15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 15.5px/1.55 var(--body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+code,.mono{font-family:var(--mono);font-size:.86em}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* title block */
+.tb{display:grid;gap:14px;padding-block:8px 18px}
+.eyebrow{font:600 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(30px,7.5vw,52px);font-weight:780;font-stretch:118%;line-height:1.02;letter-spacing:-.01em}
+.lede{max-width:64ch;color:var(--ink);font-size:16px}
+.stamp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:4px;max-width:620px;background:var(--sheet)}
+.stamp div{padding:8px 10px;border-right:1px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);min-width:0}
+.stamp div:nth-child(3n){border-right:0}
+.stamp div:nth-last-child(-n+3){border-bottom:0}
+.stamp b{display:block;font:760 22px/1.1 var(--display);font-stretch:110%;font-variant-numeric:tabular-nums}
+.stamp span{font:500 11.5px/1.3 var(--mono);color:var(--muted);letter-spacing:.02em}
+@media (min-width:700px){.stamp{grid-template-columns:repeat(6,minmax(0,1fr))}.stamp div{border-bottom:0}.stamp div:nth-child(3n){border-right:1px solid var(--rule-strong)}.stamp div:last-child{border-right:0}}
+
+/* sheet bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1.5px solid var(--ink);margin-bottom:18px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;appearance:none;border:0;background:transparent;color:var(--muted);font:600 14px/1 var(--display);font-stretch:105%;padding:14px 9px 12px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+
+section.view{display:grid;gap:14px}
+.howto{color:var(--muted);font-size:14.5px}
+h2{font-size:22px;font-weight:720;font-stretch:108%}
+h3{font-size:15.5px;font-weight:700;font-stretch:100%}
+.sub{color:var(--muted);font-size:14.5px;max-width:66ch}
+
+/* layers */
+.layer{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px;display:grid;gap:12px;min-width:0}
+.lh{display:grid;gap:4px}
+.tag{font:700 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.lh p{color:var(--muted);font-size:14.5px;max-width:70ch}
+.layer.wall{border:1.5px dashed var(--wall);background:var(--wall-soft)}
+.layer.wall .tag{color:var(--wall)}
+.layer.frame{border:1.5px solid var(--ink);background:transparent}
+.inner{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:12px;display:grid;gap:10px;min-width:0}
+.link{display:grid;justify-items:center;gap:0;margin:-4px 0}
+.link i{display:block;width:1.5px;height:16px;background:var(--rule-strong)}
+.link i.head{width:0;height:0;background:none;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--rule-strong)}
+.link.up i.head{border-top:0;border-bottom:8px solid var(--rule-strong)}
+.link span{font:500 12px/1.3 var(--mono);color:var(--muted);background:var(--paper);padding:3px 8px;border:1px solid var(--rule);border-radius:999px;text-align:center;max-width:100%}
+
+.srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.src{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;min-width:0}
+.src b{display:block;font:650 13.5px/1.3 var(--display);font-stretch:100%}
+.src span{font-size:13px;color:var(--muted)}
+
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.group{display:grid;gap:6px;align-content:start;min-width:0}
+.gname{display:flex;align-items:center;gap:7px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.gname::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--gc)}
+.tiles{display:grid;gap:6px}
+.tile{appearance:none;text-align:left;width:100%;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:8px;padding:9px 10px;display:grid;gap:3px;cursor:pointer;font:inherit;min-width:0}
+.tile:hover{border-color:var(--gc)}
+.tile .tn{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font:680 14.5px/1.25 var(--display);font-stretch:102%}
+.tile .tp{font-size:13px;color:var(--muted);line-height:1.4}
+.tile .tr{font:500 11.5px/1.3 var(--mono);color:var(--gc)}
+.badge{font:600 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:3px 5px;border-radius:4px;border:1px solid var(--rule-strong);color:var(--muted)}
+.badge.flag{border-color:var(--part);color:var(--part)}
+
+.wires{display:grid;gap:6px}
+.wire{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;font-size:13.5px}
+.wire .a,.wire .b{border:1px solid var(--rule);border-radius:6px;padding:5px 8px;min-width:0;font-weight:600}
+.wire .b{text-align:right}
+.wire .k{display:grid;justify-items:center;font:500 11.5px/1.2 var(--mono);color:var(--accent)}
+.wire .k::after{content:"";display:block;width:84px;height:8px;margin-top:3px;background:linear-gradient(var(--accent),var(--accent)) center/100% 1.5px no-repeat;clip-path:polygon(0 40%,90% 40%,90% 0,100% 50%,90% 100%,90% 60%,0 60%)}
+.note{font-size:13px;color:var(--muted)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--sheet);min-width:0}
+.chip b{font-weight:600}
+.chip.role{font-family:var(--mono);font-size:12.5px}
+
+/* flows */
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.flow{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;position:relative;padding-bottom:12px}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:10px;top:20px;bottom:0;width:1.5px;background:var(--rule)}
+.step:last-child::before{display:none}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--lc);background:var(--sheet);display:grid;place-items:center;font:600 10.5px/1 var(--mono);color:var(--lc);position:relative;z-index:1}
+.step.gate .dot{border-radius:5px;background:var(--wall-soft);border-style:dashed}
+.st{font-size:14px;min-width:0}
+.st small{display:block;font:600 10.5px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--lc)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:50%;border:2px solid var(--lc);display:inline-block}
+.legend i.g{border-radius:3px;border-style:dashed;background:var(--wall-soft)}
+
+/* from scratch */
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tier{appearance:none;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:8px;padding:9px 8px;text-align:left;cursor:pointer;font:inherit;min-width:0;min-height:44px}
+.tier b{display:block;font:740 15px/1.1 var(--display);font-stretch:108%}
+.tier span{font-size:12px;color:var(--muted)}
+.tier[aria-pressed="true"]{border:1.5px solid var(--ink);background:var(--accent-soft)}
+.tierpanel{display:grid;gap:12px;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px;min-width:0}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.lst{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.pc{border:1px solid var(--rule);border-radius:7px;padding:7px 8px;font:620 13px/1.2 var(--display);font-stretch:100%;display:grid;gap:3px;min-width:0;transition:opacity .2s,border-color .2s}
+.pc small{font:500 10.5px/1.2 var(--mono);color:var(--muted);font-weight:500}
+.pc::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--gc)}
+.pc.off{opacity:.32}
+.pc.hl{border:1.5px solid var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.accts{display:grid;gap:6px}
+.acct{appearance:none;width:100%;text-align:left;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:8px;padding:9px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;cursor:pointer;font:inherit}
+.acct[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.acct b{font-weight:600;font-size:14px}
+.acct .when{font:600 11px/1.2 var(--mono);color:var(--muted);align-self:center;text-transform:uppercase;letter-spacing:.04em}
+.acct .uses{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.issues{display:grid;gap:8px}
+.issue{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;display:grid;gap:4px;min-width:0}
+.sev{justify-self:start;font:700 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1.5px solid currentColor}
+.sev.block{color:var(--no)} .sev.fric{color:var(--part)} .sev.unk{color:var(--accent)}
+.issue b{font-size:14.5px}
+.issue p{font-size:13.5px;color:var(--muted)}
+.plan{margin:0;padding-left:22px;display:grid;gap:5px;font-size:14px}
+
+/* walls and fusion */
+figure{margin:0;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:14px;display:grid;gap:10px;min-width:0}
+.fig{overflow-x:auto}
+.fig svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;color:var(--ink)}
+figcaption{font-size:13.5px;color:var(--muted)}
+svg .bx{fill:var(--sheet);stroke:var(--rule-strong);stroke-width:1.2}
+svg .gt{fill:var(--wall-soft);stroke:var(--wall);stroke-width:1.5;stroke-dasharray:5 3}
+svg .t{fill:currentColor;font:500 11px var(--body)}
+svg .tb{fill:currentColor;font:700 11.5px var(--display)}
+svg .tm{fill:var(--muted);font:500 10.5px var(--body)}
+svg .tw{fill:var(--wall);font:700 11.5px var(--display)}
+svg .lt{fill:var(--muted);font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+svg .ar{stroke:var(--rule-strong);stroke-width:1.5;fill:none}
+svg .arh{fill:var(--rule-strong)}
+svg .pick{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .land{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+svg .fr{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+svg .ac{fill:var(--accent);font:600 10.5px var(--mono)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:12px;display:grid;gap:6px;align-content:start;min-width:0}
+.card h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 span{font:600 10.5px/1 var(--mono);color:var(--wall);letter-spacing:.06em;text-transform:uppercase}
+.card p{font-size:13.5px}
+.card .if{color:var(--muted)}
+.checks{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.checks li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:baseline;font-size:14px}
+.mark{font:700 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:4px 0;text-align:center;border-radius:4px;border:1.5px solid currentColor}
+.mark.y{color:var(--ok)} .mark.n{color:var(--no)} .mark.p{color:var(--part)}
+footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+
+/* detail panel */
+.scrim{position:fixed;inset:0;background:rgb(8 12 20 / .45);z-index:20}
+.panel{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--sheet);border-top:1.5px solid var(--ink);border-radius:14px 14px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+@media (min-width:900px){.panel{left:auto;top:0;bottom:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1.5px solid var(--ink);padding-top:calc(18px + env(safe-area-inset-top,0px))}}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.ph h2{font-size:24px}
+.close{appearance:none;border:1px solid var(--rule-strong);background:var(--sheet);color:var(--ink);border-radius:8px;min-width:44px;min-height:44px;font:600 14px var(--body);cursor:pointer}
+.kv{display:grid;gap:10px}
+.kv div{display:grid;gap:3px}
+.kv dt{font:600 11px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kv dd{margin:0;font-size:14.5px}
+.kv ul{margin:0;padding-left:18px}
+.gate{font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:3px 5px;border-radius:4px;border:1px solid var(--wall);color:var(--wall);margin-left:6px;white-space:nowrap}
+.gate.c{border-color:var(--rule-strong);color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+  <header class="tb">
+    <div class="eyebrow">Personal agent house · as built on December 7, 2026</div>
+    <h1>The house on one sheet</h1>
+    <p class="lede">Clocks wake small pieces. Each piece reads one kind of outside source, lets a model with no tools judge it against your taste, and writes the record. Pages are built from the record and reach your phone through one entrance. Your taps come back the same way, and a team of Claude Code sessions builds and repairs the pieces.</p>
+    <div class="stamp" aria-label="The house in numbers">
+      <div><b>16</b><span>pieces</span></div>
+      <div><b>44</b><span>tables</span></div>
+      <div><b>13</b><span>timers</span></div>
+      <div><b>6</b><span>signal kinds</span></div>
+      <div><b>6</b><span>agent roles</span></div>
+      <div><b>31</b><span>debt entries</span></div>
+    </div>
+  </header>
+
+  <div class="bar"><nav class="tabs" role="tablist" aria-label="Sheets">
+    <button class="tab" role="tab" id="t-map" data-v="map" aria-controls="map">Map</button>
+    <button class="tab" role="tab" id="t-flows" data-v="flows" aria-controls="flows">Flows</button>
+    <button class="tab" role="tab" id="t-install" data-v="install" aria-controls="install">From scratch</button>
+    <button class="tab" role="tab" id="t-walls" data-v="walls" aria-controls="walls">Walls</button>
+    <button class="tab" role="tab" id="t-fusion" data-v="fusion" aria-controls="fusion">Fusion</button>
+  </nav></div>
+
+  <!-- MAP -->
+  <section class="view" id="map" role="tabpanel" aria-labelledby="t-map">
+    <p class="howto">Read it top to bottom. Tap a piece to see what it reads, writes and may do.</p>
+
+    <div class="layer">
+      <div class="lh"><span class="tag">Outside</span><p>Other people's text and your accounts. The house only reads from here.</p></div>
+      <div class="srcs">
+        <div class="src"><b>Papers and news</b><span>arXiv · 41 RSS feeds · GitHub · Hacker News</span></div>
+        <div class="src"><b>Mail</b><span>Gmail over IMAP, read-only</span></div>
+        <div class="src"><b>Calendars</b><span>Google · iCloud · published work calendars</span></div>
+        <div class="src"><b>Markets</b><span>Twelve Data · Alpha Vantage</span></div>
+        <div class="src"><b>Lab</b><span>the fridge fleet's API · a lab mate's chip database</span></div>
+        <div class="src"><b>Documents</b><span>your Google Doc, through Claude's connector</span></div>
+        <div class="src"><b>The web</b><span>search, for the owl's separate reader only</span></div>
+      </div>
+    </div>
+    <div class="link" aria-hidden="true"><i></i><span>fetched on timers, read-only</span><i></i><i class="head"></i></div>
+
+    <div class="layer wall">
+      <div class="lh"><span class="tag">The wall</span><p>A model that reads outside text gets it inside <code>&lt;data&gt;</code> and holds no tools. A model that can act never reads it.</p></div>
+    </div>
+    <div class="link" aria-hidden="true"><i></i><span>scores and summaries, checked by code</span><i></i><i class="head"></i></div>
+
+    <div class="layer frame">
+      <div class="lh"><span class="tag">The frame · core/</span><p>Holds the pieces. It keeps the clocks, carries signals, guards the wall, counts costs, builds pages and checks who is asking. It names no piece and has no goal of its own.</p></div>
+      <div class="inner">
+        <span class="tag">Pieces · apps/</span>
+        <div class="groups" id="groups"></div>
+      </div>
+      <div class="inner">
+        <span class="tag">Signals between pieces</span>
+        <div class="wires">
+          <div class="wire"><span class="a">Mail</span><span class="k">event.found</span><span class="b">Calendar</span></div>
+          <div class="wire"><span class="a">Mail</span><span class="k">links.found</span><span class="b">Digest</span></div>
+          <div class="wire"><span class="a">Briefing</span><span class="k">briefing.written</span><span class="b">Owl</span></div>
+          <div class="wire"><span class="a">Diary</span><span class="k">page.written</span><span class="b">Wiki</span></div>
+          <div class="wire"><span class="a">Build rounds</span><span class="k">round.update</span><span class="b">Board, Briefing, Owl</span></div>
+          <div class="wire"><span class="a">Push</span><span class="k">push.sent</span><span class="b">Owl</span></div>
+        </div>
+        <p class="note">Pieces never import each other's code. A signal is a typed row that the frame delivers at once and the receiver checks against its own rules.</p>
+      </div>
+      <div class="inner">
+        <span class="tag">The record</span>
+        <p>One SQLite database with 44 tables and about 11,000 items, beside plain files: <code>data/</code>, <code>wiki/</code>, <code>profile.md</code> and <code>config/</code>. Each table has one writer.</p>
+      </div>
+      <div class="inner">
+        <span class="tag">What the frame runs</span>
+        <div class="chips">
+          <span class="chip"><b>Clocks</b> · 13 systemd timers</span>
+          <span class="chip"><b>The reader</b> · a model with no tools</span>
+          <span class="chip"><b>Connector read</b> · named read tools only</span>
+          <span class="chip"><b>Cost ledger</b> · every model call</span>
+          <span class="chip"><b>Site build</b> · pages from the record</span>
+          <span class="chip"><b>Entrances</b> · who is asking</span>
+          <span class="chip"><b>Push</b> · high priority only</span>
+          <span class="chip"><b>Doctor</b> · what is set up</span>
+          <span class="chip"><b>Furniture check</b> · the standard, in tests</span>
+          <span class="chip"><b>Git save</b> · backup to GitHub</span>
+        </div>
+      </div>
+    </div>
+    <div class="link" aria-hidden="true"><i></i><span>pages over HTTPS on your tailnet</span><i></i><i class="head"></i></div>
+
+    <div class="layer">
+      <div class="lh"><span class="tag">You</span><p>The phone app, with Agent, Lab, Dev and Wiki tabs. Votes, replies and taps go back through the private API, the one door for your actions. A sign-in from any browser through Cloudflare is being built.</p></div>
+    </div>
+    <div class="link up" aria-hidden="true"><i class="head"></i><i></i><span>requests, tickets and replies</span><i></i></div>
+
+    <div class="layer">
+      <div class="lh"><span class="tag">The builders</span><p>Claude Code sessions, one per role, each with its memory in <code>agent/team/</code>. They commit straight to <code>main</code>, which is the live house. Queued requests become build rounds: a worker builds them in a git worktree, and you tap Deploy, Discard or Undo. Every commit is pushed to your private GitHub repo.</p></div>
+      <div class="chips">
+        <span class="chip role">architect</span><span class="chip role">back end</span><span class="chip role">front end</span><span class="chip role">wiki</span><span class="chip role">resource</span><span class="chip role">construction</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLOWS -->
+  <section class="view" id="flows" role="tabpanel" aria-labelledby="t-flows" hidden>
+    <h2>Four everyday paths</h2>
+    <div class="legend" aria-label="Legend">
+      <span style="--lc:var(--muted)"><i></i>outside</span>
+      <span style="--lc:var(--g-reading)"><i></i>piece</span>
+      <span style="--lc:var(--ink)"><i></i>frame and record</span>
+      <span style="--lc:var(--accent)"><i></i>you</span>
+      <span style="--lc:var(--g-agent)"><i></i>builders</span>
+      <span style="--lc:var(--wall)"><i class="g"></i>a gate</span>
+    </div>
+    <div class="flows" id="flowlist"></div>
+  </section>
+
+  <!-- FROM SCRATCH -->
+  <section class="view" id="install" role="tabpanel" aria-labelledby="t-install" hidden>
+    <h2>Building it from scratch</h2>
+    <p class="sub">What a friend's Claude Code would build from this repo, tier by tier, and what it would run into today. Pick a tier to see which pieces work.</p>
+    <div class="tiers" role="group" aria-label="Tier">
+      <button class="tier" data-t="0" aria-pressed="true"><b>Tier 0</b><span>a laptop</span></button>
+      <button class="tier" data-t="1" aria-pressed="false"><b>Tier 1</b><span>a server</span></button>
+      <button class="tier" data-t="2" aria-pressed="false"><b>Tier 2</b><span>accounts</span></button>
+      <button class="tier" data-t="3" aria-pressed="false"><b>Tier 3</b><span>own pieces</span></button>
+    </div>
+    <div class="tierpanel">
+      <div class="two">
+        <div><h3>You need</h3><ul class="lst" id="need"></ul></div>
+        <div><h3>You get</h3><p id="get" style="font-size:14px"></p></div>
+      </div>
+      <div class="pgrid" id="pgrid" aria-live="polite"></div>
+    </div>
+
+    <h2 style="margin-top:8px">What each account unlocks</h2>
+    <p class="sub">Tap an account to see the pieces that need it.</p>
+    <div class="accts" id="accts"></div>
+
+    <h2 style="margin-top:8px">What a fresh clone runs into today</h2>
+    <div class="issues">
+      <div class="issue"><span class="sev block">Blocker</span><b>The history holds private files.</b><p>Your taste file, your address and the tailnet's name sit in old commits, so this repo can't be shared as it is. The fix is an export with a privacy check and one fresh commit.</p></div>
+      <div class="issue"><span class="sev block">Blocker</span><b>The units name this server.</b><p>46 lines in 18 systemd units point at this server's home folder. The fix is unit templates that <code>make install-units</code> fills in.</p></div>
+      <div class="issue"><span class="sev block">Blocker</span><b>The settings are yours.</b><p><code>config/settings.yaml</code> holds your identity, and there is no example file beside it. The fix is <code>settings.example.yaml</code> and a <code>make init</code>.</p></div>
+      <div class="issue"><span class="sev fric">Friction</span><b>On a laptop, taps are refused.</b><p>The private API trusts only an entrance that vouches for you, and localhost has none, so tier 0 shows pages but answers no tap. A local entrance for tier 0 would fix it.</p></div>
+      <div class="issue"><span class="sev fric">Friction</span><b>Accounts are set up by hand.</b><p>OAuth clients and app passwords need a person at a browser. <code>/setup</code> asks about you, your taste and your feeds, but not yet about every account.</p></div>
+      <div class="issue"><span class="sev fric">Friction</span><b>The lab pieces assume this lab.</b><p>Fridges, Chips, the SOP and the work calendars point at one person's world. They should ship as examples, switched off.</p></div>
+      <div class="issue"><span class="sev fric">Friction</span><b>The frame still names pieces.</b><p>The site's builder list and the doctor's list of services are written out by hand, and 31 debt entries remain. Pieces should be found from their own <code>app.yaml</code>.</p></div>
+      <div class="issue"><span class="sev unk">Unknown</span><b>Nobody has built it from scratch yet.</b><p>A tier-0 build on a clean clone is planned but not done. It is the first real measure of how easy this is.</p></div>
+    </div>
+
+    <h2 style="margin-top:8px">The packaging plan</h2>
+    <ol class="plan">
+      <li>Unit templates, filled in by <code>make install-units</code>.</li>
+      <li><code>settings.example.yaml</code> and <code>make init</code>.</li>
+      <li>A tier-0 build on a clean clone by an agent, with every snag written down.</li>
+      <li>An export with a privacy check and fresh history.</li>
+      <li>A README for people, a section for their coding agent, and <code>AGENTS.md</code>.</li>
+      <li>A lab mate runs <code>/setup</code> on a laptop.</li>
+      <li>Publish as a GitHub template.</li>
+    </ol>
+  </section>
+
+  <!-- WALLS -->
+  <section class="view" id="walls" role="tabpanel" aria-labelledby="t-walls" hidden>
+    <h2>Three gates</h2>
+    <figure>
+      <div class="fig">
+      <svg viewBox="0 0 360 290" role="img" aria-label="Three gates: an entrance decides who gets in, the wall decides what text may steer a model, and your tap decides what leaves the house">
+        <defs><marker id="wg-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arh"/></marker></defs>
+        <g>
+          <text x="0" y="12" class="lt">Who gets in</text>
+          <rect x="0" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="50" y="47" text-anchor="middle" class="t">You, signed in</text>
+          <text x="50" y="63" text-anchor="middle" class="tm">anyone else: no</text>
+          <line x1="100" y1="52" x2="126" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="128" y="22" width="104" height="60" rx="8" class="gt"/>
+          <text x="180" y="41" text-anchor="middle" class="tw">Entrance</text>
+          <text x="180" y="57" text-anchor="middle" class="tm">Tailscale identity</text>
+          <text x="180" y="71" text-anchor="middle" class="tm">or Cloudflare pass</text>
+          <line x1="232" y1="52" x2="258" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="260" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="310" y="47" text-anchor="middle" class="t">The app and</text>
+          <text x="310" y="63" text-anchor="middle" class="t">the private API</text>
+        </g>
+        <g transform="translate(0,102)">
+          <text x="0" y="12" class="lt">What text can steer a model</text>
+          <rect x="0" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="50" y="47" text-anchor="middle" class="t">Strangers' text</text>
+          <text x="50" y="63" text-anchor="middle" class="tm">mail, feeds, docs</text>
+          <line x1="100" y1="52" x2="126" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="128" y="22" width="104" height="60" rx="8" class="gt"/>
+          <text x="180" y="41" text-anchor="middle" class="tw">The wall</text>
+          <text x="180" y="57" text-anchor="middle" class="tm">a reader, no tools</text>
+          <text x="180" y="71" text-anchor="middle" class="tm">text in &lt;data&gt;</text>
+          <line x1="232" y1="52" x2="258" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="260" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="310" y="47" text-anchor="middle" class="t">Checked scores</text>
+          <text x="310" y="63" text-anchor="middle" class="tm">and summaries</text>
+        </g>
+        <g transform="translate(0,204)">
+          <text x="0" y="12" class="lt">What leaves the house</text>
+          <rect x="0" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="50" y="47" text-anchor="middle" class="t">A piece's draft</text>
+          <text x="50" y="63" text-anchor="middle" class="tm">event, rule, reply</text>
+          <line x1="100" y1="52" x2="126" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="128" y="22" width="104" height="60" rx="8" class="gt"/>
+          <text x="180" y="41" text-anchor="middle" class="tw">Your tap</text>
+          <text x="180" y="57" text-anchor="middle" class="tm">or a place set</text>
+          <text x="180" y="71" text-anchor="middle" class="tm">aside for it</text>
+          <line x1="232" y1="52" x2="258" y2="52" class="ar" marker-end="url(#wg-a)"/>
+          <rect x="260" y="22" width="100" height="60" rx="8" class="bx"/>
+          <text x="310" y="47" text-anchor="middle" class="t">The world</text>
+          <text x="310" y="63" text-anchor="middle" class="tm">with a ledger</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Each lane is one hard rule from <code>CLAUDE.md</code>, enforced in code. Something that fails one gate still meets the next.</figcaption>
+    </figure>
+    <div class="cards">
+      <div class="card"><h3>Entrance <span>who gets in</span></h3><p>On the tailnet, the identity Tailscale stamps on each request must be yours. The public entrance being built checks Cloudflare's signed pass on every request and only reads and carries messages.</p><p class="if">If it fails, someone reads your record and taps as you.</p></div>
+      <div class="card"><h3>The wall <span>what steers a model</span></h3><p>A reader with no tools sees outside text only inside <code>&lt;data&gt;</code>, and code checks what it returns. Connector reads hold only the read tools a piece names.</p><p class="if">If it fails, a crafted email or page could make the house act.</p></div>
+      <div class="card"><h3>Your tap <span>what leaves</span></h3><p>Drafts wait for your tap. A place set aside for the house, such as the From the agent calendar, skips the tap but keeps the ledger. Every action records before and after.</p><p class="if">If it fails, a wrong calendar change, or a message sent as you.</p></div>
+      <div class="card"><h3>Budgets <span>what it spends</span></h3><p>Every model call records tokens and dollars, and each piece has caps. In the last day the house spent $0.13 of its $0.50 daily cap.</p><p class="if">If it fails, a loop that keeps spending.</p></div>
+      <div class="card"><h3>Secrets <span>keys and passwords</span></h3><p>All of them live in <code>.env</code>, readable only by you, never committed or printed. The public build never holds your taste, mail or notes.</p><p class="if">If it fails, your accounts are open to whoever holds the file.</p></div>
+      <div class="card"><h3>Agent rails <span>what sessions may do</span></h3><p>Claude Code's settings make sessions stop for your tap before touching doors, deploys, <code>.env</code> or data, and refuse force-pushes and bulk commits.</p><p class="if">If it fails, an agent's mistake lands on the live house.</p></div>
+    </div>
+    <h2 style="margin-top:8px">Where one failure stops a lot</h2>
+    <div class="cards">
+      <div class="card"><h3>One server</h3><p>It holds the only copy of the database. Code reaches GitHub after every commit, but the record has no second copy yet. The Board item "Back up the database" is open.</p></div>
+      <div class="card"><h3>Two Anthropic accounts</h3><p>One API key runs every judgement, and one Claude login runs every builder and connector read. If either lapses, those parts stop together.</p></div>
+      <div class="card"><h3>main is live</h3><p>Sessions commit straight to what runs. Tests and commits by path are the guard, and build rounds have Undo.</p></div>
+    </div>
+  </section>
+
+  <!-- FUSION -->
+  <section class="view" id="fusion" role="tabpanel" aria-labelledby="t-fusion" hidden>
+    <h2>Fusing houses</h2>
+    <p class="sub">Fusion means lifting a piece from someone's repo into yours. The module standard is the plug: a piece that keeps it can move in a day, because it can be taken out in a day.</p>
+    <figure>
+      <div class="fig">
+      <svg viewBox="0 0 360 214" role="img" aria-label="A piece and its module file move from their house into yours, through a check of the module standard and your approval, and arrive as a trial">
+        <defs><marker id="fz-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arh"/></marker></defs>
+        <text x="64" y="12" text-anchor="middle" class="lt">Their house</text>
+        <text x="296" y="12" text-anchor="middle" class="lt">Your house</text>
+        <rect x="1" y="20" width="126" height="180" rx="10" class="bx"/>
+        <rect x="13" y="34" width="48" height="30" rx="6" class="bx"/><text x="37" y="53" text-anchor="middle" class="tm">mail</text>
+        <rect x="67" y="34" width="48" height="30" rx="6" class="bx"/><text x="91" y="53" text-anchor="middle" class="tm">digest</text>
+        <rect x="13" y="72" width="48" height="30" rx="6" class="bx"/><text x="37" y="91" text-anchor="middle" class="tm">notes</text>
+        <rect x="67" y="72" width="48" height="30" rx="6" class="pick"/><text x="91" y="91" text-anchor="middle" class="ac">piece</text>
+        <rect x="13" y="110" width="48" height="30" rx="6" class="bx"/><text x="37" y="129" text-anchor="middle" class="tm">garden</text>
+        <rect x="13" y="164" width="102" height="24" rx="5" class="fr"/><text x="64" y="180" text-anchor="middle" class="t">their frame</text>
+        <rect x="233" y="20" width="126" height="180" rx="10" class="bx"/>
+        <rect x="245" y="34" width="48" height="30" rx="6" class="bx"/><text x="269" y="53" text-anchor="middle" class="tm">mail</text>
+        <rect x="299" y="34" width="48" height="30" rx="6" class="bx"/><text x="323" y="53" text-anchor="middle" class="tm">fridges</text>
+        <rect x="245" y="72" width="48" height="30" rx="6" class="bx"/><text x="269" y="91" text-anchor="middle" class="tm">SOP</text>
+        <rect x="299" y="72" width="48" height="30" rx="6" class="land"/><text x="323" y="91" text-anchor="middle" class="ac">trial</text>
+        <rect x="245" y="110" width="48" height="30" rx="6" class="bx"/><text x="269" y="129" text-anchor="middle" class="tm">owl</text>
+        <rect x="245" y="164" width="102" height="24" rx="5" class="fr"/><text x="296" y="180" text-anchor="middle" class="t">your frame</text>
+        <line x1="115" y1="87" x2="166" y2="87" class="ar" marker-end="url(#fz-a)"/>
+        <rect x="168" y="62" width="24" height="50" rx="4" class="gt"/>
+        <line x1="192" y1="87" x2="297" y2="87" class="ar" marker-end="url(#fz-a)"/>
+        <text x="180" y="52" text-anchor="middle" class="t">folder + module file</text>
+        <text x="180" y="128" text-anchor="middle" class="tw">check</text>
+        <text x="180" y="143" text-anchor="middle" class="tm">the standard,</text>
+        <text x="180" y="157" text-anchor="middle" class="tm">then your yes</text>
+      </svg>
+      </div>
+      <figcaption>What travels is the piece's folder and its module file. Your frame checks it against the standard, and you approve it. It starts as a trial.</figcaption>
+    </figure>
+    <h2>Is a piece ready to travel?</h2>
+    <ul class="checks">
+      <li><span class="mark y">yes</span><span>Every piece has a module file that declares its trigger, sources, goal, record, actions and signals. All 16 do.</span></li>
+      <li><span class="mark y">yes</span><span>Pieces talk through signals and never import each other.</span></li>
+      <li><span class="mark y">yes</span><span>Each table has one writer, so a piece's data has a clear owner.</span></li>
+      <li><span class="mark n">no</span><span>A piece's tables are declared in the frame's shared schema file, so a piece can't bring its own.</span></li>
+      <li><span class="mark n">no</span><span>The site's builder list names pieces by hand, so adding one means editing the frame.</span></li>
+      <li><span class="mark n">no</span><span>Signal kinds are defined in the frame, so a new kind means editing the frame.</span></li>
+      <li><span class="mark p">partly</span><span>Each piece's keys are listed in the doctor, not in the piece itself.</span></li>
+    </ul>
+    <h2>How a fusion would run</h2>
+    <ol class="plan">
+      <li>Your agent reads the other house's module files.</li>
+      <li>You pick a piece.</li>
+      <li>Its folder, tables and signals come over, with the keys it needs named.</li>
+      <li>The furniture check runs it against your standard and your walls.</li>
+      <li>You approve it, and it starts as a trial.</li>
+    </ol>
+    <p class="sub">Their code is outside text until you approve it, the same as any feed. The three "no" rows above are the work that makes this possible.</p>
+  </section>
+
+  <footer>Drawn from the module files, the systemd units and <code>make doctor</code> on December 7, 2026. The house changes daily, so the detailed live view stays in the app under Dev, Furniture.</footer>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="p-name" hidden>
+  <div class="ph"><div><div class="tag" id="p-group"></div><h2 id="p-name"></h2></div><button class="close" id="p-close" aria-label="Close">Close</button></div>
+  <p id="p-purpose" style="font-size:15px"></p>
+  <dl class="kv" id="p-kv"></dl>
+</div>
+
+<script>
+const GROUPS = [
+  {id:"reading", name:"Reading", c:"--g-reading"},
+  {id:"work", name:"Work", c:"--g-work"},
+  {id:"lab", name:"Lab", c:"--g-lab"},
+  {id:"money", name:"Markets", c:"--g-money"},
+  {id:"agent", name:"Agent", c:"--g-agent"},
+  {id:"house", name:"House", c:"--g-house"}
+];
+const P = [
+  {id:"digest", name:"Digest", g:"reading", tier:0, short:"The day's papers and news, ranked by your taste.", purpose:"Brings in the day's reading, ranked by your taste.", runs:"06:00, and when Mail finds links", reads:["arXiv's API","the RSS feeds in config/feeds.yaml","GitHub's official API","Hacker News' official API"], writes:["items and their scores, through the frame"], acts:[], emits:[], listens:["links.found"], shows:"Home, Research, News, the archive by day", budget:"$0.50 a run", phase:"workhorse", status:"standard"},
+  {id:"briefing", name:"Briefing and chat", g:"reading", tier:0, short:"Your morning briefing, and the Agent chat.", purpose:"Writes your morning briefing and answers you in the Agent chat.", runs:"06:20, and when you write in the chat", reads:["what you type in the chat","the day's record"], writes:["briefings","briefing_chat"], acts:[["change your Google calendars","tap"]], emits:["briefing.written"], listens:["round.update"], shows:"Home, the Agent card, History", budget:"$0.25 a run, $0.30 a chat", phase:"workhorse", status:"flagged"},
+  {id:"taste", name:"Taste", g:"reading", tier:0, short:"Proposes edits to your taste file from your votes.", purpose:"Proposes revisions of your taste file from your votes, each line with its receipts.", runs:"when you ask, under Dev, Feedback", reads:["your votes on digest items","profile.md"], writes:["profile.md, after your approval"], acts:[["write profile.md once you approve a proposal","tap"]], emits:[], listens:[], shows:"Dev, Feedback", budget:"$0.10 a run", phase:"trial", status:"standard"},
+  {id:"feedback", name:"Feedback", g:"reading", tier:0, short:"Every vote you gave, and where it went.", purpose:"Shows every piece of feedback you gave, with where each one went.", runs:"when you open its page", reads:["your feedback, from the pieces that collect it","the receipts each reader leaves"], writes:[], acts:[], emits:[], listens:[], shows:"Dev, Feedback", budget:"free", phase:"workhorse", status:"flagged"},
+  {id:"mailbox", name:"Mail", g:"work", tier:2, short:"Sorts your mail by what matters to you.", purpose:"Sorts your mail by what matters to you.", runs:"every 5 minutes", reads:["Gmail over IMAP, read-only: nothing is marked, moved or deleted","your mail rules"], writes:["mail","mail_events","mail_rules"], acts:[], emits:["event.found","links.found"], listens:[], shows:"Work, Mail", budget:"$0.20 a run", phase:"workhorse", status:"standard"},
+  {id:"calendar", name:"Calendar", g:"work", tier:2, short:"Your calendars, each event ranked by your policy.", purpose:"Keeps your calendars in the house, each event ranked by your policy.", runs:"every 15 minutes, and when Mail finds a date", reads:["iCloud over CalDAV, read-only","the Google Calendar API","published work calendars, read-only"], writes:["events","event_scores","event_writes","calendar_notices","event_feedback","event_marks"], acts:[["change events on your Google calendars","tap"],["add dates found in mail to the From the agent calendar","contained"],["take an event off at your thumbs-down, with Undo","tap"],["add, change or delete an event from the Calendar form","tap"],["edit a rule of your calendar policy","tap"]], emits:[], listens:["event.found"], shows:"Work, Calendar", budget:"$0.05 a run", phase:"workhorse", status:"flagged"},
+  {id:"todo", name:"To-do", g:"work", tier:0, short:"Your to-do list, one markdown file.", purpose:"Keeps your to-do list as one markdown file you edit line by line.", runs:"when you edit it", reads:["data/todo.md"], writes:["data/todo.md"], acts:[], emits:[], listens:[], shows:"Work, To-do", budget:"free", phase:"workhorse", status:"standard"},
+  {id:"fridges", name:"Fridges", g:"lab", tier:3, short:"The lab's cryostats at a glance.", purpose:"Shows the lab's cryostat fleet at a glance.", runs:"every 10 minutes", reads:["the fleet's own open API, read-only"], writes:["a file with the last reading"], acts:[], emits:[], listens:[], shows:"Lab, Fridges", budget:"free", phase:"trial", status:"standard"},
+  {id:"cdb", name:"Chips", g:"lab", tier:3, short:"Your chips from the lab's fabrication database.", purpose:"Shows your chips from the lab's fabrication database.", runs:"hourly at :20, 07:00 to 23:00", reads:["a lab mate's chip database, with your token"], writes:[], acts:[], emits:[], listens:[], shows:"Lab, Chips", budget:"free", phase:"trial", status:"standard"},
+  {id:"gdocs", name:"SOP", g:"lab", tier:2, short:"Your Google Doc, readable on the phone.", purpose:"Keeps your Google Doc readable on your phone.", runs:"hourly at :05, 07:00 to 23:00", reads:["your Google Doc, through your Claude connector, read-only"], writes:["a copy and its pictures under data/"], acts:[], emits:[], listens:[], shows:"Lab, SOP", budget:"$0.05 a run, $0.25 a day", phase:"trial", status:"standard"},
+  {id:"markets", name:"Markets", g:"money", tier:2, short:"Your watchlist's prices, with indicators.", purpose:"Tracks the watchlist's daily prices, with the usual indicators.", runs:"14:30 daily, and every 10 minutes on weekday market mornings", reads:["Twelve Data's API, with a free key","Alpha Vantage, the fallback"], writes:["prices"], acts:[], emits:[], listens:[], shows:"Markets", budget:"free", phase:"workhorse", status:"standard"},
+  {id:"active", name:"Owl", g:"agent", tier:0, short:"Speaks up when something new deserves you.", purpose:"Speaks up in the Home chat when new data in the record deserves your attention.", runs:"every 5 minutes, and after each finished run", reads:["what you type and rate in the chat","the web, through a separate reader that never sees your data"], writes:["13 tables of its own: messages, memory, reminders and more"], acts:[["answer through the chat's tools","tap"],["push a reminder at the time you booked","tap"],["send one cleaned question to the web reader","contained"]], emits:[], listens:["briefing.written","round.update","push.sent"], shows:"Home, the chat on the scene, Settings", budget:"$0.30 a day, $1 for replies, $0.50 for the web", phase:"workhorse", status:"standard"},
+  {id:"board", name:"Board and Ideas", g:"house", tier:0, short:"What the house needs from you, and your answers.", purpose:"Holds what the house wants from you, with your answers.", runs:"when you reply or answer", reads:["the agents' items","your answers"], writes:["wiki/board.yaml","wiki/suggestions.yaml","wiki/board-closed.yaml"], acts:[["save your answer on an Idea in git","tap"],["send your ticket to a role's session or the next build round","tap"],["push a round's answer to your phone","contained"]], emits:[], listens:["round.update"], shows:"Home, Dev, Board", budget:"free", phase:"workhorse", status:"standard"},
+  {id:"wiki", name:"Wiki and Dev", g:"house", tier:0, short:"Turns the house's written records into pages.", purpose:"Renders the house's written records as pages for you.", runs:"every site build, and when a page is written", reads:["the files in wiki/","the team's memory in agent/team/","the module files","the git log"], writes:[], acts:[], emits:[], listens:["page.written"], shows:"Lab, Recipes, Wiki, and Dev: Furniture, Blog, Notes, Diary, History, Team", budget:"free", phase:"workhorse", status:"standard"},
+  {id:"diary", name:"Diary", g:"house", tier:0, short:"A short entry about the house's week.", purpose:"Writes a short entry about the house's week every Sunday night.", runs:"Sunday nights at 23:30", reads:["the git log","the team's handoffs"], writes:["wiki/diary/"], acts:[["save its page in git","contained"]], emits:["page.written"], listens:[], shows:"Dev, Diary", budget:"$0.10 a run", phase:"workhorse", status:"standard"},
+  {id:"games", name:"Games", g:"house", tier:0, short:"Minesweeper on the phone.", purpose:"Offers a game of Minesweeper on the phone.", runs:"when you open it", reads:[], writes:[], acts:[], emits:[], listens:[], shows:"Games", budget:"free", phase:"workhorse", status:"standard"}
+];
+const NAMES = Object.fromEntries(P.map(p => [p.id, p.name]));
+const gc = g => "var(" + GROUPS.find(x => x.id === g).c + ")";
+const el = (t, a = {}, ...kids) => { const n = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v); else if (k === "text") n.textContent = v; else n.setAttribute(k, v); } for (const c of kids) if (c != null) n.append(c); return n; };
+
+/* map tiles */
+const groupsEl = document.getElementById("groups");
+for (const g of GROUPS) {
+  const tiles = el("div", {class: "tiles"});
+  for (const p of P.filter(x => x.g === g.id)) {
+    const tn = el("span", {class: "tn"}, p.name);
+    if (p.phase === "trial") tn.append(el("span", {class: "badge", text: "trial"}));
+    if (p.status === "flagged") tn.append(el("span", {class: "badge flag", text: "flagged"}));
+    const b = el("button", {class: "tile", type: "button", style: "--gc:" + gc(p.g), "data-p": p.id, "aria-haspopup": "dialog"},
+      tn, el("span", {class: "tp", text: p.short}), el("span", {class: "tr", text: p.runs}));
+    b.addEventListener("click", () => openPanel(p.id, b));
+    tiles.append(b);
+  }
+  groupsEl.append(el("div", {class: "group", style: "--gc:" + gc(g.id)}, el("div", {class: "gname", text: g.name}), tiles));
+}
+
+/* detail panel */
+const panel = document.getElementById("panel"), scrim = document.getElementById("scrim");
+let lastFocus = null;
+function row(label, content) { return el("div", {}, el("dt", {text: label}), el("dd", {}, content)); }
+function list(items) { if (!items.length) return document.createTextNode("nothing"); const u = el("ul"); for (const i of items) u.append(el("li", {text: i})); return u; }
+function openPanel(id, from) {
+  const p = P.find(x => x.id === id);
+  lastFocus = from || document.activeElement;
+  const g = GROUPS.find(x => x.id === p.g);
+  const tag = document.getElementById("p-group"); tag.textContent = g.name + " · " + p.phase + (p.status === "flagged" ? " · flagged" : ""); tag.style.color = gc(p.g);
+  document.getElementById("p-name").textContent = p.name;
+  document.getElementById("p-purpose").textContent = p.purpose;
+  const kv = document.getElementById("p-kv"); kv.replaceChildren();
+  kv.append(row("Runs", document.createTextNode(p.runs)));
+  kv.append(row("Reads", list(p.reads)));
+  kv.append(row("Writes", list(p.writes)));
+  const acts = el("ul");
+  if (!p.acts.length) kv.append(row("May act", document.createTextNode("nothing in the world")));
+  else { for (const [a, gate] of p.acts) acts.append(el("li", {}, a, el("span", {class: "gate" + (gate === "contained" ? " c" : ""), text: gate === "tap" ? "your tap" : "contained"}))); kv.append(row("May act", acts)); }
+  const sig = [];
+  if (p.emits.length) sig.push("sends " + p.emits.join(", "));
+  if (p.listens.length) sig.push("hears " + p.listens.join(", "));
+  kv.append(row("Signals", document.createTextNode(sig.length ? sig.join("; ") : "none")));
+  kv.append(row("Shows on", document.createTextNode(p.shows)));
+  kv.append(row("Budget", document.createTextNode(p.budget)));
+  kv.append(row("Works from", document.createTextNode("Tier " + p.tier)));
+  scrim.hidden = false; panel.hidden = false;
+  document.getElementById("p-close").focus();
+}
+function closePanel() { panel.hidden = true; scrim.hidden = true; if (lastFocus) lastFocus.focus(); }
+document.getElementById("p-close").addEventListener("click", closePanel);
+scrim.addEventListener("click", closePanel);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) closePanel(); });
+
+/* flows */
+const L = {out:["outside","--muted"], piece:["piece","--g-reading"], frame:["frame","--ink"], record:["record","--ink"], you:["you","--accent"], build:["builders","--g-agent"], gate:["gate","--wall"]};
+const FLOWS = [
+  {t:"A paper reaches your phone", s:[
+    ["frame","06:00. A timer wakes Digest."],
+    ["out","Digest fetches arXiv, 41 feeds, GitHub and Hacker News."],
+    ["gate","The reader scores each item against profile.md. It sees the text only inside <data> and holds no tools."],
+    ["record","Items and their scores land in the record."],
+    ["piece","06:20. Briefing writes your morning summary from them."],
+    ["you","The site rebuilds, and Research and News show the items ranked."],
+    ["you","Your votes go back through the private API."],
+    ["gate","Taste turns the votes into proposed edits of profile.md. Your approval writes the file."]]},
+  {t:"A date in an email becomes an event", s:[
+    ["out","Every 5 minutes, Mail reads new Gmail messages over IMAP. Nothing is marked or moved."],
+    ["gate","The reader triages each one: priority, kind, a one-line summary, any dates."],
+    ["record","Mail writes mail and mail_events."],
+    ["frame","The frame delivers an event.found signal to Calendar."],
+    ["gate","Calendar adds the event to From the agent, a calendar set aside for the house, so no tap is needed."],
+    ["record","The write goes in event_writes with before and after. Your thumbs-down takes it off, with Undo."]]},
+  {t:"You ask the house for a change", s:[
+    ["you","You raise a Board ticket, reply on an item, or leave Feedback."],
+    ["frame","Now sends it to the role's live session and inbox. Queue files it for the next build round."],
+    ["build","A round's worker runs Claude Code in a git worktree, on its own branch."],
+    ["build","Tests pass, and a handoff is written in agent/team/."],
+    ["gate","You tap Deploy, Discard or Undo."],
+    ["frame","main moves forward, the site rebuilds, and the next timer runs the new code."],
+    ["frame","Every commit is pushed to your private GitHub."]]},
+  {t:"The owl speaks first", s:[
+    ["piece","After each run, and every 5 minutes, the owl looks at what is new in the record."],
+    ["piece","It weighs that against your taste and its memory, within $0.30 a day."],
+    ["you","It speaks in the Home chat. A push goes out only for high priority."],
+    ["gate","For the web, it sends one cleaned question to a separate reader that never sees your data."],
+    ["gate","Anything it proposes, such as an event, a mail rule or a to-do, waits for your tap."]]}
+];
+const fl = document.getElementById("flowlist");
+for (const f of FLOWS) {
+  const ol = el("ol", {class: "steps"});
+  f.s.forEach(([k, txt], i) => {
+    const [lab, col] = L[k];
+    ol.append(el("li", {class: "step" + (k === "gate" ? " gate" : ""), style: "--lc:var(" + col + ")"},
+      el("span", {class: "dot", text: String(i + 1)}), el("span", {class: "st"}, el("small", {text: lab}), txt)));
+  });
+  fl.append(el("div", {class: "flow"}, el("h3", {text: f.t}), ol));
+}
+
+/* from scratch */
+const TIERS = [
+  {need:["Python and uv","an Anthropic API key","the /setup interview: your name, your taste, your feeds"], get:"Digest, Briefing, Owl, Taste, Feedback, To-do, Board, Wiki, Diary and Games, on localhost. Pages work, but taps are refused, because no entrance vouches for you on a laptop."},
+  {need:["a small Linux server with systemd","Tailscale on the server and on your devices","make install-units, to switch the timers on"], get:"Everything from tier 0 on its schedule, the phone app, push alerts, and your taps."},
+  {need:["a Gmail app password","a Google OAuth client","an iCloud app password","published work calendar links","free Twelve Data and Alpha Vantage keys","a Claude subscription login"], get:"Mail, Calendar, Markets and the SOP copy, and the build team in Claude Code."},
+  {need:["your own pieces, written to the module standard"], get:"This house's Fridges and Chips read one lab's services. A friend's house puts its own pieces here, and a fusion could bring someone else's."}
+];
+const ACCTS = [
+  {n:"Anthropic API key", w:"tier 0", p:["digest","briefing","mailbox","calendar","diary","taste","active"], u:"Every judgement the house makes."},
+  {n:"Linux server with systemd", w:"tier 1", p:P.map(x => x.id), u:"All 13 timers, and the app staying up."},
+  {n:"Tailscale", w:"tier 1", p:P.map(x => x.id), u:"The phone app, and every tap."},
+  {n:"Claude subscription login", w:"tier 2", p:["gdocs"], u:"The build team, build rounds, and connector reads such as the SOP."},
+  {n:"Gmail app password", w:"tier 2", p:["mailbox"], u:"Mail over IMAP, and the digest email."},
+  {n:"Google OAuth client", w:"tier 2", p:["calendar","briefing"], u:"Google Calendar, and the digest email."},
+  {n:"Apple app password", w:"tier 2", p:["calendar"], u:"iCloud calendars."},
+  {n:"Published calendar links", w:"tier 2", p:["calendar"], u:"Work calendars, read-only."},
+  {n:"Twelve Data and Alpha Vantage", w:"tier 2", p:["markets"], u:"Prices, with free keys."},
+  {n:"GitHub token", w:"optional", p:["digest"], u:"A higher rate limit for GitHub search. A private repo holds the backup."},
+  {n:"Lab services", w:"this house", p:["fridges","cdb"], u:"One lab's fridge API and a lab mate's chip database."},
+  {n:"Cloudflare", w:"being built", p:[], u:"Sign-in from any browser, for reading and messages."}
+];
+const pgrid = document.getElementById("pgrid");
+for (const p of P) pgrid.append(el("div", {class: "pc", style: "--gc:" + gc(p.g), "data-p": p.id}, p.name, el("small", {text: "tier " + p.tier})));
+let tier = 0, acct = null;
+function paint() {
+  document.querySelectorAll(".tier").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.t === tier)));
+  const need = document.getElementById("need"); need.replaceChildren(...TIERS[tier].need.map(t => el("li", {text: t})));
+  document.getElementById("get").textContent = TIERS[tier].get;
+  const hi = acct === null ? null : new Set(ACCTS[acct].p);
+  pgrid.querySelectorAll(".pc").forEach(c => { const p = P.find(x => x.id === c.dataset.p); c.classList.toggle("off", p.tier > tier); c.classList.toggle("hl", !!hi && hi.has(p.id)); });
+  document.querySelectorAll(".acct").forEach((b, i) => b.setAttribute("aria-pressed", String(i === acct)));
+}
+document.querySelectorAll(".tier").forEach(b => b.addEventListener("click", () => { tier = +b.dataset.t; paint(); }));
+const accts = document.getElementById("accts");
+ACCTS.forEach((a, i) => {
+  const uses = a.p.length === P.length ? "every piece" : a.p.length ? a.p.map(id => NAMES[id]).join(", ") : "no piece yet";
+  const b = el("button", {class: "acct", type: "button", "aria-pressed": "false"}, el("b", {text: a.n}), el("span", {class: "when", text: a.w}), el("span", {class: "uses", text: a.u + " Used by: " + uses + "."}));
+  b.addEventListener("click", () => { acct = acct === i ? null : i; paint(); pgrid.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+  accts.append(b);
+});
+paint();
+
+/* sheets on the hash */
+const VIEWS = ["map","flows","install","walls","fusion"];
+function show(v) {
+  if (!VIEWS.includes(v)) v = "map";
+  for (const id of VIEWS) { document.getElementById(id).hidden = id !== v; document.getElementById("t-" + id).setAttribute("aria-selected", String(id === v)); }
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  const v = t.dataset.v;
+  if (location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch (e) {} }
+  show(v);
+  const bar = document.querySelector(".bar");
+  if (bar.getBoundingClientRect().top <= 0) window.scrollTo({top: bar.offsetTop, behavior: "auto"});
+}));
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>

@@ -21,8 +21,11 @@ If this is a fresh fork, run `/setup`: it interviews the owner and fills in ever
   model that holds the owner's data never reaches outside the house, and the one that reaches outside never sees the
   owner's data; only a short question, cleaned by code and logged, passes between them. Keep that wall. (Wording
   approved by the owner with request #37, 2026-11-24.)
-- Nothing listens on 0.0.0.0. Everything binds 127.0.0.1 and is exposed by `tailscale serve` (or a reverse proxy
-  the owner chose). The private API trusts only `Tailscale-User-Login == settings.owner_login`.
+- Nothing listens on 0.0.0.0. Everything binds 127.0.0.1 and is exposed by `tailscale serve`, or by the owner's
+  Cloudflare tunnel behind Cloudflare Access (owner, 2026-12-07). On the tailnet the private API trusts only
+  `Tailscale-User-Login == settings.owner_login`. The public entrance (`core/web/public.py`) trusts only a Cloudflare
+  Access pass for the owner's email, checked by the house on every request, and it reads and carries messages,
+  nothing more.
 - Official APIs and feeds only: no scraping, no browser user-agent spoofing.
 - The public build never contains `profile.md`, feedback, mail, notes or anything from `.env`.
 - Ask the owner before: deleting data, changing firewall/Tailscale/proxy, upgrading pinned deps, spending over
