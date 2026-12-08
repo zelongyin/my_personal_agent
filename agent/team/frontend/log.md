@@ -324,3 +324,8 @@
 - Did: lab/index.html is Lab › Overview (first tab): neon HUD, Cryo fleet tiles with traces, CDB in progress and last steps, SOP changes (sections until change dates exist), fab logs and recipes, all read client-side from the Lab pages. Dev › Board removed; board.html forwards to Home; DEV_PAGES no longer holds it.
 - Why: owner asked for both.
 - Open: the overview parses other pages' markup (hooks listed in the wiki inbox note).
+
+## 2026-12-07 — Lab Overview art
+- Did: inline animated SVG on lab_overview.html: hex transmon emblem, scrolling decorative Rabi trace (labelled not a measurement), dilution-fridge chandelier column in Cryo, spinning wafer + e-beam (Fab), circuit pulse (SOP); prefers-reduced-motion stops all. Cryo shows 6 tiles (alarms, cold, rest) in half a column.
+- Why: owner asked for style experiments with drawn, animated lab art.
+- Open: none.
