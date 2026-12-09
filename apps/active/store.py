@@ -356,10 +356,49 @@ def _plain(title: str) -> str:
     return re.sub(r"^[^\w\[(]+", "", str(title or "")).strip()
 
 
+def _gist(kind: str, title: str, body: str) -> tuple[str, str]:
+    """What one push is about, as (head, detail), so a notice post's headline says the content, not who sent it
+    (owner, 2026-12-09: "Priority mail: noreply" said nothing). A mail push's title is "⚡ sender: subject", so its head
+    is the subject and its detail "sender: summary"; a reminder's title only says when it was booked, so its head is the
+    reminder's own words. Anything else keeps its title."""
+    t, b = _plain(title), str(body or "").strip()
+    if kind == "mail" and ": " in t:
+        sender, subject = t.split(": ", 1)
+        return subject, f"{sender}: {b}" if b else sender
+    if kind == "reminder" and b:
+        return b, t
+    return t or b[:80], b
+
+
+def _old_gist(kind: str, line: str) -> tuple[str, str]:
+    """A push filed before comments kept their title (2026-12-09): split back out of "title: body" as well as can be."""
+    if kind == "mail":
+        sender, _, rest = _plain(line).partition(": ")
+        return (rest[:80].rstrip() + ("\u2026" if len(rest) > 80 else "")) if rest else sender, sender
+    return _plain(line.split(": ", 1)[0]) or _plain(line)[:80], ""
+
+
+def summarize_notice(conn: sqlite3.Connection, pid: int, kind: str, detail: str = "") -> None:
+    """The post's headline and text from its pushes: one push says its head and detail; several say the newest head
+    and how many more, over a list of heads. The card's label already names the kind. `detail`: the newest push's, when
+    the caller has it; else its whole line."""
+    rows = conn.execute("SELECT text, headline FROM active_messages WHERE parent_id = ? AND model = 'push' ORDER BY id DESC", (pid,)).fetchall()
+    gists = [(r[1], detail if i == 0 and detail else _plain(r[0])) if r[1] else _old_gist(kind, r[0]) for i, r in enumerate(rows)]
+    if not gists:
+        return
+    n = len(gists)
+    if n == 1:
+        headline, text = gists[0][0], gists[0][1] or gists[0][0]
+    else:
+        headline = f"{gists[0][0]}, and {n - 1} more"
+        text = "\n".join("• " + h for h, _ in gists[:5]) + (f"\n…and {n - 5} more in the thread" if n > 5 else "")
+    conn.execute("UPDATE active_messages SET headline = ?, text = ? WHERE id = ?", (headline[:200], text, pid))
+
+
 def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True) -> tuple[int, int]:
     """File one push notification on the Home feed (owner, 2026-12-07): today's post for its kind gets it as a comment,
-    and the post's headline and text become a summary of all of them. A kind's post the owner marked done starts a new
-    one. Returns (post id, comment id). Every field is data, shown as written."""
+    and the post's headline and text become a summary of all of them (summarize_notice). A kind's post the owner marked
+    done starts a new one. Returns (post id, comment id). Every field is data, shown as written."""
     kind = notice_kind(tag)
     label = NOTICE_KINDS.get(kind, kind.replace("_", " ").capitalize())
     day = utcnow().astimezone(tz()).date().isoformat()
@@ -369,14 +408,10 @@ def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered:
     r = conn.execute("SELECT id FROM active_messages WHERE topic = ? AND model = ? AND parent_id IS NULL AND done_at IS NULL"
                      " ORDER BY id DESC LIMIT 1", (key, NOTICE)).fetchone()
     pid = int(r[0]) if r else add_message(conn, "agent", label, topic=key, model=NOTICE, headline=label)
-    cid = add_message(conn, "house", line, parent_id=pid, model="push")
-    items = [x[0] for x in conn.execute("SELECT text FROM active_messages WHERE parent_id = ? AND model = 'push' ORDER BY id DESC", (pid,))]
-    heads = [_plain(t.split(": ", 1)[0]) or _plain(t)[:80] for t in items]
-    n = len(items)
-    headline = f"{label}: {heads[0]}" if n == 1 else f"{label}: {n} today"
-    text = "\n".join("• " + h for h in heads[:5]) + (f"\n…and {n - 5} more in the thread" if n > 5 else "")
-    conn.execute("UPDATE active_messages SET headline = ?, text = ?, pushed_at = COALESCE(pushed_at, ?) WHERE id = ?",
-                 (headline, text, iso(utcnow()), pid))
+    head, detail = _gist(kind, title, body)
+    cid = add_message(conn, "house", line, parent_id=pid, model="push", headline=head[:200] or None)
+    conn.execute("UPDATE active_messages SET pushed_at = COALESCE(pushed_at, ?) WHERE id = ?", (iso(utcnow()), pid))
+    summarize_notice(conn, pid, kind, detail + ("" if delivered else " (the push did not reach a phone)"))
     conn.commit()
     return pid, cid
 

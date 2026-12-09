@@ -33,14 +33,14 @@ def send(conn, title, body, tag):
 def test_pushes_of_one_kind_gather_under_one_post_with_a_summary(conn):
     send(conn, "⚡ stanleyl: [NEMO] EBPG 2 UP", "EBPG 2 is back up", "mail-1")
     [p] = store.feed(conn)
-    assert p["notice"] and p["notice_label"] == "Priority mail" and p["headline"] == "Priority mail: stanleyl"
+    assert p["notice"] and p["notice_label"] == "Priority mail" and p["headline"] == "[NEMO] EBPG 2 UP" and p["text"] == "stanleyl: EBPG 2 is back up"
     assert p["pushed"] and p["comments"] == 1
     send(conn, "⚡ ihe1: [NEMO] EBPG1 Free till 6", "EBPG1 is free until 6", "mail-2")
     send(conn, "🔧 Build #12 ready to review", "47 files changed", "construction")
     posts = store.feed(conn)
     assert [q["notice_label"] for q in posts] == ["Construction", "Priority mail"]  # one post per kind, newest activity first
     mail = next(q for q in posts if q["notice_label"] == "Priority mail")
-    assert mail["headline"] == "Priority mail: 2 today" and mail["text"] == "• ihe1\n• stanleyl" and mail["comments"] == 2
+    assert mail["headline"] == "[NEMO] EBPG1 Free till 6, and 1 more" and mail["text"] == "• [NEMO] EBPG1 Free till 6\n• [NEMO] EBPG 2 UP" and mail["comments"] == 2
     thread = store.post(conn, mail["id"])["thread"]
     assert [m["text"] for m in thread] == ["⚡ stanleyl: [NEMO] EBPG 2 UP: EBPG 2 is back up", "⚡ ihe1: [NEMO] EBPG1 Free till 6: EBPG1 is free until 6"]
     assert all(m["role"] == "house" and turns.is_house(m["role"], m["model"]) for m in thread)  # the details reach a model only as data
@@ -55,7 +55,7 @@ def test_a_kind_marked_done_starts_a_new_post(conn):
     store.set_done(conn, p["id"])
     send(conn, "⚡ b: two", "y", "mail-2")
     [q] = store.feed(conn)
-    assert q["id"] != p["id"] and q["headline"] == "Priority mail: b"
+    assert q["id"] != p["id"] and q["headline"] == "two"
 
 
 def test_a_fired_reminder_joins_todays_reminders_post(conn):
@@ -65,7 +65,7 @@ def test_a_fired_reminder_joins_todays_reminders_post(conn):
     conn.commit()
     assert reminders.send_due(conn, now=now, log=lambda *_: None, push_send=lambda *a, **k: (1, 0)) == 1
     [p] = store.feed(conn)
-    assert p["notice_label"] == "Reminders" and p["headline"].startswith("Reminders: Reminder you booked")
+    assert p["notice_label"] == "Reminders" and p["headline"] == "Call Stanley" and p["text"].startswith("Reminder you booked")
     assert store.thread(conn) == []
 
 

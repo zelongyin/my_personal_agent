@@ -189,3 +189,9 @@
 **Why:** Owner: "let long events like ZY-JJ not squeezing other events to the sides".
 **Open:** the owner picks band or rail.
 **Owner said:** the line above.
+
+## 2026-12-09 · construction (Remote Control session) — notice posts say what they are about
+**Did:** `store.notice` keeps each push's head in the comment's `headline` (`_gist`). For mail the head is the subject and the detail is "sender: summary"; for a reminder the head is its words; anything else keeps its title. `summarize_notice`: one push gives its head over its detail; several give "newest head, and N more" over a list. The "Priority mail:" prefix is dropped because the card's label already names the kind. Open notice posts were backfilled from `push_log`.
+**Why:** Owner, with a screenshot of "Priority mail: noreply · noreply": "This post title should reflect the content."
+**Open:** none.
+**Owner said:** the line above.
