@@ -253,14 +253,27 @@
       by.textContent = m.role === "agent" ? "🦉 news on this · " + ago(m.created_at) : "🦉 " + (/opus/.test(m.model || "") ? "Opus" : /sonnet/.test(m.model || "") ? "Sonnet" : "owl") + " · " + ago(m.created_at);
       li.appendChild(by);
     }
+    if (who === "me") { var y = document.createElement("span"); y.className = "by"; y.textContent = "You" + (m.created_at ? " · " + ago(m.created_at) : ""); li.appendChild(y); }
     if (who === "me" && m.reaction) { var r = document.createElement("span"); r.className = "by"; r.textContent = "🦉 " + m.reaction; li.appendChild(r); }
     return li;
   }
+  // a post reads as a conversation (owner, 2026-12-08: "same for the posts"): the post itself is the owl's first message,
+  // its picture, chart and links inside the bubble, its actions a small row under it; the replies follow as bubbles
+  (function () {
+    var b = document.createElement("div"); b.className = "pd-post";
+    ["pd-pic", "pd-h", "pd-text", "pd-chart", "pd-src"].forEach(function (id) { var e = $(id); if (e) b.appendChild(e); });
+    var by = document.createElement("span"); by.className = "by"; by.id = "pd-by"; b.appendChild(by);
+    var acts = $("pd-acts"); acts.parentNode.insertBefore(b, acts);
+    [["remind", "⏰", "Remind me"], ["less", "🔕", "Less like this"]].forEach(function (x) {  // one compact row of icons
+      var btn = acts.querySelector('[data-a="' + x[0] + '"]'); if (btn) { btn.textContent = x[1]; btn.title = x[2]; btn.setAttribute("aria-label", x[2]); }
+    });
+  })();
   function draw(p) {
     current = p;
     var pic = $("pd-pic");
     if (p.pic) { pic.decoding = "async"; pic.src = p.pic; pic.referrerPolicy = "no-referrer"; pic.hidden = false; pic.onerror = function () { pic.hidden = true; }; } else pic.hidden = true;
     $("pd-kind").textContent = kind(p);
+    $("pd-by").textContent = (p.mine ? "You" : "🦉 owl") + " · " + ago(p.created_at);
     $("pd-h").textContent = p.headline + (p.pushed ? " 🔔" : "");
     linked($("pd-text"), p.text);
     $("pd-chart").innerHTML = spark(p.chart, true); scrub($("pd-chart"));
