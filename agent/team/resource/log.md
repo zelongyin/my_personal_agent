@@ -502,3 +502,13 @@ mode" and "the new tweet panel" for the Home feed in their session.
 build reads from, so they must be excluded by name the way profile.md, feedback, mail and notes are, not by
 happening not to be selected. Also worth knowing: "tweet" appears nowhere in the house's code or notes, so the
 owner's word for that feed and the code's word for it differ, which is what made the question ambiguous.
+
+## 2026-12-08 — a pinned note for bringing the house back
+**Did** Wrote `wiki/notes/sign-in-again.md` from the owner's own recovery procedure and pinned it to the top
+of Dev, Notes by writing the slug to `wiki.pinned_notes`, the key the Notes page's pin control uses. Each
+command is its own fenced block, so the page gives a Copy button per step, which is what they need on a phone
+while the sessions are down.
+**Why** The owner: "can you put up a dev note to save this and pin it? The note should be some ssh server
+commands that I know how to run."
+**Open** Nothing. Two things I added beyond their text: a line that the systemd timers keep running whether or
+not anyone is signed in, so a stopped hourly job is a different fault, and `systemctl list-timers` to check.
