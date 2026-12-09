@@ -339,3 +339,8 @@
 - Did: feed.js ticket(): a notice post whose house lines say "<Role> answered: <title>" is matched to board.json items; the sheet shows the ticket text and replies as chat bubbles (by role, Dec 7 22:41), composer replies via POST board/{id} route now; .pd-ticket hides other actions.
 - Why: owner: make the ticket interaction look like a real conversation.
 - Open: closed tickets (gone from board.json) fall back to the old note line.
+
+## 2026-12-08 — posts as conversations
+- Did: feed.js moves pd-pic/pd-h/pd-text/pd-chart/pd-src into .pd-post (the owl's first bubble, #pd-by "owl · ago"); owner bubbles get "You · ago"; remind/less are icon buttons; _feed.html styles.
+- Why: owner: "same for the posts" after the ticket chat view.
+- Open: none.
