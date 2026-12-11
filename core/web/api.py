@@ -719,6 +719,11 @@ class EventIn(BaseModel):
     end: str = Field(default="", max_length=5)
     all_day: bool = False
     location: str = Field(default="", max_length=200)
+    # how the card finds its event if it was renumbered since the draft (write.find); dropped here before 2026-12-10,
+    # so a card confirmed after a sync answered "no longer on the calendar" (request #45)
+    gid: str = Field(default="", max_length=300)
+    on: str = Field(default="", max_length=120)
+    was: str = Field(default="", max_length=300)
 
 
 class EventFeedbackIn(BaseModel):

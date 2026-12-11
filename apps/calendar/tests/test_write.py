@@ -310,3 +310,28 @@ def test_a_card_finds_its_event_after_it_was_renumbered(conn):
                        "title": "Send-off"})
     assert write.CLIENT.calls[-1][1] == "/calendars/primary-id/events/ev-7"
     assert tuple(conn.execute("SELECT summary, all_day FROM events WHERE id = ?", (eid,)).fetchone()) == ("Send-off", 0)  # under its own number
+
+
+def test_the_owls_card_keeps_how_it_finds_its_event_through_the_route(conn):
+    """Request #45: the owl's card for #106443 (all day to 17:30-20:30 at the Alpine Inn) failed on Confirm. The card
+    keeps the event's Google id so it is found after a sync renumbers it, but the route's model dropped gid, on and was,
+    so only the old number reached write.apply. The route now keeps them, and the edit goes through."""
+    from core.web.api import EventIn
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=7)).isoformat()
+    nxt = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
+    conn.execute("INSERT INTO events(calendar, uid, summary, all_day, start_utc, end_utc, href) VALUES"
+                 " ('Google · Gmail', 'u8', 'Nelson and Pau party', 1, ?, ?, 'ev-8')", (day, nxt))
+    conn.commit()
+    eid = conn.execute("SELECT id FROM events WHERE uid = 'u8'").fetchone()[0]
+    card = {"action": "edit", "ref": eid + 500, "calendar": "Gmail", "title": "Send-off for Yun, Pau and Nelson", "date": day,
+            "end_date": "", "start": "17:30", "end": "20:30", "all_day": False, "location": "Alpine Inn, 3915 Alpine Rd, Portola Valley",
+            "was": "Nelson and Pau party", "gid": "ev-8", "on": "Gmail"}  # as briefing.js posts the kept draft
+    sent = EventIn(**card).model_dump()
+    assert (sent["gid"], sent["on"], sent["was"]) == ("ev-8", "Gmail", "Nelson and Pau party")
+    out = write.apply(conn, sent)
+    method, path, body = write.CLIENT.calls[-1]
+    assert method == "PATCH" and path == "/calendars/primary-id/events/ev-8"
+    assert body["start"]["dateTime"] == f"{day}T17:30:00" and body["start"]["date"] is None and body["end"]["date"] is None
+    assert body["location"] == "Alpine Inn, 3915 Alpine Rd, Portola Valley" and out["start"] == "17:30" and out["end"] == "20:30"
+    row = conn.execute("SELECT summary, all_day, location FROM events WHERE id = ?", (eid,)).fetchone()
+    assert tuple(row) == ("Send-off for Yun, Pau and Nelson", 0, "Alpine Inn, 3915 Alpine Rd, Portola Valley")
