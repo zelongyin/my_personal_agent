@@ -559,3 +559,9 @@
 **Why:** the owner: the posts took a second to load; the talk mode spoke back after many seconds.
 **Open:** a restart of pa-voice by the owner; a faster place for Kokoro (the owner's Mac, which runs it for another project, or a bigger server) if ~3-6 s and pauses are too slow.
 **Owner said:** "check why the post section ... needs a second to load"; "it's taking like a lot of seconds to speak back"
+## 2026-12-10 · back end (construction round #13)
+**Read first:** shared memory, back end's memory and last three handoffs (from the brief). Nothing stale.
+**Did:** 207a9e7 request #45: the owl's Save change route (`core/web/api.py` EventIn) dropped the card's `gid`, `on` and `was`, so a card confirmed after its event was renumbered answered "no longer on the calendar"; it keeps them now (test with the owner's exact edit: all day to 17:30–20:30, Alpine Inn). The all-day-to-timed PATCH itself was already fixed on 12-04 (33e3166). briefing.js `detail()` shows a refused request's field and reason instead of "[object Object]", on the calendar and to-do cards. c87ab61 (#46): `apps/active/routes.todo_line` says ticks, edits and removals in the chat after the owner's tap; briefing module.md reads data/todo.md.
+**Why:** Owner: "Had an error, can you let the agents see" (the Send-off edit of #106443).
+**Open:** the round cannot touch Google: after deploy the owner should retry the Send-off edit (a fresh draft) and check the calendar shows 17:30–20:30 at the Alpine Inn. If it fails again, the card now says why.
+**Owner said:** the line above.

@@ -200,4 +200,9 @@
 **Did:** `core/web/shell/app.js`: on the public entrance, a refused write still gets a quiet 403, but the "Not from the public entrance" note shows only when the request follows a tap (`navigator.userActivation.isActive`; without that API, it shows unless the request is keepalive). Every page's use-count POST (`api/pieces/seen`) had been popping it up.
 **Why:** Owner: "this bar is always popping out when i visit from the public entrance".
 **Open:** none.
+## 2026-12-10 · construction (round #13)
+**Read first:** shared memory, construction's and back end's memory and last three handoffs (from the brief). Nothing stale for this work.
+**Did:** c87ab61 request #46: the chat's `todo` tool drafts ticking, unticking, changing (words, due day, or clearing it) and removing an item, not only adding; `list` gains `todo`; an item that fits several lines (or none) is answered at once with the candidates and no card, so the owl asks which one; chat.v4.md's todo line rewritten. The card (briefing.js todoCard) sends the line as read to POST /api/todo, so a list changed since gets 409 and nothing is written. Tool text budget in the test raised by 600 characters.
+**Why:** Owner: "to-do items. you should have the access to edit stuff … i think the agent chat should be able to do many things in general."
+**Open:** the owner also asked where else the chat should have access; not answered in code. Candidates for an Ideas card: editing the owner's notes, Board replies, feed sources (pause/unpause). Matching is plain substring on the item's words.
 **Owner said:** the line above.
