@@ -367,13 +367,13 @@ def test_ten_tools_by_kind_and_a_quarter_less_text():
     assert set(chat.READ_TOOLS) == {"list", "search_items", "search_feedback", "read_memory"}
     assert [t["name"] for t in chat.tools_for()] == [n for n in names if n not in ("mail_rule", "reminder")]  # no card, no tool
     by = {t["name"]: t for t in tools}
-    assert by["list"]["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules", "mail_rules", "reminders"]
-    assert chat.list_tool()["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules"]
+    assert by["list"]["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules", "todo", "mail_rules", "reminders"]
+    assert chat.list_tool()["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules", "todo"]
     look = by["settings"]["input_schema"]["properties"]
     assert "swiss" in look["style"]["enum"] and look["style"]["enum"][0] == "" and "default" in look["font"]["enum"]
     assert all(t["strict"] and t["input_schema"]["additionalProperties"] is False for t in tools)
     size = len(json.dumps(tools, ensure_ascii=False))
-    assert size <= OLD_TOOL_CHARS * 0.75 + 800 + 700, size  # the plan's target, about a quarter less, plus calendar_rule (#38) and todo (#43)
+    assert size <= OLD_TOOL_CHARS * 0.75 + 800 + 700 + 600, size  # the plan's target, about a quarter less, plus calendar_rule (#38), todo (#43) and its edits (#46)
 
 
 def test_a_todo_is_drafted_and_checked_and_nothing_is_written(tmp_path, monkeypatch):
@@ -385,15 +385,93 @@ def test_a_todo_is_drafted_and_checked_and_nothing_is_written(tmp_path, monkeypa
     class R:
         content = [B(type="tool_use", name="todo", input={"text": "replace car AirTag battery + tire pump", "due": "", "reply": "Drafted it; tap Add."})]
     p = chat._parse_all(R())
-    assert p["todo"] == {"text": "replace car AirTag battery + tire pump", "due": ""} and p["text"] == "Drafted it; tap Add."
-    assert chat.todo_draft(p["todo"]) == {"text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
-    assert chat.todo_draft({"text": "  renew   the badge ", "due": "2026-12-10"}) == {"text": "renew the badge", "due": "2026-12-10", "when": "Thu Dec 10"}
+    assert p["todo"] == {"action": "add", "item": "", "text": "replace car AirTag battery + tire pump", "due": ""} and p["text"] == "Drafted it; tap Add."
+    assert chat.todo_draft(p["todo"]) == {"action": "add", "text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
+    assert chat.todo_draft({"text": "  renew   the badge ", "due": "2026-12-10"}) == {"action": "add", "text": "renew the badge", "due": "2026-12-10", "when": "Thu Dec 10"}
     assert chat.todo_draft({"text": " ", "due": ""})["error"] == "say what to add"
     assert "couldn't read the day" in chat.todo_draft({"text": "x", "due": "next week"})["error"]
     assert chat.todo_draft(None) is None and len(chat.todo_draft({"text": "x" * 900})["text"]) == chat.TODO_MAX
     r = chat.MockChat().reply([], [{"role": "user", "content": "todo: 2026-12-10 renew the badge"}])
     assert r.todo == {"text": "renew the badge", "due": "2026-12-10"}
     assert chat.MockChat().reply([], [{"role": "user", "content": "todo: replace the AirTag battery"}]).todo == {"text": "replace the AirTag battery", "due": ""}
+
+
+TODO_LIST = ("# Work\n- [ ] IDP meeting with advisor @2026-12-12\n- [x] IDP form\n- [ ] Group meeting slides\n"
+             "- [ ] Lab meeting prep !\n\n## Home\n- [ ] Rent @monthly (added 2026-11-12 14:00)\n")
+
+
+def test_the_chat_drafts_ticking_changing_and_removing_a_todo(tmp_path, monkeypatch):
+    """Request #46: the owl drafts ticking, unticking, changing and removing an item, each naming the line as read now;
+    nothing is written by the chat; a word that fits several items is sent back to the owl to ask which one."""
+    f = tmp_path / "todo.md"
+    f.write_text(TODO_LIST, encoding="utf-8")
+    monkeypatch.setattr(chat, "TODO_FILE", f)
+    listing = chat.run_read(None, "list", {"what": "todo", "days": 0})
+    assert "- #2 [ ] IDP meeting with advisor (due 2026-12-12)" in listing and "- #3 [x] IDP form" in listing
+    assert "- #8 [ ] Rent" in listing and "added" not in listing
+    d = chat.todo_draft({"action": "done", "item": "IDP meeting", "text": "", "due": ""})
+    assert d == {"action": "done", "line": 1, "expect": "- [ ] IDP meeting with advisor @2026-12-12", "title": "IDP meeting with advisor",
+                 "was_due": "2026-12-12"}
+    assert chat.todo_draft({"action": "undone", "item": "IDP"})["line"] == 2  # unticking looks among done items
+    assert chat.todo_draft({"action": "remove", "item": "#8"})["expect"].startswith("- [ ] Rent")
+    e = chat.todo_draft({"action": "edit", "item": "rent", "text": "", "due": "2026-12-20"})
+    assert (e["line"], e["due"], e["when"], e["text"], e["clear_due"]) == (7, "2026-12-20", "Sun Dec 20", "", False)
+    assert chat.todo_draft({"action": "edit", "item": "IDP meeting", "due": "none"})["clear_due"] is True
+    assert chat.todo_draft({"action": "edit", "item": "rent", "text": "Rent", "due": ""})["error"] == "the edit changes nothing"
+    assert "which item" in chat.todo_draft({"action": "remove", "item": "meeting"})["error"]  # three match: never a guess
+    many = chat.todo_unclear({"action": "done", "item": "meeting"})
+    assert many.startswith("Not drafted: 3 items match") and "#2 IDP meeting with advisor" in many and "Ask the owner which" in many
+    assert chat.todo_unclear({"action": "done", "item": "IDP"}) == ""  # the done IDP form is not a candidate for ticking
+    assert "no open item" in chat.todo_unclear({"action": "done", "item": "dentist"})
+    assert chat.todo_unclear({"action": "add", "item": ""}) == ""
+    assert f.read_text(encoding="utf-8") == TODO_LIST  # the chat only drafts
+
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class R:
+        content = [B(type="tool_use", name="todo", input={"action": "done", "item": "IDP meeting", "text": "", "due": "", "reply": "Tap Tick it."})]
+    assert chat._parse_all(R())["todo"] == {"action": "done", "item": "IDP meeting", "text": "", "due": ""}
+    r = chat.MockChat().reply([], [{"role": "user", "content": "todo-edit: rent = Pay rent"}])
+    assert r.todo == {"action": "edit", "item": "rent", "text": "Pay rent", "due": ""}
+
+
+def test_an_unclear_todo_is_sent_back_so_the_owl_asks(tmp_path, monkeypatch):
+    """Request #46, check 3: several items match, so the tool call is answered at once with the candidates and no card
+    is made; the owl's next answer asks which one."""
+    f = tmp_path / "todo.md"
+    f.write_text(TODO_LIST, encoding="utf-8")
+    monkeypatch.setattr(chat, "TODO_FILE", f)
+
+    class B:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class U:
+        input_tokens, output_tokens = 10, 5
+
+    seen = []
+
+    class Msgs:
+        def __init__(self):
+            self.n = 0
+
+        def create(self, **kw):
+            self.n += 1
+            seen.append(kw["messages"])
+            if self.n == 1:
+                return B(content=[B(type="tool_use", id="t1", name="todo", input={"action": "done", "item": "meeting", "text": "", "due": "", "reply": "Tap it."})],
+                         stop_reason="tool_use", usage=U())
+            return B(content=[B(type="text", text="Which one: the IDP meeting, group slides or lab prep?")], stop_reason="end_turn", usage=U())
+
+    c = chat.ClaudeChat.__new__(chat.ClaudeChat)
+    c.model, c.effort, c.prices = "m", "low", None
+    c.client = B(messages=Msgs())
+    r = c.reply([], [{"role": "user", "content": "mark meeting done"}])
+    assert r.todo is None and r.text.startswith("Which one")
+    told = seen[1][-1]["content"][0]["content"]
+    assert told.startswith("Not drafted: 3 items match")
 
 
 def test_every_old_action_through_the_merged_tools(tmp_path):

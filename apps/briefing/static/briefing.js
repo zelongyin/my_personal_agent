@@ -181,35 +181,58 @@
     if (d.calendar_rule_draft) calRuleCard(d.calendar_rule_draft, m.id);
     if (d.todo_draft) todoCard(d.todo_draft, m.id);
   }
-  // a to-do item the owl drafted (request #43): added by the list's own route (POST api/todo, the To-do page's write)
-  // only when the owner taps Add; the owl's chat then gets a house line from the kept draft
+  // an error answer in words: a string detail as is, a list (a request the route refused) as its field and reason.
+  // Before 2026-12-10 a list showed as "[object Object]", so the owner could not say what failed (request #45)
+  function detail(j) {
+    var d = j && j.detail;
+    if (typeof d === "string") return d;
+    if (Array.isArray(d) && d[0]) return (d[0].loc && d[0].loc.length ? d[0].loc[d[0].loc.length - 1] + ": " : "") + (d[0].msg || "refused");
+    return "failed";
+  }
+  // a to-do change the owl drafted (requests #43, #46): an add, a tick, an untick, an edit or a removal, written by the
+  // list's own route (POST api/todo, the To-do page's write) only when the owner taps; a change names the line as the
+  // draft read it, so a list changed since answers 409 and nothing is written. The owl's chat then gets a house line.
   function todoCard(d, mid) {
     var li = document.createElement("li"); li.className = "ai draft";
     if (d.error) { li.className = "ai err"; li.textContent = "Couldn’t draft that to-do: " + d.error; logEl.appendChild(li); return; }
-    li.innerHTML = '<b class="bq-dh">To-do</b><p class="bq-ds"></p><p class="bq-dt"></p>' +
-      '<div class="ba"><button type="button" class="toggle" data-act="ok">Add</button>' +
+    var act = d.action || "add";
+    var L = { add: ["To-do", "Add", "Added", "A new line on your to-do list."],
+              done: ["Tick off a to-do", "Tick it", "Ticked", "Marked done on your to-do list."],
+              undone: ["Untick a to-do", "Untick", "Unticked", "Back to open on your to-do list."],
+              edit: ["Change a to-do", "Save change", "Changed", ""],
+              remove: ["Remove a to-do", "Remove", "Removed", "Taken off your to-do list."] }[act] || ["To-do", "OK", "Done", ""];
+    li.innerHTML = '<b class="bq-dh"></b><p class="bq-ds"></p><p class="bq-dt"></p>' +
+      '<div class="ba"><button type="button" class="toggle" data-act="ok"></button>' +
       '<button type="button" class="toggle" data-act="drop">Not now</button></div>';
-    li.querySelector(".bq-ds").textContent = d.text;
-    li.querySelector(".bq-dt").textContent = (d.when ? "Due " + d.when + ". " : "") + "A new line on your to-do list.";
+    li.querySelector(".bq-dh").textContent = L[0];
+    li.querySelector("button[data-act=ok]").textContent = L[1];
+    var dt = act === "edit" ? [d.text ? "Now reads: " + d.text + "." : "", d.clear_due ? "No due day." : d.when ? "Due " + d.when + "." : ""].join(" ").trim()
+      : act === "add" ? (d.when ? "Due " + d.when + ". " : "") + L[3] : L[3];
+    li.querySelector(".bq-ds").textContent = act === "add" ? d.text : d.title + (d.was_due ? " (due " + d.was_due + ")" : "");
+    li.querySelector(".bq-dt").textContent = dt;
     logEl.appendChild(li);
+    var body = act === "add" ? { action: "add", text: d.text, due: d.due || null }
+      : act === "remove" ? { action: "remove", line: d.line, expect: d.expect }
+      : act === "edit" ? { action: "edit", line: d.line, expect: d.expect, text: d.text || null, due: d.clear_due ? "" : (d.due || null) }
+      : { action: "toggle", line: d.line, expect: d.expect, done: act === "done" };
     li.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-act]");
       if (!b) return;
       li.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
-      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing added.</span>'; draftDone(mid, "todo_draft"); return; }
-      fetch(api + "todo", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "add", text: d.text, due: d.due || null }) })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      if (b.dataset.act === "drop") { li.querySelector(".ba").innerHTML = '<span class="small muted">Nothing changed.</span>'; draftDone(mid, "todo_draft"); return; }
+      fetch(api + "todo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
         .then(function (x) {
-          if (!x.ok) throw new Error((x.j && (typeof x.j.detail === "string" ? x.j.detail : Array.isArray(x.j.detail) && x.j.detail[0] && x.j.detail[0].msg)) || "failed");
+          if (x.status === 409) throw new Error("the list changed since this was drafted; ask again");
+          if (!x.ok) throw new Error(detail(x.j));
           draftDone(mid, "todo_draft", true);
-          li.querySelector(".ba").innerHTML = '<span class="small muted">Added. <a href="' + root + 'work-todo.html">See the to-do list</a></span>';
+          li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[2] + '. <a href="' + root + 'work-todo.html">See the to-do list</a></span>';
         })
         .catch(function (err) {  // said on the card itself, where the tap was
           li.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
           var er = li.querySelector(".bq-err");
           if (!er) { er = document.createElement("p"); er.className = "bq-err small"; er.setAttribute("role", "alert"); li.appendChild(er); }
-          er.textContent = "⚠ Not added: " + err.message;
+          er.textContent = "⚠ Not saved: " + err.message;
         });
     });
     li.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -272,7 +295,7 @@
       fetch(api + "calendar/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
-          if (!x.ok) throw new Error((x.j && x.j.detail) || "failed");
+          if (!x.ok) throw new Error(detail(x.j));
           draftDone(mid, kind);
           li.querySelector(".ba").innerHTML = '<span class="small muted">' + L[3] + (d.action === "delete" ? " from " : " on ") + x.j.calendar + '. <a href="' + root + 'work-calendar.html">See the calendar</a></span>';
         })

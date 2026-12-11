@@ -21,10 +21,26 @@ def draft_done(message_id: int, kind: str, saved: bool = False, login: str = Dep
         raise HTTPException(404, "no such draft kind")
     d, parent = store.pending_draft(c, message_id, kind) if saved and kind == "todo_draft" else (None, None)
     ok = store.resolve_draft(c, message_id, kind)
-    if ok and d and d.get("text"):
-        store.add_message(c, "house", f"Added to the owner's to-do list: “{d['text']}”" + (f", due {d['due']}" if d.get("due") else "") + ".",
-                          parent_id=parent)
+    if ok and d:
+        line = todo_line(d)
+        if line:
+            store.add_message(c, "house", line, parent_id=parent)
     return {"ok": ok}
+
+
+def todo_line(d: dict) -> str:
+    """The house line for a to-do draft the owner saved (request #46: ticks, edits and removals too), from the kept draft."""
+    act, title = str(d.get("action") or "add"), str(d.get("title") or "")
+    if act == "add":
+        return (f"Added to the owner's to-do list: “{d['text']}”" + (f", due {d['due']}" if d.get("due") else "") + ".") if d.get("text") else ""
+    if not title:
+        return ""
+    if act == "edit":
+        what = ([f"now reads “{d['text']}”"] if d.get("text") else []) + \
+               (["no due day"] if d.get("clear_due") else [f"due {d['due']}"] if d.get("due") else [])
+        return f"Changed on the owner's to-do list: “{title}”, " + " and ".join(what) + "."
+    said = {"done": "Ticked done on", "undone": "Unticked on", "remove": "Removed from"}.get(act)
+    return f"{said} the owner's to-do list: “{title}”." if said else ""
 
 
 class ClearIn(BaseModel):

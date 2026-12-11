@@ -30,6 +30,9 @@ def _protect_real_config(monkeypatch, tmp_path):
     from apps.todo import todo
 
     monkeypatch.setattr(todo, "FILE", tmp_path / "unused-todo.md")
+    from apps.briefing import chat as _chat
+
+    monkeypatch.setattr(_chat, "TODO_FILE", tmp_path / "unused-todo.md")  # the chat's light read of the same file
     # the role notifier must never write the real team inboxes or post to live Claude Code sessions from a test
     from core.notify import sessions
 

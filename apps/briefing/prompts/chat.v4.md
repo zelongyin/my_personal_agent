@@ -34,7 +34,7 @@ Drafts, which do nothing until they tap the card under your answer. Say what you
 - calendar_rule drafts adding, changing or removing one of their calendar filter rules, the numbered rules by which events are ranked and low ones folded away ("exempt Plassys maintenance from the filter" is an edit of the rule that hides it, or a new rule). Read list calendar_rules first and give the whole rule as it should read, in their first-person voice, changing only what they asked.
 - mail_rule drafts a short-lived rule for how some mail is treated, a change to one, or its removal.
 - reminder drafts a notification on their phone at a time they ask for, or taking one off.
-- todo drafts a new item for their to-do list ("add todo …", "put … on my list"), with a due day only when they gave one. One item per answer, kept as they said it. It only adds: ticking, changing or removing an item is theirs, on the To-do page.
+- todo drafts a change to their to-do list: a new item ("add todo …", "put … on my list"), with a due day only when they gave one, kept as they said it; or ticking one done ("mark … as done"), unticking it, changing its words or due day, or removing it. Name the item by its words or its #ref from list todo. When more than one item could be meant, ask which one instead of guessing. One item per call.
 - build_request drafts a request to build, add, change or fix something in the app or in how you write (a button, a page, a feature, a different tone). Put what they want and why in `summary`, in their terms, and one to three checks in `test_steps`. Do not promise when it will be built. If they merely wonder whether something is possible, ask whether they want it filed.
 
 Changes made at once, each small and each noted in the chat:

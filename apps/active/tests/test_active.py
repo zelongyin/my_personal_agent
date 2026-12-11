@@ -867,7 +867,7 @@ def test_the_owl_drafts_a_todo_and_says_so_once_it_is_added(conn, monkeypatch):
     kv_set(conn, "active.enabled", "1")
     monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
     out = reply.say(conn, "todo: replace car AirTag battery + tire pump", dry=True)
-    assert out["todo_draft"] == {"text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
+    assert out["todo_draft"] == {"action": "add", "text": "replace car AirTag battery + tire pump", "due": "", "when": ""}
     assert store.pending_draft(conn, out["message_id"], "todo_draft")[0]["text"].startswith("replace car AirTag")
     from apps.active import routes
     assert routes.draft_done(out["message_id"], "todo_draft", saved=True, login="o", c=conn) == {"ok": True}
@@ -878,6 +878,26 @@ def test_the_owl_drafts_a_todo_and_says_so_once_it_is_added(conn, monkeypatch):
     n = len(store.state(conn)["messages"])
     assert routes.draft_done(again["message_id"], "todo_draft", login="o", c=conn) == {"ok": True}  # Not now
     assert len(store.state(conn)["messages"]) == n
+
+
+def test_the_owl_drafts_ticking_and_removing_a_todo(conn, monkeypatch, tmp_path):
+    """Request #46: "mark IDP meeting as done" becomes a card naming the line; the owner's tap (the list's own route)
+    ticks it, and the drafts route leaves a house line saying what changed."""
+    from core.db import kv_set
+    kv_set(conn, "active.enabled", "1")
+    f = tmp_path / "todo.md"
+    f.write_text("# Work\n- [ ] IDP meeting with advisor @2026-12-12\n- [ ] Rent\n", encoding="utf-8")
+    monkeypatch.setattr(bchat, "TODO_FILE", f)
+    monkeypatch.setattr(bchat, "make_chat", lambda *a, **k: bchat.MockChat())
+    out = reply.say(conn, "todo-done: IDP meeting", dry=True)
+    d = out["todo_draft"]
+    assert (d["action"], d["line"], d["expect"], d["title"]) == ("done", 1, "- [ ] IDP meeting with advisor @2026-12-12", "IDP meeting with advisor")
+    from apps.active import routes
+    assert routes.draft_done(out["message_id"], "todo_draft", saved=True, login="o", c=conn) == {"ok": True}
+    assert store.state(conn)["messages"][-1]["text"] == "Ticked done on the owner's to-do list: “IDP meeting with advisor”."
+    assert routes.todo_line({"action": "remove", "title": "Rent"}) == "Removed from the owner's to-do list: “Rent”."
+    assert routes.todo_line({"action": "edit", "title": "Rent", "text": "Pay rent", "due": "2026-12-20"}) == \
+        "Changed on the owner's to-do list: “Rent”, now reads “Pay rent” and due 2026-12-20."
 
 
 def test_the_owners_pick_of_voice_reaches_looks_and_answers(conn, monkeypatch):

@@ -138,12 +138,13 @@ LIST_WHAT = {"events": "the calendar from today on, `days` ahead (1 to 30), each
              "builds": "build requests waiting for a round, and the last three rounds with status, cost and what each took",
              "mail_rules": "the mail rules in force, each with its ref (#id)",
              "calendar_rules": "the owner's calendar filter rules, numbered, as they read now",
-             "reminders": "the reminders booked and not yet sent, each with its ref (#id), and the time now"}
+             "reminders": "the reminders booked and not yet sent, each with its ref (#id), and the time now",
+             "todo": "the to-do list, each item with its ref (#N), open or done, and its due day"}
 
 
 def list_tool(mail_rules: bool = False, reminders: bool = False) -> dict:
     """The one lookup of the owner's own lists; a list is offered only when the house has it."""
-    what = ["events", "builds", "calendar_rules"] + (["mail_rules"] if mail_rules else []) + (["reminders"] if reminders else [])
+    what = ["events", "builds", "calendar_rules", "todo"] + (["mail_rules"] if mail_rules else []) + (["reminders"] if reminders else [])
     return {
         "name": LIST_TOOL,
         "description": "Read one of the owner's lists. " + "; ".join(f"{w}: {LIST_WHAT[w]}" for w in what)
@@ -241,24 +242,30 @@ REMINDER_TOOL = {
     },
     "strict": True,
 }
-# The to-do list (request #43): the owner's one file, kept by the to-do piece. The chat only drafts a new line; the card's
-# Add calls the list's own POST /api/todo on the owner's tap, the same write as the To-do page's.
+# The to-do list (requests #43, #46): the owner's one file, kept by the to-do piece. The chat only drafts: a new line, or
+# ticking, unticking, changing or removing one line; the card calls the list's own POST /api/todo on the owner's tap, the
+# same write as the To-do page's, with the line as the draft saw it (a list changed since answers 409, nothing written).
 TODO_TOOL = {
     "name": "todo",
-    "description": "Draft a new item for the owner's to-do list (\"add todo replace the AirTag battery\"). Nothing is "
-                   "added until they tap the card. One item per call, in their words.",
+    "description": "Draft a change to the owner's to-do list: add an item, tick one done, untick it, change its words or "
+                   "due day, or remove it. Nothing changes until they tap the card. One item per call. If several items "
+                   "could be meant, ask which instead of drafting.",
     "input_schema": {
         "type": "object",
         "properties": {
-            "text": {"type": "string", "description": "The task, short, in their words."},
-            "due": {"type": "string", "description": "YYYY-MM-DD when they gave a day, else empty."},
-            "reply": {"type": "string", "description": "One sentence: what you drafted; ask them to tap Add below."},
+            "action": {"type": "string", "enum": ["add", "done", "undone", "edit", "remove"]},
+            "item": {"type": "string", "description": "Not for add: the item's ref (#N from list todo) or its words."},
+            "text": {"type": "string", "description": "add: the task in their words. edit: the new words, or empty to keep them."},
+            "due": {"type": "string", "description": "YYYY-MM-DD, or empty (edit: keeps it). 'none' clears it on an edit."},
+            "reply": {"type": "string", "description": "One sentence: what you drafted; ask them to tap the card."},
         },
-        "required": ["text", "due", "reply"],
+        "required": ["action", "item", "text", "due", "reply"],
         "additionalProperties": False,
     },
     "strict": True,
 }
+TODO_ACTIONS = ("add", "done", "undone", "edit", "remove")
+TODO_FILE: Path | None = None  # tests point this at a tmp list; else the to-do piece's file, data/todo.md
 TODO_MAX = 300  # characters of one drafted item (the list's route takes 500)
 REMINDER_MAX_DAYS = 365  # the reminders piece books at most a year ahead
 # Calendar filter rules (request #38): the numbered rules under "## My rules" in the owner's config/calendar-policy.md,
@@ -490,7 +497,7 @@ def _parse_all(resp, acts: list | None = None, reads: tuple | set = READ_TOOLS) 
             elif b.name == CAL_RULE_TOOL["name"]:
                 out["calendar_rule"] = {k: inp.get(k) for k in ("action", "ref", "text")}
             elif b.name == TODO_TOOL["name"]:
-                out["todo"] = {"text": inp.get("text"), "due": inp.get("due")}
+                out["todo"] = {"action": str(inp.get("action") or "add"), "item": inp.get("item") or "", "text": inp.get("text"), "due": inp.get("due")}
             elif b.name == REMINDER_TOOL["name"]:
                 if str(inp.get("action") or "add") == "remove":
                     out["reminder"] = {"action": "remove", "ref": inp.get("ref")}
@@ -514,6 +521,8 @@ def run_read(conn: sqlite3.Connection | None, name: str, inp: dict) -> str:
             return list_mail_rules(conn) if conn is not None else "no mail rules"
         if what == "calendar_rules":
             return list_calendar_rules()
+        if what == "todo":
+            return list_todo()
         if what == "events":
             return list_events(conn, int(inp.get("days") or 7)) if conn is not None else "no calendar"
         if what == "builds":
@@ -621,7 +630,8 @@ class ClaudeChat:
             if resp.stop_reason == "refusal":
                 break
             calls = [b for b in resp.content if getattr(b, "type", "") == "tool_use"]
-            stale = {b.id: stale_ref(conn, b.input) for b in calls if b.name == EVENT_TOOL["name"]}
+            stale = {b.id: stale_ref(conn, b.input) if b.name == EVENT_TOOL["name"] else todo_unclear(b.input)
+                     for b in calls if b.name in (EVENT_TOOL["name"], TODO_TOOL["name"])}
             stale = {k: v for k, v in stale.items() if v}  # an edit or delete of a number that is not an event: not a card
             acts += [b for b in calls if b.name not in read_names and b.id not in stale]
             reads = [b for b in calls if b.name in read_names]
@@ -663,6 +673,11 @@ class MockChat:
                          reminder={"action": "add", "at": "", "in_minutes": int(n or 0), "text": what})
         if reminders and q.lower().startswith("unremind:"):  # "unremind: 3"
             return Reply("Drafted taking it off; confirm below.", self.model, 0.001, 10, 5, reminder={"action": "remove", "ref": int(q[9:].strip() or 0)})
+        if re.match(r"todo-(done|undone|edit|remove):", q.lower()):  # "todo-done: IDP meeting", "todo-edit: rent = pay rent"
+            act, _, rest = q[5:].partition(":")
+            item, _, text = rest.strip().partition(" = ")
+            return Reply("Drafted the change; tap the card.", self.model, 0.001, 10, 5,
+                         todo={"action": act.lower(), "item": item, "text": text, "due": ""})
         if q.lower().startswith("todo:"):  # "todo: replace the AirTag battery" or "todo: 2026-12-10 renew the badge"
             due, _, rest = q[5:].strip().partition(" ")
             dated = len(due) == 10 and due[4] == "-" and bool(rest)
@@ -907,23 +922,130 @@ def reminder_draft(d: dict | None, conn: sqlite3.Connection | None = None, now=N
     return {"action": "add", "at": t.strftime("%Y-%m-%dT%H:%M"), "when": _local_when(t), "text": text}
 
 
+_TODO_HEAD = re.compile(r"^#{1,6}\s")
+_TODO_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[(?P<box>[ xX])\]\s*)?(?P<text>.*\S)\s*$")
+_TODO_TOKENS = re.compile(r"(?<!\S)@\S+(?:\s+\d+\s+(?:days?|weeks?|months?|years?))?|\(added [^)]*\)|(?<!\S)!+(?!\S)")
+_TODO_DUE = re.compile(r"(?<!\S)@(\d{4}-\d{2}-\d{2})")
+
+
+def _todo_path() -> Path:
+    from core.config import ROOT
+    return TODO_FILE or ROOT / "data" / "todo.md"
+
+
+def todo_items() -> list[dict]:
+    """The owner's to-do lines as the chat sees them: {ref (line number from 1), line (from 0), raw, title, done, due}.
+    A light read for finding an item; the to-do piece parses and writes the file, checking `raw` is still there."""
+    p = _todo_path()
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out = []
+    for i, raw in enumerate(lines):
+        s = raw.strip()
+        if not s or _TODO_HEAD.match(s) or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", s):
+            continue
+        m = _TODO_ITEM.match(raw)
+        text, done = (m.group("text"), bool(m.group("box") and m.group("box") in "xX")) if m else (s, False)
+        if text.startswith("~~") and text.endswith("~~") and len(text) > 4:
+            text, done = text[2:-2], True
+        due = _TODO_DUE.search(text)
+        title = " ".join(_TODO_TOKENS.sub("", text).split()) or text
+        out.append({"ref": i + 1, "line": i, "raw": raw, "title": title, "done": done, "due": due.group(1) if due else ""})
+    return out
+
+
+def list_todo() -> str:
+    """The to-do list for the model: the owner's own lines, each with its ref."""
+    its = todo_items()
+    if not its:
+        return "the to-do list is empty"
+    return "\n".join(f"- #{it['ref']} [{'x' if it['done'] else ' '}] {it['title']}" + (f" (due {it['due']})" if it["due"] else "")
+                     for it in its[:200])
+
+
+def todo_match(item: str, action: str) -> list[dict]:
+    """The items `item` may mean: its #N ref, else every item whose words hold all of `item`'s words. Ticking looks
+    among open items, unticking among done ones, the rest among all (open first)."""
+    its = todo_items()
+    ref = re.fullmatch(r"#?(\d+)", item.strip())
+    if ref:
+        return [it for it in its if it["ref"] == int(ref.group(1))]
+    words = re.findall(r"\w+", item.lower())
+    if not words:
+        return []
+    hits = [it for it in its if all(w in it["title"].lower() for w in words)]
+    if action == "done":
+        hits = [it for it in hits if not it["done"]]
+    elif action == "undone":
+        hits = [it for it in hits if it["done"]]
+    elif len([it for it in hits if not it["done"]]) == 1:
+        hits = [it for it in hits if not it["done"]]
+    return hits
+
+
+def todo_unclear(inp) -> str:
+    """For a to-do change whose item is not exactly one line, what the owl is told at once, so it asks the owner which
+    one (or looks again) instead of guessing ("" when there is exactly one, or for an add)."""
+    inp = inp if isinstance(inp, dict) else {}
+    action = str(inp.get("action") or "add")
+    if action == "add" or action not in TODO_ACTIONS:
+        return ""
+    item = str(inp.get("item") or "").strip()
+    hits = todo_match(item, action)
+    if len(hits) == 1:
+        return ""
+    if not hits:
+        return (f"Not drafted: no {'open ' if action == 'done' else 'done ' if action == 'undone' else ''}item on the to-do list "
+                f"matches “{item[:80]}”. Read it with {LIST_TOOL} (what: todo) and draft with the item's #ref, or tell the owner.")
+    return (f"Not drafted: {len(hits)} items match “{item[:80]}”: "
+            + "; ".join(f"#{it['ref']} {it['title'][:80]}" for it in hits[:8])
+            + ". Ask the owner which one they mean; do not guess.")
+
+
+def _todo_day(due: str) -> tuple[str, str]:
+    day = dt.date.fromisoformat(due)
+    return day.isoformat(), f"{day.strftime('%a %b')} {day.day}"
+
+
 def todo_draft(d: dict | None) -> dict | None:
-    """A drafted to-do item, checked and ready to show for the owner's tap; or {"error": …}. The card's Add sends
-    `text` and `due` to the list's own route (POST /api/todo, action add), which writes the line."""
+    """A drafted to-do change, checked and ready to show for the owner's tap; or {"error": …}. An add carries `text` and
+    `due`; a tick, untick, edit or remove also the item's `line` and `expect` (its line as read now), which the card sends
+    to the list's own route (POST /api/todo) so it changes that line only if it still reads the same."""
     if not d:
         return None
-    import datetime as _dt
+    action = str(d.get("action") or "add")
+    if action not in TODO_ACTIONS:
+        return {"error": f"I can't “{action}” a to-do"}
     text = " ".join(clean(str(d.get("text") or "")).split())[:TODO_MAX]
-    if not text:
-        return {"error": "say what to add"}
     due, when = str(d.get("due") or "").strip(), ""
-    if due:
+    if action == "add":
+        if not text:
+            return {"error": "say what to add"}
+        if due:
+            try:
+                due, when = _todo_day(due)
+            except ValueError:
+                return {"error": f"I couldn't read the day “{due}”"}
+        return {"action": "add", "text": text, "due": due, "when": when}
+    hits = todo_match(str(d.get("item") or ""), action)
+    if len(hits) != 1:
+        return {"error": "which item? " + (f"{len(hits)} match" if hits else "none on the list matches")}
+    it = hits[0]
+    out = {"action": action, "line": it["line"], "expect": it["raw"], "title": it["title"], "was_due": it["due"]}
+    if action != "edit":
+        return out
+    clear = due.lower() in ("none", "clear", "-")
+    if due and not clear:
         try:
-            day = _dt.date.fromisoformat(due)
+            due, when = _todo_day(due)
         except ValueError:
             return {"error": f"I couldn't read the day “{due}”"}
-        due, when = day.isoformat(), f"{day.strftime('%a %b')} {day.day}"
-    return {"text": text, "due": due, "when": when}
+    new_text = text if text and text != it["title"] else ""
+    if not new_text and not due and not clear:
+        return {"error": "the edit changes nothing"}
+    return out | {"text": new_text, "due": "" if clear else due, "clear_due": clear, "when": when}
 
 
 def note_reminder(conn: sqlite3.Connection, day: str, rid: int, removed: bool = False) -> str | None:
