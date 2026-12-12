@@ -407,7 +407,9 @@
       var b = (w.clientHeight - head()) / rows; if(b <= 0) return;
       var keep = w.scrollTop; base = b; g.style.setProperty("--hh", (base * z) + "px"); w.scrollTop = keep; lines();
     }
-    new ResizeObserver(fit).observe(w); addEventListener("resize", fit);
+    var fitting = 0;  // fit() resizes the box it watches: once a frame, so the observer never loops (owner, 2026-12-12)
+    function soon(){ cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); }
+    new ResizeObserver(soon).observe(w); addEventListener("resize", soon);
     // PC: up/down zooms around the pointer; sideways (a trackpad or Shift) pans the days
     w.addEventListener("wheel", function(e){
       if(e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
