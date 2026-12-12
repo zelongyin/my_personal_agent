@@ -27,9 +27,11 @@
 .bw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .35rem;margin:.15rem 0 .3rem}
 .bw-f{display:flex;flex-direction:column;gap:0;min-width:0}
 .bw-l{font:500 .64rem/1.25 var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bw-step input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:1.95rem;margin:0;padding:0 .4rem;
-  font:500 1rem var(--ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:.4rem;
-  font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;text-align:left}
+.bw-step input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:1.95rem;margin:0;padding:0 .15rem;
+  font:500 1rem var(--ui);color:var(--fg);background:transparent;border:1px solid transparent;border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent);
+  border-radius:0;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;text-align:left;transition:background .12s,border-color .12s}
+/* a field reads as plain text until you tap it; the box shows only while you edit (owner, 2026-12-12) */
+.bw-step input:focus{outline:none;padding:0 .4rem;background:var(--bg);border-color:var(--accent);border-radius:.4rem}
 .bw-step input[type=date],.bw-step input[type=time]{line-height:1.95rem}
 .bw-step input::-webkit-date-and-time-value{text-align:left}
 .bw-step input::placeholder{color:var(--accent);opacity:.7;font-size:.9rem}
@@ -40,9 +42,10 @@
 .bw-ph{font:600 .64rem/1.1 var(--ui);color:var(--muted)}
 .bw-ph:first-child{color:var(--fg);font-size:.75rem}
 .bw-pl{font:500 .74rem var(--ui);color:var(--fg)}
-.bw-pl.res{color:var(--accent)}
-.bw-v{display:flex;align-items:center;height:1.95rem;padding:0 .4rem;box-sizing:border-box;border-radius:.4rem;font:600 .95rem var(--ui);
-  font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.bw-pl.res{color:var(--muted);font-style:italic}
+.bw-v{display:flex;align-items:center;height:1.95rem;padding:0 .15rem;box-sizing:border-box;font:500 .95rem var(--ui);
+  font-variant-numeric:tabular-nums;color:var(--muted);background:none}
+/* worked out, not typed: grey text, no box, so it does not look like a field (owner, 2026-12-12) */
 .bw-title[hidden],.bw-bar[hidden],.bw-edit[hidden],.bw-list[hidden],.bw-from[hidden],.bw-crumb[hidden]{display:none}
 .bw-step:last-child{margin-bottom:1.5rem}
 /* the optical step's two parts: unaligned write, aligned write (owner, 2026-12-12) */
