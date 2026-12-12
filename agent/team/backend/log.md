@@ -553,3 +553,9 @@
 **Why:** the owner: "try A first", then a voice mode beside the chat box that answers aloud with the Kokoro voice.
 **Open:** a real iPhone test of audio unlock and speed; Slack waits on the architect.
 **Owner said:** "yes try A first. if this works, try adding a voice mode next to the owl's chat box"
+
+## 2026-12-11 · back end ("261114 back end 2"): posts paint at load; the spoken answer starts sooner
+**Did:** Posts: feed.js keeps its last drawn cards (pa.feed.html + pa.feed.sig) and _feed.html paints them with the posts button during parsing; feed.js adopts them (0.68 s vs 1.33 s on a returning visit, now before the Board button). Voice: measured Kokoro at 0.5-0.9x real time here, worse under load; the first spoken piece is now the opening phrase (<=60 chars), the rest <=100; pa-voice loses Nice=10 (takes effect when it restarts; my sudo cannot). The fp32 model was only 10-30% faster at 550 MB, so int8 stays.
+**Why:** the owner: the posts took a second to load; the talk mode spoke back after many seconds.
+**Open:** a restart of pa-voice by the owner; a faster place for Kokoro (the owner's Mac, which runs it for another project, or a bigger server) if ~3-6 s and pauses are too slow.
+**Owner said:** "check why the post section ... needs a second to load"; "it's taking like a lot of seconds to speak back"
