@@ -74,7 +74,7 @@
       if (done) return;
       done = true;
       clearTimeout(quiet); clearTimeout(grace); clearTimeout(deaf);
-      var r = rec; rec = null; look(false);
+      var r = rec; rec = null; look(false); dropMic();
       if (r) { r.onresult = r.onerror = r.onend = r.onstart = null; try { r.abort(); } catch (e) { /* already over */ } }
       var raw = words.replace(/\s+/g, " ").trim();
       if (raw) polish(raw); else { btn.disabled = false; say(why || "Nothing was heard."); }
@@ -89,12 +89,16 @@
        get no audio and time out with "Nothing was heard" (owner, 2026-12-12), because nothing had ever asked
        for the microphone: the recognizer does not prompt by itself there. getUserMedia does, once, and iOS
        then remembers Allow for the site. We stop the track straight away; we only wanted the permission. */
-    var asked = false;
+    /* Every session opens the microphone again and keeps it open until the session ends (owner, 2026-12-12: the second
+       tap always heard nothing). On iOS the recognizer gets audio only while the page holds the microphone; asking
+       once and closing the track at once worked for the first session only. */
+    var asked = false, mic = null;
+    function dropMic() { if (mic) { mic.getTracks().forEach(function (t) { t.stop(); }); mic = null; } }
     function withMic(then) {
-      if (asked || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { then(); return; }
-      say("Asking for the microphone\u2026");
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { then(); return; }
+      if (!asked) say("Asking for the microphone\u2026");
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
-        s.getTracks().forEach(function (t) { t.stop(); });
+        dropMic(); mic = s;
         asked = true;
         then();
       }).catch(function (err) {

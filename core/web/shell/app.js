@@ -581,6 +581,8 @@ window.paAppearance = (function () {
   function bubble(m) {
     const who = m.role === "owner" ? "me" : m.role === "house" ? "note" : "ai";
     const li = el("li", who, m.text || "");
+    const shot = m.shot || (typeof m.image === "string" && /^(data:image\/|https:|\/|[a-z0-9_\/-]+\.(jpe?g|png|webp)$)/.test(m.image) ? m.image : "");
+    if (shot && who === "me") { const im = el("img", "pc-shot"); im.alt = "Your picture"; im.src = /^(data:|https:|\/)/.test(shot) ? shot : root + shot; im.onload = () => { log.scrollTop = log.scrollHeight; }; li.insertBefore(im, li.firstChild); }
     if (m.id) li.dataset.id = m.id;
     log.appendChild(li);
     if (m.drafts && window.paDraftCards) window.paDraftCards.draw(log, m);  // a draft to confirm, here
@@ -633,7 +635,7 @@ window.paAppearance = (function () {
     dlg.querySelector("form").addEventListener("submit", (e) => {
       e.preventDefault(); const text = q.value.trim(); if ((!text && !img) || send.disabled) return;
       const pic = img; q.value = ""; if (window.paFit) window.paFit(q); setImg(null); st.textContent = "";
-      const me = bubble({ role: "owner", text: text || "(a picture)" }), w = el("li", "ai wait", "The owl is thinking…"); log.appendChild(w); log.scrollTop = log.scrollHeight;
+      const me = bubble({ role: "owner", text: text || "", shot: pic }), w = el("li", "ai wait", "The owl is thinking…"); log.appendChild(w); log.scrollTop = log.scrollHeight;
       send.disabled = true;
       fetch(api + "active/say", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: text || "What do you make of this picture?", image: pic, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
@@ -641,8 +643,9 @@ window.paAppearance = (function () {
         .then((x) => {
           w.remove();
           if (!x.ok) { log.appendChild(el("li", "ai err", (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong.")); q.value = text; if (pic) setImg(pic); return; }
-          me.remove();
+          if (!pic) me.remove();  // the server's copy replaces it; one with a picture stays, so the picture stays in view
           return pull(true).then(() => {
+            if (pic) { const dup = [...log.querySelectorAll("li.me[data-id]")].pop(); if (dup && dup !== me && dup.textContent.trim() === (text || "").trim()) dup.remove(); }
             // a draft that failed comes only in the answer (the kept ones came with the messages above)
             const errs = {}; Object.keys(x.j || {}).forEach((k) => { if ((/_draft(_\d)?$/.test(k) || k === "draft") && x.j[k] && x.j[k].error) errs[k] = x.j[k]; });
             if (Object.keys(errs).length && window.paDraftCards) window.paDraftCards.fromReply(log, errs);

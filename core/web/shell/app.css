@@ -700,3 +700,12 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pc-log .ba{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem;align-items:center}
 .pc-log .ba .toggle{min-height:2.25rem;padding:0 .9rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer;white-space:nowrap}
 .pc-log .ba .toggle:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
+
+/* the 🎤 button on any page (listen.js): the same look as Home's, so the stop square sits centred while listening */
+.mic{display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
+.mic.listening{background:var(--bad,#c0392b)!important;color:#fff!important;font-size:0!important}
+.mic.listening svg{display:none}
+.mic.listening::after{content:"";width:.8rem;height:.8rem;border-radius:2px;background:currentColor}
+.mic:disabled{opacity:.55}
+/* a photo you sent shows in your bubble */
+.pc-log>li.me img.pc-shot{display:block;max-width:12rem;max-height:12rem;margin:0 0 .35rem;border-radius:.6rem;object-fit:cover}
