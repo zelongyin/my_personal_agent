@@ -674,10 +674,69 @@ window.paAppearance = (function () {
       // the owl's picture: Home's address for it is relative to Home, so it is made whole for this page
       sec.style.setProperty("--owl", "url('" + new URL(root + "logos/agent/owl-avatar.webp?v=2", location.href).href + "')");
       dlg.insertBefore(wrap, dlg.querySelector(".pc-log")); dlg.classList.add("borrowed");
-      return script(root + "voice.js").then(() => script(root + "briefing.js")).then(() => script(root + "listen.js"))
-        .then(() => { if (window.paListen && window.paListen.scan) window.paListen.scan(); });
+      return labLook().then(() => script(root + "voice.js")).then(() => script(root + "briefing.js")).then(() => script(root + "listen.js"))
+        .then(() => { if (window.paListen && window.paListen.scan) window.paListen.scan(); roll(sec); pickLabel(sec); });
     }).catch((e) => { full = null; dlg.classList.remove("borrowed"); throw e; });
     return full;
+  }
+  // The lab's look for the chat (owner, 2026-12-12: "use the design of the previous version"): the scene's own rules for
+  // the chat on the lab, read from scene.css and pointed at the sheet, so the two stay the same without a copy.
+  function labLook() {
+    if (document.querySelector('style[data-borrowed="lab"]')) return Promise.resolve();
+    return fetch(root + "scenes/cryolab-v1/scene.css", { cache: "no-cache" }).then((r) => r.ok ? r.text() : "").then((css) => {
+      const out = [];
+      function split(sel) {  // a selector list split at its top-level commas only, so :is(a,b) stays whole
+        const parts = []; let depth = 0, last = 0;
+        for (let k = 0; k < sel.length; k++) { const ch = sel[k]; if (ch === "(") depth++; else if (ch === ")") depth--; else if (ch === "," && !depth) { parts.push(sel.slice(last, k)); last = k + 1; } }
+        parts.push(sel.slice(last)); return parts;
+      }
+      function walk(s, wrap) {
+        let i = 0;
+        while (i < s.length) {
+          const open = s.indexOf("{", i); if (open < 0) break;
+          const head = s.slice(i, open).trim();
+          let depth = 1, j = open + 1;
+          while (j < s.length && depth) { if (s[j] === "{") depth++; else if (s[j] === "}") depth--; j++; }
+          const body = s.slice(open + 1, j - 1);
+          if (head.startsWith("@media")) { const inner = []; walk(body, inner); if (inner.length) out.push(head + "{" + inner.join("") + "}"); }
+          else if (!head.startsWith("@")) {
+            const sels = split(head.replace(/\/\*[\s\S]*?\*\//g, "")).map((x) => x.trim()).filter((x) => /\.c1>section\.brief\.act/.test(x) || (/\.c1$/.test(x) && /pa-active|data-bubble/.test(x)));  // the owl-mode rules only
+            if (sels.length) (wrap || out).push(sels.map((x) => x.replace(/:root\.pa-active\s*/, "").replace(/(\[data-bubble=[a-z]+\])\s*\.c1/, ":root$1 .pa-chat .pc-full")
+              .replace(/^\.c1$/, ".pa-chat .pc-full").replace(/\.c1>section\.brief\.act/, ".pa-chat .pc-full>section.brief.act")).join(",") + "{" + body + "}");
+          }
+          i = j;
+        }
+      }
+      walk(css.replace(/\/\*[\s\S]*?\*\//g, ""), null);
+      const st = el("style"); st.dataset.borrowed = "lab"; st.textContent = out.join("\n"); document.head.appendChild(st);
+    }).catch(() => {});
+  }
+  // the lab's two helpers for the bar, as scene.js runs them on Home: the rolling status and the short model label
+  function roll(sec) {
+    const st = sec.querySelector("#act-st"), bar = sec.querySelector("#act-bar"); if (!st || !bar || bar.classList.contains("has-roll")) return;
+    const TIPS = ["Reading your mail", "Watching your day", "Tracking markets", "Finding papers", "Photo to event", "Tap a reply to rate", "Ask for a new look"];
+    const box = el("span", "act-roll"); box.setAttribute("aria-hidden", "true");
+    let cur = el("span"); box.appendChild(cur); st.after(box); bar.classList.add("has-roll");
+    let i = 0, timer = 0;
+    const live = () => st.textContent.trim() || "Listening for news", still = () => /thinking|past chat/i.test(live());
+    function show(text) {
+      if (cur.textContent === text) return;
+      const next = el("span", "in", text), old = cur; box.appendChild(next); cur = next;
+      requestAnimationFrame(() => requestAnimationFrame(() => { next.className = ""; old.className = "out"; }));
+      setTimeout(() => old.remove(), 450);
+    }
+    cur.textContent = live();
+    new MutationObserver(() => { if (still() || i === 0) { show(live()); i = 0; } }).observe(st, { childList: true, characterData: true, subtree: true });
+    timer = setInterval(() => { const list = [live(), ...TIPS]; if (still()) { show(live()); i = 0; return; } i = (i + 1) % list.length; show(list[i]); }, 3000);
+  }
+  function pickLabel(sec) {
+    const sel = sec.querySelector("#act-pick"); if (!sel || sel.parentElement.classList.contains("act-pickwrap")) return;
+    const wrap = el("span", "act-pickwrap"), lab = el("span", "act-picklab"); lab.setAttribute("aria-hidden", "true");
+    sel.before(wrap); wrap.append(lab, sel);
+    const paint = () => { const o = sel.options[sel.selectedIndex]; lab.textContent = o ? o.text.replace(/^Auto · .*/, "Auto") : ""; };
+    sel.addEventListener("change", paint); paint();
+    new MutationObserver(paint).observe(sel, { attributes: true, childList: true, subtree: true });
+    let v = sel.value; setInterval(() => { if (sel.value !== v) { v = sel.value; paint(); } }, 500);
   }
   btn.addEventListener("click", () => {
     if (!dlg) build();
