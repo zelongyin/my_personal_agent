@@ -550,3 +550,14 @@ owner's move is to check their claude.ai connector settings. Routed the build qu
 direct API with our own token rather than a connector, and the owner's tap on Save is the action, so rule 9 is
 already satisfied. Unknown and not mine: what CDB's review queue actually queues, and whether the owner's own
 entries go through it. By roles.yaml the build is the back end's, since `apps/cdb` matches their `apps/`.
+
+## 2026-12-11 — the CDB entry form handed to the back end
+**Did** Corrected the plan after the architect contradicted my "nothing new is needed", on four counts that
+were all right: a ledger table the piece owns, the module file gaining the action and the table with a note,
+the route staying owner-only and off the public entrance with no model tool for it, and the form sending
+exactly the fields the owner saw with one submission key. Handed the build over: no back-end session was
+running, so it went to `agent/team/backend/inbox.md` and Board `cdb-add-entry` rather than to a session.
+**Why** The owner wants the add-to-CDB part first and will try it once built.
+**Open** Two unknowns for whoever builds it: what CDB's review queue holds, and whether the owner can delete
+their own entry. One for the owner: `CDB_TOKEN` is read-only today and writing may need a different scope.
+**Owner said** "we can try the add to CDB functions first. i can give it a try after we have this built."
