@@ -164,7 +164,13 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
         raise HTTPException(400, "too many fields")
 
     op = "create_edge" if e.kind == "edge" else "create_char"
+    # cdb refuses a create with no project ("no project selected"), so say which one, from the chip itself.
+    # Its own projects are right even when the house reads several; the config is the fallback.
+    here = next((n for n in (snapshot().get("nodes") or []) if str(n.get("id")) == e.node), {})
+    projects = [str(p) for p in (here.get("projects") or api.cfg().get("projects") or []) if p]
     args: dict = {"type": e.type}
+    if projects:
+        args["projects"] = projects
     if e.kind == "edge":
         args["inputs"], args["outputs"] = [e.node], [e.node]   # a step in place on this node
     else:

@@ -133,6 +133,7 @@ def cdb(monkeypatch):
         return httpx.Client(base_url="https://cdb.test", headers={"Authorization": "Bearer tok"},
                             transport=write_transport(seen, state["answer"], state["fail"])), "https://cdb.test"
     monkeypatch.setattr(R, "_cdb", fake)
+    monkeypatch.setattr(R, "snapshot", lambda *a, **k: {"nodes": [{"id": "n-aaa111", "projects": ["KESTREL"]}]})
     return c, seen, state
 
 
@@ -147,7 +148,8 @@ def test_saving_an_entry_sends_what_the_form_showed_and_nothing_else(cdb):
     name, args = seen[0]
     assert name == "create_edge"
     assert args == {"type": "dry_clean_etch", "inputs": ["n-aaa111"], "outputs": ["n-aaa111"],
-                    "date": "2026-12-11", "fields": {"tool": "Ox-gen"}}   # no extra keys invented
+                    "date": "2026-12-11", "fields": {"tool": "Ox-gen"},
+                    "projects": ["KESTREL"]}      # nothing invented beyond the project cdb insists on
 
 
 def test_a_measurement_goes_to_create_char_on_the_node(cdb):
@@ -361,3 +363,20 @@ def test_a_read_can_be_asked_for_now_and_only_one_at_a_time(monkeypatch):
 def test_the_read_route_is_not_on_the_public_entrance():
     from core.web import public
     assert ("POST", "/api/cdb/read") not in public.WRITES
+
+
+def test_an_entry_says_which_project_it_belongs_to(cdb, monkeypatch):
+    """cdb refuses a create with no project: "no project selected". That, not the empty field, is what lost
+    the owner's first entry (2026-12-12). The chip's own projects are used, the config is the fallback."""
+    c, seen, _ = cdb
+    monkeypatch.setattr(R, "snapshot", lambda *a, **k: {"nodes": [{"id": "n-aaa111", "projects": ["KESTREL"]}]})
+    R.cdb_entry(entry(), login="o", c=c)
+    assert seen[0][1]["projects"] == ["KESTREL"]
+
+
+def test_a_chip_the_snapshot_does_not_know_falls_back_to_the_config(cdb, monkeypatch):
+    c, seen, _ = cdb
+    monkeypatch.setattr(R, "snapshot", lambda *a, **k: {"nodes": []})
+    monkeypatch.setattr(R.api, "cfg", lambda *a, **k: {"projects": ["KESTREL"]})
+    R.cdb_entry(entry(), login="o", c=c)
+    assert seen[0][1]["projects"] == ["KESTREL"]

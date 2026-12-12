@@ -31,6 +31,9 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
   morning, which is how the owner's first entry looked lost. A button on Chips starts one read, the same work
   the timer does, one at a time. It is owner-only and not on the public entrance: a read spends a lab mate's
   server, so it is not something the entrance should carry.
+- **A create needs a project.** cdb refuses one without: "no project selected". The entry carries the chip's
+  own projects, with the read list as the fallback. This is what lost the owner's first entry, and the reason
+  it took two tries to find is that `raise_for_status` was hiding cdb's explanation behind "400 Bad Request".
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.
