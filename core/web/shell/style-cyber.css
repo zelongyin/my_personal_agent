@@ -256,10 +256,10 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .fr-list>li>details>summary,.fr-list>li .fr-more{padding-left:.75rem!important}  /* room between the lit edge and the fridge name */
 /* Beamwrite (apps/beamwrite): each section of a write takes its own neon, so its number, toggles, hints, blocks and results
    follow it (owner, 2026-12-11) */
-.bw-steps>.bw-step{--accent:#19f0ff;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))!important;
+#bw-steps>.bw-step{--accent:#19f0ff;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))!important;
   background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 40%)!important;box-shadow:inset 3px 0 0 var(--accent)}
-.bw-steps>.bw-step:nth-of-type(6n+2){--accent:#ff2bd6}.bw-steps>.bw-step:nth-of-type(6n+3){--accent:#f5ff3b}
-.bw-steps>.bw-step:nth-of-type(6n+4){--accent:#3dff9a}.bw-steps>.bw-step:nth-of-type(6n+5){--accent:#a98bff}.bw-steps>.bw-step:nth-of-type(6n+6){--accent:#ff9f43}
+#bw-steps>.bw-step:nth-of-type(6n+2){--accent:#ff2bd6}#bw-steps>.bw-step:nth-of-type(6n+3){--accent:#f5ff3b}
+#bw-steps>.bw-step:nth-of-type(6n+4){--accent:#3dff9a}#bw-steps>.bw-step:nth-of-type(6n+5){--accent:#a98bff}#bw-steps>.bw-step:nth-of-type(6n+6){--accent:#ff9f43}
 .bw-step>summary{color:var(--accent);text-shadow:0 0 8px color-mix(in srgb,var(--accent) 50%,transparent)}
 .bw-step .bw-n{border-color:var(--accent);color:var(--accent)}
 .bw-step[data-done] .bw-n{color:#05070d}
