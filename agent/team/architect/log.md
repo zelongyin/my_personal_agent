@@ -480,3 +480,9 @@
 **Why:** The back end cannot see connector tools; the owner asked it whether the house can read a Google Sheet.
 **Open:** The back end learns the remaining shapes from its piece's first run through `core.connector.read`. Whether the owner wants the architect to run masked test reads of their data at a role's request at all.
 **Owner said:** nothing new to the architect.
+
+## 2026-12-12 · architect — should a session read the owner's accounts when asked in chat
+**Did:** The back end relayed the owner's question after auto mode twice refused its `core.connector.read` call for a Google Sheet the owner asked it to read. Recommended yes, narrowly, on Board `session-reads`: a session may run the frame's connector read for a document or channel the owner names in chat; sessions still hold no connector tools, the read runs in `~/life` with read tools only, code keeps the payload, and `runs` records who asked. Changed nothing: CLAUDE.md's sentence and an allow rule in `.claude/settings.json` need the owner's yes to the architect, not a relayed one. Also checked the owner's SEM entry for KATS01_v2_B: it is in the 02:35 snapshot and on the chip page built 02:39.
+**Why:** The owner: "I thought read access is granted by default. If the house still block agents automatically then there's a problem there."
+**Open:** The owner's yes or no; then the wording, and from the back end the exact read commands for the allow rule.
+**Owner said (to the back end):** "Can you just do it? I thought read access is granted by default."
