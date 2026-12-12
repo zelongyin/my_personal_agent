@@ -567,3 +567,67 @@ window.paAppearance = (function () {
   fetch(api + "profile", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) keep(j); }).catch(() => {});
   window.paAvatars = { set: keep };
 })();
+
+// The owl from any page (owner, 2026-12-12: "move the agent's chat button right beside the settings, so that I can chat
+// with it at any page"): the button by the gear opens a chat sheet over the page. It reads the same chat as Home
+// (GET api/active) and writes through the same door (POST api/active/say); drafts the owl makes are confirmed on Home.
+(function () {
+  const btn = document.getElementById("chat-top"); if (!btn) return;
+  const root = document.body.dataset.root || "", api = root + "api/";
+  let dlg = null, log = null, q = null, send = null, lastId = 0, timer = null;
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function bubble(m) {
+    const who = m.role === "owner" ? "me" : m.role === "house" ? "note" : "ai";
+    const li = el("li", who, m.text || "");
+    if (m.id) li.dataset.id = m.id;
+    log.appendChild(li); return li;
+  }
+  function pull(scroll) {
+    return fetch(api + "active?after=" + lastId, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
+      if (!j) return;
+      (j.messages || []).forEach((m) => { if (m.id > lastId && !log.querySelector('li[data-id="' + m.id + '"]')) { bubble(m); lastId = Math.max(lastId, m.id); } });
+      if (scroll) log.scrollTop = log.scrollHeight;
+    }).catch(() => {});
+  }
+  function build() {
+    dlg = el("dialog", "pa-chat"); dlg.setAttribute("aria-label", "Chat with the owl");
+    dlg.innerHTML = '<div class="pc-hd"><b>🦉 The owl</b><a href="' + root + 'index.html">Open Home</a><button type="button" class="pc-x" aria-label="Close">✕</button></div>' +
+      '<ol class="pc-log" aria-live="polite"></ol><form class="pc-form" autocomplete="off"><textarea class="grow" rows="1" maxlength="4000" placeholder="Ask the owl…" aria-label="Message to the owl"></textarea><button type="submit">Send</button></form>';
+    document.body.appendChild(dlg);
+    log = dlg.querySelector(".pc-log"); q = dlg.querySelector("textarea"); send = dlg.querySelector("button[type=submit]");
+    dlg.querySelector(".pc-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => { clearInterval(timer); timer = null; });
+    dlg.querySelector("form").addEventListener("submit", (e) => {
+      e.preventDefault(); const text = q.value.trim(); if (!text || send.disabled) return;
+      q.value = ""; if (window.paFit) window.paFit(q);
+      const me = bubble({ role: "owner", text }), w = el("li", "ai wait", "The owl is thinking…"); log.appendChild(w); log.scrollTop = log.scrollHeight;
+      send.disabled = true;
+      fetch(api + "active/say", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
+        .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+        .then((x) => {
+          w.remove();
+          if (!x.ok) { log.appendChild(el("li", "ai err", (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong.")); return; }
+          me.remove(); return pull(true).then(() => {
+            if (Object.keys(x.j || {}).some((k) => /_draft$/.test(k) && x.j[k] && !x.j[k].error)) {
+              const n = el("li", "note"); n.innerHTML = 'The owl made a draft for you to confirm. <a href="' + root + 'index.html">Open Home</a>'; log.appendChild(n);
+            }
+            if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
+            log.scrollTop = log.scrollHeight;
+          });
+        })
+        .catch(() => { w.className = "ai err"; w.textContent = "No connection to the house."; })
+        .then(() => { send.disabled = false; });
+    });
+  }
+  btn.addEventListener("click", () => {
+    if (!dlg) build();
+    if (!log.children.length) { lastId = 0; fetch(api + "active", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
+      const ms = (j && j.messages) || []; ms.slice(-30).forEach(bubble); lastId = ms.reduce((a, m) => Math.max(a, m.id || 0), 0); log.scrollTop = log.scrollHeight;
+      if (!ms.length) log.appendChild(el("li", "note", "Ask anything; the owl answers here and on Home."));
+    }).catch(() => log.appendChild(el("li", "note", "The house did not answer."))); }
+    dlg.showModal(); setTimeout(() => q.focus(), 50);
+    if (!timer) timer = setInterval(() => pull(true), 20000);
+  });
+})();
