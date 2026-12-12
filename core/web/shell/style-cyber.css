@@ -248,3 +248,8 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .cv,.ag,#cal-low{--pc:#19f0ff}
 /* the owl's posts on the lab keep the owner's bubble colour (Paper is light with dark text), so they stay readable */
 .c1 .post{clip-path:none}
+/* Fridges' trend lines in neon: cyan, red on a fridge with an alarm (owner's screenshot, 2026-12-12) */
+.fr-list .spk path{stroke:#19f0ff!important;filter:drop-shadow(0 0 3px rgba(25,240,255,.7))}
+.fr-list .spk .end{fill:#ff2bd6!important}
+.fr-list li.bad .spk path{stroke:#ff3d5a!important;filter:drop-shadow(0 0 3px rgba(255,61,90,.7))}
+.fr-chart path{stroke:#19f0ff!important}
