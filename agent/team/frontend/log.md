@@ -382,3 +382,9 @@
 - Why: owner asked for both.
 - Open: draft cards are not drawn in the sheet; confirm them on Home.
 - 2026-12-12: gdocs back: {label, href} per doc; KATS logs show ‹ CDB.
+
+## 2026-12-12 — header chat step 2: voice, photo, drafts
+- Did: tag pre-chat-sheet-2026-12-12 (rollback). Sheet: mic via listen.js (paListen.attach), photo (shrink 1568 px JPEG, sent as image), draft cards via new core/web/shell/cards.js (copy of briefing.js cards with active=true, cnote shim), errors-only drafts from the answer. In ASSETS.
+- Why: owner wants the header chat to become the main way in; Home chat to be deprecated once it works.
+- Open: step 3 (model switch, New, History in the sheet; one shared chat; remove the cards copy from briefing.js); keep cards.js in step with briefing.js until then.
+- Owner said: keep a backup to roll back; keep the current header-button look; deprecate Home chat if this works.
