@@ -438,3 +438,9 @@
 **Why:** The owner started a new architect session in the pa bridge.
 **Open:** The four inbox items: the blueprint as a pinned note; Slack's send path and cadence (the owner's calls); Slack's tool names and schemas for the back end; the connector-standardization plan. The old session `261110 architect` still runs.
 **Owner said:** "starting a new architect session here - the same architect agent/team/architect/"
+
+## 2026-12-11 · architect — the Docs connector can suggest, on paper
+**Did:** Answered resource's question on the owner's plan for agent-suggested edits to Google Docs. Two headless runs in `~/life` holding only ToolSearch, no Docs call, $0.18: the connector has `read_doc` and `update_doc`; `update_doc` passes a `documents.batchUpdate` and its `writeControl.writeMode` offers `EDIT` or `SUGGEST`, with an omitted mode treated as a direct edit. The three saved copies in `data/gdocs` report `SUGGESTIONS_INLINE`, by the connector's default, not the piece's request. Told resource; edited no code, no rule and not their plan doc.
+**Why:** Resource relayed the owner's request; the connector check is the architect's.
+**Open:** The owner's yes to a live suggest test on a scratch doc of theirs, which is the only way to show the request lands as a suggestion and returns `createdSuggestionIds`. One tap-only write door for Slack's send and Docs suggestions, worded with the rule 6 credential line still waiting from 12-08, as is Slack's cadence.
+**Owner said (to resource):** "i think the agent need to have more write access or it will becomes obsolete overtime."
