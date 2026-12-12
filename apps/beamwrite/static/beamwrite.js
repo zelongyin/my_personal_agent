@@ -37,7 +37,10 @@
         a.append(el("span", "bw-day", w.day || "—"), el("span", "bw-pat", w.pattern || "(no pattern)"),
           el("span", "bw-meta", [w.people, w.ebpg && "EBPG " + w.ebpg, [w.holder, w.quadrant].filter(Boolean).join(" ")].filter(Boolean).join(" · ")));
         a.onclick = function (ev) { ev.preventDefault(); open(w.id, true); };
-        li.append(a); list.append(li);
+        // copy this run into a new write dated today (owner, 2026-12-12: choose which past run to start from)
+        var cp = el("button", "bw-cp", "Copy"); cp.type = "button"; cp.setAttribute("aria-label", "Copy " + (w.pattern || "this write") + " into a new write");
+        cp.onclick = function () { create(w.id); };
+        li.append(a, cp); list.append(li);
       });
     }).catch(function (e) { say("The log did not load: " + e.message, true); });
   }
@@ -202,14 +205,14 @@
       draw(w); window.scrollTo(0, 0);
     }).catch(function (e) { say("That write did not open: " + e.message, true); showList(); });
   }
-  function create(copy) {
-    post(api, copy ? { copy_from: "last" } : {}).then(function (w) {
+  function create(from) {  // from: a write's id to copy, or nothing for a blank one
+    post(api, from ? { copy_from: from } : {}).then(function (w) {
       history.pushState({ id: w.id }, "", "beamwrite.html?id=" + w.id);
-      list.hidden = true; bar.hidden = true; crumb.hidden = true; title.hidden = true; edit.hidden = false; draw(w); say(copy ? "Copied the setup of the last write." : "");
+      list.hidden = true; bar.hidden = true; crumb.hidden = true; title.hidden = true; edit.hidden = false; draw(w); say(from ? "Copied the setup into a new write, dated today." : "");
     }).catch(function (e) { say("Not made: " + e.message, true); });
   }
-  document.getElementById("bw-new").onclick = function () { create(false); };
-  document.getElementById("bw-copy").onclick = function () { create(true); };
+  document.getElementById("bw-new").onclick = function () { create(); };
+  document.getElementById("bw-dup").onclick = function () { if (cur) create(cur.id); };
   document.getElementById("bw-back").onclick = function (ev) { ev.preventDefault(); flush(); history.pushState({}, "", "beamwrite.html"); showList(); };
   document.getElementById("bw-del").onclick = function () {
     var id = cur && cur.id; if (!id) return;
