@@ -474,3 +474,9 @@
 **Why:** The owner asked, after learning that the connector's pulls cost tokens and its sends need a live session.
 **Open:** Stanford's admins approving the install, the likely gate (the house's November note). If they decline: connector pulls each minute at about $1 a day, sends by the owner's tap in a live session.
 **Owner said:** "can you give me a procedure for trying the slack token?"
+
+## 2026-12-12 · architect — Slack and Sheets tool definitions for the back end
+**Did:** Answered the back end's two connector requests in `agent/team/architect/notes/connector-tools-2026-12-12.md` (0d90afe): names and input schemas for Google Sheets (two reads, four writes) and six Slack reads, from ToolSearch-only runs, and the top-level shape of one real Slack search and channel read with every value masked by code. A second masked Slack read, meant to show the text layout inside the result strings, was refused by the auto-mode check; not worked around, and no Sheets read was made. About $0.28 on the Claude login.
+**Why:** The back end cannot see connector tools; the owner asked it whether the house can read a Google Sheet.
+**Open:** The back end learns the remaining shapes from its piece's first run through `core.connector.read`. Whether the owner wants the architect to run masked test reads of their data at a role's request at all.
+**Owner said:** nothing new to the architect.
