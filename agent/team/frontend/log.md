@@ -376,3 +376,8 @@
 - Open: owner to confirm the switch fixes the computer.
 - 2026-12-11: lab posts (.c1 .post) exempt from Cyber card background (Paper bubbles were dark text on dark).
 - 2026-12-11: standalone .top padding-top .25rem → 1rem (title was inside iOS top-edge blur).
+
+## 2026-12-12 — owl chat from any page; CDB step symbols
+- Did: header .chat-top (base.html, all pages but Home) opens .pa-chat sheet (app.js): last 30 messages from GET api/active, sends via POST api/active/say, polls every 20 s while open, drafts point to Home. CDB step drawings (apps/cdb/pages/_steps.html, step_icon macro by type, families litho/dep/etch/cut/meas coloured) landed in resource commit 1671c8e.
+- Why: owner asked for both.
+- Open: draft cards are not drawn in the sheet; confirm them on Home.
