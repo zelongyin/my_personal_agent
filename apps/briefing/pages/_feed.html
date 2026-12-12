@@ -263,3 +263,10 @@ if(b&&b.classList.contains("act")){b.classList.add("act-hidden");if(k){k.setAttr
     <p class="pd-st" id="rz-st" aria-live="polite"></p>
   </form>
 </dialog>
+{# Painted as the page loads, before any script (owner, 2026-12-11: the posts took a second while the Board and chat
+   buttons were there at once): this phone's last drawn cards and the posts button go onto the lab now; feed.js adopts
+   them, and redraws only if the posts changed. #}
+<script>(function(){try{var L=localStorage;if(L.getItem("pa.feed")!=="1"||L.getItem("pa.active")!=="1")return;var h=L.getItem("pa.feed.html");if(!h)return}catch(e){return}
+var c=document.querySelector(".c1"),f=document.getElementById("feed"),l=document.getElementById("feed-list");if(!c||!f||!l||getComputedStyle(c).display==="none")return;
+l.innerHTML=h;c.appendChild(f);c.classList.add("feed-open");var b=document.createElement("button");b.type="button";b.className="act-feedbtn";
+b.setAttribute("aria-pressed","true");b.setAttribute("aria-label","Hide the posts");b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.6"/><rect x="4" y="13.5" width="16" height="7" rx="1.6"/><path d="M7.5 7h6M7.5 17h4"/></svg>';c.appendChild(b)})();</script>

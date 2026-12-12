@@ -144,7 +144,8 @@
   }
   // Cards are rebuilt only when what they show changed: a rebuild makes every picture load and decode again, which froze
   // the lab for a moment each time the posts opened or the app came back (owner, 2026-12-04). Otherwise only the ages move.
-  var drawn = "";
+  // the cards _feed.html painted from this phone's last copy before any script ran stand, unless the posts changed
+  var drawn = list.children.length ? (ls("pa.feed.sig") || "") : "";
   function sig(ps) {
     return JSON.stringify(ps.map(function (p) { return [p.id, p.headline, p.teaser || p.text, p.pic, p.comments, verdict(p), p.pushed, p.cleared, p.chart && p.chart.closes && p.chart.closes.length, (p.sources || []).length]; }));
   }
@@ -169,6 +170,8 @@
     list.innerHTML = "";
     posts.forEach(function (p) { list.appendChild(card(p, seen)); });
     empty.hidden = posts.length > 0;
+    // kept for the next open, painted by _feed.html as the page loads (the posts took a second, owner 2026-12-11)
+    try { localStorage.setItem("pa.feed.html", list.innerHTML.replace(/ unseen/g, "")); localStorage.setItem("pa.feed.sig", s2); } catch (e) { /* full */ }
     fresh = posts.filter(function (p) { return newest(p) > seen && !p.pinned && !p.mine; }).length;
     st.textContent = fresh ? fresh + " new" : "";
     mark();
@@ -199,10 +202,13 @@
     if (panelBtn || !scene || !html.classList.contains("pa-active")) return;
     var chat = scene.querySelector(":scope>.brief.act"); if (!chat) return;
     scene.appendChild(feed);
-    panelBtn = document.createElement("button");
-    panelBtn.type = "button"; panelBtn.className = "act-feedbtn"; panelBtn.setAttribute("aria-pressed", "false");
-    panelBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.6"/><rect x="4" y="13.5" width="16" height="7" rx="1.6"/><path d="M7.5 7h6M7.5 17h4"/></svg>';
-    scene.appendChild(panelBtn);
+    panelBtn = scene.querySelector(":scope>.act-feedbtn");  // painted early by _feed.html, or made here
+    if (!panelBtn) {
+      panelBtn = document.createElement("button");
+      panelBtn.type = "button"; panelBtn.className = "act-feedbtn"; panelBtn.setAttribute("aria-pressed", "false");
+      panelBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.6"/><rect x="4" y="13.5" width="16" height="7" rx="1.6"/><path d="M7.5 7h6M7.5 17h4"/></svg>';
+      scene.appendChild(panelBtn);
+    }
     panelBtn.addEventListener("click", function () { setPanel(!panelOn); });
     scene.addEventListener("click", function (e) {  // the Board's or the chat's button: the posts step aside for it
       if (panelOn && e.target.closest(".act-boardbtn, #act-eye")) setPanel(false);
