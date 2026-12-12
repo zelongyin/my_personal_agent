@@ -31,9 +31,6 @@
   owner's yes was given in the architect's chat, the timer does the live runs, and tests fake `core.connector.read`.
 - The SOP's navigation is the document's own structure: HEADING_1 a section, HEADING_2 a tool page. Keep it that
   way; the owner edits the doc and expects the pages to follow within the hour.
-- A Docs `contentUri` expires in about half an hour, so pictures are fetched in the same minute as the read or
-  not at all. A picture is what its first bytes say it is, never what the URL or the server claims; SVG is never
-  kept because it can carry script.
 - JSON in a `<script>` tag needs every `</` escaped to `<\/`: the parser ends the element at the first `</script`.
 - Never quote the owner's document back into a committed file. A handoff about the SOP repeated an account line
   from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
