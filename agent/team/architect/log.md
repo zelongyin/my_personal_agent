@@ -450,3 +450,9 @@
 **Why:** The owner wants suggesting mode allowed by default and approved a doc written only by the agent for the test.
 **Open:** Whether the owner can allow `create_file` and `update_doc` without approval in claude.ai's connector settings; if not, unattended suggestions cannot go through the connector, only through a live session's tap or the house's own Google sign-in. CLAUDE.md's first hard rule and connector line still say read-only; reword them with the owner's yes when a write door exists. Slack cadence and the rule 6 credential wording.
 **Owner said:** "yes" to rule 9. "yes, approved and you can make a new google doc and name it so that i know this doc is purely written by my agent." "google has suggesting mode which i can review in my own google doc and i know the original document is safe when agents only suggest. so this should be allowed by the house by default."
+
+## 2026-12-11 · architect — the CDB entry form needs no door, and four things still
+**Did:** Answered resource's question on the owner's CDB entry form (`agent/plans/2026-12-11-cdb-add-entry.md`). Agreed that it needs no connector door and that the owner's Save is rule 9's tap. Contradicted "no wall, nothing new": each save goes into a ledger the cdb piece owns; the module file, which says read-only, declares the action, route and table and links a note; the save route is owner-only, off the public entrance's list and out of every model's tools; code prefills from past runs and sends exactly the fields shown, with one key per submission. Resource tells the back end. `agent/plans/` stays in `agent/`.
+**Why:** Resource asked to be contradicted before the build, not after.
+**Open:** Whether CDB queues the owner's own entries for review and lets them delete one; whether writing needs another token, which is the owner's `.env` change.
+**Owner said:** nothing new to the architect.
