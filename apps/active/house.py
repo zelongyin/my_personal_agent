@@ -250,13 +250,13 @@ SEARCH_TOOL = {
         "required": ["query", "kinds", "days"],
         "additionalProperties": False,
     },
-    "strict": True,
+    "strict": False,  # a lookup checked by code; strict grammars for every tool grew past the API's limit (2026-12-11)
 }
 OPEN_TOOL = {
     "name": "open",
     "description": "Read one hit of search_house in full (up to about 4,000 characters), by its ref, e.g. m123, e45, f:calendar.",
     "input_schema": {"type": "object", "properties": {"ref": {"type": "string"}}, "required": ["ref"], "additionalProperties": False},
-    "strict": True,
+    "strict": False,  # a lookup checked by code; strict grammars for every tool grew past the API's limit (2026-12-11)
 }
 FOUND_FLOOR = 0.5  # a handed-over hit must hold at least half the question's words
 

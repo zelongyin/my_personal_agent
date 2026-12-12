@@ -371,7 +371,9 @@ def test_ten_tools_by_kind_and_a_quarter_less_text():
     assert chat.list_tool()["input_schema"]["properties"]["what"]["enum"] == ["events", "builds", "calendar_rules", "todo"]
     look = by["settings"]["input_schema"]["properties"]
     assert "swiss" in look["style"]["enum"] and look["style"]["enum"][0] == "" and "default" in look["font"]["enum"]
-    assert all(t["strict"] and t["input_schema"]["additionalProperties"] is False for t in tools)
+    assert all(t["input_schema"]["additionalProperties"] is False for t in tools)
+    # strict for the drafting tools; settings and lookups, which code checks, are not (the API's grammar limit, 2026-12-11)
+    assert all(t["strict"] == (t["name"] not in {"settings", "list", "search_feedback"}) for t in tools)
     size = len(json.dumps(tools, ensure_ascii=False))
     assert size <= OLD_TOOL_CHARS * 0.75 + 800 + 700 + 600, size  # the plan's target, about a quarter less, plus calendar_rule (#38), todo (#43) and its edits (#46)
 
@@ -682,3 +684,17 @@ def test_the_owl_hears_at_once_when_an_event_number_is_out_of_date(tmp_path):
     assert bchat.stale_ref(c, {"action": "edit", "ref": eid}) == "" and bchat.stale_ref(c, {"action": "add", "ref": 0}) == ""
     said = bchat.stale_ref(c, {"action": "edit", "ref": 106443})
     assert said.startswith("Not drafted: there is no event #106443") and "search_house" in said
+
+
+def test_the_strict_tools_stay_under_the_apis_grammar_limit():
+    """2026-12-11: after round #13 widened the to-do tool, the API refused every answer ("The compiled grammar is too
+    large ... reduce the number of strict tools") at 13 strict tools, 8,541 characters of schema; 5,577 passes. Strict
+    is kept for the drafting tools; lookups and settings, which code checks, are not strict. Keep a margin."""
+    import json
+
+    from apps.active import house
+    from apps.briefing import chat as bchat
+
+    tools = bchat.tools_for(True, True, house.HouseReader(None, "x", dry=True))
+    size = sum(len(json.dumps(t["input_schema"])) for t in tools if t.get("strict"))
+    assert size <= 6500, f"strict tool schemas total {size} characters; make a lookup non-strict before the API refuses"

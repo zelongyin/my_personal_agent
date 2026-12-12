@@ -104,7 +104,7 @@ SETTINGS_TOOL = {
         "required": [*APPEARANCE_KEYS, "reset", "welcome", "reply"],
         "additionalProperties": False,
     },
-    "strict": True,
+    "strict": False,  # checked by the house's own code; strict grammars for every tool grew past the API's limit (2026-12-11)
 }
 SEARCH_TOOL = {
     "name": "search_items",
@@ -153,7 +153,7 @@ def list_tool(mail_rules: bool = False, reminders: bool = False) -> dict:
                          "properties": {"what": {"type": "string", "enum": what},
                                         "days": {"type": "integer", "description": "For events: how many days ahead; 0 otherwise."}},
                          "required": ["what", "days"], "additionalProperties": False},
-        "strict": True,
+        "strict": False,  # checked by the house's own code; strict grammars for every tool grew past the API's limit (2026-12-11)
     }
 
 
@@ -218,7 +218,7 @@ FEEDBACK_TOOL = {
                    "Use it when they ask what they said about something (\"what did I say about EBPG?\").",
     "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "One to three words to find, e.g. 'EBPG'."}},
                      "required": ["query"], "additionalProperties": False},
-    "strict": True,
+    "strict": False,  # checked by the house's own code; strict grammars for every tool grew past the API's limit (2026-12-11)
 }
 # Reminders: a push to the owner's phone at a time they choose (apps/active/reminders.py keeps them and sends them).
 # The chat reads the table and only drafts; the card's Save books it through POST /api/active/reminders on a tap.

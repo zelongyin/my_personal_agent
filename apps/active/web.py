@@ -34,7 +34,7 @@ TOOL = {
                    "a public date. Put no names of private people, addresses or private details in it. At most two per answer.",
     "input_schema": {"type": "object", "properties": {"question": {"type": "string", "description": "One question, under 300 characters."}},
                      "required": ["question"], "additionalProperties": False},
-    "strict": True,
+    "strict": False,  # a lookup checked by code; strict grammars for every tool grew past the API's limit (2026-12-11)
 }
 
 
