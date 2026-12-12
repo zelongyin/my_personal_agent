@@ -22,6 +22,7 @@
     var a = Math.round(+(Math.abs(x) * 1000).toPrecision(12)) / 1000;
     return (x < 0 && a ? "-" : "") + a.toFixed(3);
   }
+  function pos(v) { var x = n(v); return x == null ? String(v == null ? "" : v).trim() : r3(x); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   /* ---- the list ---- */
@@ -62,8 +63,10 @@
     var inp = el("input");
     inp.type = f.kind === "date" ? "date" : f.kind === "time" ? "time" : "text";
     if (f.kind === "num") { inp.inputMode = "decimal"; inp.autocomplete = "off"; }
-    inp.value = val || ""; inp.name = f.key; inp.setAttribute("aria-label", f.label);
+    var coord = /_[xy]$/.test(f.key);  // a stage position, in mm: always shown as xxx.xxx (owner, 2026-12-12)
+    inp.value = coord ? pos(val) : val || ""; inp.name = f.key; inp.setAttribute("aria-label", f.label);
     inp.addEventListener("input", function () { change(f.key, inp.value); });
+    if (coord) inp.addEventListener("blur", function () { var v = pos(inp.value); if (v !== inp.value) { inp.value = v; change(f.key, v); } });
     inputs[f.key] = inp;
     return inp;
   }
