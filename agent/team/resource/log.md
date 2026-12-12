@@ -512,3 +512,18 @@ while the sessions are down.
 commands that I know how to run."
 **Open** Nothing. Two things I added beyond their text: a line that the systemd timers keep running whether or
 not anyone is signed in, so a stopped hourly job is a different fault, and `systemctl list-timers` to check.
+
+## 2026-12-11 — a home for plans, and the first one
+**Did** Made `agent/plans/` the home for planning docs the owner is still working out, one file per change,
+with a README carrying their house style: short bullets, plain words, 40 lines and 12 words a bullet, split it
+if it will not fit. Wrote the first, `2026-12-11-agent-edits-google-docs.md`, and passed the design question to
+the architect.
+**Why** The owner asked for a plan doc kept "somewhere safe where future edit planning docs also go", said they
+will add details themselves, and set the length and language rules.
+**Open** The architect has both blockers: the wall refuses every write tool, deny-by-default, and nobody has
+checked whether the claude.ai Google Docs connector can write at all. Checked at Google's end rather than from
+memory: `writeControl.writeMode: SUGGEST` makes tracked suggestions, and `apps/gdocs` already reads with
+`SUGGESTIONS_INLINE`, the only mode giving indexes valid for a later batch update. The trap to design against
+is that an omitted write mode edits the document directly; `createdSuggestionIds` in Google's response is the
+check that it did not.
+**Owner said** "i think the agent need to have more write access or it will becomes obsolete overtime."

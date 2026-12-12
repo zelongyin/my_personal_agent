@@ -58,3 +58,5 @@
   (`receive_default: on`, their pick from four options); sending is allowed everywhere but waits for review.
   The owl may mute a feed too, which goes in the piece's table with a reason, never in the owner's yaml.
   `config/slack.yaml` is mine, in `feeds.yaml`'s shape; the piece and its table are the back end's.
+- Plans the owner is still working out live in `agent/plans/`, one file per change, named by start date. Their
+  rules (2026-12-11): short bullets, plain words, 40 lines and 12 words a bullet, split it if it will not fit.
