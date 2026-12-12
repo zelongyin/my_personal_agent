@@ -404,3 +404,4 @@
 - Did: scene.css hides .act-eye and section#brief.act on the lab (selector chosen so labLook skips it) and drops the chat shade; sheet backdrop rgba .58/.7 + blur 8px.
 - Why: owner: header chat looks good; hide the old chat button; more transparent.
 - Open: briefing.js still holds Home-only chat code (eye, placement); can be pruned later. cards.js serves only the fallback.
+- 2026-12-12: Beamwrite sections rotate --accent under Cyber (#bw-steps>.bw-step); cyber.js skips the HUD when h1 is hidden or empty.
