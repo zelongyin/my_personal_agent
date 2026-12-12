@@ -9,6 +9,7 @@ trigger:
   listens: []
 sources:
   google docs: {origin: outside, access: "the owner's claude.ai connector, read-only, through core/connector.py"}
+  google sheets: {origin: outside, access: "one sheet's layout and formulas, read once on the owner's own command (sheet.py), through core/connector.py"}
 goal: none
 record:
   owns: []
