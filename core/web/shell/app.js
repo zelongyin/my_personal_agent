@@ -568,19 +568,23 @@ window.paAppearance = (function () {
   window.paAvatars = { set: keep };
 })();
 
-// The owl from any page (owner, 2026-12-12: "move the agent's chat button right beside the settings, so that I can chat
-// with it at any page"): the button by the gear opens a chat sheet over the page. It reads the same chat as Home
-// (GET api/active) and writes through the same door (POST api/active/say); drafts the owl makes are confirmed on Home.
+// The owl from any page (owner, 2026-12-12: the header chat is the main way in). A sheet over the page holding the owl's
+// chat: the same conversation as Home (GET api/active), the same door (POST api/active/say), with the microphone
+// (listen.js), a photo (shrunk to a 1568 px JPEG) and the owl's drafts confirmed right here (cards.js). Rollback point:
+// git tag pre-chat-sheet-2026-12-12.
 (function () {
   const btn = document.getElementById("chat-top"); if (!btn) return;
   const root = document.body.dataset.root || "", api = root + "api/";
-  let dlg = null, log = null, q = null, send = null, lastId = 0, timer = null;
+  let dlg = null, log = null, q = null, send = null, st = null, lastId = 0, timer = null, img = null;
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function script(src) { return new Promise((ok) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = el("script"); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
   function bubble(m) {
     const who = m.role === "owner" ? "me" : m.role === "house" ? "note" : "ai";
     const li = el("li", who, m.text || "");
     if (m.id) li.dataset.id = m.id;
-    log.appendChild(li); return li;
+    log.appendChild(li);
+    if (m.drafts && window.paDraftCards) window.paDraftCards.draw(log, m);  // a draft to confirm, here
+    return li;
   }
   function pull(scroll) {
     return fetch(api + "active?after=" + lastId, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
@@ -589,44 +593,77 @@ window.paAppearance = (function () {
       if (scroll) log.scrollTop = log.scrollHeight;
     }).catch(() => {});
   }
+  function shrink(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight)), c = el("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.85)); };
+      im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("unreadable")); };
+      im.src = url;
+    });
+  }
+  function setImg(d) {
+    img = d; const a = dlg.querySelector(".pc-att");
+    a.hidden = !d; if (d) a.querySelector("img").src = d;
+    q.placeholder = d ? "Ask about the picture…" : "Ask the owl…";
+  }
   function build() {
     dlg = el("dialog", "pa-chat"); dlg.setAttribute("aria-label", "Chat with the owl");
     dlg.innerHTML = '<div class="pc-hd"><b>🦉 The owl</b><a href="' + root + 'index.html">Open Home</a><button type="button" class="pc-x" aria-label="Close">✕</button></div>' +
-      '<ol class="pc-log" aria-live="polite"></ol><form class="pc-form" autocomplete="off"><textarea class="grow" rows="1" maxlength="4000" placeholder="Ask the owl…" aria-label="Message to the owl"></textarea><button type="submit">Send</button></form>';
+      '<ol class="pc-log" aria-live="polite"></ol>' +
+      '<div class="pc-att" hidden><img alt="Picture to send"><button type="button" aria-label="Remove the picture">✕</button></div>' +
+      '<form class="pc-form" autocomplete="off">' +
+      '<label class="pc-pic" title="Add a photo"><input type="file" accept="image/*" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><span class="vh">Add a photo</span></label>' +
+      '<textarea id="pc-q" class="grow" rows="1" maxlength="4000" placeholder="Ask the owl…" aria-label="Message to the owl"></textarea>' +
+      '<button type="button" class="mic pc-mic" data-listen-for="pc-q" data-listen-status="pc-st" aria-label="Speak">🎤</button>' +
+      '<button type="submit" class="pc-send">Send</button></form><p class="pc-st" id="pc-st" role="status"></p>';
     document.body.appendChild(dlg);
-    log = dlg.querySelector(".pc-log"); q = dlg.querySelector("textarea"); send = dlg.querySelector("button[type=submit]");
+    log = dlg.querySelector(".pc-log"); q = dlg.querySelector("textarea"); send = dlg.querySelector(".pc-send"); st = dlg.querySelector(".pc-st");
     dlg.querySelector(".pc-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", () => { clearInterval(timer); timer = null; });
+    dlg.querySelector(".pc-att button").addEventListener("click", () => setImg(null));
+    const file = dlg.querySelector(".pc-pic input");
+    file.addEventListener("change", () => { const f = file.files && file.files[0]; file.value = ""; if (!f) return;
+      shrink(f).then(setImg).catch(() => { st.textContent = "Couldn’t read that picture."; }); });
+    // the microphone, wired by listen.js like Home's (hidden where the browser cannot listen)
+    script(root + "listen.js").then(() => { const mic = dlg.querySelector(".pc-mic"); if (window.paListen && window.paListen.ok) window.paListen.attach(mic); else mic.hidden = true; });
     dlg.querySelector("form").addEventListener("submit", (e) => {
-      e.preventDefault(); const text = q.value.trim(); if (!text || send.disabled) return;
-      q.value = ""; if (window.paFit) window.paFit(q);
-      const me = bubble({ role: "owner", text }), w = el("li", "ai wait", "The owl is thinking…"); log.appendChild(w); log.scrollTop = log.scrollHeight;
+      e.preventDefault(); const text = q.value.trim(); if ((!text && !img) || send.disabled) return;
+      const pic = img; q.value = ""; if (window.paFit) window.paFit(q); setImg(null); st.textContent = "";
+      const me = bubble({ role: "owner", text: text || "(a picture)" }), w = el("li", "ai wait", "The owl is thinking…"); log.appendChild(w); log.scrollTop = log.scrollHeight;
       send.disabled = true;
       fetch(api + "active/say", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
+        body: JSON.stringify({ text: text || "What do you make of this picture?", image: pic, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
         .then((x) => {
           w.remove();
-          if (!x.ok) { log.appendChild(el("li", "ai err", (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong.")); return; }
-          me.remove(); return pull(true).then(() => {
-            if (Object.keys(x.j || {}).some((k) => /_draft$/.test(k) && x.j[k] && !x.j[k].error)) {
-              const n = el("li", "note"); n.innerHTML = 'The owl made a draft for you to confirm. <a href="' + root + 'index.html">Open Home</a>'; log.appendChild(n);
-            }
+          if (!x.ok) { log.appendChild(el("li", "ai err", (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong.")); q.value = text; if (pic) setImg(pic); return; }
+          me.remove();
+          return pull(true).then(() => {
+            // a draft that failed comes only in the answer (the kept ones came with the messages above)
+            const errs = {}; Object.keys(x.j || {}).forEach((k) => { if ((/_draft(_\d)?$/.test(k) || k === "draft") && x.j[k] && x.j[k].error) errs[k] = x.j[k]; });
+            if (Object.keys(errs).length && window.paDraftCards) window.paDraftCards.fromReply(log, errs);
             if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
+            document.dispatchEvent(new CustomEvent("pa:reply", { detail: { text: x.j.reply || "" } }));
             log.scrollTop = log.scrollHeight;
           });
         })
-        .catch(() => { w.className = "ai err"; w.textContent = "No connection to the house."; })
+        .catch(() => { w.className = "ai err"; w.textContent = "No connection to the house."; q.value = text; if (pic) setImg(pic); })
         .then(() => { send.disabled = false; });
     });
   }
   btn.addEventListener("click", () => {
     if (!dlg) build();
-    if (!log.children.length) { lastId = 0; fetch(api + "active", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
-      const ms = (j && j.messages) || []; ms.slice(-30).forEach(bubble); lastId = ms.reduce((a, m) => Math.max(a, m.id || 0), 0); log.scrollTop = log.scrollHeight;
-      if (!ms.length) log.appendChild(el("li", "note", "Ask anything; the owl answers here and on Home."));
-    }).catch(() => log.appendChild(el("li", "note", "The house did not answer."))); }
+    if (!log.children.length) {
+      lastId = 0;
+      script(root + "cards.js").then(() => fetch(api + "active", { cache: "no-store" })).then((r) => r.ok ? r.json() : null).then((j) => {
+        const ms = (j && j.messages) || []; ms.slice(-30).forEach(bubble); lastId = ms.reduce((a, m) => Math.max(a, m.id || 0), 0); log.scrollTop = log.scrollHeight;
+        if (!ms.length) log.appendChild(el("li", "note", "Ask anything; the owl answers here and on Home."));
+      }).catch(() => log.appendChild(el("li", "note", "The house did not answer.")));
+    }
     dlg.showModal(); setTimeout(() => q.focus(), 50);
     if (!timer) timer = setInterval(() => pull(true), 20000);
   });

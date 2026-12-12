@@ -682,3 +682,21 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pc-form textarea{flex:1;min-width:0;min-height:2.5rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.9rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;resize:none}
 .pc-form button{min-height:2.5rem;padding:0 1rem;border:0;border-radius:.9rem;background:var(--accent);color:var(--on-acc);font:650 .9375rem/1 var(--ui);cursor:pointer}
 .pc-form button:disabled{opacity:.6}
+
+/* the sheet's photo, microphone and draft cards (app.js, cards.js) */
+.pc-att{display:flex;align-items:center;gap:.5rem;padding:.4rem .8rem 0}
+.pc-att[hidden]{display:none}
+.pc-att img{width:3.2rem;height:3.2rem;object-fit:cover;border-radius:.5rem;border:1px solid var(--line)}
+.pc-att button{all:unset;cursor:pointer;width:1.8rem;height:1.8rem;border-radius:50%;text-align:center;line-height:1.8rem;background:var(--soft);color:var(--muted)}
+.pc-pic{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:.9rem;color:var(--muted);cursor:pointer}
+.pc-pic svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.pc-mic{flex:none;width:2.5rem;height:2.5rem;padding:0;border:1px solid var(--line)!important;border-radius:.9rem!important;background:var(--bg)!important;color:var(--fg)!important}
+.pc-mic[hidden]{display:none}
+.pc-mic.listening{background:var(--bad)!important;color:#fff!important}
+.pc-st{margin:0;padding:0 .9rem .5rem;color:var(--muted);font:500 .75rem/1.35 var(--ui)}.pc-st:empty{display:none}
+.pc-log li.draft{max-width:100%;align-self:stretch;white-space:normal;border-style:dashed}
+.pc-log .bq-dh{display:block;margin-bottom:.2rem;font:700 .75rem/1.2 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.pc-log .bq-ds,.pc-log .bq-dt{margin:0 0 .3rem}.pc-log .bq-dt span{font-weight:600}
+.pc-log .ba{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem;align-items:center}
+.pc-log .ba .toggle{min-height:2.25rem;padding:0 .9rem;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer;white-space:nowrap}
+.pc-log .ba .toggle:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
