@@ -212,3 +212,9 @@
 **Why:** Owner: "let the owl send an automatic message when it created an event, like an event in the From the agent calendar".
 **Open:** no phone push, by design; add one if the owner asks.
 **Owner said:** the line above.
+
+## 2026-12-12 · construction (Remote Control session) — added events are pushed too
+**Did:** The owl's `event_written` now pushes each added or moved event ("📅 <event>", "Added to From the agent · <day, time> · place", tag `calendar-<signal id>`, opens Work, Calendar). `push.sent` files it under the day's Calendar post, like every push. Removed the short-lived `pushed=False` option from `store.notice`.
+**Why:** Owner: "Yes, phone push too."
+**Open:** none.
+**Owner said:** the line above.

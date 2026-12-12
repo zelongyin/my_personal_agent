@@ -104,9 +104,10 @@ The owl marks a post to push when you should see it within the hour, such as a m
 
 **2026-12-09, titles say the content.** A notice post's headline is what the push is about, not its sender: a mail's subject, a reminder's own words, otherwise the push title (`store._gist`). One push shows its head with the detail under it; several show "newest head, and N more" over a list. The card's label names the kind.
 
-**2026-12-12, events the house adds are told.** The owner asked that the owl tell them automatically when an event lands on From the agent. The calendar sends `event.written` (action added or moved, title, date, times, place, calendar), keyed on the `event.found` that caused it, so its origin stays the mail's (outside). The owl files it with `store.notice(..., pushed=False)` under the day's **Calendar** post: headline the event's name, line "Added to From the agent · Fri Dec 18, 18:00–19:00 · place". There's no push, and it doesn't count against the day's pushes; with the feed off it is a chat line. Events the owner adds from the page or confirms in a chat are not told, since the owner made them.
+**2026-12-12, events the house adds are told.** The owner asked that the owl tell them automatically when an event lands on From the agent. The calendar sends `event.written` (action added or moved, title, date, times, place, calendar), keyed on the `event.found` that caused it, so its origin stays the mail's (outside). The owl pushes it to the owner's phone (owner, same day: "Yes, phone push too"), titled "📅 <event>" with the line "Added to From the agent · Fri Dec 18, 18:00–19:00 · place". `push.sent` then files it under the day's **Calendar** post like any push, or as a chat line with the feed off. Events the owner adds from the page or confirms in a chat are not told, since the owner made them.
 
 ```
 mail ──event.found──▶ calendar ──writes──▶ From the agent
-                         └──event.written──▶ owl ──▶ Home feed: Calendar post
+                         └──event.written──▶ owl ──push──▶ phone
+                                                         └──push.sent──▶ Home feed: Calendar post
 ```

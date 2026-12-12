@@ -28,7 +28,7 @@ emits: {}
 listens:
   briefing.written: {mode: contained, daily_cap: 3, does: "posts today's briefing on the Home feed when the feed is on, else says it in the chat when active mode is on (signals.py)"}
   round.update: {mode: contained, daily_cap: 40, does: "says in the chat when a round with a request filed here starts and ends, and its cost"}
-  event.written: {mode: contained, daily_cap: 40, does: "tells the owner on the Home feed, under the day's Calendar post, each event the calendar added to From the agent or moved (no push)"}
+  event.written: {mode: contained, daily_cap: 40, does: "pushes each event the calendar added to From the agent or moved to the owner's phone; push.sent then files it under the day's Calendar post"}
   push.sent: {mode: contained, daily_cap: 200, does: "files every push sent to your phone under one feed post per kind per day when the feed is on, else copies it into the chat"}
 shows: [Home, the chat on the scene, Settings, Agent]
 routes:

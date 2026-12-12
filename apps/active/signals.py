@@ -103,19 +103,18 @@ def event_said(p: dict) -> tuple[str, str]:
     return f"📅 {p['title']}", " · ".join(parts)
 
 
-def event_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
-    """event.written: the calendar added an event to From the agent by itself, or moved one; the owner hears it on the
-    Home feed under today's Calendar post, no push (owner, 2026-12-12), or as a chat line with the feed off. The title and
-    place came from a mail: shown as written, as data."""
+def event_written(conn: sqlite3.Connection, sigs: list[Signal], log=print, push_send=None) -> list[Outcome]:
+    """event.written: the calendar added an event to From the agent by itself, or moved one; the owner gets a push
+    (owner, 2026-12-12: "Yes, phone push too"), and push.sent files it on the Home feed under today's Calendar post (or
+    as a chat line with the feed off), like every other push. The title and place came from a mail: shown as written."""
+    if push_send is None:
+        from core.notify import push
+        push_send = push.send
     out = []
     for s in sigs:
         title, line = event_said(s.payload)
-        if store.feed_on(conn):
-            pid, cid = store.notice(conn, f"calendar-{s.id}", title, line, pushed=False)
-            out.append(Outcome("acted", f"filed under post #{pid} as comment #{cid}", {"message_id": cid, "post_id": pid}))
-            continue
-        mid = store.add_message(conn, "house", f"{title}: {line}", model=PUSH)
-        out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
+        ok, failed = push_send(conn, title, line, url="work-calendar.html", tag=f"calendar-{s.id}", log=log)
+        out.append(Outcome("acted", f"pushed to {ok} phone(s)" + (f", {failed} failed" if failed else ""), {"delivered": ok}))
     return out
 
 

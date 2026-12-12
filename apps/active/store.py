@@ -395,25 +395,23 @@ def summarize_notice(conn: sqlite3.Connection, pid: int, kind: str, detail: str 
     conn.execute("UPDATE active_messages SET headline = ?, text = ? WHERE id = ?", (headline[:200], text, pid))
 
 
-def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True, pushed: bool = True) -> tuple[int, int]:
+def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True) -> tuple[int, int]:
     """File one push notification on the Home feed (owner, 2026-12-07): today's post for its kind gets it as a comment,
     and the post's headline and text become a summary of all of them (summarize_notice). A kind's post the owner marked
-    done starts a new one. `pushed`: False for news the house files without a push (an event it added), which leaves the
-    post out of the day's push count. Returns (post id, comment id). Every field is data, shown as written."""
+    done starts a new one. Returns (post id, comment id). Every field is data, shown as written."""
     kind = notice_kind(tag)
     label = NOTICE_KINDS.get(kind, kind.replace("_", " ").capitalize())
     day = utcnow().astimezone(tz()).date().isoformat()
     key = f"notice:{kind}:{day}"
     title, body = str(title or "").strip(), str(body or "").strip()
-    late = "" if delivered or not pushed else " (the push did not reach a phone)"
+    late = "" if delivered else " (the push did not reach a phone)"
     line = (f"{title}: {body}" if title and body else title or body) + late
     r = conn.execute("SELECT id FROM active_messages WHERE topic = ? AND model = ? AND parent_id IS NULL AND done_at IS NULL"
                      " ORDER BY id DESC LIMIT 1", (key, NOTICE)).fetchone()
     pid = int(r[0]) if r else add_message(conn, "agent", label, topic=key, model=NOTICE, headline=label)
     head, detail = _gist(kind, title, body)
     cid = add_message(conn, "house", line, parent_id=pid, model="push", headline=head[:200] or None)
-    if pushed:
-        conn.execute("UPDATE active_messages SET pushed_at = COALESCE(pushed_at, ?) WHERE id = ?", (iso(utcnow()), pid))
+    conn.execute("UPDATE active_messages SET pushed_at = COALESCE(pushed_at, ?) WHERE id = ?", (iso(utcnow()), pid))
     summarize_notice(conn, pid, kind, detail + late)
     conn.commit()
     return pid, cid
