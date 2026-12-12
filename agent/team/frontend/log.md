@@ -395,3 +395,4 @@
 - Why: owner: reactions missing; "check all the functions chat used to have"; "couldn't we just use the code we have".
 - Open: Home chat deprecation is the next step (owner's call); cards.js only serves the fallback now.
 - 2026-12-12: rateRow icons + .fb-dlg pop-outs for comment and model note (Home and header chat).
+- 2026-12-12: sheet owl avatar (absolute --owl, ::before on last of run); voice.js prefetch 2 ahead.
