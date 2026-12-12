@@ -374,3 +374,4 @@
 - Did: strip appended inside .cy-hud; research strip = id ticker; .card calmer (padding, quiet edge, muted outlet); agenda --pc cyan; html.motion-on (localStorage pa.motion, Settings Look checkbox) overrides reduced-motion rules in style-cyber.css and lab_overview.
 - Why: owner: scores touching the bar, too much pink, integrate strip with title, animations not playing on their computer (likely reduced motion).
 - Open: owner to confirm the switch fixes the computer.
+- 2026-12-11: lab posts (.c1 .post) exempt from Cyber card background (Paper bubbles were dark text on dark).
