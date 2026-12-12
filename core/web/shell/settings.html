@@ -163,11 +163,7 @@
   });
 })();
 </script>
-{% set sample = top[0] if top else (items[0] if items else none) %}
-{% if sample %}
-<h2 class="set-h set-h-out" id="s-preview">Preview: today’s top item</h2>
-{% with it = sample, public = True %}{% include "_item.html" %}{% endwith %}
-{% endif %}
+{# the old 'Preview: today's top item' left on 2026-12-11 (owner): the Look box's live preview of real pages replaces it #}
 <h2 class="set-band-h" id="b-alerts">Alerts</h2>
 <div class="set-band">
 <form class="settings" id="con-reminder">
