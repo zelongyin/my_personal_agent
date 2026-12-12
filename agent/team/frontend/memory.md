@@ -29,3 +29,4 @@
 - 2026-12-06 (round #12): app.js reports each page open to POST api/pieces/seen (use counts for Dev, Furniture, core/phases.py); keep it first-party and silent on failure.
 - apps/cdb (Chips, Lab): read-only cdb mirror; builds its own pages on its timer (not in FURNITURE_BUILDERS); token CDB_TOKEN in .env (owner's).
 - Owner, 2026-12-07: keep using the cdb token they gave (no rotation nags); owner shell commands go in one Board item (owner-commands) for batch runs.
+- Owl chat = header button sheet (app.js borrow: Home's #brief moved or fetched from index.html, scene.css chat rules retargeted by labLook). Lab no longer shows the chat (2026-12-12). Rollback tag pre-chat-sheet-2026-12-12.

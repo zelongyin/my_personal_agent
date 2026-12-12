@@ -399,3 +399,8 @@
 - 2026-12-12: week box screen-tall; all-day one line.
 - 2026-12-12: sheet labLook() retargets scene.css .c1>section.brief.act rules (+ owl-mode .c1 vars) at .pa-chat .pc-full; roll() and pickLabel() copied from scene.js; dark shade; 92dvh.
 - 2026-12-12: chat-top on Home too: moves the page's own #brief into the sheet while open, restores on close.
+
+## 2026-12-12 — old chat retired on Home
+- Did: scene.css hides .act-eye and section#brief.act on the lab (selector chosen so labLook skips it) and drops the chat shade; sheet backdrop rgba .58/.7 + blur 8px.
+- Why: owner: header chat looks good; hide the old chat button; more transparent.
+- Open: briefing.js still holds Home-only chat code (eye, placement); can be pruned later. cards.js serves only the fallback.
