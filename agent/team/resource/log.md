@@ -527,3 +527,15 @@ memory: `writeControl.writeMode: SUGGEST` makes tracked suggestions, and `apps/g
 is that an omitted write mode edits the document directly; `createdSuggestionIds` in Google's response is the
 check that it did not.
 **Owner said** "i think the agent need to have more write access or it will becomes obsolete overtime."
+
+## 2026-12-11 — the CDB entries and fab-doc sync plan
+**Did** Wrote `agent/plans/2026-12-11-cdb-entries-and-doc-sync.md` from the owner's five points, with what
+already exists against each and my warnings in the doc so they are not lost in chat. Also corrected the
+suggesting-mode plan after the architect's check, and recorded `suggestions_view` in each gdocs copy
+(a41049f) because `read_doc` takes no view-mode parameter and I had wrongly said the piece asks for it.
+**Why** The owner approved suggesting mode and handed over the next plan, asking for feedback.
+**Open** The owner's three questions in the plan. My own reading, for whoever builds it: CDB is their lab
+mate's shared database with its own review queue, so an agent write there has a higher bar than a write to
+their own doc; doc-to-CDB is extraction and the lossy direction; and two-way sync needs a rule for when both
+sides moved. I recommended one way first, CDB to doc.
+**Owner said** "the google doc suggesting mode sounds good and i'd approve it."
