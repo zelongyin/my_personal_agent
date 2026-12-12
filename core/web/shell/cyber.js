@@ -4,15 +4,38 @@
 // read or sent, and the Lab Overview, which draws its own, is left alone.
 (function () {
   if (document.documentElement.dataset.style !== "cyber" || document.querySelector(".lx")) return;
+
+  // one emblem per page (owner, 2026-12-11: "give some varieties"): the same hex frame, a different animated glyph inside
+  var HEX = '<polygon class="hex" points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5"/><circle class="ring" cx="32" cy="32" r="25"/>';
+  var G = {
+    transmon: '<g class="orb"><ellipse cx="32" cy="32" rx="22" ry="8"/><circle cx="54" cy="32" r="2"/></g><rect class="pad" x="15" y="25" width="12" height="14" rx="2"/><rect class="pad" x="37" y="25" width="12" height="14" rx="2"/><path class="jj" d="M27 32h10M32 28v8"/><circle class="core" cx="32" cy="32" r="1.8"/>',
+    radar: '<circle class="ln" cx="32" cy="32" r="16"/><circle class="ln" cx="32" cy="32" r="9"/><g class="sweep"><path class="beam" d="M32 32L32 14A18 18 0 0 1 46 21Z"/></g><circle class="blip" cx="40" cy="25" r="1.8"/><circle class="blip b2" cx="24" cy="38" r="1.5"/>',
+    atom: '<g class="spin3"><ellipse class="ln" cx="32" cy="32" rx="18" ry="6"/><ellipse class="ln" cx="32" cy="32" rx="18" ry="6" transform="rotate(60 32 32)"/><ellipse class="ln" cx="32" cy="32" rx="18" ry="6" transform="rotate(120 32 32)"/></g><circle class="core" cx="32" cy="32" r="3"/>',
+    candles: '<path class="ln" d="M14 46h36"/><g class="c1"><path class="wick" d="M20 18v28"/><rect class="up" x="17" y="24" width="6" height="14"/></g><g class="c2"><path class="wick" d="M32 14v26"/><rect class="dn" x="29" y="20" width="6" height="12"/></g><g class="c3"><path class="wick" d="M44 12v24"/><rect class="up" x="41" y="16" width="6" height="12"/></g>',
+    calendar: '<rect class="ln" x="16" y="18" width="32" height="28" rx="2"/><path class="ln" d="M16 26h32M23 14v8M41 14v8"/><rect class="today" x="35" y="31" width="7" height="7"/><path class="tick" d="M21 34h6M21 40h10"/>',
+    mail: '<rect class="ln" x="15" y="20" width="34" height="24" rx="2"/><path class="flap" d="M15 21l17 13 17-13"/><circle class="blip" cx="48" cy="20" r="3"/>',
+    gear: '<g class="spin3"><circle class="ln" cx="32" cy="32" r="9"/><path class="ln" d="M32 15v6M32 43v6M15 32h6M43 32h6M20 20l4 4M40 40l4 4M20 44l4-4M40 24l4-4"/></g><circle class="core" cx="32" cy="32" r="2.5"/>',
+    wafer: '<g class="spin3"><path class="ln" d="M32 14a18 18 0 1 1-5 .7L32 18z"/><path class="die" d="M24 24h5v5h-5zM31 24h5v5h-5zM38 24h4v5h-4zM24 31h5v5h-5zM31 31h5v5h-5zM38 31h4v5h-4zM24 38h5v4h-5zM31 38h5v4h-5z"/></g><path class="beamv" d="M32 6v26"/>',
+    fridge: '<path class="ln" d="M18 16h28M21 24h22M24 32h16M27 40h10"/><path class="flowv" d="M32 16v30"/><circle class="core" cx="32" cy="48" r="2.5"/>',
+    circuit: '<path class="ln" d="M12 40h12l5-9h9l5-12h9"/><path class="run" d="M12 40h12l5-9h9l5-12h9"/><circle class="ln" cx="12" cy="40" r="2"/><circle class="ln" cx="52" cy="19" r="2"/>',
+    terminal: '<rect class="ln" x="14" y="18" width="36" height="28" rx="2"/><path class="ln" d="M20 28l5 4-5 4"/><path class="cursor" d="M29 38h8"/>',
+    book: '<path class="ln" d="M32 20c-5-3-11-3-16-1v26c5-2 11-2 16 1 5-3 11-3 16-1V19c-5-2-11-2-16 1zM32 20v26"/><path class="tick" d="M20 26h8M20 31h8M36 26h8M36 31h8"/>',
+    pad: '<rect class="ln" x="13" y="24" width="38" height="18" rx="9"/><path class="ln" d="M22 29v8M18 33h8"/><circle class="blip" cx="41" cy="31" r="2"/><circle class="blip b2" cx="45" cy="35" r="2"/>'
+  };
+  var BY = { home: "transmon", news: "radar", research: "atom", markets: "candles", work: "calendar", settings: "gear", chips: "wafer", fridges: "fridge",
+    sop: "circuit", recipes: "circuit", feedback: "terminal", furniture: "terminal", history: "terminal", notes: "book", devices: "book", blog: "book",
+    games: "pad", board: "terminal" };
+  function logo() {
+    var tab = document.body.dataset.tab || "", k = BY[tab] || (/mailbox/.test(location.pathname) ? "mail" : "transmon");
+    if (tab === "work" && /mailbox/.test(location.pathname)) k = "mail";
+    return '<svg class="cy-logo g-' + k + '" viewBox="0 0 64 64" aria-hidden="true">' + HEX + G[k] + "</svg>";
+  }
   function run() {
     var main = document.querySelector("main"), h1 = main && main.querySelector("h1");
     if (!h1 || h1.closest(".cy-hud")) return;
     var hud = document.createElement("header"); hud.className = "cy-hud";
     hud.innerHTML = '<i class="cy-scan" aria-hidden="true"></i>' +
-      '<svg class="cy-logo" viewBox="0 0 64 64" aria-hidden="true"><polygon class="hex" points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5"/>' +
-      '<circle class="ring" cx="32" cy="32" r="25"/><g class="orb"><ellipse cx="32" cy="32" rx="22" ry="8"/><circle cx="54" cy="32" r="2"/></g>' +
-      '<rect class="pad" x="15" y="25" width="12" height="14" rx="2"/><rect class="pad" x="37" y="25" width="12" height="14" rx="2"/>' +
-      '<path class="jj" d="M27 32h10M32 28v8"/><circle class="core" cx="32" cy="32" r="1.8"/></svg>' +
+      logo() +
       '<div class="cy-tt"></div><span class="cy-clock" aria-hidden="true"></span>';
     h1.parentNode.insertBefore(hud, h1);
     var tt = hud.querySelector(".cy-tt"); tt.appendChild(h1);

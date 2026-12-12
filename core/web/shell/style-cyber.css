@@ -132,7 +132,7 @@ a{color:var(--accent)}
 .card,.post,.set-card,.wk-item,.ch-row{background:rgba(10,16,32,.86);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
   box-shadow:inset 3px 0 0 rgba(25,240,255,.55)}
 .card>.score,.row .score{font-family:var(--mono)}
-[data-score="8"] .score,[data-score="9"] .score,[data-score="10"] .score,[data-score="8"]>.score,[data-score="9"]>.score,[data-score="10"]>.score{color:var(--cy-m);text-shadow:0 0 10px rgba(255,43,214,.6)}
+
 button:not(.post-open):not(.cg-ev):not(.cg-all),.btn{font-family:var(--mono);letter-spacing:.03em}
 input,select,textarea{background:#060b16;border-color:var(--line);color:var(--fg)}
 input:focus,select:focus,textarea:focus{outline:1px solid var(--accent);box-shadow:0 0 0 3px rgba(25,240,255,.18)}
@@ -179,3 +179,31 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .card,.post,.set-card,.wk-item,.ch-row{box-shadow:inset 3px 0 0 var(--pc,#19f0ff),inset 0 0 0 1px rgba(25,240,255,.05)}
 .band-sec{border-top:1px solid color-mix(in srgb,var(--pc) 45%,transparent)!important}
 @media (prefers-reduced-motion:reduce){.cy-scan,.cy-logo *,.cy-scope svg{animation:none!important}}
+
+/* scores: outlined neon boxes, the number in its tier's colour (magenta must-read, cyan relevant, dim the rest) */
+.card>.score,.row .score{background:rgba(5,9,18,.6)!important;border:1px solid var(--line);border-radius:0!important;color:var(--muted)!important;font-family:var(--mono)!important}
+:is([data-score="4"],[data-score="5"])>.score,:is([data-score="4"],[data-score="5"]) .score{border-color:rgba(25,240,255,.35);color:rgba(25,240,255,.75)!important}
+:is([data-score="6"],[data-score="7"])>.score,:is([data-score="6"],[data-score="7"]) .score{border-color:#19f0ff;color:#19f0ff!important;text-shadow:0 0 8px rgba(25,240,255,.7)}
+:is([data-score="8"],[data-score="9"],[data-score="10"])>.score,:is([data-score="8"],[data-score="9"],[data-score="10"]) .score{border-color:#ff2bd6;color:#ff2bd6!important;
+  text-shadow:0 0 10px rgba(255,43,214,.8);box-shadow:0 0 12px rgba(255,43,214,.35),inset 0 0 10px rgba(255,43,214,.15)}
+/* the per-page emblems' glyphs */
+.cy-logo .ln{fill:none;stroke:#19f0ff;stroke-width:1.3}
+.cy-logo .sweep{transform-origin:32px 32px;animation:cy-spin 3s linear infinite}
+.cy-logo .beam{fill:rgba(61,255,154,.35);stroke:none}
+.cy-logo .blip{fill:#ff2bd6;animation:cy-pulse 1.4s ease-in-out infinite}.cy-logo .b2{animation-delay:.7s}
+.cy-logo .spin3{transform-origin:32px 32px;animation:cy-spin 9s linear infinite}
+.cy-logo .wick{stroke:#d9f7ff;stroke-width:1}
+.cy-logo .up{fill:#3dff9a}.cy-logo .dn{fill:#ff3d5a}
+.cy-logo .c1,.cy-logo .c2,.cy-logo .c3{animation:cy-bob 2.4s ease-in-out infinite}.cy-logo .c2{animation-delay:.4s}.cy-logo .c3{animation-delay:.8s}
+@keyframes cy-bob{50%{transform:translateY(-2px)}}
+.cy-logo .today{fill:#ff2bd6;animation:cy-pulse 1.6s ease-in-out infinite}
+.cy-logo .tick{stroke:rgba(217,247,255,.6);stroke-width:1.2}
+.cy-logo .flap{fill:none;stroke:#ff2bd6;stroke-width:1.3}
+.cy-logo .die{fill:rgba(255,43,214,.45)}
+.cy-logo .beamv{stroke:#f5ff3b;stroke-width:1;animation:cy-sway 2.4s ease-in-out infinite alternate}
+@keyframes cy-sway{from{transform:translateX(-8px)}to{transform:translateX(8px)}}
+.cy-logo .flowv{fill:none;stroke:#19f0ff;stroke-width:1.6;stroke-dasharray:2 7;animation:cy-flow 1.2s linear infinite}
+@keyframes cy-flow{to{stroke-dashoffset:-18}}
+.cy-logo .run{fill:none;stroke:#f5ff3b;stroke-width:2;stroke-dasharray:5 120;animation:cy-run 2.2s linear infinite}
+@keyframes cy-run{to{stroke-dashoffset:-125}}
+.cy-logo .cursor{stroke:#3dff9a;stroke-width:2;animation:cy-pulse 1s steps(1) infinite}
