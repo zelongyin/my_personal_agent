@@ -1,5 +1,5 @@
 name: beamwrite
-title: Beam writes
+title: Beamwrite
 site_build: true                         # core/web/build.py finds this piece's builder
 schedule: null                           # no clock: the owner fills it in at the tool
 pages:

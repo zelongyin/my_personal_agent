@@ -1,6 +1,6 @@
 ---
 name: beamwrite
-title: Beam writes
+title: Beamwrite
 purpose: Keep the owner's EBPG beam-write log and work out the sheet's alignment sums as they type.
 status: standard
 phase: trial
@@ -8,7 +8,7 @@ trigger:
   clock: none
   listens: []
 sources:
-  the owner: {origin: owner, access: "the four-step form on Lab, Beam writes (tailnet only)"}
+  the owner: {origin: owner, access: "the four-step form, from the CDB page's Beamwrite button (tailnet only)"}
   lab sheet copy: {origin: outside, access: "data/sheets/ats-ebpg-beamwrites-2024-2025.json, the Docs piece's copy, brought in once by load.py"}
 goal: none
 record:
@@ -24,14 +24,14 @@ routes:
   - POST /api/beamwrite/writes/{wid}/delete
 emits: {}
 listens: {}
-shows: [Lab, Beam writes]
+shows: [Lab, CDB, Beamwrite]
 notes: [wiki/notes/beam-writes.md]
 budget: {run_cost_cap_usd: 0}
 flow:
   - wait: "The owner fills in a write at the tool, step by step: setup, optical alignment, find chip in SEM, write"
   - code: "Works out the chip center and width, the corner's offset from optical to SEM, and where each mark should be in the SEM"
   - save: "Keeps each field a moment after it is typed, in the house's own log"
-  - show: "Lists the writes newest first on Lab, with Copy last to start from the previous setup"
+  - show: "Lists the writes newest first, opened from the CDB page, with Copy last to start from the previous setup"
 ---
 
 ## What it is for

@@ -1,4 +1,4 @@
-"""The Beam writes page on Lab: one page; the list and the four-step form are drawn by beamwrite.js from the API,
+"""The Beamwrite page, opened from the CDB page's Beamwrite button (owner, 2026-12-12): one page; the list and the four-step form are drawn by beamwrite.js from the API,
 with the fields and steps put in the page from fields.py."""
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.loader.searchpath.insert(0, str(HERE / "pages"))
     schema = json.dumps({"steps": STEPS, "marks": MARKS}, ensure_ascii=False).replace("</", "<\\/")
     out = [web_build.write(priv / "beamwrite.html", e.get_template("beamwrite.html").render(
-        public=False, tab="beamwrite", section="lab", root="", archived=False, sections=None, day=None,
+        public=False, tab="chips", section="lab", root="", archived=False, sections=None, day=None,
         build_id=dt.datetime.now(ZoneInfo(s.tz)).strftime("%Y%m%d%H%M%S"), schema=schema))]
     for name in ASSETS:
         out.append(web_build.write(priv / name, (HERE / "static" / name).read_text(encoding="utf-8")))

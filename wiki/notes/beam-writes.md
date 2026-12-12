@@ -1,6 +1,6 @@
-# Beam writes
+# Beamwrite
 
-The EBPG beam-write log on Lab (`apps/beamwrite`), asked for by the owner on 2026-12-12: the lab's sheet "ATS EBPG
+The EBPG beam-write log, opened from the Beamwrite button on the CDB page (owner, 2026-12-12) (`apps/beamwrite`), asked for by the owner on 2026-12-12: the lab's sheet "ATS EBPG
 Beamwrites 2024-2025", rebuilt as a phone form that does the sheet's sums as you type.
 
 ```

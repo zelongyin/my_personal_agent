@@ -1,4 +1,4 @@
-/* Beam writes (apps/beamwrite): the list, and one write in four steps that does the lab sheet's sums as you type.
+/* Beamwrite (apps/beamwrite): the list, and one write in four steps that does the lab sheet's sums as you type.
    Every field saves itself a moment after you stop typing. The sums mirror fields.py `calc` (tests hold that one to
    the sheet's own values): center = (TL + BR) / 2, width = |TL - BR|, delta = corner SEM - corner optical, and each
    mark's expected SEM position = its optical position + delta. */
@@ -7,7 +7,7 @@
   var S = JSON.parse(document.getElementById("bw-schema").textContent), MARKS = S.marks;
   var list = document.getElementById("bw-list"), edit = document.getElementById("bw-edit"), bar = document.getElementById("bw-bar");
   var steps = document.getElementById("bw-steps"), head = document.getElementById("bw-head"), said = document.getElementById("bw-said");
-  var from = document.getElementById("bw-from");
+  var from = document.getElementById("bw-from"), crumb = document.getElementById("bw-crumb");
   var cur = null, pending = {}, timer = 0, inputs = {}, outs = {};
 
   function say(t, bad, undo) {
@@ -26,7 +26,7 @@
 
   /* ---- the list ---- */
   function showList() {
-    cur = null; edit.hidden = true; list.hidden = false; bar.hidden = false;
+    cur = null; edit.hidden = true; list.hidden = false; bar.hidden = false; crumb.hidden = false;
     fetch(api).then(j).then(function (d) {
       list.textContent = "";
       if (!d.writes.length) { list.append(el("li", "empty", "No writes yet. Tap New.")); return; }
@@ -41,12 +41,12 @@
   }
 
   /* ---- one write ---- */
-  function field(f, val) {
-    var wrap = el("label", "bw-f bw-" + f.kind), lab = el("span", "bw-l", f.label + (f.unit ? " (" + f.unit + ")" : "")), inp;
-    wrap.append(lab);
+  // how many of the three columns a field takes: the rest sit three to a row, so more fits on a phone screen
+  var SPAN = { date: 2, pattern: 3, quadrant: 2, corner: 2, fill: 2, height_um: 2, mark_type: 1, notes: 3, tilt: 1 };
+  function control(f, val) {
     if (f.kind === "choice" || f.kind === "yesno") {
       var opts = f.kind === "yesno" ? ["Yes", "No"] : f.choices, seg = el("span", "bw-seg");
-      wrap = el("div", "bw-f bw-" + f.kind); wrap.append(lab);
+      seg.setAttribute("role", "group"); seg.setAttribute("aria-label", f.label);
       opts.forEach(function (o) {
         var b = el("button", "bw-o", o); b.type = "button"; b.setAttribute("aria-pressed", String(val === o));
         b.onclick = function () {
@@ -56,48 +56,61 @@
         };
         seg.append(b);
       });
-      wrap.append(seg); inputs[f.key] = { seg: seg, get value() { var p = seg.querySelector("[aria-pressed=true]"); return p ? p.textContent : ""; } };
-      return wrap;
+      inputs[f.key] = { seg: seg, get value() { var p = seg.querySelector("[aria-pressed=true]"); return p ? p.textContent : ""; } };
+      return seg;
     }
-    inp = el("input");
+    var inp = el("input");
     inp.type = f.kind === "date" ? "date" : f.kind === "time" ? "time" : "text";
     if (f.kind === "num") { inp.inputMode = "decimal"; inp.autocomplete = "off"; }
-    inp.value = val || ""; inp.name = f.key;
+    inp.value = val || ""; inp.name = f.key; inp.setAttribute("aria-label", f.label);
     inp.addEventListener("input", function () { change(f.key, inp.value); });
-    inputs[f.key] = inp; wrap.append(inp);
+    inputs[f.key] = inp;
+    return inp;
+  }
+  function field(f, val) {
+    var wrap = el(f.kind === "choice" || f.kind === "yesno" ? "div" : "label", "bw-f bw-" + f.kind);
+    wrap.style.gridColumn = "span " + (SPAN[f.key] || 1);
+    wrap.append(el("span", "bw-l", f.label + (f.unit ? " (" + f.unit + ")" : "")), control(f, val));
     return wrap;
   }
-  function out(key, label) { var p = el("p", "bw-out"); p.append(el("span", "bw-l", label), el("output")); outs[key] = p.lastChild; return p; }
-  function grid(cls) { return el("div", "bw-grid " + (cls || "")); }
+  function outCell(key) { var o = el("output", "bw-v", "—"); outs[key] = o; return o; }
 
   function draw(w) {
     cur = w; inputs = {}; outs = {}; steps.textContent = "";
     head.textContent = (w.fields.pattern || "New write") + " · " + (w.fields.date || w.day || "");
     from.hidden = !w.copied_label; from.textContent = w.copied_label ? "Copied from " + w.copied_label : "";
     S.steps.forEach(function (s, i) {
-      var d = el("details", "bw-step"), sum = el("summary"); d.dataset.step = s.key;
+      var d = el("details", "bw-step"), sum = el("summary"), byKey = {}; d.dataset.step = s.key;
       sum.append(el("span", "bw-n", String(i + 1)), el("span", "bw-t", s.title), el("span", "bw-c"));
       d.append(sum);
-      var g = grid(), byKey = {};
       s.fields.forEach(function (f) { byKey[f.key] = f; });
-      function put(keys, cls) { var gg = grid(cls); keys.forEach(function (k) { gg.append(field(byKey[k], w.fields[k])); }); d.append(gg); }
+      function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); d.append(g); return g; }
+      // one line per point: its name, then x and y; a computed line shows the sums in the same columns
+      function pts(title, rows) {
+        var t = el("div", "bw-pts");
+        t.append(el("span", "bw-ph", title), el("span", "bw-ph", "x"), el("span", "bw-ph", "y"));
+        rows.forEach(function (r) {
+          t.append(el("span", "bw-pl" + (r.length === 2 ? " res" : ""), r[0]));
+          if (r.length === 3) t.append(control(byKey[r[1]], w.fields[r[1]]), control(byKey[r[2]], w.fields[r[2]]));
+          else t.append(outCell(r[1] + "_x"), outCell(r[1] + "_y"));
+        });
+        d.append(t);
+      }
+      function marks(prefix) { return MARKS.map(function (m) { var k = prefix + m.toLowerCase(); return [m + " mark", k + "_x", k + "_y"]; }); }
       if (s.key === "optical") {
-        put(["tl_x", "tl_y", "br_x", "br_y"], "two");
-        var o1 = grid("two res"); o1.append(out("center", "Center x, y"), out("width", "Width x, y")); d.append(o1);
-        put(["mark_type", "corner"]); put(["corner_x", "corner_y"], "two");
-        d.append(el("p", "bw-sub", "Marks, optical"));
-        put(MARKS.reduce(function (a, m) { return a.concat(["m" + m.toLowerCase() + "_x", "m" + m.toLowerCase() + "_y"]); }, []), "two");
+        pts("Chip", [["TL", "tl_x", "tl_y"], ["BR", "br_x", "br_y"], ["Center", "center"], ["Width", "width"]]);
+        put(["mark_type", "corner"]);
+        pts("Optical", [["Corner", "corner_x", "corner_y"]].concat(marks("m")));
       } else if (s.key === "sem") {
-        put(["pumping", "transferred"], "two"); put(["corner_sem_x", "corner_sem_y"], "two");
-        var o2 = grid("res"); o2.append(out("delta", "Δ = SEM − optical (x, y)")); d.append(o2);
-        var go = el("div", "bw-go"); go.append(el("p", "bw-sub", "Go to (expected SEM position)"));
-        MARKS.forEach(function (m) { go.append(out("a" + m.toLowerCase(), m + " mark")); }); d.append(go);
-        d.append(el("p", "bw-sub", "Marks, found in SEM"));
-        put(MARKS.reduce(function (a, m) { return a.concat(["s" + m.toLowerCase() + "_x", "s" + m.toLowerCase() + "_y"]); }, []), "two");
+        put(["pumping", "transferred"]);
+        pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
+        pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }));
+        pts("Found", marks("s"));
       } else if (s.key === "write") {
-        put(["start", "end"], "two"); var o3 = grid("res"); o3.append(out("duration", "Duration")); d.append(o3); put(["notes"]);
+        var g = put(["start", "end"]), dur = el("div", "bw-f");
+        dur.append(el("span", "bw-l", "Duration"), outCell("duration")); g.append(dur); put(["notes"]);
       } else {
-        s.fields.forEach(function (f) { g.append(field(f, w.fields[f.key])); }); d.append(g);
+        put(s.fields.map(function (f) { return f.key; }));
       }
       steps.append(d);
     });
@@ -124,11 +137,9 @@
         if (inputs["s" + k + "_" + a]) inputs["s" + k + "_" + a].placeholder = c["a" + k + "_" + a] != null ? "≈ " + r3(c["a" + k + "_" + a]) : "";
       });
     });
-    function pair(k) { return c[k + "_x"] != null || c[k + "_y"] != null ? r3(c[k + "_x"]) + ", " + r3(c[k + "_y"]) : "—"; }
-    if (outs.center) { outs.center.textContent = pair("center"); outs.width.textContent = pair("width"); }
-    if (outs.delta) outs.delta.textContent = pair("delta");
-    MARKS.forEach(function (m) { var o = outs["a" + m.toLowerCase()]; if (o) o.textContent = pair("a" + m.toLowerCase()); });
-    if (outs.duration) outs.duration.textContent = mins(val("start"), val("end"));
+    Object.keys(outs).forEach(function (k) {
+      outs[k].textContent = k === "duration" ? mins(val("start"), val("end")) : c[k] == null ? "—" : r3(c[k]);
+    });
     Array.prototype.forEach.call(steps.children, function (d) {
       var s = S.steps.find(function (x) { return x.key === d.dataset.step; });
       var have = s.fields.filter(function (f) { return val(f.key); }).length;
@@ -157,7 +168,7 @@
   function open(id, push) {
     flush();
     fetch(api + "/" + id).then(j).then(function (w) {
-      list.hidden = true; bar.hidden = true; edit.hidden = false; say("");
+      list.hidden = true; bar.hidden = true; crumb.hidden = true; edit.hidden = false; say("");
       if (push) history.pushState({ id: id }, "", "beamwrite.html?id=" + id);
       draw(w); window.scrollTo(0, 0);
     }).catch(function (e) { say("That write did not open: " + e.message, true); showList(); });
@@ -165,7 +176,7 @@
   function create(copy) {
     post(api, copy ? { copy_from: "last" } : {}).then(function (w) {
       history.pushState({ id: w.id }, "", "beamwrite.html?id=" + w.id);
-      list.hidden = true; bar.hidden = true; edit.hidden = false; draw(w); say(copy ? "Copied the setup of the last write." : "");
+      list.hidden = true; bar.hidden = true; crumb.hidden = true; edit.hidden = false; draw(w); say(copy ? "Copied the setup of the last write." : "");
     }).catch(function (e) { say("Not made: " + e.message, true); });
   }
   document.getElementById("bw-new").onclick = function () { create(false); };
