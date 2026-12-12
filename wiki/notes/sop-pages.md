@@ -122,6 +122,15 @@ under the width is left alone, a rewrite is kept only when it is actually smalle
 re-encoded. The site's copy of a picture follows its source now rather than merely filling a gap, and a
 picture the source no longer has is removed from the site.
 
+## One thing the copy records without using
+
+Each copy notes which suggestion view Google returned, today `SUGGESTIONS_INLINE` on all three documents.
+Nothing here reads it. `read_doc` takes no view-mode parameter, so it is Google's own default rather than
+something the piece asks for, and it is written down because only that view returns text indexes valid for a
+later `batchUpdate`. If the agent is ever to suggest an edit back into a document, that is the assumption the
+edit would rest on, and a change in Google's default would otherwise be found by a wrong edit rather than by
+reading a file.
+
 ## When the copy fails
 
 A copy is refused, rather than written, when the document is not the one named in `config/gdocs.yaml`, when its JSON is outside the size range, or when it has no body. The last good copy stays on the page and the failure is written above it with its time. Yesterday's SOP beats half of today's, and a procedure that silently truncates is worse than one that is a day old.

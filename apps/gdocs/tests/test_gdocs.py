@@ -664,3 +664,13 @@ def test_the_site_follows_a_picture_that_changed_and_drops_one_that_went(tmp_pat
     priv = build_site(tmp_path)
     assert priv.joinpath("img", "kix.1.jpg").stat().st_size == 43   # the site followed it, not just filled a gap
     assert not (priv / "img" / "gone.jpg").exists()
+
+
+def test_the_copy_records_which_suggestion_view_google_returned(tmp_path):
+    """read_doc takes no view-mode parameter, so this is Google's default. Only SUGGESTIONS_INLINE returns
+    indexes valid for a later batchUpdate, which suggesting an edit would need, so a change must be visible."""
+    doc_with = {**SMALL, "suggestionsViewMode": "SUGGESTIONS_INLINE"}
+    meta = gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(doc_with))
+    assert meta["suggestions_view"] == "SUGGESTIONS_INLINE"
+    plain = gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(SMALL))
+    assert plain["suggestions_view"] == ""          # absent is recorded as absent, never guessed

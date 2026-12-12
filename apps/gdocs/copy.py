@@ -260,6 +260,11 @@ def write(slug: str, doc: dict, raw: str, images: dict[str, str], skipped: list[
         "tool": READ_DOC, "cost_usd": round(float(getattr(got, "cost_usd", 0.0)), 6),
         "tokens_in": int(getattr(got, "tokens_in", 0)), "tokens_out": int(getattr(got, "tokens_out", 0)),
         "images": images, "skipped": skipped,
+        # Which suggestion view Google returned. `read_doc` has no view-mode parameter, so this is Google's
+        # own default and not something the piece asks for. It matters because only SUGGESTIONS_INLINE gives
+        # indexes valid for a later batchUpdate, which a write of suggested edits would need. Recorded so a
+        # change in that default is visible here rather than silently wrong later.
+        "suggestions_view": str(doc.get("suggestionsViewMode") or ""),
         "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
         # rule 8: what is written because of a read keeps the label of where the read came from
         "source": {"origin": "outside", "via": "claude.ai Google Docs connector, core/connector.py"},
