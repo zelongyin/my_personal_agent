@@ -731,3 +731,18 @@ that ensures there's a solution? Can you make it like real 3D bottles… The cur
 **Open** Nothing. Worth keeping, and worth not repeating: "every position reached backwards can be poured
 back" sounded like a proof and was not one. A guarantee about a game is cheap to check — a solver over a few
 hundred deals would have caught it the day it was written, which is what the tests now do on every run.
+
+## 2026-12-12 — bottles redrawn from the owner's reference, and the colours measured
+**Did** Three things the owner asked for in one go. The bottles are now one small SVG each on a 44x112
+grid — lipped neck, shoulders, dished base, sticker outline and ink line, all from one shared path, taken
+from the game they sent. Two units of one colour are drawn as a single block, because they are one body of
+liquid. And the palette was replaced: the old one had a burnt orange and a red 5.1 apart in OKLab and three
+greens; the new ten run round the hue wheel with a lightness that pushes each off its neighbours, closest
+pair 17.2 on a light page, 15.9 on dark, measured with the dataviz validator over every pair.
+**Why** The owner sent a screenshot of the bottle style they want, and: "make sure colors have high
+contrast against each other. I just saw too greenish colors that are hard to distinguish from. Same color
+next to each other appear continuously."
+**Open** Nothing. Worth keeping: the validator's all-pairs mode is the one that matters for a game, since
+any two bottles can end up side by side; its default only checks neighbours in the list and passed a
+palette with two near-identical reds. Colour blindness it still fails, and cannot not: with ten colours,
+red and green are 2 apart for a deuteranope however they are chosen.

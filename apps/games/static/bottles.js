@@ -8,7 +8,9 @@
 (function (global) {
   "use strict";
 
-  var COLOURS = ["amber", "rose", "teal", "violet", "lime", "sky", "coral", "plum", "moss", "slate"];
+  // Ordered so that an easy game takes the most separated colours first and the near ones come last. The
+  // hexes live in games.css; the smallest distance between any two of them is measured there.
+  var COLOURS = ["red", "cyan", "gold", "indigo", "green", "pink", "blue", "orange", "jade", "magenta"];
 
   function Game(opts) {
     opts = opts || {};
@@ -232,50 +234,86 @@
 
     function tell(t) { say.textContent = t || ""; }
 
+    /* The drawing. One bottle is one small SVG on a fixed 44x112 grid — a lipped neck, shoulders, a
+       straight body and a dished base — so the shape holds at any size. The liquid is clipped to that
+       silhouette, the white sticker outline and the ink line are drawn over it, and a highlight runs down
+       the glass. The liquid stops below the shoulder, as in every game of this kind: the neck stays clear. */
+    var VB_W = 44, VB_H = 112, RATIO = VB_H / VB_W;
+    var SHAPE = "M16 7V19c0 5-9.5 10-9.5 22v57c0 6.5 4 9.5 8.5 9.5h14c4.5 0 8.5-3 8.5-9.5V41c0-12-9.5-17-9.5-22V7Z";
+    var LIQ_TOP = 33, LIQ_BOT = 105;
+    var SHINE = "M12.9 48c0-8.6 2.5-12.8 4.1-14.6v52.4c-2.7-1-4.1-3.9-4.1-8.7Z";
+
     /* How the board is laid out: an easy level is one row, and the harder ones stack up to three, which is
        what the owner asked for (2026-12-12). The rows are chosen by how many bottles there are, not by how
-       much room is left, so a wide screen gets the same shape as a phone instead of one long line. If the
-       bottles would come out too thin to tap at that shape, another row is taken, three at most. */
+       much room is left, so a wide screen gets the same shape as a phone instead of one long line. A bottle
+       keeps its proportions, so the board is fitted to the shorter of the width and the height it has. */
     function fit(n) {
       var wide = board.clientWidth || 340;
+      var tall = Math.max(170, (window.innerHeight || 700) - 300);
       var want = n <= 6 ? 1 : n <= 10 ? 2 : 3;
       for (var rows = want; rows <= 3; rows++) {
         var per = Math.ceil(n / rows);
-        var gap = rows === 1 ? 8.8 : 7.2;                 // px between bottles, tighter once it wraps
-        var w = (wide - (per - 1) * gap) / per;
+        var gap = rows === 1 ? 10 : 8;                    // px between bottles, tighter once it wraps
+        var w = Math.min((wide - (per - 1) * gap) / per, ((tall - (rows - 1) * gap) / rows) / RATIO, 54);
         if (w >= 24 || rows === 3) {
-          w = Math.max(18, Math.min(46, Math.floor(w)));
+          w = Math.max(17, Math.floor(w));
           board.style.setProperty("--bo-w", w + "px");
+          board.style.setProperty("--bo-h", Math.round(w * RATIO) + "px");
           board.style.setProperty("--bo-gap", gap + "px");
-          board.style.setProperty("--bo-h", (rows === 1 ? 128 : rows === 2 ? 112 : 96) + "px");
           // the board is held to one row's width, so the bottles wrap where they are meant to and every
           // row, the short last one included, stays centred
-          board.style.setProperty("--bo-max", Math.ceil(per * w + (per - 1) * gap + 8) + "px");
+          // + the board's own padding, or the last bottle of a row wraps and the rows come out short
+          board.style.setProperty("--bo-max", Math.ceil(per * w + (per - 1) * gap + 18) + "px");
           return;
         }
       }
     }
 
+    /* Two units of one colour sitting on each other are one body of liquid, and are drawn as one block with
+       no line between them (owner, 2026-12-12). */
+    function runs(b) {
+      var out = [];
+      for (var k = 0; k < b.length; k++) {
+        if (out.length && out[out.length - 1].colour === b[k]) out[out.length - 1].n++;
+        else out.push({ colour: b[k], at: k, n: 1 });
+      }
+      return out;
+    }
+
+    function trim(x) { return Math.round(x * 100) / 100; }
+
+    function bottle(b) {
+      var unit = (LIQ_BOT - LIQ_TOP) / game.depth, parts = [], list = runs(b);
+      list.forEach(function (r, idx) {
+        var y = LIQ_BOT - (r.at + r.n) * unit;
+        parts.push('<rect class="bo-liq c-' + r.colour + '" x="0" y="' + trim(y) +
+                   '" width="' + VB_W + '" height="' + trim(r.n * unit) + '"/>');
+        if (idx === list.length - 1)
+          parts.push('<ellipse class="bo-face c-' + r.colour + '" cx="' + (VB_W / 2) + '" cy="' + trim(y) +
+                     '" rx="16" ry="2.8"/>');
+      });
+      return '<svg class="bo-svg" viewBox="0 0 ' + VB_W + ' ' + VB_H + '" aria-hidden="true">' +
+        '<path class="bo-pane" d="' + SHAPE + '"/>' +
+        '<g clip-path="url(#bo-clip)">' + parts.join("") + '</g>' +
+        '<path class="bo-halo" d="' + SHAPE + '"/>' +
+        '<path class="bo-edge" d="' + SHAPE + '"/>' +
+        '<path class="bo-shine" d="' + SHINE + '"/>' +
+        '<rect class="bo-halo" x="12.4" y="1" width="19.2" height="9" rx="3.8"/>' +
+        '<rect class="bo-lip" x="12.4" y="1" width="19.2" height="9" rx="3.8"/>' +
+        '</svg>';
+    }
+
     function draw() {
       fit(game.bottles.length);
-      board.textContent = "";
+      board.innerHTML = '<svg class="bo-defs" width="0" height="0" aria-hidden="true"><defs>' +
+        '<clipPath id="bo-clip"><path d="' + SHAPE + '"/></clipPath></defs></svg>';
       el.classList.toggle("bo-won", game.won());
       game.bottles.forEach(function (b, i) {
         var slot = document.createElement("button");
         slot.type = "button";
         slot.className = "bo-bottle" + (held === i ? " held" : "") + (game.done(i) ? " done" : "");
         slot.setAttribute("aria-label", describe(b, i));
-        var glass = document.createElement("span");
-        glass.className = "bo-glass";
-        b.forEach(function (c, k) {
-          var unit = document.createElement("span");
-          // the topmost slice gets the curved surface, the bottom one the rounded base
-          unit.className = "bo-unit c-" + c + (k === b.length - 1 ? " top" : "") + (k === 0 ? " foot" : "");
-          unit.style.height = (100 / game.depth) + "%";
-          unit.style.bottom = (k * 100 / game.depth) + "%";
-          glass.appendChild(unit);
-        });
-        slot.appendChild(glass);
+        slot.innerHTML = bottle(b);
         slot.addEventListener("click", function () { tap(i); });
         board.appendChild(slot);
       });

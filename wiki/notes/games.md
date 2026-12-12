@@ -56,34 +56,38 @@ this directly, along with the pour rules, the run moving together and undo resto
 
 ## The drawing
 
-The bottles are CSS, not canvas, and they are drawn as cylinders rather than as coloured boxes (owner, 12
-December: "make it like real 3D bottles"). What does the work is that every part is lit from the same place,
-up and to the left:
+Each bottle is one small SVG on a fixed 44 x 112 grid: a lipped neck, shoulders, a straight body and a
+dished base, taken from the shape the owner sent on 12 December. The silhouette is one path, used three
+times — as the clip for the liquid, as a thick pale stroke (the sticker outline) and as a thin dark one
+(the ink line) — so the outline always follows the glass exactly and the liquid never leaks past it. A
+single `<clipPath>` is shared by every bottle on the board, since they all draw on the same grid.
 
-- the glass is one gradient across its width — dark edge, bright band at a third across, soft shade to the
-  right — with an inset ring for the thickness of the wall and a second inset for the rim light on the right;
-- the mouth is an open ellipse, dark inside, with a bright near edge;
-- a soft blurred highlight runs the length of the glass, over the liquid;
-- each unit of liquid repeats the same across-the-width shading, so a band curves instead of lying flat,
-  and carries a thin shadow where it meets the band below;
-- the topmost band gets an elliptical surface that straddles the line, rising above it at the front and
-  sitting below at the back, which is what tells the eye the bottle is round;
-- the lowest band is rounded into the dish of the base, and each bottle casts a blurred ellipse of a shadow.
+The liquid stops below the shoulder, as in every game of this kind: the neck stays clear however full the
+bottle is. Each band is a flat rectangle of its colour, the topmost one wearing a lighter ellipse where it
+meets the air, and a soft highlight runs down the left of the glass over everything.
 
-The liquid colour is set as `color`, not `background`, so each of those parts mixes its own shade from it
-with `color-mix`. A held bottle lifts and tilts, and its shadow spreads.
+**Two units of one colour are drawn as one block.** They are one body of liquid, and a line between them
+read as a boundary that was not there (owner, 12 December). `runs()` groups the bottle into stretches of
+one colour before drawing, which is also what the eye needs when deciding whether a pour is worth making.
 
-The board's shape comes from how many bottles there are, not from how much room is left: up to six is one
-row, up to ten is two, and more is three, which is what the hardest level looks like. `fit()` sets the bottle
-width, the gap, the height and the board's own width as custom properties, so every row stays centred and a
-wide screen gets the same shape as a phone instead of one long line. If the bottles would come out too thin
-to tap, it takes another row, three at most, and they never go below 18px wide.
+A bottle keeps its proportions, so the board is fitted to the shorter of the width and the height it has,
+and the board itself is held to one row's width — its own padding included, or the last bottle of each row
+wraps and the rows come out short. Up to six bottles is one row, up to ten is two, more is three.
 
 ## Colour
 
-The liquids use the house's own chart hues, light and dark, which were already measured against every style
-in both schemes. Ten are defined and ten is Fiendish's count, so no two bottles ever share a colour.
+Ten colours, and they are chosen for distance from each other rather than from the house palette, because
+colour is the whole puzzle here. The old set was measured with the dataviz skill's validator across every
+pair, not only neighbours, and it was bad: the closest two, a burnt orange and a red, were **5.1 apart** in
+OKLab, and three of the ten were greens. That is what the owner could not tell apart.
 
-Colour is the whole puzzle here, which is worth saying plainly: this one game cannot be played without
-telling the colours apart, and no shape or label stands in for them. A player who cannot would need a
-different encoding, which nothing here provides.
+The set now runs red, orange, gold, green, jade, cyan, blue, indigo, magenta, pink — ten hue families round
+the wheel, each given a lightness that pushes it away from its neighbours, so the three in the green-to-cyan
+stretch come out as a dark green, a mid jade and a pale cyan. The closest pair is **17.2 apart** on a light
+page and **15.9** on a dark one, both above the validator's floor of 15. `COLOURS` is ordered so the easy
+levels take the most separated ones first.
+
+What the validator still fails is colour blindness, and it cannot be fixed by choosing better colours: with
+ten colours on the board, red and green land 2 apart for a deuteranope whatever else is done. Worth saying
+plainly: this one game cannot be played without telling the colours apart, and no shape or label stands in
+for them. A player who cannot would need a different encoding, which nothing here provides.

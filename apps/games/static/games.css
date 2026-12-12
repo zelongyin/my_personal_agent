@@ -91,76 +91,30 @@ html.g-open,html.g-open body{overflow:hidden}
 .bo-bar button:disabled{opacity:.45;cursor:default}
 .bo-stat{font:500 .8125rem/1 var(--ui);color:var(--muted)}
 .bo-stat b{color:var(--fg);font-variant-numeric:tabular-nums}
-.bo-board{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;
-  gap:var(--bo-gap,1.1rem) var(--bo-gap,.55rem);min-height:9rem;padding:1rem .2rem .4rem;
-  max-width:var(--bo-max,none);margin-inline:auto;perspective:900px}
-.bo-bottle{flex:0 0 auto;width:var(--bo-w,2.9rem);height:var(--bo-h,8rem);padding:0;border:0;cursor:pointer;
+.bo-board{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;
+  gap:var(--bo-gap,.7rem);min-height:9rem;padding:1rem .4rem .7rem;
+  max-width:var(--bo-max,none);margin-inline:auto}
+.bo-defs{position:absolute;width:0;height:0;pointer-events:none}
+.bo-bottle{flex:0 0 auto;width:var(--bo-w,2.9rem);height:var(--bo-h,7.4rem);padding:0;border:0;cursor:pointer;
   background:none;-webkit-tap-highlight-color:transparent;position:relative;
   transition:transform .16s ease}
-/* The glass, drawn as a cylinder: the light runs down the left, the shade down the right, the mouth is an
-   open ellipse and the base is a dish. Everything here is one element and two pseudo-elements, so a board
-   of fourteen bottles still redraws in a frame. */
-.bo-glass{position:relative;display:block;width:100%;height:100%;overflow:hidden;
-  border-radius:46% 46% 44% 44% / 7% 7% 17% 17%;
-  background:linear-gradient(90deg,
-    color-mix(in oklab,var(--fg) 15%,transparent) 0 3%,
-    color-mix(in oklab,var(--fg) 5%,transparent) 13%,
-    color-mix(in oklab,#fff 42%,transparent) 30%,
-    color-mix(in oklab,var(--fg) 2%,transparent) 50%,
-    color-mix(in oklab,var(--fg) 6%,transparent) 74%,
-    color-mix(in oklab,var(--fg) 18%,transparent) 100%);
-  box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--fg) 20%,transparent),
-             inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
-             inset 0 -.55rem .8rem -.45rem color-mix(in oklab,var(--fg) 30%,transparent)}
-/* the mouth: an ellipse you look into, dark inside, bright on its near edge */
-.bo-glass::before{content:"";position:absolute;left:4%;right:4%;top:1px;height:calc(var(--bo-w,2.9rem)*.28);z-index:4;
-  pointer-events:none;border-radius:50%;
-  background:linear-gradient(180deg,color-mix(in oklab,var(--fg) 30%,transparent),
-                                    color-mix(in oklab,var(--fg) 8%,transparent));
-  box-shadow:0 .055rem 0 color-mix(in oklab,#fff 60%,transparent)}
-/* the length of light down the glass, over whatever is behind it */
-.bo-glass::after{content:"";position:absolute;top:7%;bottom:11%;left:13%;width:14%;z-index:3;
-  pointer-events:none;border-radius:50%;
-  background:linear-gradient(180deg,color-mix(in oklab,#fff 60%,transparent),
-                                    color-mix(in oklab,#fff 12%,transparent) 50%,transparent);
-  filter:blur(1px)}
-/* One unit of liquid. Its colour is `color`, so each part can be mixed from it: the band itself, the lighter
-   surface on top of the topmost one, and the line where two colours meet. */
-.bo-unit{position:absolute;left:0;right:0;display:block;background-color:currentColor;
-  background-image:linear-gradient(90deg,
-    color-mix(in oklab,#000 34%,transparent) 0 2%,
-    color-mix(in oklab,#000 15%,transparent) 12%,
-    color-mix(in oklab,#fff 34%,transparent) 30%,
-    color-mix(in oklab,#fff 8%,transparent) 46%,
-    color-mix(in oklab,#000 6%,transparent) 64%,
-    color-mix(in oklab,#000 24%,transparent) 90%,
-    color-mix(in oklab,#000 38%,transparent) 100%)}
-/* where this band meets the one under it */
-.bo-unit::before{content:"";position:absolute;left:0;right:0;top:0;height:.18rem;
-  background:linear-gradient(180deg,color-mix(in oklab,#000 26%,transparent),transparent)}
-/* the surface of the liquid, seen as an ellipse from above: it straddles the line, so the near edge rises
-   above it and the far edge sits below, which is what tells the eye the bottle is round */
-.bo-unit.top::after{content:"";position:absolute;left:0;right:0;height:calc(var(--bo-w,2.9rem)*.3);
-  top:calc(var(--bo-w,2.9rem)*-.15);border-radius:50%;
-  background:radial-gradient(60% 150% at 34% 30%,
-      color-mix(in oklab,currentColor 56%,#fff),
-      color-mix(in oklab,currentColor 86%,#fff) 60%,
-      color-mix(in oklab,currentColor 80%,#000) 100%);
-  box-shadow:0 .06rem .14rem color-mix(in oklab,#000 26%,transparent)}
-.bo-unit.top::before{display:none}
-.bo-unit.foot{border-radius:0 0 44% 44% / 0 0 20% 20%}
-/* what the bottle stands on. ::before, so it is painted under the glass rather than over it. */
-.bo-bottle::before{content:"";position:absolute;left:7%;right:7%;bottom:-.26rem;height:.4rem;
-  border-radius:50%;background:color-mix(in oklab,var(--fg) 28%,transparent);filter:blur(2.5px)}
-/* picked up */
-.bo-bottle.held{transform:translateY(-.9rem) rotate(-6deg)}
-.bo-bottle.held .bo-glass{box-shadow:inset 0 0 0 1.5px var(--accent),
-  inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
-  0 .7rem .8rem -.35rem color-mix(in oklab,var(--fg) 34%,transparent)}
-.bo-bottle.held::before{filter:blur(4px);opacity:.6}
-.bo-bottle.done .bo-glass{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ok,#1a7f4b) 70%,transparent),
-  inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
-  inset 0 -.55rem .8rem -.45rem color-mix(in oklab,var(--fg) 30%,transparent)}
+.bo-svg{display:block;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 .16rem .2rem color-mix(in oklab,var(--fg) 24%,transparent))}
+/* the empty glass, then the sticker outline and the ink line over whatever is inside it */
+.bo-pane{fill:color-mix(in oklab,var(--fg) 7%,transparent)}
+.bo-halo{fill:none;stroke:color-mix(in oklab,var(--card,#fff) 90%,transparent);stroke-width:3.4;
+  stroke-linejoin:round}
+.bo-edge{fill:none;stroke:color-mix(in oklab,var(--fg) 32%,transparent);stroke-width:1.3;stroke-linejoin:round}
+.bo-lip{fill:color-mix(in oklab,var(--fg) 11%,transparent);
+  stroke:color-mix(in oklab,var(--fg) 32%,transparent);stroke-width:1.3}
+.bo-shine{fill:color-mix(in oklab,#fff 62%,transparent)}
+/* the liquid: a flat block of its colour, with a lighter ellipse where it meets the air */
+.bo-liq{fill:currentColor}
+.bo-face{fill:color-mix(in oklab,currentColor 58%,#fff)}
+/* picked up, and finished */
+.bo-bottle.held{transform:translateY(-.9rem) rotate(-5deg)}
+.bo-bottle.held .bo-edge{stroke:var(--accent);stroke-width:2}
+.bo-bottle.done .bo-edge{stroke:color-mix(in oklab,var(--ok,#1a7f4b) 85%,transparent);stroke-width:1.9}
 .bo-bottle:disabled{cursor:default}
 .bo-say{min-height:1.2rem;margin:.2rem 0 0}
 .bo-won .bo-bottle{animation:bo-cheer .6s ease}
@@ -169,11 +123,19 @@ html.g-open,html.g-open body{overflow:hidden}
   .bo-won .bo-bottle{animation:none}
   .bo-bottle{transition:none}
 }
-.c-amber{color:#c24a18}.c-rose{color:#c0537a}.c-teal{color:#0f8a5f}.c-violet{color:#6250d6}
-.c-lime{color:#55611a}.c-sky{color:#2a78d6}.c-coral{color:#cf3433}.c-plum{color:#7a452c}
-.c-moss{color:#008300}.c-slate{color:#3f4a57}
-@media (prefers-color-scheme: dark){
-  .c-amber{color:#d95926}.c-rose{color:#d55181}.c-teal{color:#199e70}.c-violet{color:#9085e9}
-  .c-lime{color:#b4c267}.c-sky{color:#3987e5}.c-coral{color:#e66767}.c-plum{color:#d79c7e}
-  .c-moss{color:#36b036}.c-slate{color:#a9b6c6}
-}
+/* The liquids. Ten colours, and colour is the whole puzzle, so they are chosen for distance from each
+   other rather than for the house palette: the closest two of the ten are 17.2 apart in OKLab (the old set
+   had two reds 5.1 apart, which is what the owner could not tell apart on 2026-12-12). Measured with the
+   dataviz skill's validator, all pairs, not only neighbours. */
+/* the light page's ten; on a dark page, lifted and re-measured there: the closest two are 15.9 apart */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bo-red:#c42000;--bo-orange:#e58100;--bo-gold:#ffd43b;--bo-green:#1a8d00;--bo-jade:#00b292;
+  --bo-cyan:#5fe0ff;--bo-blue:#458fff;--bo-indigo:#6246df;--bo-magenta:#c13ec1;--bo-pink:#ff95d2}}
+:root[data-theme=dark]{
+  --bo-red:#c42000;--bo-orange:#e58100;--bo-gold:#ffd43b;--bo-green:#1a8d00;--bo-jade:#00b292;
+  --bo-cyan:#5fe0ff;--bo-blue:#458fff;--bo-indigo:#6246df;--bo-magenta:#c13ec1;--bo-pink:#ff95d2}
+.c-red{color:var(--bo-red,#b91600)}.c-orange{color:var(--bo-orange,#d67000)}
+.c-gold{color:var(--bo-gold,#f4b600)}.c-green{color:var(--bo-green,#147900)}
+.c-jade{color:var(--bo-jade,#00a789)}.c-cyan{color:var(--bo-cyan,#00d9f5)}
+.c-blue{color:var(--bo-blue,#2f83ff)}.c-indigo{color:var(--bo-indigo,#4e28c4)}
+.c-magenta{color:var(--bo-magenta,#ba37ba)}.c-pink{color:var(--bo-pink,#ffa1d6)}
