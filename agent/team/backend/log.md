@@ -565,3 +565,9 @@
 **Why:** Owner: "Had an error, can you let the agents see" (the Send-off edit of #106443).
 **Open:** the round cannot touch Google: after deploy the owner should retry the Send-off edit (a fresh draft) and check the calendar shows 17:30–20:30 at the Alpine Inn. If it fails again, the card now says why.
 **Owner said:** the line above.
+
+## 2026-12-11 · back end ("261114 back end 2"): the owl's answers failed after round #13
+**Did:** Every owl answer since ~22:00 failed with HTTP 400 "compiled grammar is too large": round #13 (#46) widened the todo tool and 13 strict tools reached 8,541 schema characters. Settings, list, search_feedback and the owl's search_house/open/ask_web are now strict False (code checks them); the seven drafting tools stay strict (5,577). One real call on Sonnet and Opus passed (~$0.03, not in the ledger). A test caps the strict total at 6,500. pa-api restarted; pa-public and pa-voice need the owner's restart. Construction told.
+**Why:** the owner's screenshot of "the model could not be reached: BadRequestError".
+**Open:** the owner restarts pa-public (same code) and pa-voice (priority).
+**Owner said:** (a screenshot)
