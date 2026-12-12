@@ -206,3 +206,9 @@
 **Why:** Owner: "to-do items. you should have the access to edit stuff … i think the agent chat should be able to do many things in general."
 **Open:** the owner also asked where else the chat should have access; not answered in code. Candidates for an Ideas card: editing the owner's notes, Board replies, feed sources (pause/unpause). Matching is plain substring on the item's words.
 **Owner said:** the line above.
+
+## 2026-12-12 · construction (Remote Control session) — the owl tells the owner what the calendar added
+**Did:** New signal `event.written` (core/signals.py), sent by the calendar's event.found handler for each event it adds to From the agent or moves. Key is the cause, so the origin stays the mail's (outside), hop 1. The owl's listener files it under the day's **Calendar** notice post (`store.notice(..., pushed=False)`: no push, not counted in pushes_today), headline the event name, line "Added to From the agent · Fri Dec 18, 18:00–19:00 · place"; with the feed off it is a chat line. Both module files declare it; design note in wiki/notes/home-feed.md. The handler's parameter was renamed to `sigs` so `signals.send` matches the furniture check.
+**Why:** Owner: "let the owl send an automatic message when it created an event, like an event in the From the agent calendar".
+**Open:** no phone push, by design; add one if the owner asks.
+**Owner said:** the line above.

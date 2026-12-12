@@ -52,6 +52,19 @@ class EventFound(BaseModel):
     calendar: str = Field(default="", max_length=100)  # the sender's wish; the calendar keeps to its own contained one
 
 
+class EventWritten(BaseModel):
+    """The calendar put an event on its contained calendar by itself (added, or moved by a newer mail), so a piece that
+    talks to the owner can tell them (owner, 2026-12-12). Title and place may quote outside text (a mail's)."""
+    action: str = Field(pattern=r"^(added|moved)$")
+    title: str = Field(min_length=1, max_length=200)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start: str = Field(default="", pattern=r"^(\d{2}:\d{2})?$")
+    end: str = Field(default="", pattern=r"^(\d{2}:\d{2})?$")
+    location: str = Field(default="", max_length=300)
+    calendar: str = Field(default="", max_length=100)
+    google_id: str = Field(default="", max_length=200)
+
+
 class Link(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
     title: str = Field(default="", max_length=500)
@@ -113,6 +126,7 @@ class PushSent(BaseModel):
 
 KINDS: dict[str, type[BaseModel]] = {
     "event.found": EventFound,
+    "event.written": EventWritten,
     "links.found": LinksFound,
     "page.written": PageWritten,
     "briefing.written": BriefingWritten,

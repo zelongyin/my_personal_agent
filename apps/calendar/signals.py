@@ -15,6 +15,7 @@ import re
 import sqlite3
 from zoneinfo import ZoneInfo
 
+from core import signals
 from core.config import settings
 from core.signals import Outcome, Signal
 
@@ -71,7 +72,7 @@ def moved(conn: sqlite3.Connection, ev: dict, tz: ZoneInfo, calendar: str) -> sq
     return hits[0] if len(hits) == 1 else None
 
 
-def on_event_found(conn: sqlite3.Connection, signals: list[Signal], log=print) -> list[Outcome]:
+def on_event_found(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
     from . import store
     cfg = store.load_cfg()
     calendar = str(cfg.get("contained_calendar") or DEFAULT_CONTAINED)
@@ -79,7 +80,7 @@ def on_event_found(conn: sqlite3.Connection, signals: list[Signal], log=print) -
     today = dt.datetime.now(tz).date().isoformat()
     out: list[Outcome] = []
     stop = ""
-    for s in signals:
+    for s in sigs:
         ev = s.payload
         if stop:
             out.append(Outcome("retry", stop))
@@ -114,6 +115,11 @@ def on_event_found(conn: sqlite3.Connection, signals: list[Signal], log=print) -
             log(f"  events: “{ev['title'][:50]}” not written: {msg}")
             out.append(Outcome("refused", f"refused: {msg}"[:300]))
             continue
+        tell = {"action": "moved" if old is not None else "added", "title": (old["summary"] if old is not None else res["title"]) or ev["title"],
+                "date": res["date"], "start": res["start"], "end": res["end"], "location": ev["location"], "calendar": calendar,
+                "google_id": (old["href"] if old is not None else res.get("id")) or ""}
+        signals.send(conn, "event.written", tell, sender="calendar", origin="house", record=f"event_writes:{tell['google_id']}",
+             key=f"event.written:{s.id}", cause=s)  # the owl tells the owner (owner, 2026-12-12); origin follows the mail's
         if old is not None:
             log(f"  events: “{ev['title'][:50]}” moved to {res['date']} {res['start']} (a newer mail)")
             out.append(Outcome("acted", f"moved from {old['start_utc']}", {"google_id": old["href"] or "", "calendar": calendar, "moved": True}))

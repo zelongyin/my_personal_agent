@@ -225,7 +225,7 @@ OWNER_POST = "owner-post"  # model of a post the owner wrote on the feed (owner,
 NOTICE = "notice"  # model of a post that gathers one kind of push notification for one day; each push is a comment under it
 FEED_ONLY = ("briefing", NOTICE)  # with the feed on, these are posts only, never chat lines (owner, 2026-12-07)
 NOTICE_KINDS = {"mail": "Priority mail", "construction": "Construction", "build": "Construction", "round": "Construction",
-                "reminder": "Reminders"}
+                "reminder": "Reminders", "calendar": "Calendar"}
 IS_POST = "(m.role = 'agent' OR (m.role = 'owner' AND m.model = 'owner-post'))"
 
 
@@ -395,23 +395,26 @@ def summarize_notice(conn: sqlite3.Connection, pid: int, kind: str, detail: str 
     conn.execute("UPDATE active_messages SET headline = ?, text = ? WHERE id = ?", (headline[:200], text, pid))
 
 
-def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True) -> tuple[int, int]:
+def notice(conn: sqlite3.Connection, tag: str, title: str, body: str, delivered: bool = True, pushed: bool = True) -> tuple[int, int]:
     """File one push notification on the Home feed (owner, 2026-12-07): today's post for its kind gets it as a comment,
     and the post's headline and text become a summary of all of them (summarize_notice). A kind's post the owner marked
-    done starts a new one. Returns (post id, comment id). Every field is data, shown as written."""
+    done starts a new one. `pushed`: False for news the house files without a push (an event it added), which leaves the
+    post out of the day's push count. Returns (post id, comment id). Every field is data, shown as written."""
     kind = notice_kind(tag)
     label = NOTICE_KINDS.get(kind, kind.replace("_", " ").capitalize())
     day = utcnow().astimezone(tz()).date().isoformat()
     key = f"notice:{kind}:{day}"
     title, body = str(title or "").strip(), str(body or "").strip()
-    line = (f"{title}: {body}" if title and body else title or body) + ("" if delivered else " (the push did not reach a phone)")
+    late = "" if delivered or not pushed else " (the push did not reach a phone)"
+    line = (f"{title}: {body}" if title and body else title or body) + late
     r = conn.execute("SELECT id FROM active_messages WHERE topic = ? AND model = ? AND parent_id IS NULL AND done_at IS NULL"
                      " ORDER BY id DESC LIMIT 1", (key, NOTICE)).fetchone()
     pid = int(r[0]) if r else add_message(conn, "agent", label, topic=key, model=NOTICE, headline=label)
     head, detail = _gist(kind, title, body)
     cid = add_message(conn, "house", line, parent_id=pid, model="push", headline=head[:200] or None)
-    conn.execute("UPDATE active_messages SET pushed_at = COALESCE(pushed_at, ?) WHERE id = ?", (iso(utcnow()), pid))
-    summarize_notice(conn, pid, kind, detail + ("" if delivered else " (the push did not reach a phone)"))
+    if pushed:
+        conn.execute("UPDATE active_messages SET pushed_at = COALESCE(pushed_at, ?) WHERE id = ?", (iso(utcnow()), pid))
+    summarize_notice(conn, pid, kind, detail + late)
     conn.commit()
     return pid, cid
 

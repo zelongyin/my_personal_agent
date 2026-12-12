@@ -101,3 +101,12 @@ The owl marks a post to push when you should see it within the hour, such as a m
 - 2026-12-04: a queued ticket or reply is answered when its round is deployed or fails (construction's `deployed` status, e6e789f).
 
 **2026-12-07, notifications and the briefing move to the feed.** The owner: stop sending the daily brief and notifications to the chat; send them to the posts, with similar notifications gathered, the post a summary and the details as follow-ups. With the feed on (kv `active.feed`): every push the house sends is filed by `store.notice()` under one post per kind per local day (kind from the push's tag: mail, construction, reminder…; labels Priority mail, Construction, Reminders), each push a house comment in its thread; the post's headline counts them ("Priority mail: 3 today") and its text lists the latest five. A gathered post rises with its newest push and turns unseen again. A kind the owner marked Done starts a fresh post. The morning briefing is a post every day, mode on or off. Neither reaches the chat (`store.FEED_ONLY`). Build-round updates stay in the chat, since they answer requests filed there. With the feed off, nothing changes.
+
+**2026-12-09, titles say the content.** A notice post's headline is what the push is about, not its sender: a mail's subject, a reminder's own words, otherwise the push title (`store._gist`). One push shows its head with the detail under it; several show "newest head, and N more" over a list. The card's label names the kind.
+
+**2026-12-12, events the house adds are told.** The owner asked that the owl tell them automatically when an event lands on From the agent. The calendar sends `event.written` (action added or moved, title, date, times, place, calendar), keyed on the `event.found` that caused it, so its origin stays the mail's (outside). The owl files it with `store.notice(..., pushed=False)` under the day's **Calendar** post: headline the event's name, line "Added to From the agent · Fri Dec 18, 18:00–19:00 · place". There's no push, and it doesn't count against the day's pushes; with the feed off it is a chat line. Events the owner adds from the page or confirms in a chat are not told, since the owner made them.
+
+```
+mail ──event.found──▶ calendar ──writes──▶ From the agent
+                         └──event.written──▶ owl ──▶ Home feed: Calendar post
+```

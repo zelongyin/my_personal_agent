@@ -335,3 +335,19 @@ def test_the_owls_card_keeps_how_it_finds_its_event_through_the_route(conn):
     assert body["location"] == "Alpine Inn, 3915 Alpine Rd, Portola Valley" and out["start"] == "17:30" and out["end"] == "20:30"
     row = conn.execute("SELECT summary, all_day, location FROM events WHERE id = ?", (eid,)).fetchone()
     assert tuple(row) == ("Send-off for Yun, Pau and Nelson", 0, "Alpine Inn, 3915 Alpine Rd, Portola Valley")
+
+
+def test_an_event_heard_from_mail_tells_the_owl_it_was_added(conn, monkeypatch):
+    import json
+
+    from apps.calendar import signals as csig
+    from core import signals
+    monkeypatch.setattr(write, "writable", lambda client: {"From the agent": "fta-id"})
+    day = (dt.datetime.now(LA).date() + dt.timedelta(days=5)).isoformat()
+    ev = {"title": "Cleanroom winter closure", "date": day, "start": "18:00", "end": "19:00", "location": "Spilker", "description": ""}
+    signals.send(conn, "event.found", ev, sender="mailbox", origin="outside", key="m1")
+    signals.deliver(conn, handlers={("calendar", "event.found"): csig.on_event_found}, log=lambda *_: None)
+    row = conn.execute("SELECT payload, origin, hop FROM signals WHERE kind = 'event.written'").fetchone()
+    p = json.loads(row["payload"])
+    assert (p["action"], p["title"], p["date"], p["start"], p["calendar"]) == ("added", "Cleanroom winter closure", day, "18:00", "From the agent")
+    assert row["origin"] == "outside" and row["hop"] == 1  # the mail's words keep the mail's label (constitution rule 8)

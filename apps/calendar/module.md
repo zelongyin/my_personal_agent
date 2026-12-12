@@ -34,11 +34,13 @@ routes:
   - POST /api/calendar/event/remove
   - POST /api/calendar/event/restore/{write_id}
   - POST /api/calendar/mark
-emits: {}
+emits:
+  event.written: {origin: "outside (the mail's)", key: "the event.found signal", to: "the owl, which tells the owner on the Home feed"}
 listens:
   event.found: {mode: contained, daily_cap: 30, does: "skips past and known events, writes the rest to From the agent (signals.py)"}
 shows: [Work, Calendar]
 budget: {run_cost_cap_usd: 0.05}
+notes: [wiki/notes/home-feed.md]  # event.written: the owl tells the owner what it added
 flow:
   - fetch: "Reads iCloud, Google and three Stanford feeds, from yesterday to two weeks ahead"
   - code: "Expands repeating events and leaves out calendars you excluded"

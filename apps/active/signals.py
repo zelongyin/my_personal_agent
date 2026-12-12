@@ -92,4 +92,32 @@ def push_sent(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[O
     return out
 
 
-HANDLERS = {"briefing.written": briefing_written, "round.update": round_update, "push.sent": push_sent}
+def event_said(p: dict) -> tuple[str, str]:
+    """The title and line for an event the calendar put on its own calendar: the event's name, then what happened and
+    when, in the owner's words for days ("Fri Dec 18, 18:00–19:00"). Code-written from the payload's fields."""
+    import datetime as dt
+    day = dt.date.fromisoformat(p["date"])
+    when = day.strftime("%a %b ") + str(day.day) + (f", {p['start']}" + (f"–{p['end']}" if p.get("end") else "") if p.get("start") else ", all day")
+    verb = "Moved on" if p.get("action") == "moved" else "Added to"
+    parts = [f"{verb} {p.get('calendar') or 'your calendar'}", when] + ([p["location"]] if p.get("location") else [])
+    return f"📅 {p['title']}", " · ".join(parts)
+
+
+def event_written(conn: sqlite3.Connection, sigs: list[Signal], log=print) -> list[Outcome]:
+    """event.written: the calendar added an event to From the agent by itself, or moved one; the owner hears it on the
+    Home feed under today's Calendar post, no push (owner, 2026-12-12), or as a chat line with the feed off. The title and
+    place came from a mail: shown as written, as data."""
+    out = []
+    for s in sigs:
+        title, line = event_said(s.payload)
+        if store.feed_on(conn):
+            pid, cid = store.notice(conn, f"calendar-{s.id}", title, line, pushed=False)
+            out.append(Outcome("acted", f"filed under post #{pid} as comment #{cid}", {"message_id": cid, "post_id": pid}))
+            continue
+        mid = store.add_message(conn, "house", f"{title}: {line}", model=PUSH)
+        out.append(Outcome("acted", f"posted as message #{mid}", {"message_id": mid}))
+    return out
+
+
+HANDLERS = {"briefing.written": briefing_written, "round.update": round_update, "push.sent": push_sent,
+            "event.written": event_written}

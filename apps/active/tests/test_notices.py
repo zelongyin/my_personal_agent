@@ -89,3 +89,17 @@ def test_with_the_feed_off_pushes_stay_chat_lines(conn):
 
 def test_kinds_come_from_tags():
     assert [store.notice_kind(t) for t in ("mail-11602", "construction", "reminder-7", "", "round_3")] == ["mail", "construction", "reminder", "house", "round"]
+
+
+def test_an_event_the_calendar_added_is_told_on_the_feed_without_a_push(conn):
+    from apps.active import signals as asig
+    from core.signals import Signal
+    p = {"action": "added", "title": "Cleanroom winter closure", "date": "2026-12-18", "start": "18:00", "end": "19:00",
+         "location": "Spilker", "calendar": "From the agent", "google_id": "g1"}
+    s = Signal(id=9, kind="event.written", payload=p, sender="calendar", origin="outside", record="", key="k", hop=1, created_at="")
+    [o] = asig.event_written(conn, [s])
+    assert o.status == "acted"
+    [post] = store.feed(conn)
+    assert post["notice_label"] == "Calendar" and post["headline"] == "Cleanroom winter closure"
+    assert post["text"] == "Added to From the agent · Fri Dec 18, 18:00–19:00 · Spilker"
+    assert not post["pushed"] and store.pushes_today(conn) == 0  # news, not a push: it leaves the owl's push budget alone
