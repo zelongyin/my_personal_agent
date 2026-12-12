@@ -590,3 +590,14 @@ ones. `GET /api/v1/ops?format=anthropic` even returns ready-made tool definition
 cdb tools, which nothing here does.
 **Owner said** "i think this are implemented in cdb so we don't need to write them?" and "no way to quit
 images when i open then in fab docs (click empty space to close)".
+
+## 2026-12-11 — the Circuit Fab run sheet, and today's date on the + form
+**Did** Added "(Zelong) Circuit Fab Process" to `config/gdocs.yaml` as `kind: runsheet`, and made Lab, Recipes
+show run sheets under their own heading above the tool recipes. `apps/wiki/content.runsheets()` reads the
+config file; no gdocs code is imported. Told the wiki and front-end roles, whose files I touched. The CDB "+"
+form now opens with today's date filled in.
+**Why** The owner: put the doc "in recipe page, but separate from tool recipes (the 2 ox-gen ones), this one
+is a run sheet", and "for CDB '+' can you make the date automatically today when open?"
+**Open** The copy itself waits for the gdocs timer, the only thing allowed a connector read. If the title is
+not exactly "(Zelong) Circuit Fab Process" the copy is refused and the page says so, which is the designed
+behaviour; worth a glance after the next hourly run.
