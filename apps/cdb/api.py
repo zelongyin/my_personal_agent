@@ -31,6 +31,10 @@ def client(token: str, timeout: float = 30.0, transport=None) -> httpx.Client:
         "User-Agent": USER_AGENT, "Accept": "application/json", "Authorization": f"Bearer {token}"})
 
 
+class CdbRefused(RuntimeError):
+    """cdb said no, and said why. Its words are worth more than the status code."""
+
+
 def _call(http: httpx.Client, method: str, url: str, **kw) -> dict:
     for attempt in range(3):  # cdb answers 429 when asked too fast: wait, then go slower (its own rule)
         r = http.request(method, url, **kw)
@@ -39,7 +43,15 @@ def _call(http: httpx.Client, method: str, url: str, **kw) -> dict:
         time.sleep(5 * (attempt + 1))
     if r.status_code == 401:
         raise PermissionError("cdb refused the token (401): it may have expired; make a new one in cdb, ⋯ → API tokens")
-    r.raise_for_status()
+    if r.status_code >= 400:
+        # cdb says why in the body ({"error": ...}); raise_for_status alone threw that away and left the page
+        # saying only "400 Bad Request", which told the owner nothing (2026-12-12)
+        why = ""
+        try:
+            why = str((r.json() or {}).get("error") or "")
+        except ValueError:
+            why = (r.text or "")[:200]
+        raise CdbRefused(f"cdb refused it ({r.status_code}): {why}" if why else f"cdb answered {r.status_code}")
     return r.json()
 
 
@@ -183,6 +195,13 @@ def templates(http: httpx.Client, base: str, project: str = "") -> list[dict]:
                     "notes": str(t.get("notes") or ""), "uses": int(t.get("uses") or 0)})
     out.sort(key=lambda t: (-t["uses"], t["name"].lower()))
     return out
+
+
+def drop_blanks(fields: dict) -> dict:
+    """Fields the owner left empty are left out, not sent as "". cdb picks `location` and `tool` from its own
+    catalogue, so an empty string is an invalid value and the whole entry is refused: the owner's first real
+    entry was lost that way (2026-12-12)."""
+    return {k: v for k, v in (fields or {}).items() if str(v).strip()}
 
 
 def write_entry(http: httpx.Client, base: str, name: str, args: dict) -> dict:

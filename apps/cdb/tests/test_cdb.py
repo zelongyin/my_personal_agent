@@ -321,3 +321,28 @@ def test_rubbish_in_the_stored_pins_is_ignored_rather_than_served():
     db.init(c)
     kv_set(c, R.PINS, '["n-aaa111", 7, "../x", null]')
     assert R.cdb_pins(login="o", c=c)["pins"] == ["n-aaa111"]
+
+
+def test_a_field_left_empty_is_left_out_not_sent_as_nothing(cdb):
+    """cdb picks location and tool from its own list, so "" is an invalid value and it refuses the whole
+    entry. The owner's first real entry, a SEM note, was lost that way (2026-12-12)."""
+    c, seen, _ = cdb
+    R.cdb_entry(entry(kind="char", type="sem_microscopy",
+                      fields={"location": "", "tool": "Apreo"}), login="o", c=c)
+    assert seen[0][1]["fields"] == {"tool": "Apreo"}
+
+
+def test_an_entry_with_every_field_empty_sends_no_fields_at_all(cdb):
+    c, seen, _ = cdb
+    R.cdb_entry(entry(fields={"location": "", "tool": "  "}), login="o", c=c)
+    assert "fields" not in seen[0][1]
+
+
+def test_cdb_s_own_reason_reaches_the_page_and_the_ledger(cdb):
+    """A bare "400 Bad Request" told the owner nothing about what was wrong."""
+    c, _, state = cdb
+    state["fail"] = True
+    with pytest.raises(HTTPException) as e:
+        R.cdb_entry(entry(), login="o", c=c)
+    assert "unknown type" in e.value.detail                  # the fake cdb's own words
+    assert "unknown type" in c.execute("SELECT error FROM cdb_writes").fetchone()["error"]

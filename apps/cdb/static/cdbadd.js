@@ -306,6 +306,7 @@
       var k = fieldName(r), v = r.querySelector(".v").value.trim();
       if (!k && !v) return;
       if (!k) { bad = "A value with no field name."; return; }
+      if (!v) return;                     // a field left empty is left out: cdb refuses "" for one it picks
       fields[k] = v;
     });
     if (bad) return note(bad, true);

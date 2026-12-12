@@ -169,7 +169,7 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
         args["inputs"], args["outputs"] = [e.node], [e.node]   # a step in place on this node
     else:
         args["node"] = e.node
-    for key, val in (("date", e.date), ("fields", e.fields or None), ("notes", e.notes.strip() or None),
+    for key, val in (("date", e.date), ("fields", api.drop_blanks(e.fields) or None), ("notes", e.notes.strip() or None),
                      ("process_notes", e.process_notes.strip() or None), ("template", e.template.strip() or None)):
         if val:
             args[key] = val
@@ -187,9 +187,10 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
     try:
         got = api.write_entry(http, base, op, args)
     except Exception as ex:  # noqa: BLE001
-        c.execute("UPDATE cdb_writes SET status='failed', error=? WHERE key=?", (f"{type(ex).__name__}: {ex}"[:300], e.key))
+        why = str(ex) if isinstance(ex, api.CdbRefused) else f"{type(ex).__name__}: {ex}"
+        c.execute("UPDATE cdb_writes SET status='failed', error=? WHERE key=?", (why[:300], e.key))
         c.commit()
-        raise HTTPException(502, f"cdb refused it: {ex}"[:200]) from ex
+        raise HTTPException(502, why[:300]) from ex
     finally:
         http.close()
     res = got.get("result") if isinstance(got.get("result"), dict) else got
