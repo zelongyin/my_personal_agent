@@ -113,7 +113,9 @@
 .cg-dh.today b{color:var(--accent)}
 .cg-all{all:unset;box-sizing:border-box;display:block;max-width:100%;padding:.2rem .4rem;border-radius:.35rem;cursor:pointer;
   background:color-mix(in oklab,var(--mk,var(--accent)) 20%,var(--card));box-shadow:inset 3px 0 0 var(--mk,transparent);color:var(--fg);font:600 .6875rem/1.2 var(--ui)}
-.cg-all b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:650;overflow-wrap:anywhere}
+.cg-all b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:650}  /* one compact line (owner, 2026-12-12) */
+.cg-all{padding:.1rem .35rem!important;font-size:.6875rem!important;line-height:1.25!important}
+.cg-dh{gap:.1rem!important;padding:.2rem .25rem .3rem!important}
 .cg-all small{display:block;color:var(--muted);font:500 .625rem/1.2 var(--ui)}
 .cg-hours{display:grid;grid-template-rows:repeat(var(--rows),1fr);font:500 .625rem/1 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .cg-hours span{padding-top:.1rem;border-top:1px solid var(--line);overflow:hidden}
@@ -403,7 +405,9 @@
     function fit(){  // the box fills the screen below its top; base is the hour height that shows all 24 hours
       if(!w.offsetWidth) return;
       var top = w.getBoundingClientRect().top + scrollY, bar = document.querySelector(".sections"), low = bar ? bar.offsetHeight : 0;
-      w.style.height = Math.max(320, innerHeight - Math.min(top, innerHeight * .45) - low - 12) + "px";
+      // a whole screen tall, less the bottom bar: scrolled to, the day fills the screen (owner, 2026-12-12: the box got only
+      // what was left below a tall page header, about half the screen)
+      w.style.height = Math.max(320, innerHeight - low - 16) + "px";
       var b = (w.clientHeight - head()) / rows; if(b <= 0) return;
       var keep = w.scrollTop; base = b; g.style.setProperty("--hh", (base * z) + "px"); w.scrollTop = keep; lines();
     }
