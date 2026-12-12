@@ -651,3 +651,13 @@ an evening entry would not appear until morning anyway.
 **Open** Their note is in `cdb_writes` and I gave the text back to them; they need to enter it again, which
 will work now. Two lessons: never send a blank where a service picks from a list, and never let
 `raise_for_status` swallow a body that explains the refusal.
+
+## 2026-12-12 — the microphone heard nothing because nobody asked for it
+**Did** The owner tapped the mic on the CDB form and got "Nothing was heard". `listen.js` went straight to
+`rec.start()`, and Safari's recognizer does not prompt for the microphone, so it listened to silence. It now
+asks with `getUserMedia` once first and says where to allow it if refused. That file is the construction
+role's; told them.
+**Why** Their screenshot of the form with "Nothing was heard." under it.
+**Open** They also asked for microphone access "by default, don't ask". No page can grant itself that, and I
+said so rather than pretending: the prompt is the browser's and theirs, and a site able to skip it could
+listen unannounced. Allowing it once for the site is what stops the asking.
