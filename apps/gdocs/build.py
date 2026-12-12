@@ -215,6 +215,9 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             "slug": slug, "label": str(doc_cfg.get("label") or slug.upper()),
             "heading": str(doc_cfg.get("heading") or doc_cfg.get("title") or slug),
             "blurb": str(doc_cfg.get("blurb") or ""),
+            # where the doc's pages lead back to (config `back: {label, href}`), e.g. the fab logs back to CDB (owner, 2026-12-12)
+            "back": {"label": str((doc_cfg.get("back") or {}).get("label") or ""), "href": str((doc_cfg.get("back") or {}).get("href") or "")}
+                    if isinstance(doc_cfg.get("back"), dict) and re.fullmatch(r"[a-z0-9/_-]+\.html", str(doc_cfg["back"].get("href") or "")) else None,
             "groups": (got or {}).get("sections", []), "parts": parts,
             "doc_id": doc_id, "edit": EDIT.format(doc=doc_id) if doc_id else "",
             "copied": _when(str(meta.get("copied_at") or ""), tz),
