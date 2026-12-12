@@ -265,3 +265,14 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .bw-step[data-done] .bw-n{color:#05070d}
 .bw-step .bw-o[aria-pressed=true]{box-shadow:0 0 10px color-mix(in srgb,var(--accent) 55%,transparent)}
 .bw-step input:focus{outline:1px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.cy-alt{font:800 clamp(1.15rem,5.5vw,1.6rem)/1.15 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere;
+  text-shadow:0 0 12px rgba(25,240,255,.55),2px 0 0 rgba(255,43,214,.45),-2px 0 0 rgba(25,240,255,.45)}
+.cy-alt[hidden]{display:none}
+.cy-hud[hidden]{display:none}
+/* Beamwrite's blocks inside a section take its colour too: the first in full, the next a lighter shade of it */
+.bw-step .bw-part{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))!important;border-left-color:var(--accent)!important;
+  background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.bw-step .bw-part+.bw-part{--accent2:color-mix(in srgb,var(--accent) 55%,#ffffff);border-left-color:var(--accent2)!important;
+  background:color-mix(in srgb,var(--accent2) 4%,transparent)}
+.bw-step .bw-part+.bw-part h3.bw-pt,.bw-step .bw-part+.bw-part .bw-pl.res{color:var(--accent2)!important}
+main h2.cy-dup{display:none}

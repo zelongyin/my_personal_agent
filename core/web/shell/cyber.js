@@ -56,7 +56,7 @@
   function run() {
     var main = document.querySelector("main"), h1 = main && main.querySelector("h1");
     if (!h1 || h1.closest(".cy-hud")) return;
-    if (h1.hidden || getComputedStyle(h1).display === "none" || !h1.textContent.trim()) return;  // a view without a title gets no empty panel
+    if (!h1.textContent.trim()) return;
     var hud = document.createElement("header"); hud.className = "cy-hud";
     hud.innerHTML = '<i class="cy-scan" aria-hidden="true"></i>' +
       logo() +
@@ -65,6 +65,18 @@
     var tt = hud.querySelector(".cy-tt"); tt.appendChild(h1);
     var sub = tt.nextSibling && null; var nx = hud.nextElementSibling;
     if (nx && nx.matches("p.sub")) tt.appendChild(nx);
+    // a page that hides its title in one view (Beamwrite's write) shows that view's own heading in the panel instead
+    var alt = document.createElement("div"); alt.className = "cy-alt"; alt.hidden = true; tt.insertBefore(alt, tt.firstChild);
+    function sync() {
+      var off = h1.hidden || getComputedStyle(h1).display === "none", h2 = null;
+      if (off) h2 = Array.prototype.find.call(main.querySelectorAll("h2"), function (x) { return !x.closest(".cy-hud") && (x.offsetParent || x.classList.contains("cy-dup")) && x.textContent.trim(); });
+      main.querySelectorAll(".cy-dup").forEach(function (x) { if (x !== h2) x.classList.remove("cy-dup"); });
+      if (h2) h2.classList.add("cy-dup");  // the panel shows it, so the page copy steps aside
+      alt.hidden = !off; alt.textContent = h2 ? h2.textContent.trim() : "";
+      hud.hidden = off && !h2;
+    }
+    new MutationObserver(function () { requestAnimationFrame(sync); }).observe(main, { attributes: true, attributeFilter: ["hidden"], subtree: true, childList: true, characterData: true });
+    sync();
     var sc = strip(document.body.dataset.tab || "", h1);
     if (sc) hud.appendChild(sc);  // inside the title panel, along its foot (owner, 2026-12-11: "joined ... to look integrated")
     var clock = hud.querySelector(".cy-clock");
