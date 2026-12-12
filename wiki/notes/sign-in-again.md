@@ -61,3 +61,18 @@ claude remote-control
 ## What this does not cover
 
 This brings back the Claude Code sessions. It does not restart the house's own timers, which are systemd units and keep running whether or not anyone is signed in. If the hourly SOP copy or another connector job has also stopped, that is a different fault: those run as `pa-*.timer` and `systemctl list-timers` on the machine will show whether they are still firing.
+
+## If the site will not load at all
+
+A different fault, and the quicker one to rule out. If `pa-node-1.tail36af8d.ts.net` gives "This site can't be
+reached", check Tailscale on the device you are browsing from before anything else. It dropped once on
+2026-12-11 and reconnecting from the tray icon fixed it.
+
+If reconnecting does not, the next suspect is Chrome's Secure DNS, under Settings, Privacy and security,
+Security. It bypasses Tailscale's resolver, so `.ts.net` names stop resolving.
+
+Do not test with the raw address `https://100.114.47.71`. It fails even when everything is fine, because
+`tailscale serve` answers for the full name only, so it tells you nothing.
+
+From the machine itself, `tailscale status`, `tailscale serve status` and a `curl` of the full URL say whether
+this end is healthy. On 2026-12-11 all three were fine and the fault was entirely at the other end.
