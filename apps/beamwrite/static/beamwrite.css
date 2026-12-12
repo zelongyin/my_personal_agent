@@ -1,5 +1,5 @@
 /* Beamwrite (apps/beamwrite): a list, and one write in four steps; phone first, compact (owner, 2026-12-12):
-   three fields to a row, and each point on one line (name, x, y). Inputs stay at 16px so iOS does not zoom. */
+   two fields to a row, every step open, and each point on one line (name, x, y). Inputs stay at 16px so iOS does not zoom. */
 .bw-crumb{margin:0 0 .1rem}
 .bw-crumb a{font:500 .85rem var(--ui);color:var(--accent);text-decoration:none}
 .bw-bar{display:flex;gap:.5rem;margin:.3rem 0}
@@ -24,7 +24,7 @@
 .bw-n{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;border:1px solid var(--line);font-size:.72rem}
 .bw-step[data-done] .bw-n{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .bw-c{margin-left:auto;font:400 .7rem var(--ui);color:var(--muted)}
-.bw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem .4rem;margin:.3rem 0 .45rem}
+.bw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .4rem;margin:.3rem 0 .45rem}
 .bw-f{display:flex;flex-direction:column;gap:.1rem;min-width:0}
 .bw-l{font:500 .68rem/1.2 var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bw-step input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:2.3rem;margin:0;padding:0 .4rem;

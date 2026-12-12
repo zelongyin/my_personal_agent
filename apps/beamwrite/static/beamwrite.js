@@ -41,8 +41,8 @@
   }
 
   /* ---- one write ---- */
-  // how many of the three columns a field takes: the rest sit three to a row, so more fits on a phone screen
-  var SPAN = { date: 2, pattern: 3, quadrant: 2, corner: 2, fill: 2, height_um: 2, mark_type: 1, notes: 3, tilt: 1 };
+  // how many of the two columns a field takes
+  var SPAN = { pattern: 2, notes: 2 };  // two columns (owner, 2026-12-12)
   function control(f, val) {
     if (f.kind === "choice" || f.kind === "yesno") {
       var opts = f.kind === "yesno" ? ["Yes", "No"] : f.choices, seg = el("span", "bw-seg");
@@ -115,10 +115,10 @@
       steps.append(d);
     });
     sums();
-    // the step asked for in the link (?step=sem), else the first one still empty: where you are at the tool
-    var want = new URLSearchParams(location.search).get("step");
-    var first = Array.prototype.find.call(steps.children, function (d) { return want ? d.dataset.step === want : !d.dataset.done; }) || steps.lastChild;
-    first.open = true;
+    // every step open (owner, 2026-12-12); a tap on a step's title folds it
+    Array.prototype.forEach.call(steps.children, function (d) { d.open = true; });
+    var want = new URLSearchParams(location.search).get("step"), at = want && steps.querySelector('[data-step="' + want + '"]');
+    if (at) at.scrollIntoView();
   }
 
   function val(k) { var i = inputs[k]; return i ? i.value : ""; }

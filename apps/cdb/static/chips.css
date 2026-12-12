@@ -54,10 +54,21 @@
 .ch-when{color:var(--muted);font:500 .8125rem/1.2 var(--ui)}
 .ch-msg{padding:.5rem .7rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);font:500 .875rem/1.35 var(--ui)}
 .ch-msg[hidden]{display:none}
-.ch-logs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .4rem}
+.ch-logs{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.4rem;margin:.1rem 0 .4rem}
 .ch-logs a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.2rem;padding:0 .8rem 0 .6rem;border:1px solid var(--line);border-radius:999px;background:var(--card);
   color:var(--fg);font:600 .8125rem/1 var(--ui);text-decoration:none}
 .ch-logs svg{width:1.1rem;height:1.1rem;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Fab notes (owner, 2026-12-12): one button beside Beamwrite that opens the list of fab notes */
+.ch-notes{position:relative}
+.ch-notes>summary{display:inline-flex;align-items:center;gap:.4rem;min-height:2.2rem;padding:0 .8rem 0 .6rem;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--fg);font:600 .8125rem/1 var(--ui);cursor:pointer;list-style:none}
+.ch-notes>summary::-webkit-details-marker{display:none}
+.ch-notes[open]>summary{border-color:var(--accent)}
+.ch-nn{min-width:1.2rem;padding:.1rem .3rem;border-radius:999px;background:var(--line);font-size:.7rem;text-align:center}
+.ch-notes ul{position:absolute;z-index:5;left:0;top:calc(100% + .3rem);min-width:14rem;max-width:80vw;margin:0;padding:.3rem;list-style:none;
+  background:var(--card);border:1px solid var(--line);border-radius:.7rem;box-shadow:0 6px 24px rgb(0 0 0 / .25)}
+.ch-notes li a{display:flex;align-items:center;min-height:2.6rem;padding:0 .6rem;border:0;border-radius:.5rem;background:none;font:500 .9rem var(--ui)}
+.ch-notes li+li a{border-top:1px solid var(--line);border-radius:0}
 .ch-proj[hidden]{display:none}
 
 /* step drawings by family (pages/_steps.html): lithography violet, deposition green, etch amber, cutting and packaging
