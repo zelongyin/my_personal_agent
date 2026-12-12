@@ -37,7 +37,7 @@
 
 <nav id="sop-all" class="toc" data-icons="{{ look }}" aria-label="Contents">
 {% for g in groups %}
-  <h2 class="toc-s {{ g.hue }}" id="s-{{ g.slug }}"><span class="n">{{ g.num }}</span>{% if look != 'off' %}<span class="sy">{{ g.icon|safe }}</span>{% endif %}<span class="t">{{ g.title }}</span></h2>
+  <h2 class="toc-s {{ g.hue }}" id="s-{{ g.slug }}">{% if g.num %}<span class="n">{{ g.num }}</span>{% endif %}{% if look != 'off' %}<span class="sy">{{ g.icon|safe }}</span>{% endif %}<span class="t">{{ g.title }}</span></h2>
   {% if g.intro %}<details class="sop-intro"><summary>About {{ g.title|lower }}</summary><div class="sop-introbody">{{ g.intro|safe }}</div></details>{% endif %}
   {% for p in g.parts %}{{ row(p) }}{% endfor %}
 {% endfor %}

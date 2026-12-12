@@ -296,7 +296,7 @@ def digest(text: str) -> str:
 
 
 def convert(doc: dict, images: dict[str, str] | None = None, was: dict | None = None,
-            today: str | None = None) -> dict:
+            today: str | None = None, one_name: str = "") -> dict:
     """The whole document as the pages need it, with a hash and a changed-on date for every part.
 
     `was` is the last copy's {slug: {sha, changed_on}}; a part whose hash is unchanged keeps its old date, so
@@ -316,11 +316,21 @@ def convert(doc: dict, images: dict[str, str] | None = None, was: dict | None = 
 
     doc_id = str(doc.get("documentId") or "")
     raw = split(body)
+    if not raw and body:
+        # A document with no headings at all: one run sheet in a couple of tables, say. Its text is still
+        # worth reading, so it becomes a single part under the document's own name rather than nothing
+        # (owner's Circuit Fab Process, 2026-12-11: 16 paragraphs, 2 tables, not one heading).
+        keep = [el for el in body if "tableOfContents" not in el
+                and not (("paragraph" in el) and (el["paragraph"].get("paragraphStyle") or {}).get("namedStyleType") == TITLE)]
+        name = one_name or str(doc.get("title") or "The document")
+        raw = [{"title": name, "heading_id": "", "intro": [],
+                "parts": [{"title": name, "heading_id": "", "content": keep}]}]
     used: set[str] = set()
-    for s in raw:
-        s["slug"] = slug(s["title"], used)
+    for s in raw:                      # parts first: they are the pages, so they take the clean names
         for p in s["parts"]:
             p["slug"] = slug(p["title"], used)
+    for s in raw:
+        s["slug"] = slug(s["title"], used)
     # every heading the document links to, resolved to the page that heading now lives on
     heads: dict[str, str] = {}
     for s in raw:

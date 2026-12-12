@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ part.num }} {{ part.title }} · {{ label }}{% endblock %}
+{% block title %}{% if part.num %}{{ part.num }} {% endif %}{{ part.title }} · {{ label }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}sop.css"><meta name="pa-keep" content="{{ part.sig }}">{% endblock %}
 {% block body %}
 <nav class="sop-crumb" aria-label="Where this is">
   <a class="up" href="{{ root }}{{ slug }}.html">‹ {{ label }}</a>
   <button type="button" class="sop-pick" id="sop-pick" aria-expanded="false" aria-controls="sop-sheet">
-    {{ section_of.num }}. {{ section_of.title }} <span aria-hidden="true">▾</span>
+    {% if section_of.num %}{{ section_of.num }}. {% endif %}{{ section_of.title }} <span aria-hidden="true">▾</span>
   </button>
   {%- if edit and part.heading_id %}
   <a class="sop-edit" href="{{ edit }}#heading={{ part.heading_id }}" target="_blank" rel="noopener"
@@ -16,7 +16,7 @@
 </nav>
 
 <div class="sop-top">
-<h1 class="sop-h"><span class="num">{{ part.num }}</span> {{ part.title }}</h1>
+<h1 class="sop-h">{% if part.num %}<span class="num">{{ part.num }}</span> {% endif %}{{ part.title }}</h1>
 {% if part.files %}
 {# the owner's copies of the files this part links on Drive, in a menu at the title's right (owner, 2026-12-05) #}
 <details class="sop-dd" id="sop-dd">

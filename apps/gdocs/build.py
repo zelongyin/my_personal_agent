@@ -70,7 +70,8 @@ def read_copy(doc_cfg: dict, root: Path | None = None, today: str | None = None)
         return None
     meta = gcopy.last(doc_cfg["slug"], root)
     was = meta.get("parts") if isinstance(meta.get("parts"), dict) else {}
-    out = gdoc.convert(raw, images=meta.get("images") or {}, was=was, today=today)
+    out = gdoc.convert(raw, images=meta.get("images") or {}, was=was, today=today,
+                       one_name=str(doc_cfg.get("heading") or doc_cfg.get("label") or ""))
     out["meta"] = meta
     return out
 
@@ -173,6 +174,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e = web_build.env()
     e.loader.searchpath.insert(0, str(PAGES_DIR))
     out: list[Path] = []
+    keep: set[str] = set()          # every document's pictures share priv/img, so gather, then prune once
     rs = recipes()
     for doc_cfg in c.get("docs") or []:
         slug = str(doc_cfg.get("slug") or "")
@@ -182,12 +184,15 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         meta = (got or {}).get("meta") or gcopy.last(slug, data_root)
         # the contents numbering and symbols, worked out once here so the index, search, the sheet and
         # the tool pages all agree about what a tool is called, what it looks like and which section owns it
-        for i, sec in enumerate((got or {}).get("sections", []), start=1):
-            sec["num"] = str(i)
+        groups = (got or {}).get("sections", [])
+        # a document that is one page needs no 1.1 in front of it, and no section above it
+        plain = len(groups) == 1 and len(groups[0]["parts"]) == 1
+        for i, sec in enumerate(groups, start=1):
+            sec["num"] = "" if plain else str(i)
             sec["icon"] = icons.svg(icons.for_section(sec["title"]))
             sec["hue"] = icons.hue(i - 1)
             for j, part in enumerate(sec["parts"], start=1):
-                part["num"] = f"{i}.{j}"
+                part["num"] = "" if plain else f"{i}.{j}"
                 part["when"] = _changed(part.get("changed_on"), tz)
                 # a heading the owner has not written under yet: worth knowing before walking to the bench
                 part["empty"] = not part.get("html")
@@ -230,7 +235,6 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         if pics.is_dir():
             dest = priv / "img"
             dest.mkdir(parents=True, exist_ok=True)
-            keep: set[str] = set()
             for f in pics.iterdir():                 # the page loads them from the private site, not from Google
                 if not f.is_file():
                     continue
@@ -241,15 +245,17 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
                 keep.add(f.name)
                 if not here.exists() or here.stat().st_size != src.st_size or here.stat().st_mtime < src.st_mtime:
                     shutil.copy2(f, here)
-            for stale in dest.iterdir():             # a picture the document dropped, or one that changed format
-                if stale.is_file() and stale.name not in keep:
-                    stale.unlink()
         for key, f in local.items():  # the owner's copies of linked Drive files, served beside the pages
             dest = priv / "files" / (key[3:] + "/" if key.startswith("id:") else "") / f.name
             if not dest.exists() or dest.stat().st_size != f.stat().st_size:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dest)
         log(f"  {slug}: {len(parts)} tool pages" + (f", {len(local)} local files" if local else ""))
+    pics_dir = priv / "img"
+    if keep and pics_dir.is_dir():   # only once a document was actually read: never empty the folder on a bad run
+        for stale in pics_dir.iterdir():
+            if stale.is_file() and stale.name not in keep:
+                stale.unlink()
     for name in ASSETS:
         out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
     for f in VENDOR.rglob("*.mjs"):

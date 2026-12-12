@@ -87,6 +87,16 @@ The index carried a row of recently-opened tools for a while. The owner asked fo
 recorded each visit went with it, so the pages now keep nothing about what the owner has read. The contents is
 short enough to scan and search finds anything in it, which is what the row was standing in for.
 
+## A document with no headings
+
+The navigation is the document's own headings, so a document without any used to convert to nothing at all.
+The owner's Circuit Fab Process is a title, sixteen paragraphs and two tables, and it vanished. Such a
+document now becomes one page, named from `heading:` in the config rather than its own title, which may
+carry a prefix the owner does not want read twice. A one-page document carries no numbering either: "1.1"
+in front of the only page, under a section of the same name, says nothing.
+
+Parts are slugged before sections, so the page takes the plain name and the section the suffixed one.
+
 ## What "changed" means
 
 Each tool's text is hashed on every copy. A tool whose hash is unchanged keeps the date it last moved, so the dot on the index means the owner edited that part, not that the hourly copy ran.

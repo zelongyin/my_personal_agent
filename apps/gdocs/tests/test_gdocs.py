@@ -85,8 +85,10 @@ def test_two_tools_with_the_same_name_get_their_own_page():
     assert [p["slug"] for p in out["sections"][0]["parts"]] == ["kjl", "kjl-2"]
 
 
-def test_a_document_with_no_headings_has_no_pages():
-    assert gdoc.convert(doc([para(run("just prose"))]))["n_parts"] == 0
+def test_prose_with_no_headings_is_one_page_not_none():
+    """It used to convert to nothing, which lost the owner's run sheet entirely (2026-12-11)."""
+    out = gdoc.convert(doc([para(run("just prose"))], title="Notes"))
+    assert out["n_parts"] == 1 and "just prose" in out["sections"][0]["parts"][0]["html"]
 
 
 # --- the document is data, never markup -----------------------------------------------------------------------
@@ -674,3 +676,69 @@ def test_the_copy_records_which_suggestion_view_google_returned(tmp_path):
     assert meta["suggestions_view"] == "SUGGESTIONS_INLINE"
     plain = gcopy.once(cfg_for(), LIMITS, root=tmp_path, reader=reader_for(SMALL))
     assert plain["suggestions_view"] == ""          # absent is recorded as absent, never guessed
+
+
+def test_a_document_with_no_headings_becomes_one_page(tmp_path):
+    """The owner's run sheet is a title, some paragraphs and two tables, without a single heading, and used
+    to convert to nothing at all (2026-12-11)."""
+    cell = {"content": [para(run("1.2 Pa"))]}
+    body = [para(run("Circuit Fab Process"), style="TITLE"), para(run("Start with a clean wafer.")),
+            {"table": {"rows": 1, "columns": 1, "tableRows": [{"tableCells": [cell]}]}}]
+    out = gdoc.convert(doc(body, title="Circuit Fab Process"))
+    assert out["n_parts"] == 1
+    part = out["sections"][0]["parts"][0]
+    assert part["title"] == "Circuit Fab Process" and part["slug"] == "circuit-fab-process"
+    assert "Start with a clean wafer." in part["html"] and "1.2 Pa" in part["html"]
+    assert "Circuit Fab Process" not in part["html"]        # the title is the page's, not its content
+
+
+def test_a_part_keeps_the_clean_slug_when_its_section_shares_the_name():
+    """Parts are the pages, so they take the plain name and the section takes the suffixed one."""
+    out = gdoc.convert(doc([head("Etching", 1, "h.a"), head("Etching", 2, "h.b")]))
+    assert out["sections"][0]["parts"][0]["slug"] == "etching"
+    assert out["sections"][0]["slug"] == "etching-2"
+
+
+def test_an_empty_document_still_makes_no_page():
+    assert gdoc.convert(doc([]))["n_parts"] == 0
+
+
+def test_one_document_does_not_delete_another_s_pictures(tmp_path):
+    """They share one img folder, and pruning inside the per-document loop emptied it: every picture of every
+    document but the last was deleted, and the site served 39 broken links (2026-12-11)."""
+    body = [head("A", 1, "h.a"), head("T", 2, "h.t"), para({"inlineObjectElement": {"inlineObjectId": "kix.1"}})]
+    for slug, oid in (("one", "kix.1"), ("two", "kix.2")):
+        d = tmp_path / slug
+        d.mkdir(parents=True)
+        (d / "doc.json").write_text(json.dumps({"content": doc(body, inline_objects=image_obj(oid))}))
+        (d / "copy.json").write_text(json.dumps({"title": "T", "documentId": DOC_ID, "images": {oid: f"{oid}.jpg"}}))
+        (d / "img").mkdir()
+        (d / "img" / f"{oid}.jpg").write_bytes(b"\xff\xd8\xff" + b"x" * 40)
+    cfg = tmp_path / "gdocs.yaml"
+    cfg.write_text("".join("docs:\n" if i == 0 else "" for i in range(1)) +
+                   "".join(f"  - slug: {s}\n    title: T\n    document_id: {DOC_ID}\n" for s in ("one", "two")) +
+                   "limits: {}\n")
+    gb.build(None, site_root=tmp_path / "site", log=lambda *_: None, cfg_path=cfg, data_root=tmp_path)
+    img = tmp_path / "site" / "private" / "img"
+    assert sorted(p.name for p in img.iterdir()) == ["kix.1.jpg", "kix.2.jpg"]
+
+    (tmp_path / "two" / "img" / "kix.2.jpg").unlink()          # the second document drops its picture
+    gb.build(None, site_root=tmp_path / "site", log=lambda *_: None, cfg_path=cfg, data_root=tmp_path)
+    assert sorted(p.name for p in img.iterdir()) == ["kix.1.jpg"]   # only that one goes
+
+
+def test_a_one_page_document_carries_no_numbering(tmp_path):
+    """1.1 in front of the only page, under a section of the same name, is noise (owner's run sheet)."""
+    write_copy(tmp_path, document=doc([para(run("Start with a clean wafer."))], title="Circuit Fab Process"))
+    priv = build_site(tmp_path)
+    page = (priv / "sop-lab-book.html")
+    page = page if page.is_file() else next(p for p in priv.glob("sop-*.html"))
+    assert '<span class="num">' not in page.read_text()
+    assert "Start with a clean wafer." in page.read_text()
+
+
+def test_the_config_heading_names_a_heading_less_document(tmp_path):
+    """Its own title carries a "(Zelong)" prefix the owner does not want shown twice."""
+    out = gdoc.convert(doc([para(run("prose"))], title="(Zelong) Circuit Fab Process"),
+                       one_name="Circuit Fab Process")
+    assert out["sections"][0]["parts"][0]["title"] == "Circuit Fab Process"
