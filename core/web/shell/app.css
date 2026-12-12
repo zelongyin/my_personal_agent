@@ -729,7 +729,17 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pa-chat .pc-full .bq-log li.ai::before{display:none!important}
 .pa-chat .pc-full .bq-log li.me img{max-width:100%;border-radius:.6rem}
 .pa-chat .pc-full .bq-log li.note{align-self:center;color:var(--muted)!important;font-size:.75rem!important;background:none!important;border:0!important}
-/* the feedback row under an owl message, in the sheet: buttons on one line, the comment box on its own full line */
-.pa-chat .pc-full .bq-log li.fb-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:.35rem;max-width:100%!important;align-self:stretch;padding:.2rem 0!important;background:none!important;border:0!important}
-.pa-chat .pc-full .bq-log li.fb-row :is(input,textarea){order:9;flex:1 1 100%;min-width:0;min-height:2.3rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);color:var(--fg);font-family:var(--font,inherit)}
-.pa-chat .pc-full .bq-log li.fb-row button{flex:none}
+/* the row of icons under an owl message (briefing.js rateRow), on Home and in the header chat; a comment or the model's
+   note opens in a small box (.fb-dlg) */
+li.fb-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;max-width:100%!important;align-self:flex-start;padding:.1rem 0!important;
+  background:none!important;border:0!important;box-shadow:none!important}
+li.fb-row button{flex:none;min-width:2.2rem;min-height:2.2rem;padding:0 .55rem;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--soft)!important;color:var(--fg)!important;
+  font:600 .8125rem/1 var(--ui);cursor:pointer}
+li.fb-row button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.fb-dlg{width:min(100% - 2rem,24rem);margin:auto;padding:.8rem;border:1px solid var(--line);border-radius:.9rem;background:var(--card);color:var(--fg);box-shadow:0 1rem 2.5rem rgba(0,0,0,.4)}
+.fb-dlg::backdrop{background:rgba(0,0,0,.4)}
+.fb-dlg textarea{display:block;width:100%;box-sizing:border-box;min-height:5rem;padding:.55rem .65rem;border:1px solid var(--line);border-radius:.7rem;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;resize:vertical}
+.fb-why{margin:0;font-size:.9375rem;line-height:1.5}
+.fb-go{display:flex;justify-content:flex-end;gap:.4rem;margin-top:.6rem}
+.fb-go button{min-height:2.3rem;padding:0 1rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
+.fb-go button[data-x=save]{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}

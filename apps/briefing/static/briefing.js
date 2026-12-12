@@ -571,16 +571,34 @@
     if (was) return;
     var fb = li._fb || { verdict: 0, note: "" }, row = document.createElement("li");
     row.className = "fb-row";
-    row.innerHTML = '<button type="button" data-v="1" aria-label="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful">👎</button>' +
-      '<textarea class="grow" rows="1" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
-      '<button type="button" data-v="note">Save</button><button type="button" data-v="share" aria-label="Share this message">Share</button>' +
-      (window.paVoice && paVoice.ok ? '<button type="button" data-v="listen" aria-label="Listen to this message">🔊</button>' : "") +
-      (li._role === "agent" ? '<button type="button" data-v="clear">' + (li._cleared ? "Not cleared" : "✓ Cleared") + '</button>' : "") +
-      (li._role === "reply" && /sonnet/.test(li._model) ? '<button type="button" data-v="redo">Redo with Opus</button>' : "") +
-      (li._role === "reply" && li._route ? '<p class="fb-route">' + esc(modelName(li._model) + ": " + li._route.replace(/^Auto: /, "Auto chose it for ")) + '</p>' : "");
-    var inp = row.querySelector("textarea");
-    inp.value = fb.note || "";
+    // one line of icons (owner, 2026-12-12: "this region looks crowded ... pop out boxes for long context or for me to
+    // type"): the comment and the model's note open in a small box instead of sitting in the row
+    var why = li._role === "reply" && li._route ? modelName(li._model) + ": " + li._route.replace(/^Auto: /, "Auto chose it for ") : "";
+    row.innerHTML = '<button type="button" data-v="1" aria-label="Useful" title="Useful">👍</button><button type="button" data-v="-1" aria-label="Not useful" title="Not useful">👎</button>' +
+      '<button type="button" data-v="note" aria-label="Comment for the owl" title="Comment">💬</button>' +
+      (window.paVoice && paVoice.ok ? '<button type="button" data-v="listen" aria-label="Listen to this message" title="Listen">🔊</button>' : "") +
+      '<button type="button" data-v="share" aria-label="Share this message" title="Share">↗</button>' +
+      (li._role === "agent" ? '<button type="button" data-v="clear" title="' + (li._cleared ? "Not cleared" : "Cleared: stop bringing it up") + '">' + (li._cleared ? "↺" : "✓") + '</button>' : "") +
+      (li._role === "reply" && /sonnet/.test(li._model) ? '<button type="button" data-v="redo" title="Redo with Opus">↻ Opus</button>' : "") +
+      (why ? '<button type="button" data-v="why" aria-label="Why this model" title="Why this model">ⓘ</button>' : "");
+    var inp = { value: fb.note || "" };   // the comment, typed in the box (fbBox) and sent with the rating
     row.querySelectorAll("button[data-v]").forEach(function (b) { if (b.dataset.v === String(fb.verdict)) b.setAttribute("aria-pressed", "true"); });
+    function fbBox(kind) {
+      var d = document.createElement("dialog"); d.className = "fb-dlg";
+      d.innerHTML = kind === "why"
+        ? '<p class="fb-why"></p><div class="fb-go"><button type="button" data-x="close">Close</button></div>'
+        : '<textarea class="grow" rows="3" maxlength="500" placeholder="Comment for the owl…" aria-label="Comment on this message"></textarea>' +
+          '<div class="fb-go"><button type="button" data-x="close">Cancel</button><button type="button" data-x="save">Save</button></div>';
+      (row.closest("dialog") || document.body).appendChild(d);
+      if (kind === "why") d.querySelector(".fb-why").textContent = why;
+      var ta = d.querySelector("textarea"); if (ta) ta.value = inp.value;
+      d.addEventListener("click", function (e) {
+        var x = e.target.closest("[data-x]"); if (e.target === d || (x && x.dataset.x === "close")) { d.close(); return; }
+        if (x && x.dataset.x === "save") { inp.value = ta.value; d.close(); send(fb.verdict || 0); }
+      });
+      d.addEventListener("close", function () { d.remove(); });
+      d.showModal(); if (ta) setTimeout(function () { ta.focus(); }, 30);
+    }
     li.after(row);
     function send(v) {
       fetch(api + "active/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -599,7 +617,7 @@
         fetch(api + "active/redo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: Number(li.dataset.mid) }) })
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (x) { if (!x.ok) throw new Error((x.j && x.j.detail) || "failed"); row.remove(); renderActive(x.j); })
-          .catch(function (err) { b.disabled = false; b.textContent = "Redo with Opus"; cnote.textContent = "Couldn’t redo: " + err.message; });
+          .catch(function (err) { b.disabled = false; b.textContent = "↻ Opus"; cnote.textContent = "Couldn’t redo: " + err.message; });
         return;
       }
       if (b.dataset.v === "listen") {  // the owl reads this message in the voice picked in Settings, Agent
@@ -616,11 +634,11 @@
           .catch(function () { cnote.textContent = "Couldn’t mark that cleared."; });
         return;
       }
-      if (b.dataset.v === "note") { send(fb.verdict || 0); return; }
+      if (b.dataset.v === "note") { fbBox("note"); return; }
+      if (b.dataset.v === "why") { fbBox("why"); return; }
       var v = Number(b.dataset.v);
       send(fb.verdict === v ? 0 : v);   // the same thumb again takes it back
     });
-    inp.addEventListener("keydown", function (e) { if (window.paEnterSends ? window.paEnterSends(e) : e.key === "Enter") { e.preventDefault(); send(fb.verdict || 0); } });
     row.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   logEl.addEventListener("click", function (e) {
