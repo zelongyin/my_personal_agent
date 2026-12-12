@@ -4,47 +4,50 @@
    as fresh as that page and this page owns no data: Fridges, CDB, SOP, the fab logs and Recipes. A tap opens the page. #}
 {% block title %}Lab · {{ agent_name }}{% endblock %}
 {% block head %}
-<script>document.documentElement.classList.add("lx-on")</script>
+<script>if (document.documentElement.dataset.style === "cyber") document.documentElement.classList.add("lx-on")  /* neon only in Cyber (owner, 2026-12-11) */</script>
 <style>
   /* a dark, neon instrument panel, whatever the chosen style: the page's own palette */
   html.lx-on{--bg:#05070d;--fg:#d9f7ff;--muted:#6f8fa3;--card:#0a1020;--line:#163049;--soft:#0d1628;--accent:#19f0ff;--on-acc:#001318;
     --lx-c:#19f0ff;--lx-m:#ff2bd6;--lx-y:#f5ff3b;--lx-g:#3dff9a;--lx-r:#ff3d5a;color-scheme:dark}
   html.lx-on body{background:
-      radial-gradient(1200px 600px at 80% -10%,rgba(255,43,214,.12),transparent 60%),
-      radial-gradient(900px 500px at -10% 30%,rgba(25,240,255,.10),transparent 60%),
-      linear-gradient(rgba(25,240,255,.05) 1px,transparent 1px) 0 0/100% 28px,
-      linear-gradient(90deg,rgba(25,240,255,.05) 1px,transparent 1px) 0 0/28px 100%,#05070d;background-attachment:fixed}
+      radial-gradient(1200px 600px at 80% -10%,color-mix(in srgb,var(--lx-m) 12%,transparent),transparent 60%),
+      radial-gradient(900px 500px at -10% 30%,color-mix(in srgb,var(--lx-c) 10%,transparent),transparent 60%),
+      linear-gradient(color-mix(in srgb,var(--lx-c) 5%,transparent) 1px,transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg,color-mix(in srgb,var(--lx-c) 5%,transparent) 1px,transparent 1px) 0 0/28px 100%,#05070d;background-attachment:fixed}
   html.lx-on body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;
     background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+  /* outside Cyber the panels wear the chosen style: its card, line and text colours, its accent for the signal */
+  .lx{--lx-c:var(--accent);--lx-m:var(--accent);--lx-y:var(--accent);--lx-g:var(--ok,#1f8a4c);--lx-r:var(--bad);--lx-panel:var(--card);--lx-hi:var(--fg);--lx-glow:0 0 0 transparent}
+  html.lx-on .lx{--lx-c:#19f0ff;--lx-m:#ff2bd6;--lx-y:#f5ff3b;--lx-g:#3dff9a;--lx-r:#ff3d5a;--lx-panel:rgba(10,16,32,.82);--lx-hi:#fff}
   .lx{--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-family:var(--mono)}
-  .lx-hud{position:relative;margin:.2rem 0 1rem;padding:.9rem 1rem .8rem;border:1px solid rgba(25,240,255,.35);
+  .lx-hud{position:relative;margin:.2rem 0 1rem;padding:.9rem 1rem .8rem;border:1px solid color-mix(in srgb,var(--lx-c) 35%,transparent);
     clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
-    background:linear-gradient(135deg,rgba(25,240,255,.10),rgba(255,43,214,.06) 60%,transparent)}
-  .lx-hud h1{margin:0;font:800 clamp(1.7rem,8vw,2.6rem)/1 var(--mono);letter-spacing:.06em;color:#fff;text-transform:uppercase;
-    text-shadow:0 0 12px rgba(25,240,255,.7),2px 0 0 rgba(255,43,214,.55),-2px 0 0 rgba(25,240,255,.55)}
-  .lx-hud h1 em{font-style:normal;color:var(--lx-m);text-shadow:0 0 14px rgba(255,43,214,.8)}
+    background:linear-gradient(135deg,color-mix(in srgb,var(--lx-c) 10%,transparent),color-mix(in srgb,var(--lx-m) 6%,transparent) 60%,transparent)}
+  .lx-hud h1{margin:0;font:800 clamp(1.7rem,8vw,2.6rem)/1 var(--mono);letter-spacing:.06em;color:var(--lx-hi);text-transform:uppercase;
+    text-shadow:0 0 12px color-mix(in srgb,var(--lx-c) 70%,transparent),2px 0 0 color-mix(in srgb,var(--lx-m) 55%,transparent),-2px 0 0 color-mix(in srgb,var(--lx-c) 55%,transparent)}
+  .lx-hud h1 em{font-style:normal;color:var(--lx-m);text-shadow:0 0 14px color-mix(in srgb,var(--lx-m) 80%,transparent)}
   .lx-sub{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:.55rem 0 0;color:var(--muted);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .lx-sub b{color:var(--lx-c);font-weight:700}
-  .lx-clock{position:absolute;top:.8rem;right:1rem;z-index:1;color:var(--lx-y);font:700 .95rem/1 var(--mono);letter-spacing:.06em;text-shadow:0 0 10px rgba(245,255,59,.55)}
+  .lx-clock{position:absolute;top:.8rem;right:1rem;z-index:1;color:var(--lx-y);font:700 .95rem/1 var(--mono);letter-spacing:.06em;text-shadow:0 0 10px color-mix(in srgb,var(--lx-y) 55%,transparent)}
   @media (max-width:520px){.lx-clock{position:static;display:block;margin:.5rem 0 0}}
   .lx-scan{position:absolute;left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,var(--lx-c),transparent);opacity:.7;animation:lx-scan 4.5s linear infinite}
   @keyframes lx-scan{to{top:100%}}
   .lx-grid{display:grid;gap:.85rem;grid-template-columns:1fr}
   @media (min-width:760px){.lx-grid{grid-template-columns:1fr 1fr}.lx-p.wide{grid-column:1 / -1}}
-  .lx-p{position:relative;display:block;padding:.75rem .85rem .8rem;border:1px solid var(--line);background:rgba(10,16,32,.82);color:var(--fg);text-decoration:none;
-    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(25,240,255,.06)}
+  .lx-p{position:relative;display:block;padding:.75rem .85rem .8rem;border:1px solid var(--line);background:var(--lx-panel);color:var(--fg);text-decoration:none;
+    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lx-c) 6%,transparent)}
   .lx-p::before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--pc,var(--lx-c));box-shadow:0 0 12px var(--pc,var(--lx-c))}
   .lx-p.m{--pc:var(--lx-m)}.lx-p.y{--pc:var(--lx-y)}.lx-p.g{--pc:var(--lx-g)}
   .lx-ph{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .55rem}
   .lx-ph h2{margin:0;font:800 .78rem/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--pc,var(--lx-c));text-shadow:0 0 8px var(--pc,var(--lx-c))}
   .lx-ph a{margin-left:auto;color:var(--muted);font:600 .68rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
   .lx-ph a:hover{color:var(--fg)}
-  .lx-big{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .5rem;font:800 1.9rem/1 var(--mono);color:#fff}
+  .lx-big{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .5rem;font:800 1.9rem/1 var(--mono);color:var(--lx-hi)}
   .lx-big small{color:var(--muted);font:600 .7rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
   .lx-rows{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
   .lx-rows a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;align-items:baseline;padding:.4rem .5rem;border:1px solid transparent;
-    background:rgba(25,240,255,.035);color:var(--fg);text-decoration:none}
-  .lx-rows a:hover,.lx-rows a:focus-visible{border-color:rgba(25,240,255,.4);outline:none}
+    background:color-mix(in srgb,var(--lx-c) 4%,transparent);color:var(--fg);text-decoration:none}
+  .lx-rows a:hover,.lx-rows a:focus-visible{border-color:color-mix(in srgb,var(--lx-c) 40%,transparent);outline:none}
   .lx-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .86rem/1.25 var(--mono)}
   .lx-v{font:700 .86rem/1.25 var(--mono);color:var(--pc,var(--lx-c));font-variant-numeric:tabular-nums;white-space:nowrap}
   .lx-s{grid-column:1 / -1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:500 .72rem/1.3 var(--mono)}
@@ -52,70 +55,73 @@
   .lx-tag{display:inline-block;margin-left:.35rem;padding:0 .3rem;border:1px solid currentColor;font:700 .6rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:.1em}
   .lx-ok{color:var(--lx-g)}.lx-warn{color:var(--lx-y)}.lx-bad{color:var(--lx-r)}
   .lx-fr{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.4rem}
-  .lx-fr>span:not(.lx-more){display:grid;gap:.15rem;padding:.45rem .5rem .4rem;border:1px solid var(--line);background:rgba(25,240,255,.03);color:var(--fg);text-decoration:none}
-  .lx-fr>span.bad{border-color:rgba(255,61,90,.6);box-shadow:0 0 10px rgba(255,61,90,.25)}
+  .lx-fr>span:not(.lx-more){display:grid;gap:.15rem;padding:.45rem .5rem .4rem;border:1px solid var(--line);background:color-mix(in srgb,var(--lx-c) 3%,transparent);color:var(--fg);text-decoration:none}
+  .lx-fr>span.bad{border-color:color-mix(in srgb,var(--lx-r) 60%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--lx-r) 25%,transparent)}
   .lx-fr>span.stale{opacity:.55}
   .lx-fr{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lx-more{grid-column:1 / -1;justify-self:end;color:var(--muted);font:700 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
   .lx-fr .lx-n{font-size:.78rem}
-  .lx-fr .lx-t{font:800 1.05rem/1.1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .lx-fr .lx-t.cold{color:var(--lx-c);text-shadow:0 0 8px rgba(25,240,255,.6)}
+  .lx-fr .lx-t{font:800 1.05rem/1.1 var(--mono);color:var(--lx-hi);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lx-fr .lx-t.cold{color:var(--lx-c);text-shadow:0 0 8px color-mix(in srgb,var(--lx-c) 60%,transparent)}
   .lx-fr .lx-s{grid-column:auto}
   .lx-fr svg{display:block;width:100%;height:16px}
-  .lx-fr svg path{stroke:var(--lx-c)!important;filter:drop-shadow(0 0 3px rgba(25,240,255,.8))}
+  .lx-fr svg path{stroke:var(--lx-c)!important;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--lx-c) 80%,transparent))}
   .lx-fr svg circle{fill:var(--lx-m)!important}
   .lx-wait{color:var(--muted);font:600 .75rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
   .lx-wait::after{content:"_";animation:lx-blink 1s steps(1) infinite}
   @keyframes lx-blink{50%{opacity:0}}
   .lx-chips{display:flex;flex-wrap:wrap;gap:.4rem}
   .lx-chips a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.1rem;padding:0 .75rem;border:1px solid var(--pc,var(--lx-c));color:var(--fg);
-    font:700 .76rem/1 var(--mono);letter-spacing:.04em;text-decoration:none;background:rgba(255,43,214,.06)}
+    font:700 .76rem/1 var(--mono);letter-spacing:.04em;text-decoration:none;background:color-mix(in srgb,var(--lx-m) 6%,transparent)}
   .lx-chips a::before{content:"▸";color:var(--pc,var(--lx-c))}
   @media (prefers-reduced-motion:reduce){.lx-scan,.lx-wait::after{animation:none}}
   /* drawings (owner, 2026-12-07: "fancy logos or lab images, animated, style experiments"): inline SVG, CSS motion */
   .lx-hud{display:grid;grid-template-columns:auto 1fr;column-gap:.9rem;align-items:center}
   .lx-hud .lx-sub{grid-column:1 / -1}
-  .lx-logo{width:62px;height:62px;overflow:visible;filter:drop-shadow(0 0 6px rgba(25,240,255,.7))}
-  .lx-logo .hex{fill:rgba(25,240,255,.06);stroke:var(--lx-c);stroke-width:1.4}
+  .lx-logo{width:62px;height:62px;overflow:visible;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--lx-c) 70%,transparent))}
+  .lx-logo .hex{fill:color-mix(in srgb,var(--lx-c) 6%,transparent);stroke:var(--lx-c);stroke-width:1.4}
   .lx-logo .ring{fill:none;stroke:var(--lx-m);stroke-width:1;stroke-dasharray:3 5;transform-origin:32px 32px;animation:lx-spin 14s linear infinite}
   .lx-logo .orb{transform-origin:32px 32px;animation:lx-spin 5s linear infinite}
-  .lx-logo .orb ellipse{fill:none;stroke:rgba(25,240,255,.55);stroke-width:.9}
+  .lx-logo .orb ellipse{fill:none;stroke:color-mix(in srgb,var(--lx-c) 55%,transparent);stroke-width:.9}
   .lx-logo .orb circle{fill:var(--lx-y);filter:drop-shadow(0 0 3px var(--lx-y))}
-  .lx-logo .pad{fill:rgba(25,240,255,.18);stroke:var(--lx-c);stroke-width:1.2}
+  .lx-logo .pad{fill:color-mix(in srgb,var(--lx-c) 18%,transparent);stroke:var(--lx-c);stroke-width:1.2}
   .lx-logo .jj{stroke:var(--lx-y);stroke-width:1.6;stroke-linecap:round}
   .lx-logo .core{fill:#fff;animation:lx-pulse 1.6s ease-in-out infinite}
   @keyframes lx-spin{to{transform:rotate(360deg)}}
   @keyframes lx-pulse{50%{opacity:.25}}
   .lx-scope{position:relative;height:44px;margin:-.4rem 0 .9rem;overflow:hidden;border:1px solid var(--line);background:
-    linear-gradient(rgba(25,240,255,.07) 1px,transparent 1px) 0 0/100% 11px,linear-gradient(90deg,rgba(25,240,255,.07) 1px,transparent 1px) 0 0/25px 100%,rgba(5,9,18,.8)}
+    linear-gradient(color-mix(in srgb,var(--lx-c) 7%,transparent) 1px,transparent 1px) 0 0/100% 11px,linear-gradient(90deg,color-mix(in srgb,var(--lx-c) 7%,transparent) 1px,transparent 1px) 0 0/25px 100%,var(--lx-panel)}
   .lx-scope svg{position:absolute;left:0;top:2px;width:200%;height:40px;animation:lx-roll 6s linear infinite}
-  .lx-scope path{fill:none;stroke:var(--lx-g);stroke-width:1.6;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(61,255,154,.8))}
+  .lx-scope path{fill:none;stroke:var(--lx-g);stroke-width:1.6;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--lx-g) 80%,transparent))}
   .lx-scope b{position:absolute;right:.5rem;top:.3rem;z-index:1;color:var(--lx-g);font:700 .6rem/1 var(--mono);letter-spacing:.14em}
   .lx-scope i{position:absolute;left:.5rem;bottom:.3rem;z-index:1;color:var(--muted);font:600 .58rem/1 var(--mono);font-style:normal;letter-spacing:.12em}
   @keyframes lx-roll{to{transform:translateX(-50%)}}
   .lx-art{pointer-events:none;overflow:visible}
   .lx-cb{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:.6rem;align-items:start}
   .lx-dr{width:74px;height:auto;aspect-ratio:120/200;margin-top:.1rem;opacity:.9}
-  .lx-dr .pl{fill:rgba(25,240,255,.05);stroke:url(#lx-cool);stroke-width:1.6;animation:lx-plate 3s ease-in-out infinite}
+  .lx-dr .pl{fill:color-mix(in srgb,var(--lx-c) 5%,transparent);stroke:url(#lx-cool);stroke-width:1.6;animation:lx-plate 3s ease-in-out infinite}
   .lx-dr .pl:nth-of-type(2){animation-delay:.3s}.lx-dr .pl:nth-of-type(3){animation-delay:.6s}.lx-dr .pl:nth-of-type(4){animation-delay:.9s}.lx-dr .pl:nth-of-type(5){animation-delay:1.2s}
   .lx-dr .rod{stroke:rgba(217,247,255,.35);stroke-width:1}
   .lx-dr .flow{fill:none;stroke:var(--lx-c);stroke-width:1.6;stroke-dasharray:2 9;animation:lx-flow 1.2s linear infinite}
   .lx-dr .mxc{fill:var(--lx-c);animation:lx-pulse 2s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--lx-c))}
-  @keyframes lx-plate{0%,100%{filter:none}40%{filter:drop-shadow(0 0 6px rgba(25,240,255,.9))}}
+  @keyframes lx-plate{0%,100%{filter:none}40%{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--lx-c) 90%,transparent))}}
   @keyframes lx-flow{to{stroke-dashoffset:-22}}
   .lx-ic{width:34px;height:34px;flex:none;overflow:visible}
-  .lx-wf .disc{fill:rgba(255,43,214,.08);stroke:var(--lx-m);stroke-width:1.2}
-  .lx-wf .die{fill:rgba(255,43,214,.25)}
+  .lx-wf .disc{fill:color-mix(in srgb,var(--lx-m) 8%,transparent);stroke:var(--lx-m);stroke-width:1.2}
+  .lx-wf .die{fill:color-mix(in srgb,var(--lx-m) 25%,transparent)}
   .lx-wf .spin{transform-origin:20px 20px;animation:lx-spin 18s linear infinite}
   .lx-wf .beam{stroke:var(--lx-y);stroke-width:1;animation:lx-scanx 2.4s ease-in-out infinite alternate}
   .lx-wf .spot{fill:var(--lx-y);filter:drop-shadow(0 0 3px var(--lx-y));animation:lx-scanx 2.4s ease-in-out infinite alternate}
   @keyframes lx-scanx{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
-  .lx-ct path{fill:none;stroke:rgba(245,255,59,.45);stroke-width:1.2}
+  .lx-ct path{fill:none;stroke:color-mix(in srgb,var(--lx-y) 45%,transparent);stroke-width:1.2}
   .lx-ct .run{stroke:var(--lx-y);stroke-width:2;stroke-dasharray:5 120;animation:lx-run 2.2s linear infinite;filter:drop-shadow(0 0 3px var(--lx-y))}
   .lx-ct circle{fill:none;stroke:var(--lx-y);stroke-width:1.2}
   @keyframes lx-run{to{stroke-dashoffset:-125}}
   .lx-ph{align-items:center}
   .lx-ph .lx-ic{width:26px;height:26px;margin:-.3rem 0}
+  /* outside Cyber: no glow, no chromatic shadow; the drawings keep their motion in the style's accent */
+  html:not(.lx-on) .lx :is(*,*::before){text-shadow:none!important;filter:none!important}
+  html:not(.lx-on) .lx-p::before{box-shadow:none}
   @media (prefers-reduced-motion:reduce){.lx-logo *,.lx-scope svg,.lx-dr *,.lx-wf *,.lx-ct *{animation:none!important}}
 
 </style>
@@ -139,7 +145,7 @@
     <svg viewBox="0 0 800 40" preserveAspectRatio="none"><path d="M0,20.0 L4,23.2 L8,26.2 L12,28.8 L16,30.8 L20,32.1 L24,32.6 L28,32.2 L32,31.1 L36,29.3 L40,27.0 L44,24.3 L48,21.4 L52,18.6 L56,16.0 L60,13.8 L64,12.1 L68,11.0 L72,10.5 L76,10.7 L80,11.5 L84,12.7 L88,14.4 L92,16.2 L96,18.1 L100,20.0 L104,21.7 L108,23.1 L112,24.1 L116,24.8 L120,25.1 L124,25.0 L128,24.6 L132,23.9 L136,23.1 L140,22.2 L144,21.3 L148,20.4 L152,19.6 L156,19.0 L160,18.6 L164,18.3 L168,18.2 L172,18.2 L176,18.3 L180,18.5 L184,18.7 L188,19.0 L192,19.4 L196,19.7 L200,20.0 L204,20.3 L208,20.6 L212,21.0 L216,21.3 L220,21.5 L224,21.7 L228,21.8 L232,21.8 L236,21.7 L240,21.4 L244,21.0 L248,20.4 L252,19.6 L256,18.7 L260,17.8 L264,16.9 L268,16.1 L272,15.4 L276,15.0 L280,14.9 L284,15.2 L288,15.9 L292,16.9 L296,18.3 L300,20.0 L304,21.9 L308,23.8 L312,25.6 L316,27.3 L320,28.5 L324,29.3 L328,29.5 L332,29.0 L336,27.9 L340,26.2 L344,24.0 L348,21.4 L352,18.6 L356,15.7 L360,13.0 L364,10.7 L368,8.9 L372,7.8 L376,7.4 L380,7.9 L384,9.2 L388,11.2 L392,13.8 L396,16.8 L400,20.0 L404,23.2 L408,26.2 L412,28.8 L416,30.8 L420,32.1 L424,32.6 L428,32.2 L432,31.1 L436,29.3 L440,27.0 L444,24.3 L448,21.4 L452,18.6 L456,16.0 L460,13.8 L464,12.1 L468,11.0 L472,10.5 L476,10.7 L480,11.5 L484,12.7 L488,14.4 L492,16.2 L496,18.1 L500,20.0 L504,21.7 L508,23.1 L512,24.1 L516,24.8 L520,25.1 L524,25.0 L528,24.6 L532,23.9 L536,23.1 L540,22.2 L544,21.3 L548,20.4 L552,19.6 L556,19.0 L560,18.6 L564,18.3 L568,18.2 L572,18.2 L576,18.3 L580,18.5 L584,18.7 L588,19.0 L592,19.4 L596,19.7 L600,20.0 L604,20.3 L608,20.6 L612,21.0 L616,21.3 L620,21.5 L624,21.7 L628,21.8 L632,21.8 L636,21.7 L640,21.4 L644,21.0 L648,20.4 L652,19.6 L656,18.7 L660,17.8 L664,16.9 L668,16.1 L672,15.4 L676,15.0 L680,14.9 L684,15.2 L688,15.9 L692,16.9 L696,18.3 L700,20.0 L704,21.9 L708,23.8 L712,25.6 L716,27.3 L720,28.5 L724,29.3 L728,29.5 L732,29.0 L736,27.9 L740,26.2 L744,24.0 L748,21.4 L752,18.6 L756,15.7 L760,13.0 L764,10.7 L768,8.9 L772,7.8 L776,7.4 L780,7.9 L784,9.2 L788,11.2 L792,13.8 L796,16.8 L800,20.0"/></svg></div>
   <div class="lx-grid">
     <a class="lx-p" href="{{ root }}fridges.html" id="lx-cryo"><div class="lx-ph"><h2>Cryo // fleet</h2></div><div class="lx-cb"><p class="lx-wait">Linking</p><svg class="lx-art lx-dr" viewBox="0 0 120 200" aria-hidden="true">
-      <defs><linearGradient id="lx-cool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff2bd6"/><stop offset="1" stop-color="#19f0ff"/></linearGradient></defs>
+      <defs><linearGradient id="lx-cool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lx-m)"/><stop offset="1" style="stop-color:var(--lx-c)"/></linearGradient></defs>
       <path class="rod" d="M22 14V160M98 14V160M36 50V176M84 50V176"/>
       <rect class="pl" x="8" y="10" width="104" height="8" rx="2"/><rect class="pl" x="16" y="46" width="88" height="7" rx="2"/>
       <rect class="pl" x="26" y="84" width="68" height="6" rx="2"/><rect class="pl" x="32" y="120" width="56" height="6" rx="2"/>

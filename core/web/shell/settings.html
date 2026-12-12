@@ -11,6 +11,7 @@
   <fieldset><legend>Style</legend>
     <div class="choices styles">
       <label><input type="radio" name="style" value="pixel-tech" data-desc="Pixel-tech: a cosy pixel-art lab, pixel borders and font, copper and teal."><span class="sty" data-s="pixel-tech"><i class="sty-tile">9</i><b>Pixel-tech</b></span></label>
+      <label><input type="radio" name="style" value="cyber" data-desc="Cyber: a night instrument panel, neon cyan and magenta on a dark grid, mono labels, glowing headings."><span class="sty" data-s="cyber"><i class="sty-tile">9</i><b>Cyber</b></span></label>
       <label><input type="radio" name="style" value="swiss" data-desc="Swiss: poster typography, big score numerals, black rules, one red."><span class="sty" data-s="swiss"><i class="sty-tile">9</i><b>Swiss</b></span></label>
       <label><input type="radio" name="style" value="triage" data-desc="Triage: score first, for a quick scan. Home opens with today’s score chart."><span class="sty" data-s="triage"><i class="sty-tile">9</i><b>Triage</b></span></label>
       <label><input type="radio" name="style" value="contents" data-desc="Contents: set like a journal’s contents page, serif type, scores in the margin."><span class="sty" data-s="contents"><i class="sty-tile">9</i><b>Contents</b></span></label>
@@ -18,7 +19,18 @@
       <label><input type="radio" name="style" value="focus" data-desc="Focus: a calm read in sage. Authors, tags and votes appear when you open an item."><span class="sty" data-s="focus"><i class="sty-tile">9</i><b>Focus</b></span></label>
       <label><input type="radio" name="style" value="classic" data-desc="Classic: the original look, cards, violet, your phone’s own font."><span class="sty" data-s="classic"><i class="sty-tile">9</i><b>Classic</b></span></label>
     </div>
-    <p class="sty-desc" id="sty-desc" aria-live="polite"></p>
+    <p class="sty-desc" id="sty-desc" aria-live="polite" hidden></p>
+    <div class="sty-pick" id="sty-pick">
+      <div class="sty-side">
+        <label class="sty-sel"><span class="vh">Style to preview</span><select id="sty-sel" aria-label="Style to preview"></select></label>
+        <label class="sty-sel"><span class="vh">Page to preview</span><select id="sty-page" aria-label="Page to preview">
+          <option value="news.html">News</option><option value="mailbox.html">Mail</option><option value="work-calendar.html">Calendar</option><option value="lab/index.html">Lab overview</option>
+        </select></label>
+        <p class="sty-pdesc" id="sty-pdesc"></p>
+        <button type="button" class="sty-use" id="sty-use">Use this style</button>
+      </div>
+      <div class="sty-phone"><iframe id="sty-frame" title="Style preview" loading="lazy" tabindex="-1"></iframe></div>
+    </div>
   </fieldset>
   </section>
   <section class="set-card" id="s-reading"><h2 class="set-h">Reading</h2>
@@ -752,5 +764,30 @@
       jump.querySelectorAll("a").forEach(function (a) { a.classList.toggle("here", a.dataset.to === en.target.id); }); }); }, { rootMargin: "-30% 0px -60% 0px" });
     TILES.forEach(function (x) { cur.observe(document.getElementById(x[0])); });
   }
+})();
+
+// Style preview (owner, 2026-12-11: "hard to visualize each style"): pick a style from the menu and a real page shows in
+// it beside the menu, in a frame that asks for that style without saving it; "Use this style" applies it.
+(function () {
+  var sel = document.getElementById("sty-sel"), page = document.getElementById("sty-page"), fr = document.getElementById("sty-frame"),
+      desc = document.getElementById("sty-pdesc"), use = document.getElementById("sty-use");
+  if (!sel || !fr) return;
+  var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="style"]'));
+  radios.forEach(function (r) { var o = document.createElement("option"); o.value = r.value; o.textContent = (r.closest("label").querySelector("b") || {}).textContent || r.value; sel.appendChild(o); });
+  function cur() { var c = radios.find(function (r) { return r.checked; }); return c ? c.value : radios[0].value; }
+  var t0 = 0;
+  function show() {
+    var r = radios.find(function (x) { return x.value === sel.value; });
+    desc.textContent = r ? r.dataset.desc || "" : "";
+    var on = sel.value === cur(); use.disabled = on; use.textContent = on ? "In use ✓" : "Use this style";
+    clearTimeout(t0); t0 = setTimeout(function () { fr.src = page.value + "?pa-look=" + encodeURIComponent(sel.value); }, 120);
+  }
+  sel.value = cur(); show();
+  sel.addEventListener("change", show); page.addEventListener("change", show);
+  use.addEventListener("click", function () {
+    var r = radios.find(function (x) { return x.value === sel.value; }); if (!r) return;
+    r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); show();
+  });
+  document.addEventListener("change", function (e) { if (e.target.name === "style") { sel.value = cur(); show(); } });
 })();
 </script>{% endblock %}
