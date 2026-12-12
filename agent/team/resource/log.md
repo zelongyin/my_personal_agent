@@ -601,3 +601,13 @@ is a run sheet", and "for CDB '+' can you make the date automatically today when
 **Open** The copy itself waits for the gdocs timer, the only thing allowed a connector read. If the title is
 not exactly "(Zelong) Circuit Fab Process" the copy is refused and the page says so, which is the designed
 behaviour; worth a glance after the next hourly run.
+
+## 2026-12-11 — the "+" works on any Lab page
+**Did** The owner asked for it on Overview too. Rather than render the form into a second piece's page, the
+widget now builds its own button, dialog and stylesheet (`cdbadd.css` split out of `chips.css`), so a page
+offers it with one script tag and imports no cdb code. Deleted `pages/_add.html`: one implementation, not two.
+A chip page passes its chip on the script tag so it stays preselected, and the chip list now rides along with
+`/api/cdb/form` from our own snapshot, so opening the form costs a lab mate's server nothing.
+**Why** The owner: "can you make '+' available in overview too?"
+**Open** Nothing. Worth remembering as a pattern: a widget that builds itself is how a piece offers something
+on another piece's page without either importing the other.
