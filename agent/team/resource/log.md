@@ -611,3 +611,15 @@ A chip page passes its chip on the script tag so it stays preselected, and the c
 **Why** The owner: "can you make '+' available in overview too?"
 **Open** Nothing. Worth remembering as a pattern: a widget that builds itself is how a piece offers something
 on another piece's page without either importing the other.
+
+## 2026-12-11 — the Circuit Fab run sheet is in, and a picture bug of mine was live
+**Did** Copied "(Zelong) Circuit Fab Process" ($0.0033): the connector permission works now, the title
+matched. It made no page, because the document has no headings at all and the navigation is built from them.
+A heading-less document is now one page, named from the config `heading:` rather than its own title, with no
+numbering when there is only one page. It renders with both its tables.
+**Why** The owner asked me to check after enabling the connector permission.
+**Open** Nothing, but one bad mistake to remember: my picture prune ran inside the per-document loop and every
+document shares one `img` folder, so each one deleted the others' pictures. The site was serving zero images
+and 39 broken links on the SOP pages before I caught it. The prune now gathers across all documents and runs
+once, and does nothing when no document was read. Test added. I should have seen it when I wrote the prune:
+the loop variable was per-document and the folder was not.

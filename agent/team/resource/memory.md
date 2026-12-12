@@ -58,3 +58,6 @@
 - cdb describes itself: `GET /api/v1/schema` (process and measurement types with their fields),
   `/api/v1/catalog` (the tool and location names), `list_process_templates`, `list_recent`. Read those rather
   than writing any list of lab operations. `GET /api/v1/skill` is the whole manual, in Markdown.
+- When several things write into one shared folder, gather what to keep across all of them and prune once,
+  after the loop. Pruning inside it made each gdocs document delete the others' pictures, and the site served
+  39 broken links until I noticed.
