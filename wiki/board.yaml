@@ -48,6 +48,21 @@ items:
   note: 'Your settings offer no always-allow for connector writes, so a headless run cannot write. To run the suggest test,
     paste the prompt from the architect''s chat into your life session and approve its two prompts. Then decide: suggestions
     by your tap in a live session, or unattended through the house''s own Google sign-in.'
+- id: slack-token-trial
+  title: Try a Slack token
+  text: 'A trial of Slack''s own API beside the connector: an app of yours in the Stanford workspace with a user token, so
+    pulls cost no tokens and a Send button in the app can work. Stanford''s admins have to approve the install.'
+  who: owner
+  role: architect
+  since: 2026-12-11
+  note: 'Steps: api.slack.com/apps, Create New App, From scratch, Stanford workspace. OAuth and Permissions, User Token Scopes:
+    channels:read, groups:read, im:read, mpim:read, channels:history, groups:history, im:history, mpim:history, users:read,
+    chat:write. Install or Request to Install. Then put the User OAuth Token in .env and run the check below.'
+  commands:
+  - run: nano ~/pa/.env
+    why: 'Add one line, SLACK_USER_TOKEN= followed by the xoxp token. Never paste the token into a chat.'
+  - run: cd ~/pa && set -a && . ./.env && set +a && curl -s -H "Authorization: Bearer $SLACK_USER_TOKEN" https://slack.com/api/auth.test
+    why: 'Asks Slack who the token belongs to. A good answer starts with "ok":true and names you and the workspace.'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups
