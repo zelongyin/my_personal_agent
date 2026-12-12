@@ -710,7 +710,7 @@ window.paAppearance = (function () {
           const body = s.slice(open + 1, j - 1);
           if (head.startsWith("@media")) { const inner = []; walk(body, inner); if (inner.length) out.push(head + "{" + inner.join("") + "}"); }
           else if (!head.startsWith("@")) {
-            const sels = split(head.replace(/\/\*[\s\S]*?\*\//g, "")).map((x) => x.trim()).filter((x) => /\.c1>section\.brief\.act/.test(x) || (/\.c1$/.test(x) && /pa-active|data-bubble/.test(x)));  // the owl-mode rules only
+            const sels = split(head.replace(/\/\*[\s\S]*?\*\//g, "")).map((x) => x.trim()).filter((x) => /\.c1>section\.brief\.act/.test(x) || (/\.c1$/.test(x) && /pa-active|data-bubble/.test(x)) || /^\.act-(roll|pick)/.test(x));  // the owl-mode rules, and the bar's own (the rolling status, the model label), as written
             if (sels.length) (wrap || out).push(sels.map((x) => x.replace(/:root\.pa-active\s*/, "").replace(/(\[data-bubble=[a-z]+\])\s*\.c1/, ":root$1 .pa-chat .pc-full")
               .replace(/^\.c1$/, ".pa-chat .pc-full").replace(/\.c1>section\.brief\.act/, ".pa-chat .pc-full>section.brief.act")).join(",") + "{" + body + "}");
           }
