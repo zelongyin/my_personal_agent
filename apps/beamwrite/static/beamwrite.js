@@ -84,7 +84,11 @@
       sum.append(el("span", "bw-n", String(i + 1)), el("span", "bw-t", s.title), el("span", "bw-c"));
       d.append(sum);
       s.fields.forEach(function (f) { byKey[f.key] = f; });
-      function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); d.append(g); return g; }
+      var into = d;  // where the next fields go: the step, or one of its parts
+      function part(title, about) {  // a labelled box inside a step (owner, 2026-12-12: unaligned vs aligned write)
+        var b = el("section", "bw-part"); b.append(el("h3", "bw-pt", title), el("p", "bw-pa", about)); d.append(b); into = b;
+      }
+      function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); into.append(g); return g; }
       // one line per point: its name, then x and y; a computed line shows the sums in the same columns
       function pts(title, rows) {
         var t = el("div", "bw-pts");
@@ -94,11 +98,13 @@
           if (r.length === 3) t.append(control(byKey[r[1]], w.fields[r[1]]), control(byKey[r[2]], w.fields[r[2]]));
           else t.append(outCell(r[1] + "_x"), outCell(r[1] + "_y"));
         });
-        d.append(t);
+        into.append(t);
       }
       function marks(prefix) { return MARKS.map(function (m) { var k = prefix + m.toLowerCase(); return [m + " mark", k + "_x", k + "_y"]; }); }
       if (s.key === "optical") {
+        part("Unaligned write", "From the chip's corners alone: its center and size.");
         pts("Chip", [["TL", "tl_x", "tl_y"], ["BR", "br_x", "br_y"], ["Center", "center"], ["Width", "width"]]);
+        part("Aligned write", "From the chip corner and the alignment marks.");
         put(["mark_type", "corner"]);
         pts("Optical", [["Corner", "corner_x", "corner_y"]].concat(marks("m")));
       } else if (s.key === "sem") {
