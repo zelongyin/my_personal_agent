@@ -21,7 +21,7 @@ self.addEventListener("fetch", (e) => {
     }));
     return;
   }
-  const net = fetch(req).then((r) => save(req, r));
+  const net = fetch(req, { cache: "no-cache" }).then((r) => save(req, r));  // ask the server each time (a cheap 304), so a phone never keeps a stale style
   e.waitUntil(net.catch(() => {}));  // a late answer still refreshes the cache
   e.respondWith(new Promise((resolve, reject) => {
     let done = false;

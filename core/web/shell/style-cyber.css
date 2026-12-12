@@ -257,7 +257,7 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 /* Beamwrite (apps/beamwrite): each section of a write takes its own neon, so its number, toggles, hints, blocks and results
    follow it (owner, 2026-12-11) */
 #bw-steps>.bw-step{--accent:#19f0ff;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))!important;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 40%)!important;box-shadow:inset 3px 0 0 var(--accent)}
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 40%)!important;box-shadow:inset 2px 0 0 var(--accent)}
 #bw-steps>.bw-step:nth-of-type(6n+2){--accent:#ff2bd6}#bw-steps>.bw-step:nth-of-type(6n+3){--accent:#f5ff3b}
 #bw-steps>.bw-step:nth-of-type(6n+4){--accent:#3dff9a}#bw-steps>.bw-step:nth-of-type(6n+5){--accent:#a98bff}#bw-steps>.bw-step:nth-of-type(6n+6){--accent:#ff9f43}
 .bw-step>summary{color:var(--accent);text-shadow:0 0 8px color-mix(in srgb,var(--accent) 50%,transparent)}
@@ -269,11 +269,12 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
   text-shadow:0 0 12px rgba(25,240,255,.55),2px 0 0 rgba(255,43,214,.45),-2px 0 0 rgba(25,240,255,.45)}
 .cy-alt[hidden]{display:none}
 .cy-hud[hidden]{display:none}
-/* Beamwrite's blocks inside a section take its colour too: the first in full, the next a lighter shade of it */
-.bw-step .bw-part{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))!important;border-left-color:var(--accent)!important;
-  background:color-mix(in srgb,var(--accent) 5%,transparent)}
-.bw-step .bw-part+.bw-part{--accent2:color-mix(in srgb,var(--accent) 55%,#ffffff);border-left-color:var(--accent2)!important;
-  background:color-mix(in srgb,var(--accent2) 4%,transparent)}
-.bw-step .bw-part+.bw-part h3.bw-pt,.bw-step .bw-part+.bw-part .bw-pl.res{color:var(--accent2)!important}
+/* Beamwrite's blocks inside a section: no second bar beside the section's edge; a tinted panel in the section's colour,
+   its title a small tag, the next block a lighter shade */
+.bw-step .bw-part{--pa2:var(--accent);border:1px solid color-mix(in srgb,var(--pa2) 32%,transparent)!important;border-radius:.5rem;
+  background:color-mix(in srgb,var(--pa2) 7%,rgba(3,7,12,.55));margin-left:.15rem}
+.bw-step .bw-part+.bw-part{--pa2:color-mix(in srgb,var(--accent) 55%,#ffffff);border-style:dashed!important}
+.bw-step h3.bw-pt{color:var(--pa2,var(--accent))!important}
+.bw-step h3.bw-pt::before{content:"";display:inline-block;width:.42rem;height:.42rem;margin:0 .4rem .08rem 0;border-radius:2px;
+  background:var(--pa2,var(--accent));box-shadow:0 0 6px var(--pa2,var(--accent))}
 main h2.cy-dup{display:none}
-.bw-step h3.bw-pt{color:var(--accent)!important}.bw-step .bw-part+.bw-part h3.bw-pt{color:var(--accent2)!important}
