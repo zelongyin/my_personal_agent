@@ -28,6 +28,17 @@
 
 **If 🎤 does not show**, the phone does not allow listening in the home-screen app; the keyboard's own mic still works. A hosted transcription of the whole recording (option B) can come later if names still go wrong.
 
+## Asking for the microphone
+
+Safari would start the recognizer, get no audio and time out saying "Nothing was heard" (owner, 2026-12-12),
+because nothing had ever asked for the microphone: the recognizer does not prompt for it there. The button
+now calls `getUserMedia` once before starting, which is what raises the prompt, and stops the track straight
+away since only the permission was wanted. A refusal says where to allow it rather than failing silently.
+
+No page can grant itself the microphone. The prompt is the browser's and the owner's, by design, and a site
+that could skip it could listen without anyone knowing. Allowing it once for the site is what stops the
+asking; on a phone that is aA, Website Settings, Microphone, Allow.
+
 ## Log
 
 - 2026-12-07: built (option A).

@@ -85,6 +85,27 @@
       try { rec.stop(); } catch (e) { /* ended already */ }
       clearTimeout(grace); grace = setTimeout(function () { finish(); }, GRACE);
     }
+    /* Ask for the microphone before starting the recognizer. Safari on the owner's phone would start it,
+       get no audio and time out with "Nothing was heard" (owner, 2026-12-12), because nothing had ever asked
+       for the microphone: the recognizer does not prompt by itself there. getUserMedia does, once, and iOS
+       then remembers Allow for the site. We stop the track straight away; we only wanted the permission. */
+    var asked = false;
+    function withMic(then) {
+      if (asked || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { then(); return; }
+      say("Asking for the microphone\u2026");
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+        s.getTracks().forEach(function (t) { t.stop(); });
+        asked = true;
+        then();
+      }).catch(function (err) {
+        done = true;
+        look(false);
+        say(err && err.name === "NotAllowedError"
+          ? "The microphone is blocked for this site. Allow it in aA \u2192 Website Settings \u2192 Microphone, then tap again."
+          : "No microphone was available.");
+      });
+    }
+
     btn.addEventListener("click", function () {
       if (!done) { end(); return; }
       if (talk && window.paVoice) { if (paVoice.speaking()) paVoice.stop(); paVoice.unlock(); }  // this tap lets the answer be heard
@@ -110,13 +131,16 @@
         finish("Not listening: " + (why || e.error) + ".");
       };
       rec.onend = function () { finish(); };
+      withMic(function () { start(); });
+    });
+    function start() {
       try { rec.start(); } catch (e) { finish("Not listening: " + (e.message || e.name) + "."); return; }
       look(true); say("Listening… tap ■ or pause to finish.");
       deaf = setTimeout(function () {
         if (!heardAny) finish(standalone ? "Nothing reached the page. The home-screen app may not get the microphone: try it in Safari, or use the keyboard's mic."
           : "Nothing was heard. Check the microphone permission, or use the keyboard's mic.");
       }, DEAF);
-    });
+    }
     document.addEventListener("visibilitychange", function () { if (document.hidden && !done) finish(); });
   }
   function all() { document.querySelectorAll("button[data-listen-for]").forEach(attach); }
