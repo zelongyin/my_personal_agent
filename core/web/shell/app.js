@@ -658,8 +658,36 @@ window.paAppearance = (function () {
         .then(() => { send.disabled = false; });
     });
   }
+  // Home's own chat, borrowed whole (owner, 2026-12-12: "check all the functions chat used to have"): the sheet takes
+  // the chat card from Home's built page, with its styles, and runs Home's chat script on it, so every feature (reactions,
+  // the model switch, New, History, the talk button, drafts, pictures, the microphone) comes as it is, with no copy to
+  // keep in step. If that fails, the simple sheet below stays.
+  let full = null;
+  function borrow() {
+    if (full) return full;
+    full = fetch(root + "index.html", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((html) => {
+      const doc = new DOMParser().parseFromString(html, "text/html"), sec = doc.getElementById("brief");
+      if (!sec) throw new Error("no chat on Home");
+      doc.querySelectorAll("style").forEach((s) => { if (/\.brief|#brief|\.bq-|\.mic\b/.test(s.textContent)) { const c = el("style"); c.textContent = s.textContent; c.dataset.borrowed = "chat"; document.head.appendChild(c); } });
+      const wrap = el("div", "pc-full"); wrap.appendChild(document.adoptNode(sec));
+      sec.hidden = false; sec.classList.add("act"); document.documentElement.classList.add("pa-active");
+      dlg.insertBefore(wrap, dlg.querySelector(".pc-log")); dlg.classList.add("borrowed");
+      return script(root + "voice.js").then(() => script(root + "briefing.js")).then(() => script(root + "listen.js"))
+        .then(() => { if (window.paListen && window.paListen.scan) window.paListen.scan(); });
+    }).catch((e) => { full = null; dlg.classList.remove("borrowed"); throw e; });
+    return full;
+  }
   btn.addEventListener("click", () => {
     if (!dlg) build();
+    if (!dlg.classList.contains("borrowed") && !dlg.dataset.tried) {
+      dlg.dataset.tried = "1";
+      borrow().then(() => { clearInterval(timer); timer = null; }).catch(() => { delete dlg.dataset.tried; startSimple(); });
+      dlg.showModal(); return;
+    }
+    if (dlg.classList.contains("borrowed")) { dlg.showModal(); return; }
+    startSimple();
+  });
+  function startSimple() {
     if (!log.children.length) {
       lastId = 0;
       script(root + "cards.js").then(() => fetch(api + "active", { cache: "no-store" })).then((r) => r.ok ? r.json() : null).then((j) => {
@@ -667,7 +695,7 @@ window.paAppearance = (function () {
         if (!ms.length) log.appendChild(el("li", "note", "Ask anything; the owl answers here and on Home."));
       }).catch(() => log.appendChild(el("li", "note", "The house did not answer.")));
     }
-    dlg.showModal(); setTimeout(() => q.focus(), 50);
+    if (!dlg.open) dlg.showModal(); setTimeout(() => q.focus(), 50);
     if (!timer) timer = setInterval(() => pull(true), 20000);
-  });
+  }
 })();

@@ -709,3 +709,23 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .mic:disabled{opacity:.55}
 /* a photo you sent shows in your bubble */
 .pc-log>li.me img.pc-shot{display:block;max-width:12rem;max-height:12rem;margin:0 0 .35rem;border-radius:.6rem;object-fit:cover}
+
+/* the sheet carrying Home's chat (app.js borrow()): the card fills the sheet; the simple chat's parts step aside */
+.pa-chat.borrowed :is(.pc-log,.pc-att,.pc-form,.pc-st){display:none!important}
+.pc-full{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.pa-chat .pc-full>section.brief{position:relative!important;inset:auto!important;flex:1;min-height:0;display:flex!important;flex-direction:column;margin:0!important;
+  padding:.4rem .6rem .5rem!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;max-height:none!important;width:auto!important}
+.pa-chat .pc-full .bq{flex:1;min-height:0;display:flex;flex-direction:column}
+.pa-chat .pc-full .bq-log{flex:1;min-height:0;overflow-y:auto;max-height:none!important}
+/* the borrowed chat's bubbles in the sheet (their lab look lives in the scene, which other pages do not load) */
+.pa-chat .pc-full .bq-log{display:flex;flex-direction:column;gap:.5rem;padding:.6rem .15rem .4rem!important;-webkit-mask-image:none!important;mask-image:none!important}
+.pa-chat .pc-full .bq-log li:is(.me,.ai){padding:.5rem .75rem!important;border-radius:1rem!important;font-size:.9375rem!important;line-height:1.45!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow-wrap:anywhere}
+.pa-chat .pc-full .bq-log li.ai{align-self:flex-start;max-width:88%!important;margin-left:0!important;background:var(--soft)!important;border:1px solid var(--line)!important;
+  color:var(--fg)!important;border-bottom-left-radius:.3rem!important}
+.pa-chat .pc-full .bq-log li.me{align-self:flex-end;max-width:85%!important;background:var(--accent)!important;color:var(--on-acc)!important;border:0!important;border-bottom-right-radius:.3rem!important}
+.pa-chat .pc-full .bq-log li.me :is(.bq-t,.small,.muted){color:color-mix(in srgb,var(--on-acc) 72%,transparent)!important}
+.pa-chat .pc-full .bq-log li.ai :is(.bq-t,.small,.muted){color:var(--muted)!important}
+.pa-chat .pc-full .bq-log li.ai::before{display:none!important}
+.pa-chat .pc-full .bq-log li.me img{max-width:100%;border-radius:.6rem}
+.pa-chat .pc-full .bq-log li.note{align-self:center;color:var(--muted)!important;font-size:.75rem!important;background:none!important;border:0!important}
