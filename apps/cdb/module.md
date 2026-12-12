@@ -7,25 +7,31 @@ phase: trial
 trigger:
   clock: "hourly at :20, 07:00-23:00"
 sources:
-  chip database: {origin: outside, access: "linqs-cdb.dev, a lab mate's service, its own HTTP API with the owner's token, read-only use"}
+  chip database: {origin: outside, access: "linqs-cdb.dev, a lab mate's service, its own HTTP API with the owner's token"}
 goal: none
 record:
-  owns: []
+  owns: [cdb_writes]
   reads: [config/cdb.yaml, data/cdb/snapshot.json, data/cdb/fab/]
   frame: [runs]
-acts: []
+acts:
+  - "save the entry the owner filled in to cdb": {gate: tap, ledger: cdb_writes}
 routes:
   - GET /api/cdb/projects
   - POST /api/cdb/projects
+  - GET /api/cdb/templates
+  - GET /api/cdb/entries
+  - POST /api/cdb/entry
 emits: {}
 listens: {}
 shows: [Lab, CDB]
-notes: [wiki/notes/cdb-chips.md]
+notes: [wiki/notes/cdb-chips.md, agent/plans/2026-12-11-cdb-add-entry.md]
 budget: {run_cost_cap_usd: 0}
 flow:
   - fetch: "Every hour in lab hours, reads the project's wafers and chips, then each one's process history"
   - save: "Keeps the last reading in a file, so a site build does no network work"
   - show: "Lays the chips out on the Lab tab: work in progress first, then by last step, and a page per chip"
+  - wait: "The owner's tap on Save in the + form, which is the only thing that writes to cdb"
+  - act: "Sends that one entry to cdb, which holds it in its own review queue"
 ---
 
 ## What it is for

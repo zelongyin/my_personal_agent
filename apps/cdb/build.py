@@ -22,7 +22,7 @@ from . import api
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("chips.css",)
+ASSETS = ("chips.css", "cdbadd.js")
 
 
 def snapshot(path: Path | None = None) -> dict:
@@ -62,7 +62,9 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     logs = c.get("logs") or []
     for r in rows:  # the fab log (a Google Doc copied by the SOP piece) that covers this chip, by name pattern
         r["logs"] = [lg for lg in logs if any(fnmatch.fnmatchcase(r["name"], pat) for pat in lg.get("chips") or [])]
-    base.update(reading=reading, default=default, menu=menu, logs=logs)
+    # the chips the "+" form can add an entry to, name order: the owner picks one, code never guesses
+    pick = sorted(({"id": r["id"], "name": r["name"]} for r in rows), key=lambda n: n["name"].lower())
+    base.update(reading=reading, default=default, menu=menu, logs=logs, nodes=pick, here=None)
 
     def sig(x) -> str:
         return hashlib.sha1(json.dumps(x, default=str, sort_keys=True).encode()).hexdigest()[:12]
@@ -74,7 +76,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     for r in rows:
         twins = [t for t in rows if t["sig"] == r["sig"] and t["id"] != r["id"]] if r["sig"] else []
         out.append(web_build.write(priv / f"chip-{r['id']}.html", e.get_template("chip.html").render(
-            **{**base, "sig": sig([r["steps"], [x["id"] for x in twins], base["error"]])}, r=r, twins=twins, known=by_id)))
+            **{**base, "sig": sig([r["steps"], [x["id"] for x in twins], base["error"]]), "here": {"id": r["id"], "name": r["name"]}},
+            r=r, twins=twins, known=by_id)))
     for name in ASSETS:
         out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
     log(f"  cdb: {len(rows)} chip pages" + (f" (last sync failed: {base['error'][:80]})" if base["error"] else ""))

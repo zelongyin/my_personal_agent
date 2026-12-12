@@ -158,3 +158,37 @@ def fold(rows: list[dict]) -> list[dict]:
             by[k] = r
         out.append(r)
     return out
+
+
+# ---- writing: the owner's own entry, saved from the Lab page -----------------------------------------------------
+#
+# cdb holds every write from this token unconfirmed in its review queue (`GET /api/v1` answers
+# `skips_review: false`), so the owner reviews it there as well as here, and nothing lands in the lab's
+# record on our say-so. No model is involved: the form is filled by the owner, prefilled by code from cdb's
+# own process templates, and these functions post exactly the arguments they are given.
+
+WRITE_OPS = ("create_edge", "create_char")   # a process step, or a measurement
+
+
+def templates(http: httpx.Client, base: str, project: str = "") -> list[dict]:
+    """cdb's own process templates, which are what "fill it in from a past run" means here: each carries the
+    step type, the field values and the notes, and `create_edge`/`create_char` take one by id."""
+    args = {"project": project} if project else {}
+    got = op(http, base, "list_process_templates", args)
+    out = []
+    for t in got.get("templates") or []:
+        out.append({"id": str(t.get("id") or ""), "name": str(t.get("name") or ""),
+                    "kind": str(t.get("kind") or ""), "type": str(t.get("type") or ""),
+                    "fields": t.get("fields") if isinstance(t.get("fields"), dict) else {},
+                    "notes": str(t.get("notes") or ""), "uses": int(t.get("uses") or 0)})
+    out.sort(key=lambda t: (-t["uses"], t["name"].lower()))
+    return out
+
+
+def write_entry(http: httpx.Client, base: str, name: str, args: dict) -> dict:
+    """Post one write op and hand back what cdb answered, whole. Raises ValueError for an op this piece does
+    not send, so a caller cannot reach cleave, create_node or anything else through this door."""
+    if name not in WRITE_OPS:
+        raise ValueError(f"not an op this piece sends: {name}")
+    r = _call(http, "POST", f"{base}/api/v1/ops/{name}", json=args)
+    return r if isinstance(r, dict) else {"result": r}

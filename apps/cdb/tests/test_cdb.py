@@ -3,8 +3,12 @@ import datetime as dt
 import json
 
 import httpx
+import pytest
+from fastapi import HTTPException
 
 from apps.cdb import api
+from apps.cdb import routes as R
+from core import db
 
 NODES = [{"id": "n-aaa111", "name": "MERLIN07", "type": "chip", "projects": ["KESTREL"]},
          {"id": "n-bbb222", "name": "PIECE.1", "type": "chip", "projects": ["KESTREL"]},
@@ -86,3 +90,115 @@ def test_the_project_menu_adds_known_projects_and_keeps_the_default(tmp_path, mo
     with pytest.raises(HTTPException):
         routes.pick(routes.Pick(name="KESTREL", on=False), login="o")
     assert api.cfg(cfg)["default"] == "KESTREL" and api.cfg(cfg)["projects"] == ["KESTREL", "test"]
+
+
+# --- adding an entry: the owner's own, saved from the Lab page ------------------------------------------------
+
+def write_transport(seen, answer=None, fail=False):
+    def handle(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/v1/ops/list_process_templates":
+            return httpx.Response(200, json={"result": {"templates": [
+                {"id": "pt-1", "name": "Ox-gen descum", "kind": "edge", "type": "dry_clean_etch",
+                 "fields": {"tool": "Ox-gen", "time": "30 s"}, "notes": "After liftoff.", "uses": 7},
+                {"id": "pt-2", "name": "Rare one", "kind": "edge", "type": "resist_spin", "fields": {}, "uses": 0}]}})
+        if req.url.path.startswith("/api/v1/ops/"):
+            seen.append((req.url.path.rsplit("/", 1)[-1], json.loads(req.content)))
+            if fail:
+                return httpx.Response(400, json={"error": "unknown type"})
+            return httpx.Response(200, json={"result": answer or {"id": "dry_clean_etch-20261211-009", "warnings": []}})
+        return httpx.Response(404, json={"detail": "no"})
+    return httpx.MockTransport(handle)
+
+
+@pytest.fixture
+def cdb(monkeypatch):
+    """A house database and a fake cdb, with the route's client pointed at it."""
+    c = db.connect(":memory:")
+    db.init(c)
+    seen: list = []
+    state = {"fail": False, "answer": None}
+
+    def fake():
+        return httpx.Client(base_url="https://cdb.test", headers={"Authorization": "Bearer tok"},
+                            transport=write_transport(seen, state["answer"], state["fail"])), "https://cdb.test"
+    monkeypatch.setattr(R, "_cdb", fake)
+    return c, seen, state
+
+
+def entry(**kw):
+    return R.Entry(**{"key": "a" * 32, "node": "n-aaa111", "type": "dry_clean_etch", **kw})
+
+
+def test_saving_an_entry_sends_what_the_form_showed_and_nothing_else(cdb):
+    c, seen, _ = cdb
+    out = R.cdb_entry(entry(node_name="MERLIN07", fields={"tool": "Ox-gen"}, date="2026-12-11"), login="o", c=c)
+    assert out["ok"] and out["entry"] == "dry_clean_etch-20261211-009" and out["in_review"]
+    name, args = seen[0]
+    assert name == "create_edge"
+    assert args == {"type": "dry_clean_etch", "inputs": ["n-aaa111"], "outputs": ["n-aaa111"],
+                    "date": "2026-12-11", "fields": {"tool": "Ox-gen"}}   # no extra keys invented
+
+
+def test_a_measurement_goes_to_create_char_on_the_node(cdb):
+    c, seen, _ = cdb
+    R.cdb_entry(entry(kind="char", type="filmetrics", fields={"thickness": "155 nm"}), login="o", c=c)
+    name, args = seen[0]
+    assert name == "create_char" and args["node"] == "n-aaa111" and "inputs" not in args
+
+
+def test_every_save_lands_in_the_ledger_with_what_cdb_answered(cdb):
+    c, _, _ = cdb
+    R.cdb_entry(entry(node_name="MERLIN07"), login="o", c=c)
+    row = c.execute("SELECT * FROM cdb_writes").fetchone()
+    assert row["op"] == "create_edge" and row["node"] == "n-aaa111" and row["node_name"] == "MERLIN07"
+    assert row["status"] == "sent" and row["entry_id"] == "dry_clean_etch-20261211-009" and row["in_review"] == 1
+    assert json.loads(row["sent"])["type"] == "dry_clean_etch"      # exactly what was posted
+    assert "dry_clean_etch-20261211-009" in row["answer"]
+
+
+def test_a_double_tap_makes_one_entry(cdb):
+    c, seen, _ = cdb
+    first = R.cdb_entry(entry(), login="o", c=c)
+    again = R.cdb_entry(entry(), login="o", c=c)                   # the same form, tapped twice
+    assert first["again"] is False and again["again"] is True
+    assert len(seen) == 1 and c.execute("SELECT COUNT(*) FROM cdb_writes").fetchone()[0] == 1
+
+
+def test_a_refusal_is_recorded_and_told_not_swallowed(cdb):
+    c, _, state = cdb
+    state["fail"] = True
+    with pytest.raises(HTTPException) as e:
+        R.cdb_entry(entry(), login="o", c=c)
+    assert e.value.status_code == 502
+    row = c.execute("SELECT status, error FROM cdb_writes").fetchone()
+    assert row["status"] == "failed" and row["error"]
+
+
+@pytest.mark.parametrize("bad", [
+    {"node": "n-aaa111; drop"}, {"node": "../x"}, {"type": "Resist Spin"}, {"type": "../../etc"},
+    {"key": "nope"}, {"kind": "cleave"}, {"date": "11/12/2026"}, {"fields": {"a b<script>": "1"}},
+])
+def test_an_entry_that_is_not_the_shape_we_asked_for_is_refused(cdb, bad):
+    c, seen, _ = cdb
+    with pytest.raises(HTTPException):
+        R.cdb_entry(entry(**bad), login="o", c=c)
+    assert seen == [] and c.execute("SELECT COUNT(*) FROM cdb_writes").fetchone()[0] == 0
+
+
+def test_this_door_sends_only_the_two_ops_it_declares():
+    """So nothing can reach cleave, create_node or any other write through it."""
+    with pytest.raises(ValueError):
+        api.write_entry(httpx.Client(transport=write_transport([])), "https://cdb.test", "cleave", {})
+    assert api.WRITE_OPS == ("create_edge", "create_char")
+
+
+def test_templates_come_from_cdb_most_used_first(cdb):
+    c, _, _ = cdb
+    out = R.cdb_templates(login="o")
+    assert [t["name"] for t in out["templates"]] == ["Ox-gen descum", "Rare one"]
+    assert out["templates"][0]["fields"] == {"tool": "Ox-gen", "time": "30 s"}
+
+
+def test_the_save_route_is_not_on_the_public_entrance():
+    from core.web import public
+    assert ("POST", "/api/cdb/entry") not in public.WRITES

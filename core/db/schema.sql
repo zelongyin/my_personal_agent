@@ -580,3 +580,20 @@ CREATE TABLE IF NOT EXISTS active_reminders (         -- reminders the owner boo
   removed_at  TEXT                           -- taken off before its time; kept for the record
 );
 CREATE INDEX IF NOT EXISTS active_reminders_due ON active_reminders (sent_at, removed_at, at);
+CREATE TABLE IF NOT EXISTS cdb_writes (               -- every entry the owner saved to cdb (apps/cdb), rule 9's ledger
+  id          INTEGER PRIMARY KEY,
+  key         TEXT NOT NULL UNIQUE,          -- the form's submission key, so a double tap makes one entry
+  op          TEXT NOT NULL,                 -- create_edge | create_char
+  node        TEXT NOT NULL,                 -- the cdb node the step is on
+  node_name   TEXT NOT NULL DEFAULT '',      -- its name when sent, for reading the ledger later
+  step_type   TEXT NOT NULL,                 -- the process or measurement type
+  template    TEXT NOT NULL DEFAULT '',      -- the cdb process template it started from, if any
+  sent        TEXT NOT NULL,                 -- JSON: exactly the arguments posted, which are the fields shown
+  sent_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  status      TEXT NOT NULL DEFAULT 'sent',  -- sent | failed
+  entry_id    TEXT NOT NULL DEFAULT '',      -- cdb's id for what it made
+  in_review   INTEGER NOT NULL DEFAULT 1,    -- 1 when it waits in cdb's review queue (our token never skips it)
+  answer      TEXT NOT NULL DEFAULT '',      -- JSON: what cdb answered, warnings included
+  error       TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS cdb_writes_recent ON cdb_writes (sent_at DESC);

@@ -11,8 +11,11 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
 ```
 
 - **Wall.** The read is code on a timer: no model sees cdb's answers, and no model sends anything to cdb.
-- **Read only.** cdb lands agent writes unconfirmed in its review queue, but this piece sends none. A writing
-  piece (the owl drafting a step for the owner's tap, sent as a cdb proposal) is the natural next step.
+- **One write, the owner's own.** The "+" on every CDB page opens a form; their tap on Save posts one
+  `create_edge` or `create_char` and nothing else, and `cdb_writes` records what was sent and what cdb
+  answered. No model is involved: code fills the boxes from cdb's own process templates. Our token answers
+  `skips_review: false`, so every entry also waits in cdb's review queue, where the owner approves it.
+  The route is owner-only and is not among the public entrance's writes. Nothing else here writes.
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.

@@ -1,0 +1,51 @@
+{# The "+" that adds a fab entry, on every CDB page. The owner fills it and their Save is the action; cdb
+   holds it in its own review queue as well, because this token never skips review. No model is involved:
+   the template values are cdb's own and code puts them in the boxes. #}
+<button type="button" class="ch-add" id="ch-add" aria-haspopup="dialog"
+        data-node="{{ here.id if here else '' }}" data-name="{{ here.name if here else '' }}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span class="vh">Add a fab entry</span>
+</button>
+
+<dialog id="ch-form" class="ch-dlg" aria-label="Add a fab entry">
+  <form method="dialog" id="ch-f">
+    <div class="ch-dlg-top"><b>Add an entry</b><button type="button" id="ch-x" aria-label="Close">×</button></div>
+
+    <label class="ch-fl">Chip
+      <select id="ch-node" required>
+        {% if here %}<option value="{{ here.id }}" data-name="{{ here.name }}" selected>{{ here.name }}</option>{% endif %}
+        {% for n in nodes if not here or n.id != here.id %}
+        <option value="{{ n.id }}" data-name="{{ n.name }}">{{ n.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="ch-fl">What
+      <select id="ch-kind">
+        <option value="edge" selected>A process step</option>
+        <option value="char">A measurement</option>
+      </select>
+    </label>
+
+    <label class="ch-fl">Start from a past run
+      <select id="ch-tpl"><option value="">Blank</option></select>
+    </label>
+
+    <label class="ch-fl">Type <input id="ch-type" required placeholder="resist_spin" pattern="[a-z][a-z0-9_]*"></label>
+    <label class="ch-fl">Date <input id="ch-date" type="date"></label>
+
+    <div class="ch-fields" id="ch-fields"></div>
+    <button type="button" class="ch-more" id="ch-more">+ another field</button>
+
+    <label class="ch-fl">Notes <textarea id="ch-notes" rows="2"></textarea></label>
+    <label class="ch-ck"><input type="checkbox" id="ch-planned"> Planned, not done yet</label>
+
+    <p class="ch-say" id="ch-say" role="status"></p>
+    <div class="ch-dlg-go">
+      <button type="button" id="ch-cancel">Cancel</button>
+      <button type="button" id="ch-save" class="go">Save to cdb</button>
+    </div>
+    <p class="ch-fine">Saved entries wait in cdb's own review queue until you approve them there.</p>
+  </form>
+</dialog>
+<script src="{{ root }}cdbadd.js" defer></script>

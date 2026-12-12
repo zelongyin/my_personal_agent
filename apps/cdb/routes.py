@@ -7,6 +7,7 @@ own process; the page asks the GET until it is done.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from core.config import ROOT
-from core.web.deps import owner_login
+from core.web.deps import conn, owner_login
 
 from . import api
 from .build import snapshot
@@ -85,3 +86,117 @@ def pick(p: Pick, login: str = Depends(owner_login)):
         _state.update(state="running", error="", at=dt.datetime.now().astimezone().isoformat(timespec="seconds"))
     threading.Thread(target=_run, daemon=True, name="cdb-read").start()
     return {"reading": reading, "state": "running"}
+
+
+# ---- the owner's own entry, saved from the Lab page --------------------------------------------------------------
+#
+# Owner-only, and never on the public entrance's list: that entrance reads and carries messages, nothing more.
+# No model holds a tool that reaches these. The owner fills the form and their tap on Save is the action, so
+# rule 9 is met by the tap that is already there; every save still goes in the `cdb_writes` ledger with what
+# was sent and what cdb answered. cdb holds our writes in its own review queue as well (`skips_review: false`).
+
+FIELD = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_ .:/()%-]{0,60}$")
+NODE = re.compile(r"^n-[0-9a-z]+$")
+TYPE = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
+KEY = re.compile(r"^[0-9a-f]{8,64}$")
+
+
+class Entry(BaseModel):
+    key: str                                  # one per form, so a double tap makes one entry
+    kind: str = "edge"                        # edge: a process step. char: a measurement
+    node: str                                 # the chip or wafer it happened to
+    node_name: str = ""
+    type: str                                 # the process or measurement type
+    date: str = ""
+    fields: dict[str, str] = {}
+    notes: str = ""
+    process_notes: str = ""
+    template: str = ""
+    planned: bool = False
+
+
+def _cdb():
+    """A client and base url, or a 503 the page can show. Reads the token at call time: it expires."""
+    from core.config import secret
+    tok = secret("CDB_TOKEN")
+    base = str(secret("CDB_URL") or api.cfg().get("base_url") or "").rstrip("/")
+    if not tok or not base:
+        raise HTTPException(503, "no CDB_TOKEN in .env yet")
+    return api.client(tok), base
+
+
+@router.get("/api/cdb/templates")
+def cdb_templates(project: str = "", login: str = Depends(owner_login)):
+    """cdb's own process templates, for filling a new entry from a past run."""
+    http, base = _cdb()
+    try:
+        return {"templates": api.templates(http, base, project)}
+    except Exception as e:  # noqa: BLE001 - a lab mate's service being down is not a house error
+        raise HTTPException(502, f"cdb did not answer: {type(e).__name__}") from e
+    finally:
+        http.close()
+
+
+@router.post("/api/cdb/entry")
+def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
+    """Save one entry the owner filled in. Sends exactly the fields the form showed, nothing added."""
+    if not KEY.match(e.key):
+        raise HTTPException(400, "bad submission key")
+    if e.kind not in ("edge", "char"):
+        raise HTTPException(400, "kind is edge or char")
+    if not NODE.match(e.node):
+        raise HTTPException(400, "that is not a cdb node id")
+    if not TYPE.match(e.type):
+        raise HTTPException(400, "that is not a step type")
+    if e.date and not re.match(r"^\d{4}-\d{2}-\d{2}$", e.date):
+        raise HTTPException(400, "the date is YYYY-MM-DD")
+    for k in e.fields:
+        if not FIELD.match(k):
+            raise HTTPException(400, f"field name not allowed: {k[:30]}")
+    if len(e.fields) > 60:
+        raise HTTPException(400, "too many fields")
+
+    op = "create_edge" if e.kind == "edge" else "create_char"
+    args: dict = {"type": e.type}
+    if e.kind == "edge":
+        args["inputs"], args["outputs"] = [e.node], [e.node]   # a step in place on this node
+    else:
+        args["node"] = e.node
+    for key, val in (("date", e.date), ("fields", e.fields or None), ("notes", e.notes.strip() or None),
+                     ("process_notes", e.process_notes.strip() or None), ("template", e.template.strip() or None)):
+        if val:
+            args[key] = val
+    if e.planned:
+        args["planned"] = True
+
+    row = c.execute("SELECT entry_id, status FROM cdb_writes WHERE key = ?", (e.key,)).fetchone()
+    if row:                                                     # the same form, tapped twice
+        return {"ok": row["status"] == "sent", "entry": row["entry_id"], "in_review": True, "again": True}
+    c.execute("INSERT INTO cdb_writes(key, op, node, node_name, step_type, template, sent) VALUES (?,?,?,?,?,?,?)",
+              (e.key, op, e.node, e.node_name[:120], e.type, e.template[:80], json.dumps(args, ensure_ascii=False)))
+    c.commit()
+
+    http, base = _cdb()
+    try:
+        got = api.write_entry(http, base, op, args)
+    except Exception as ex:  # noqa: BLE001
+        c.execute("UPDATE cdb_writes SET status='failed', error=? WHERE key=?", (f"{type(ex).__name__}: {ex}"[:300], e.key))
+        c.commit()
+        raise HTTPException(502, f"cdb refused it: {ex}"[:200]) from ex
+    finally:
+        http.close()
+    res = got.get("result") if isinstance(got.get("result"), dict) else got
+    entry_id = str((res or {}).get("id") or "")
+    c.execute("UPDATE cdb_writes SET entry_id=?, answer=? WHERE key=?",
+              (entry_id, json.dumps(got, ensure_ascii=False)[:4000], e.key))
+    c.commit()
+    return {"ok": True, "entry": entry_id, "in_review": True,
+            "warnings": (res or {}).get("warnings") or [], "again": False}
+
+
+@router.get("/api/cdb/entries")
+def cdb_entries(limit: int = 20, login: str = Depends(owner_login), c=Depends(conn)):
+    """The ledger: what was saved from here, newest first, with what cdb answered."""
+    rows = c.execute("SELECT node_name, step_type, template, sent_at, status, entry_id, in_review, error"
+                     " FROM cdb_writes ORDER BY sent_at DESC LIMIT ?", (max(1, min(limit, 100)),)).fetchall()
+    return {"entries": [dict(r) for r in rows]}
