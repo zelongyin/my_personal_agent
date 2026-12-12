@@ -344,3 +344,8 @@
 - Did: feed.js moves pd-pic/pd-h/pd-text/pd-chart/pd-src into .pd-post (the owl's first bubble, #pd-by "owl · ago"); owner bubbles get "You · ago"; remind/less are icon buttons; _feed.html styles.
 - Why: owner: "same for the posts" after the ticket chat view.
 - Open: none.
+
+## 2026-12-11 — Cyber style; style preview in Settings
+- Did: style-cyber.css (Triage layout + cyber layer, always dark), listed in filters.APPEARANCE, base.html regex/theme colour, app.js OWN, settings radio + tile; Settings Look: #sty-sel menu + #sty-page + iframe preview (base.html honours ?pa-look=<style> only inside a frame, never saved; app.js remember() skips frames) + Use this style. Lab overview: lx-on only when data-style=cyber; neon colours tokenised (--lx-*), glows off outside Cyber.
+- Why: owner asked for the overview look as a style, an easier style picker with previews, and the overview neon only in Cyber.
+- Open: none.
