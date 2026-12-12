@@ -388,3 +388,4 @@
 - Why: owner wants the header chat to become the main way in; Home chat to be deprecated once it works.
 - Open: step 3 (model switch, New, History in the sheet; one shared chat; remove the cards copy from briefing.js); keep cards.js in step with briefing.js until then.
 - Owner said: keep a backup to roll back; keep the current header-button look; deprecate Home chat if this works.
+- 2026-12-12: chat sheet: photos in bubbles (sent and history uploads/), mic listening style global in app.css; listen.js keeps getUserMedia open per session (second-tap fix).
