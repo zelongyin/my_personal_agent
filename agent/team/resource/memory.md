@@ -1,9 +1,6 @@
 # Resource memory
 
 - Minesweeper lives in `apps/games/`: a pure `Board` model in `static/minesweeper.js` (Node loads it in the
-  tests) and a DOM view; defaults from `config/games.yaml` via `data-defaults`, per-device choices under
-  `pa.minesweeper.*`, reset once when the defaults change. The owner chose Classic style and classic mine
-  first, 10 cells across, glyph mines at ~0.95 of the cell (`6f984fd`, `d72f618`).
 - Minesweeper CSS is at the end of `core/web/shell/app.css` (`.ms*`, `data-noswipe`); tell the front end.
 - Screenshots: one-shot only, `chrome-headless-shell --headless --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>`, which starts, shoots and exits. The binary is under `~/.cache/ms-playwright/chromium_headless_shell-*/`. Never leave one on a debugging port: mine leaked 163 processes and 1.3 GB over three weeks. If a port is unavoidable, `timeout 600 … &` then `kill -- -$!`, since timeout leads its own process group. Never check or kill by command-string pattern: `pgrep -f` and `ps | grep` match the shell running your own check, which is why the old cleanup looked like it worked; count with `ps -eo comm | grep -c chrome`. The host has no emoji font. A page served over file:// will not load its images; use the local server.
 - The fridge piece (`apps/fridges/`) reads only `https://fleet.circuitqed.com`'s own API: `/api/fleet` for the
@@ -36,9 +33,6 @@
   from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
   a document contains, never what it says.
 - The SOP contents uses coloured symbols, one hue per section shared by its heading and its tools (owner picked
-  B, 2026-12-04, `index_icons: colour`). The hue is redundant with the heading and the symbol shape and must
-  stay that way: eight hues cannot be colourblind-distinct as a set, since the guidance caps that at three.
-  Photo thumbnails stay off until Pillow (Board `sop-photos-size`); at 22 px a photo says less than a symbol.
 - Write only what the owner actually said. A CSS comment of mine gave "the owner reads this with gloves on" as
   a reason; they never said it, and the same invention had spread to the module file and the design note twice
   before the architect caught it. A plausible detail about the owner is still a made-up one.
