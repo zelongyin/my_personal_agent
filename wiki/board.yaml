@@ -106,10 +106,11 @@ items:
     by: resource
     at: '22:54'
 - id: beam-sheet-read
-  title: Run the beam-write sheet read
-  text: 'Over SSH, run once: cd ~/pa && .venv/bin/python -m apps.gdocs.sheet "ATS EBPG Beamwrites 2024-2025". It copies the
-    sheet''s columns and formulas into the house (about $0.05), so the back end can build the Lab calculator.'
+  title: Tap Read for the beam-write sheet
+  text: 'On the tailnet, open https://pa-node-1.tail36af8d.ts.net/sheet.html?title=ATS%20EBPG%20Beamwrites%202024-2025
+    and tap Read. It copies the sheet''s columns and formulas into the house (a few cents), so the back end can build the
+    Lab calculator.'
   who: owner
   role: backend
   since: '2026-12-12'
-  note: Agent sessions may not read your accounts themselves; this run starts on your command.
+  note: Tailnet only; the public portal carries no account reads. SSH also works.

@@ -577,3 +577,9 @@
 **Why:** Owner wants a Lab page that logs a beam write and computes what "ATS EBPG Beamwrites 2024-2025" computes. My own `core.connector.read` was refused twice by auto mode (CLAUDE.md: sessions never read the owner's accounts), even after "Can you just do it?".
 **Open:** the owner runs it over SSH (Board beam-sheet-read); then I read the JSON and build the Lab calculator. If the owner wants agents to read on request, that is a CLAUDE.md and settings change with the architect. Lint fails on apps/calendar/signals.py import order: a peer's uncommitted work, not mine.
 **Owner said:** "Can you just do it? I thought read access is granted by default."
+
+## 2026-12-12 · back end ("261114 back end 2"): a Read button for the sheet
+**Did:** e0a5d5b sheet.html (built by gdocs) with a title box and Read: POST /api/gdocs/sheet runs apps.gdocs.sheet in its own process, one at a time; GET reports state and the sheets kept. The read writes its cost to runs (kind sheet). GET reviewed in public.py READS; the POST is tailnet only.
+**Why:** Owner can't SSH from the phone and asked to hand the read to another agent. Every session here carries the same connector deny rules, so a hand-off would only route around the refusal; the owner's tap is the sanctioned trigger, like Docs' Refresh.
+**Open:** the owner taps Read (Board beam-sheet-read, link with the title filled in); then the Lab calculator.
+**Owner said:** "Can you send it to other agents like who can run the connector commands."
