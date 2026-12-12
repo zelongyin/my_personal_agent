@@ -45,9 +45,9 @@ items:
   who: owner
   role: architect
   since: 2026-12-11
-  note: 'Rule 9 is reworded with your yes. Blocked: the connector refused to create the scratch doc without a person''s
-    approval, so check claude.ai, Settings, Connectors, Google Drive and Google Docs: can create_file and update_doc be
-    set to always allow? Also open: Slack cadence, and the rule 6 credential wording.'
+  note: 'Rules 6 and 9 are changed with your yes. Blocked: the connector refused to create the scratch doc without a
+    person''s approval. At claude.ai/settings/connectors, open Google Drive and Google Docs: can create_file and update_doc
+    be set to always allow? Also open: Slack cadence.'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups

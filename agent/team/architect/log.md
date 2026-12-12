@@ -456,3 +456,9 @@
 **Why:** Resource asked to be contradicted before the build, not after.
 **Open:** Whether CDB queues the owner's own entries for review and lets them delete one; whether writing needs another token, which is the owner's `.env` change.
 **Owner said:** nothing new to the architect.
+
+## 2026-12-11 · architect — rule 6: no piece holds a credential
+**Did:** Added two sentences to rule 6 with the owner's yes (9977441): no piece holds a credential, the frame keeps one door to the owner's accounts and prefers a standard connector, and a key of the house's own is debt with a dated reason. The standard's sources line says how: connector door for the owner's accounts, `.env` plus a debt entry where no connector exists, and a two-week side-by-side run before a working sign-in moves. Shared memory carries both rule changes. Asked the back end (inbox; its session was not live) to list key-holding code as manual debt, and to measure a Slack-only connector folder's startup. Checked Google's batchUpdate page for the owner: SUGGEST makes suggestions, an omitted mode edits directly, the response names the created suggestion ids, and accept and reject are request types of the same call.
+**Why:** The owner's yes; they asked what `update_doc` does and whether a script could pull Slack cheaply.
+**Open:** The owner's connector setting for `create_file` and `update_doc`; Slack cadence; the back end's debt survey and startup measurement; CLAUDE.md's connector lines when a write door exists, which must refuse `acceptSuggestion` and `rejectSuggestion`.
+**Owner said:** "yes" to the rule 6 wording. "can the connector just pull all new messages via some script and we can run a claude model like haiku internally to summarize the message corpus?"
