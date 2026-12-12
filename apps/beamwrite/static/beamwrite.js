@@ -7,7 +7,7 @@
   var S = JSON.parse(document.getElementById("bw-schema").textContent), MARKS = S.marks;
   var list = document.getElementById("bw-list"), edit = document.getElementById("bw-edit"), bar = document.getElementById("bw-bar");
   var steps = document.getElementById("bw-steps"), head = document.getElementById("bw-head"), said = document.getElementById("bw-said");
-  var from = document.getElementById("bw-from"), crumb = document.getElementById("bw-crumb");
+  var from = document.getElementById("bw-from"), crumb = document.getElementById("bw-crumb"), title = document.getElementById("bw-title");
   var cur = null, pending = {}, timer = 0, inputs = {}, outs = {};
 
   function say(t, bad, undo) {
@@ -26,7 +26,7 @@
 
   /* ---- the list ---- */
   function showList() {
-    cur = null; edit.hidden = true; list.hidden = false; bar.hidden = false; crumb.hidden = false;
+    cur = null; edit.hidden = true; list.hidden = false; bar.hidden = false; crumb.hidden = false; title.hidden = false;
     fetch(api).then(j).then(function (d) {
       list.textContent = "";
       if (!d.writes.length) { list.append(el("li", "empty", "No writes yet. Tap New.")); return; }
@@ -86,7 +86,7 @@
       s.fields.forEach(function (f) { byKey[f.key] = f; });
       var into = d;  // where the next fields go: the step, or one of its parts
       function part(title, about) {  // a labelled box inside a step (owner, 2026-12-12: unaligned vs aligned write)
-        var b = el("section", "bw-part"); b.append(el("h3", "bw-pt", title), el("p", "bw-pa", about)); d.append(b); into = b;
+        var b = el("section", "bw-part"), h = el("h3", "bw-pt", title); h.append(el("span", "bw-pa", about)); b.append(h); d.append(b); into = b;
       }
       function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); into.append(g); return g; }
       // one line per point: its name, then x and y; a computed line shows the sums in the same columns
@@ -102,9 +102,9 @@
       }
       function marks(prefix) { return MARKS.map(function (m) { var k = prefix + m.toLowerCase(); return [m + " mark", k + "_x", k + "_y"]; }); }
       if (s.key === "optical") {
-        part("Unaligned write", "From the chip's corners alone: its center and size.");
+        part("Unaligned write", "chip corners → center, size");
         pts("Chip", [["TL", "tl_x", "tl_y"], ["BR", "br_x", "br_y"], ["Center", "center"], ["Width", "width"]]);
-        part("Aligned write", "From the chip corner and the alignment marks.");
+        part("Aligned write", "chip corner + marks");
         put(["mark_type", "corner"]);
         pts("Optical", [["Corner", "corner_x", "corner_y"]].concat(marks("m")));
       } else if (s.key === "sem") {
@@ -174,7 +174,7 @@
   function open(id, push) {
     flush();
     fetch(api + "/" + id).then(j).then(function (w) {
-      list.hidden = true; bar.hidden = true; crumb.hidden = true; edit.hidden = false; say("");
+      list.hidden = true; bar.hidden = true; crumb.hidden = true; title.hidden = true; edit.hidden = false; say("");
       if (push) history.pushState({ id: id }, "", "beamwrite.html?id=" + id);
       draw(w); window.scrollTo(0, 0);
     }).catch(function (e) { say("That write did not open: " + e.message, true); showList(); });
@@ -182,7 +182,7 @@
   function create(copy) {
     post(api, copy ? { copy_from: "last" } : {}).then(function (w) {
       history.pushState({ id: w.id }, "", "beamwrite.html?id=" + w.id);
-      list.hidden = true; bar.hidden = true; crumb.hidden = true; edit.hidden = false; draw(w); say(copy ? "Copied the setup of the last write." : "");
+      list.hidden = true; bar.hidden = true; crumb.hidden = true; title.hidden = true; edit.hidden = false; draw(w); say(copy ? "Copied the setup of the last write." : "");
     }).catch(function (e) { say("Not made: " + e.message, true); });
   }
   document.getElementById("bw-new").onclick = function () { create(false); };
