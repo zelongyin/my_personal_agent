@@ -58,3 +58,6 @@
   `config/slack.yaml` is mine, in `feeds.yaml`'s shape; the piece and its table are the back end's.
 - Plans the owner is still working out live in `agent/plans/`, one file per change, named by start date. Their
   rules (2026-12-11): short bullets, plain words, 40 lines and 12 words a bullet, split it if it will not fit.
+- cdb describes itself: `GET /api/v1/schema` (process and measurement types with their fields),
+  `/api/v1/catalog` (the tool and location names), `list_process_templates`, `list_recent`. Read those rather
+  than writing any list of lab operations. `GET /api/v1/skill` is the whole manual, in Markdown.

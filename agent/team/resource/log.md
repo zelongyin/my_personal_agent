@@ -576,3 +576,17 @@ is cdb's own feature rather than anything to invent from the snapshot. Also: `ap
 gap, not mine, and worth the back end's eye. My mistake: I removed Board `cdb-add-entry` before answering its
 thread, so that reply was lost; the owner was told in chat instead.
 **Owner said** "i don't see the + button to add fab entries", then chose that I build it.
+
+## 2026-12-11 — the + form uses cdb's lists; pictures close on a tap
+**Did** Reworked the "+" form so nothing is typed from memory: Operation is a list of cdb's own 18 edge and 8
+char types, picking one lays out exactly the fields that type declares, an extra field appears only where cdb
+says the type takes open ones, location and tool suggest from cdb's 92-name catalog, and "start from a past
+one" offers its 46 templates and 40 recent steps. One route, `GET /api/cdb/form`. Also fixed pictures in the
+fab docs: they opened in a new tab with no way back, and now open over the page and close on a tap.
+**Why** The owner asked whether cdb already provides the lists so we need not write them. It does, all of it.
+**Open** Nothing. Worth keeping: `GET /api/v1/schema` gives types with their fields, `GET /api/v1/catalog`
+gives the tool and location names, `list_recent` gives real past steps, `list_process_templates` the saved
+ones. `GET /api/v1/ops?format=anthropic` even returns ready-made tool definitions, if a model is ever given
+cdb tools, which nothing here does.
+**Owner said** "i think this are implemented in cdb so we don't need to write them?" and "no way to quit
+images when i open then in fab docs (click empty space to close)".
