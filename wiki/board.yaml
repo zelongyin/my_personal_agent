@@ -38,6 +38,15 @@ items:
   role: backend
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
+- id: write-door
+  title: One write door, three answers
+  text: 'The house can only read through your connectors. Slack''s send and Google Docs suggestions both need one write door:
+    code builds the exact request, you tap, and a ledger keeps before and after.'
+  who: owner
+  role: architect
+  since: 2026-12-11
+  note: 'Three answers: Slack check every 5 minutes, 8am to 8pm? Yes to the credential rule worded on Dec 8? Make a scratch
+    Google Doc and say yes to one test suggestion in it?'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups
