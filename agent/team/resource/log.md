@@ -675,3 +675,15 @@ the chip's own projects, with the read list as the fallback, and the entry went 
 error body stopped being swallowed. Two standing lessons: a new route needs `pa-api` restarted before it
 exists for the page, and do not name a cause from a plausible-looking payload when the service's own message
 has been thrown away.
+
+## 2026-12-12 — the KATS02 doc is cdb's KATS01_v2, and cdb is behind it
+**Did** Checked the owner's report that the KATS02 doc has new information not in cdb. Two findings. Our copy
+of the doc was four hours stale (the gdocs timer sleeps 23:00-07:00 and last read at 23:05); refreshed, and
+it has gained a sixth section about quad D. And cdb does hold this wafer, as `KATS01_v2`, whose note names
+the KATS02 doc; a search for "KATS02" returns nothing, which is what made it look absent.
+**Why** The owner: "The kats02 fab doc in Google has new information, and looks like it's not updated in a
+while (into cdb)".
+**Open** The real gap, for them to enter: the doc records Dec 06, Dec 09 and Dec 10 work, and cdb has nothing
+in December for the wafer, quad C or quad D, whose newest entries are 24 November. Quad B is current to Dec 5
+and quad A to Dec 3. I did not write any of it into cdb: doc-to-cdb is the lossy direction and the deferred
+half of the plan, and it is their lab mate's database.

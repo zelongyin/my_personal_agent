@@ -56,3 +56,6 @@
 - A new route does not exist for the page until `pa-api` restarts:
   `sudo -n /usr/bin/systemctl restart pa-api.service` is allowed without a password (the exact path and the
   `.service` suffix are required). Symptom: the button does nothing and the route 404s.
+- The owner's "KATS02 Fabrication" Google Doc is the wafer cdb calls `KATS01_v2` (n-0c1h99), whose own note
+  says so: "S128 wafer from Mihir (SLAC) ... KATS01 v2 (KATS02 Fabrication doc), diced into quadrants". A
+  search for KATS02 in cdb finds nothing; look for KATS01_v2 and its quadrants A to D.
