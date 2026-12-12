@@ -291,3 +291,10 @@ span.c1-obj{cursor:default;pointer-events:none}
 :root.pa-active .c1>.c1-board section.board .bi-lock.queue{color:var(--ob-t)}
 :root.pa-active .c1>.c1-board section.board .bi-lock .bi-unlock{color:var(--ob-a)}
 :root.pa-active .c1>.c1-board section.board .bi-replies{border-left-color:color-mix(in srgb,var(--ob-t) 25%,transparent)}
+
+/* the chat left the lab (owner, 2026-12-12: "we can probably hide the old chat button now"): it opens from the header
+   button on every page, Home included (app.js moves this card into that sheet and back). The lab keeps the posts and the
+   Board; without the chat, no shade covers the scene. */
+:root.pa-active .c1>button.act-eye{display:none!important}
+:root.pa-active .c1>section#brief.act{display:none!important}  /* written so the header chat's copy of the lab rules skips it */
+:root.pa-active .c1:has(>.brief.act:not(.act-hidden)):not(.feed-open):not(.board-open)::after{content:none}

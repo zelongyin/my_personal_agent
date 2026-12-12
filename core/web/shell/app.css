@@ -666,7 +666,7 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pa-chat{width:min(100% - 1rem,34rem);height:min(80dvh,42rem);margin:auto auto calc(env(safe-area-inset-bottom) + .5rem);padding:0;border:1px solid var(--line);border-radius:1rem;
   background:var(--card);color:var(--fg);box-shadow:0 1rem 3rem rgba(0,0,0,.35)}
 .pa-chat[open]{display:flex;flex-direction:column}
-.pa-chat::backdrop{background:rgba(0,0,0,.45)}
+.pa-chat::backdrop{background:rgba(0,0,0,.3)}
 .pc-hd{display:flex;align-items:center;gap:.7rem;padding:.7rem .9rem;border-bottom:1px solid var(--line)}
 .pc-hd b{font:700 1rem/1.2 var(--ui)}
 .pc-hd a{margin-left:auto;color:var(--accent);font:600 .8125rem/1 var(--ui);text-decoration:none}
@@ -718,7 +718,7 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pa-chat .pc-full .bq{flex:1;min-height:0;display:flex;flex-direction:column}
 .pa-chat .pc-full .bq-log{flex:1;min-height:0;overflow-y:auto;max-height:none!important}
 /* the borrowed chat wears the lab's own chat look (app.js labLook) on the lab's dark shade; taller sheet */
-.pa-chat.borrowed{height:min(92dvh,52rem);background:linear-gradient(to bottom,rgba(3,7,9,.9),rgba(3,7,9,.96)),#0b1418;color:#f2f3ec;border-color:rgba(255,255,255,.12)}
+.pa-chat.borrowed{height:min(92dvh,52rem);background:linear-gradient(to bottom,rgba(3,7,9,.58),rgba(3,7,9,.7));-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);color:#f2f3ec;border-color:rgba(255,255,255,.12)}
 .pa-chat.borrowed .pc-hd{border-bottom-color:rgba(255,255,255,.1)}
 .pa-chat.borrowed .pc-hd b{color:#fff}
 .pa-chat .pc-full .bq-log li.ai:has(+ li.ai)::before{visibility:hidden}
