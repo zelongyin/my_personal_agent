@@ -601,3 +601,7 @@
 **Why:** The owner's screenshot: "it should appear as Beamwrite… Move this to cdb page… make the information more compact".
 **Open:** none.
 **Owner said:** the line above.
+
+## 2026-12-12 · back end ("261114 back end 2"): Fab notes button, Beamwrite open and two columns
+**Did:** 564f238 the CDB page's separate fab-log pills became one "Fab notes" button (a <details> menu listing config `logs`) beside Beamwrite; Beamwrite opens all steps and lays fields two to a row. Screenshots taken from a /tmp copy of the site (the owner stopped a check that put a test page in the live site folder: don't).
+**Owner said:** "replace the two fab notes KATS01-02 which is not combined", "default to everything expanded", "two columns".
