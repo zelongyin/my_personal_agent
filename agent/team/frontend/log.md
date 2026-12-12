@@ -359,3 +359,8 @@
 - Did: style-cyber.css scores as outlined boxes by tier (magenta 8+, cyan 6-7, dim 4-5); cyber.js picks an emblem by body data-tab (radar, atom, candles, mail, calendar, gear, wafer, fridge, circuit, terminal, book, pad, transmon).
 - Why: owner: scores not displaying; vary the logos per page.
 - Open: none.
+
+## 2026-12-11 — Cyber strips and colour variety
+- Did: cyber.js strip(tab): bars / hours / stream / wave / none per page (STRIP map); style-cyber.css .cy-strip kinds; cards, rows, tiles rotate --pc by nth-of-type with edge + tint.
+- Why: owner: no signal panel on every page; too many blue panels.
+- Open: calendar rows follow their highlight colours more than the rotation.
