@@ -638,3 +638,16 @@ no chip; the page says so and offers to open it in cdb. Also worth knowing: the 
 `apps/cdb` at the same time and their three files landed inside my commit 1671c8e, which they have said is
 fine. I nearly deleted their staged CSS while moving mine out of `chips.css`; `git checkout --` from the
 index put it back. Check `git status` for another session's staged work before rewriting a shared file.
+
+## 2026-12-12 — the owner's first real CDB entry was lost by two bugs of mine
+**Did** They asked why a SEM note on KATS01_v2_B was not showing. It never reached cdb: the "+" form sent
+`location: ""` because they left that field blank, and cdb picks location and tool from its own catalogue, so
+an empty string is invalid and the whole entry was refused with a 400. An empty field is now left out, in the
+page and again in the route. Worse, they could not have found that out: `_call` used `raise_for_status`,
+throwing away cdb's body where it says what was wrong, so the ledger held only "400 Bad Request". cdb's own
+words now reach the page and the ledger. Also added a read-now button, since the timer runs 07:00-23:00 and
+an evening entry would not appear until morning anyway.
+**Why** The owner: "I added a SEM measurement comment for KATS01_V2_B, why isn't it displaying".
+**Open** Their note is in `cdb_writes` and I gave the text back to them; they need to enter it again, which
+will work now. Two lessons: never send a blank where a service picks from a list, and never let
+`raise_for_status` swallow a body that explains the refusal.

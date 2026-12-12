@@ -55,3 +55,6 @@
 - Before rewriting a shared file, check `git status` for another session's staged work in it. Mine cut the
   front end's staged CSS out of `chips.css`; `git checkout -- <file>` restored it from the index. Better still,
   a widget's styles go in its own file so there is nothing to share.
+- Never let `raise_for_status` swallow a service's error body: cdb says what was wrong in `{"error": ...}`,
+  and losing it left the owner with "400 Bad Request" and no way to tell that their entry was refused for an
+  empty field. Never send "" for a field a service picks from a catalogue; leave it out.
