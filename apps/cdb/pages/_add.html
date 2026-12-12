@@ -27,15 +27,18 @@
       </select>
     </label>
 
-    <label class="ch-fl">Start from a past run
-      <select id="ch-tpl"><option value="">Blank</option></select>
+    <label class="ch-fl">Operation
+      <select id="ch-type" required><option value="">Loading cdb's list…</option></select>
     </label>
 
-    <label class="ch-fl">Type <input id="ch-type" required placeholder="resist_spin" pattern="[a-z][a-z0-9_]*"></label>
+    <label class="ch-fl">Start from a past one
+      <select id="ch-tpl"><option value="">Blank</option></select>
+    </label>
     <label class="ch-fl">Date <input id="ch-date" type="date"></label>
 
     <div class="ch-fields" id="ch-fields"></div>
-    <button type="button" class="ch-more" id="ch-more">+ another field</button>
+    <datalist id="ch-cat"></datalist>
+    <button type="button" class="ch-more" id="ch-more" hidden>+ another field</button>
 
     <label class="ch-fl">Notes <textarea id="ch-notes" rows="2"></textarea></label>
     <label class="ch-ck"><input type="checkbox" id="ch-planned"> Planned, not done yet</label>

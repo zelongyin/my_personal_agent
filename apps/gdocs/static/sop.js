@@ -128,4 +128,39 @@
         .catch(function () { poll(n + 1); });
     }, 3000);
   }
+
+  /* ---- a picture opens in the page, not in a new tab ----
+     It used to be a plain link with target=_blank, which on a phone leaves you on a bare JPEG with no way
+     back to the procedure (owner, 2026-12-11). Now it opens over the page and a tap anywhere closes it.
+     The link keeps its href, so without script it still opens the file. */
+  var shade = null;
+  function viewer() {
+    if (shade) return shade;
+    shade = document.createElement("dialog");
+    shade.className = "sop-view";
+    shade.setAttribute("aria-label", "Picture");
+    var img = document.createElement("img");
+    var shut = document.createElement("button");
+    shut.type = "button";
+    shut.className = "x";
+    shut.textContent = "\u00d7";
+    shut.setAttribute("aria-label", "Close the picture");
+    shade.appendChild(img);
+    shade.appendChild(shut);
+    document.body.appendChild(shade);
+    shade.addEventListener("click", function () { shade.close(); });   // anywhere, which is what was asked for
+    shade.addEventListener("close", function () { img.removeAttribute("src"); });
+    return shade;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a.sop-img") : null;
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;   // let a deliberate new-tab through
+    var d = viewer(), img = d.querySelector("img");
+    var full = a.getAttribute("href");
+    if (!full) return;
+    e.preventDefault();
+    img.alt = (a.querySelector("img") || {}).alt || "";
+    img.src = full;
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  });
 })();

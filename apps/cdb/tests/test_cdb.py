@@ -96,6 +96,17 @@ def test_the_project_menu_adds_known_projects_and_keeps_the_default(tmp_path, mo
 
 def write_transport(seen, answer=None, fail=False):
     def handle(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/v1/schema":
+            return httpx.Response(200, json={"types": {
+                "edge": [{"type": "resist_spin", "fields": ["location", "resist"], "open_fields": False},
+                         {"type": "dry_clean_etch", "fields": ["location", "tool", "time"], "open_fields": False}],
+                "char": [{"type": "filmetrics", "fields": ["thickness"], "open_fields": True}]}})
+        if req.url.path == "/api/v1/catalog":
+            return httpx.Response(200, json={"items": [{"name": "Ox-gen"}, {"name": "picotrack"}], "fields": ["location", "tool"]})
+        if req.url.path == "/api/v1/ops/list_recent":
+            return httpx.Response(200, json={"result": {"entries": [
+                {"id": "e-2", "kind": "edge", "type": "resist_spin", "date": "2026-12-09T10:00", "fields": {"resist": "SPR"}},
+                {"id": "e-1", "kind": "char", "type": "filmetrics", "date": "2026-12-10T10:00", "fields": {"thickness": "155 nm"}}]}})
         if req.url.path == "/api/v1/ops/list_process_templates":
             return httpx.Response(200, json={"result": {"templates": [
                 {"id": "pt-1", "name": "Ox-gen descum", "kind": "edge", "type": "dry_clean_etch",
@@ -192,11 +203,16 @@ def test_this_door_sends_only_the_two_ops_it_declares():
     assert api.WRITE_OPS == ("create_edge", "create_char")
 
 
-def test_templates_come_from_cdb_most_used_first(cdb):
+def test_the_form_offers_cdb_s_own_lists_and_invents_none(cdb):
+    """Operations, their fields, the tool names and the examples all come from cdb (owner, 2026-12-11:
+    "i think this are implemented in cdb so we don't need to write them")."""
     c, _, _ = cdb
-    out = R.cdb_templates(login="o")
+    out = R.cdb_form(login="o")
+    assert [t["type"] for t in out["types"]["edge"]] == ["dry_clean_etch", "resist_spin"]
+    assert out["types"]["edge"][0]["fields"] == ["location", "tool", "time"]
+    assert out["catalog"] == ["Ox-gen", "picotrack"]          # what location and tool are picked from
     assert [t["name"] for t in out["templates"]] == ["Ox-gen descum", "Rare one"]
-    assert out["templates"][0]["fields"] == {"tool": "Ox-gen", "time": "30 s"}
+    assert out["recent"][0]["type"] == "filmetrics"           # newest first
 
 
 def test_the_save_route_is_not_on_the_public_entrance():

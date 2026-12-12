@@ -18,7 +18,7 @@ acts:
 routes:
   - GET /api/cdb/projects
   - POST /api/cdb/projects
-  - GET /api/cdb/templates
+  - GET /api/cdb/form
   - GET /api/cdb/entries
   - POST /api/cdb/entry
 emits: {}

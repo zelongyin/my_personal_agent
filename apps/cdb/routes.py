@@ -125,12 +125,13 @@ def _cdb():
     return api.client(tok), base
 
 
-@router.get("/api/cdb/templates")
-def cdb_templates(project: str = "", login: str = Depends(owner_login)):
-    """cdb's own process templates, for filling a new entry from a past run."""
+@router.get("/api/cdb/form")
+def cdb_form(project: str = "", login: str = Depends(owner_login)):
+    """What the "+" form offers, all of it read from cdb: its process and measurement types with their
+    fields, the tool and location names, its saved templates, and recent steps to start from."""
     http, base = _cdb()
     try:
-        return {"templates": api.templates(http, base, project)}
+        return api.form_vocab(http, base, project)
     except Exception as e:  # noqa: BLE001 - a lab mate's service being down is not a house error
         raise HTTPException(502, f"cdb did not answer: {type(e).__name__}") from e
     finally:

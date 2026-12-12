@@ -29,7 +29,7 @@ READS = (
     "/api/board", "/api/brief/chat", "/api/brief/chat/history", "/api/calendar/feedback", "/api/calendar/rules",
     "/api/cdb/projects",  # reviewed 2026-12-07: reads cdb's config and last snapshot only
     "/api/cdb/entries",   # reviewed 2026-12-11: reads our own ledger of saved entries, nothing of cdb's
-    "/api/cdb/templates",  # reviewed 2026-12-11: reads cdb's process templates; calls out to cdb, so owner-only matters
+    "/api/cdb/form",      # reviewed 2026-12-11: reads cdb's types, tool names, templates and recent steps
     "/api/calendar/writable", "/api/construction", "/api/construction/rounds/{}/diff", "/api/conversation", "/api/costs",
     "/api/entrance", "/api/feedback", "/api/feedback/all", "/api/feedback/search", "/api/gdocs/{}/refresh", "/api/health",
     "/api/history", "/api/jobs", "/api/mail/rules", "/api/mail/state", "/api/markets/watchlist", "/api/me", "/api/pieces",

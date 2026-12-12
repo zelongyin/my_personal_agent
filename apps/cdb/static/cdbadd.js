@@ -11,8 +11,9 @@
       tpl = document.getElementById("ch-tpl"), type = document.getElementById("ch-type"),
       date = document.getElementById("ch-date"), rows = document.getElementById("ch-fields"),
       notes = document.getElementById("ch-notes"), planned = document.getElementById("ch-planned"),
-      say = document.getElementById("ch-say"), save = document.getElementById("ch-save");
-  var templates = [], key = "";
+      say = document.getElementById("ch-say"), save = document.getElementById("ch-save"),
+      more = document.getElementById("ch-more"), cat = document.getElementById("ch-cat");
+  var vocab = {}, starts = [], key = "";
 
   function newKey() {
     var a = new Uint8Array(16);
@@ -20,17 +21,36 @@
     return Array.prototype.map.call(a, function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
   }
 
-  function field(name, value) {
+  function field(name, value, fixed) {
     var row = document.createElement("div");
-    row.className = "ch-fr";
-    var n = document.createElement("input"), v = document.createElement("input"), x = document.createElement("button");
-    n.placeholder = "field"; n.className = "k"; n.value = name || "";
+    row.className = "ch-fr" + (fixed ? " fixed" : "");
+    var n, v = document.createElement("input"), x = document.createElement("button");
+    if (fixed) {                                   // a field cdb's own type declares: its name is not ours to change
+      n = document.createElement("span");
+      n.className = "k name";
+      n.textContent = name;
+    } else {
+      n = document.createElement("input");
+      n.className = "k";
+      n.placeholder = "field";
+      n.value = name || "";
+    }
     v.placeholder = "value"; v.className = "v"; v.value = value == null ? "" : String(value);
-    x.type = "button"; x.className = "rm"; x.textContent = "×"; x.setAttribute("aria-label", "Remove this field");
-    x.addEventListener("click", function () { row.remove(); });
-    row.appendChild(n); row.appendChild(v); row.appendChild(x);
+    if (name === "location" || name === "tool") v.setAttribute("list", "ch-cat");
+    row.appendChild(n); row.appendChild(v);
+    if (!fixed) {
+      x.type = "button"; x.className = "rm"; x.textContent = "\u00d7";
+      x.setAttribute("aria-label", "Remove this field");
+      x.addEventListener("click", function () { row.remove(); });
+      row.appendChild(x);
+    }
     rows.appendChild(row);
     return row;
+  }
+
+  function fieldName(row) {
+    var k = row.querySelector(".k");
+    return (k.tagName === "SPAN" ? k.textContent : k.value).trim();
   }
 
   function note(text, bad) {
@@ -38,38 +58,104 @@
     say.classList.toggle("bad", !!bad);
   }
 
-  function fillFrom(t) {
-    rows.textContent = "";
-    if (!t) { field("", ""); return; }
-    type.value = t.type || "";
-    kind.value = t.kind === "char" ? "char" : "edge";
-    var f = t.fields || {}, any = false;
-    Object.keys(f).forEach(function (k) { field(k, f[k]); any = true; });
-    if (!any) field("", "");
-    note(t.notes ? "From “" + t.name + "”. Its notes: " + t.notes.slice(0, 120) : "From “" + t.name + "”. Edit anything.");
+  function typeInfo(name) {
+    var list = (vocab.types || {})[kind.value] || [];
+    for (var i = 0; i < list.length; i++) if (list[i].type === name) return list[i];
+    return null;
   }
 
-  function loadTemplates() {
-    fetch(root + "api/cdb/templates").then(function (r) { return r.ok ? r.json() : { templates: [] }; })
+  /* The rows for a type: one per field cdb says that type has, in cdb's order, values kept where they fit. */
+  function layFields(values) {
+    var info = typeInfo(type.value), had = values || {};
+    rows.textContent = "";
+    (info ? info.fields : []).forEach(function (f) { field(f, had[f], true); });
+    Object.keys(had).forEach(function (k) {         // anything the example carried that this type does not declare
+      if (!info || info.fields.indexOf(k) < 0) field(k, had[k], false);
+    });
+    more.hidden = !(info && info.open);
+    if (info && info.open && !rows.children.length) field("", "");
+  }
+
+  function fillType() {
+    var list = (vocab.types || {})[kind.value] || [];
+    type.textContent = "";
+    var blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = list.length ? "Choose one" : "cdb listed none";
+    type.appendChild(blank);
+    list.forEach(function (t) {
+      var o = document.createElement("option");
+      o.value = t.type;
+      o.textContent = t.type.replace(/_/g, " ");
+      type.appendChild(o);
+    });
+    layFields(null);
+  }
+
+  /* Start from: cdb's saved templates first, then real steps it recorded lately. */
+  function fillStarts() {
+    tpl.textContent = "";
+    starts = [];
+    var blank = document.createElement("option");
+    blank.value = ""; blank.textContent = "Blank";
+    tpl.appendChild(blank);
+    function group(label, list, what) {
+      var matching = list.filter(function (t) { return (t.kind || "edge") === kind.value && (!type.value || t.type === type.value); });
+      if (!matching.length) return;
+      var g = document.createElement("optgroup");
+      g.label = label;
+      matching.slice(0, 40).forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = String(starts.length);
+        o.textContent = what === "tpl" ? t.name + (t.uses ? " \u00b7 used " + t.uses + "\u00d7" : "")
+                                       : t.type.replace(/_/g, " ") + (t.date ? " \u00b7 " + t.date : "");
+        starts.push({ what: what, t: t });
+        g.appendChild(o);
+      });
+      tpl.appendChild(g);
+    }
+    group("cdb templates", vocab.templates || [], "tpl");
+    group("Steps done lately", vocab.recent || [], "past");
+    if (starts.length === 0) blank.textContent = type.value ? "Blank (cdb has no example of this one)" : "Blank";
+  }
+
+  function fillFrom(pick) {
+    if (!pick) { layFields(null); return note(""); }
+    var t = pick.t;
+    if (t.type && t.type !== type.value) { type.value = t.type; }
+    layFields(t.fields || {});
+    note(pick.what === "tpl"
+      ? "From the template \u201c" + t.name + "\u201d." + (t.notes ? " Its notes: " + t.notes.slice(0, 110) : "")
+      : "Copied from a step on " + (t.date || "an earlier day") + ". Check every value.");
+  }
+
+  function loadVocab() {
+    fetch(root + "api/cdb/form").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
-        templates = j.templates || [];
-        templates.forEach(function (t, i) {
+        if (!j) throw new Error("no");
+        vocab = j;
+        (j.catalog || []).forEach(function (n) {
           var o = document.createElement("option");
-          o.value = String(i);
-          o.textContent = t.name + (t.uses ? " · used " + t.uses + "×" : "");
-          tpl.appendChild(o);
+          o.value = n;
+          cat.appendChild(o);
         });
-        if (!templates.length) tpl.options[0].textContent = "Blank (cdb has no templates yet)";
+        fillType();
+        fillStarts();
       })
-      .catch(function () { tpl.options[0].textContent = "Blank (could not reach cdb)"; });
+      .catch(function () {
+        type.textContent = "";
+        var o = document.createElement("option");
+        o.value = ""; o.textContent = "Could not reach cdb";
+        type.appendChild(o);
+        note("cdb did not answer, so there is no list to choose from.", true);
+      });
   }
 
   btn.addEventListener("click", function () {
     key = newKey();
     note("");
     save.disabled = false;
-    if (!rows.children.length) field("", "");
-    if (!tpl.dataset.loaded) { tpl.dataset.loaded = "1"; loadTemplates(); }
+    if (!tpl.dataset.loaded) { tpl.dataset.loaded = "1"; loadVocab(); }
     if (btn.dataset.node && node.value !== btn.dataset.node) node.value = btn.dataset.node;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
   });
@@ -78,16 +164,16 @@
   document.getElementById("ch-cancel").addEventListener("click", shut);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) shut(); });
   document.getElementById("ch-more").addEventListener("click", function () { field("", ""); });
-  tpl.addEventListener("change", function () {
-    fillFrom(tpl.value === "" ? null : templates[Number(tpl.value)]);
-  });
+  tpl.addEventListener("change", function () { fillFrom(tpl.value === "" ? null : starts[Number(tpl.value)]); });
+  kind.addEventListener("change", function () { fillType(); fillStarts(); });
+  type.addEventListener("change", function () { layFields(null); fillStarts(); });
 
   save.addEventListener("click", function () {
     if (!node.value) return note("Pick a chip.", true);
-    if (!/^[a-z][a-z0-9_]*$/.test(type.value || "")) return note("Type is lowercase words joined by _, like resist_spin.", true);
+    if (!type.value) return note("Choose an operation.", true);
     var fields = {}, bad = "";
     Array.prototype.forEach.call(rows.querySelectorAll(".ch-fr"), function (r) {
-      var k = r.querySelector(".k").value.trim(), v = r.querySelector(".v").value.trim();
+      var k = fieldName(r), v = r.querySelector(".v").value.trim();
       if (!k && !v) return;
       if (!k) { bad = "A value with no field name."; return; }
       fields[k] = v;
@@ -101,7 +187,7 @@
       body: JSON.stringify({
         key: key, kind: kind.value, node: node.value, node_name: (opt && opt.dataset.name) || "",
         type: type.value, date: date.value || "", fields: fields, notes: notes.value || "",
-        template: tpl.value === "" ? "" : (templates[Number(tpl.value)] || {}).id || "",
+        template: (function (p) { return p && p.what === "tpl" ? p.t.id || "" : ""; })(tpl.value === "" ? null : starts[Number(tpl.value)]),
         planned: !!planned.checked
       })
     }).then(function (r) {

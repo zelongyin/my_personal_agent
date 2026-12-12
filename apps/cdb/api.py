@@ -192,3 +192,34 @@ def write_entry(http: httpx.Client, base: str, name: str, args: dict) -> dict:
         raise ValueError(f"not an op this piece sends: {name}")
     r = _call(http, "POST", f"{base}/api/v1/ops/{name}", json=args)
     return r if isinstance(r, dict) else {"result": r}
+
+
+def form_vocab(http: httpx.Client, base: str, project: str = "") -> dict:
+    """Everything the "+" form offers, all of it cdb's own: the process and measurement types with the fields
+    each one declares (`GET /api/v1/schema`), the names `location` and `tool` are picked from
+    (`GET /api/v1/catalog`, rule 8), cdb's saved process templates, and the latest real steps to copy.
+
+    The house invents no list here. A type cdb does not know cannot be chosen, and a field a type does not
+    declare is only offered when cdb says that type takes open fields."""
+    sch = _call(http, "GET", f"{base}/api/v1/schema") or {}
+    cat = _call(http, "GET", f"{base}/api/v1/catalog") or {}
+    types = {}
+    for kind in ("edge", "char"):
+        out = []
+        for t in (sch.get("types") or {}).get(kind) or []:
+            name = str(t.get("type") or "")
+            if name:
+                out.append({"type": name, "fields": [str(f) for f in t.get("fields") or []],
+                            "open": bool(t.get("open_fields"))})
+        out.sort(key=lambda t: t["type"])
+        types[kind] = out
+    names = sorted({str(i.get("name") if isinstance(i, dict) else i) for i in cat.get("items") or []})
+    recent = []
+    for s in (op(http, base, "list_recent", {"limit": 40}).get("entries")
+              or op(http, base, "list_recent", {"limit": 40}).get("recent") or []):
+        recent.append({"id": str(s.get("id") or ""), "kind": str(s.get("kind") or ""),
+                       "type": str(s.get("type") or ""), "date": str(s.get("date") or "")[:10],
+                       "fields": s.get("fields") if isinstance(s.get("fields"), dict) else {},
+                       "node": str((s.get("node") or (s.get("outputs") or [""])[0]) or "")})
+    recent.reverse()                                   # cdb sends oldest last; newest first reads better
+    return {"types": types, "catalog": names, "templates": templates(http, base, project), "recent": recent[:40]}
