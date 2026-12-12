@@ -23,7 +23,7 @@ routes:
   - POST /api/gdocs/{slug}/refresh
   - GET /api/gdocs/sheet
   - POST /api/gdocs/sheet
-shows: [Lab, SOP]
+shows: [Lab, SOP, Recipes (run sheets)]
 notes: [wiki/notes/sop-pages.md, wiki/notes/connector-reads.md]
 budget: {run_cost_cap_usd: 0.05, day_cost_cap_usd: 0.25}
 flow:
@@ -31,6 +31,7 @@ flow:
   - save: "Keeps the raw document and its pictures in a folder, with a hash and a changed-on date per part"
   - code: "Turns the document's own headings into sections and tool pages, and its body into escaped HTML"
   - show: "Lays the SOP out on the Lab tab: an index with search, and one page per tool"
+  - show: "Lays a run sheet (kind: runsheet) out like a tool recipe: stages, numbered steps, settings, notes, links to the tool's recipes"
 ---
 
 ## Files kept here

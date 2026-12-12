@@ -21,7 +21,7 @@ from core.config import ROOT, settings
 from core.web import build as web_build
 
 from . import copy as gcopy
-from . import gdoc, icons
+from . import gdoc, icons, runsheet
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
@@ -229,7 +229,13 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
             "look": str(doc_cfg.get("index_icons") or c.get("index_icons") or "off"),
         }
         base["sig"] = hashlib.sha1(("".join(p["sig"] for p in parts) + base["copied"] + base["failed"]).encode()).hexdigest()[:12]
-        out.append(web_build.write(priv / f"{slug}.html", e.get_template("sop.html").render(**base)))
+        sheet = runsheet.parse(gcopy.raw_doc(slug, data_root)) if doc_cfg.get("kind") == "runsheet" else None
+        if sheet and sheet["blocks"]:  # a run sheet reads like a tool recipe (owner, 2026-12-12); its step pages stay for old links
+            runsheet.link_recipes(sheet, rs)
+            out.append(web_build.write(priv / f"{slug}.html", e.get_template("runsheet.html").render(
+                **{**base, "tab": "recipes"}, sheet=sheet)))
+        else:
+            out.append(web_build.write(priv / f"{slug}.html", e.get_template("sop.html").render(**base)))
         for i, p in enumerate(parts):
             out.append(web_build.write(priv / f"{slug}-{p['slug']}.html", e.get_template("sop-tool.html").render(
                 **base, part=p, prev=parts[i - 1] if i else None, next=parts[i + 1] if i + 1 < len(parts) else None,
