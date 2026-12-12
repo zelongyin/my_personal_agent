@@ -375,3 +375,4 @@
 - Why: owner: scores touching the bar, too much pink, integrate strip with title, animations not playing on their computer (likely reduced motion).
 - Open: owner to confirm the switch fixes the computer.
 - 2026-12-11: lab posts (.c1 .post) exempt from Cyber card background (Paper bubbles were dark text on dark).
+- 2026-12-11: standalone .top padding-top .25rem → 1rem (title was inside iOS top-edge blur).
