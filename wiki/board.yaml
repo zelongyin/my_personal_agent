@@ -63,6 +63,16 @@ items:
     why: 'Add one line, SLACK_USER_TOKEN= followed by the xoxp token. Never paste the token into a chat.'
   - run: 'cd ~/pa && set -a && . ./.env && set +a && curl -s -H "Authorization: Bearer $SLACK_USER_TOKEN" https://slack.com/api/auth.test'
     why: 'Asks Slack who the token belongs to. A good answer starts with "ok":true and names you and the workspace.'
+- id: session-reads
+  title: Let sessions read when you ask in chat
+  text: 'Your sessions were refused when you asked one to read your Google Sheet. The architect recommends allowing it,
+    narrowly: a session may run the house''s own connector read for a document or channel you name in chat.'
+  who: owner
+  role: architect
+  since: 2026-12-12
+  note: 'The wall stays: sessions still hold no connector tools, the read runs in the separate folder with read tools only,
+    and each one is logged with its cost. It needs your yes to one sentence in CLAUDE.md and one allow rule in the settings
+    file; the wording is in the architect''s chat.'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups
