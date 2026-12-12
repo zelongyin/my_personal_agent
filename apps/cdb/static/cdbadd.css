@@ -39,3 +39,18 @@
 .ch-fine{margin:.2rem 0 0;font:400 .75rem/1.4 var(--ui);color:var(--muted)}
 .ch-fr.fixed .k{display:flex;align-items:center;font:500 .8125rem/1.3 var(--ui);color:var(--muted);
   text-transform:none;letter-spacing:0;padding:.2rem .1rem}
+
+/* A box with a microphone beside it. The button is the owl's own (apps/briefing listen.js), which hides it
+   where the browser cannot listen; these are its styles for pages outside the owl's chat. */
+.ch-vr{display:flex;align-items:center;gap:.25rem}
+.ch-vr>input,.ch-vr>textarea{flex:1 1 auto;min-width:0}
+.mic{display:grid;place-items:center;flex:none;width:2.25rem;min-height:2.25rem;padding:0;border:0;
+  border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.mic[hidden]{display:none}
+.mic svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mic.listening{background:var(--bad,#c0392b);color:#fff}
+.mic.listening svg{display:none}
+.mic.listening::after{content:"";width:.75rem;height:.75rem;border-radius:2px;background:currentColor}
+.mic:disabled{opacity:.55}
+.mic-st{margin:.2rem 0 0;font:500 .8125rem/1.35 var(--ui);color:var(--muted)}
+.mic-st:empty{display:none}

@@ -53,9 +53,21 @@
   var lbl = el("label", "ch-fl");
   lbl.appendChild(document.createTextNode("Or the number on the sticker"));
   var box = el("input");
+  box.id = "ch-code";
   box.placeholder = "098146, or the scanned link";
   box.setAttribute("enterkeyhint", "go");
-  lbl.appendChild(box);
+  var vr = el("div", "ch-vr");
+  var mic = el("button", "mic");
+  mic.type = "button";
+  mic.hidden = true;
+  mic.dataset.listenFor = "ch-code";          // the owl's recogniser fills it in (apps/briefing listen.js)
+  mic.setAttribute("aria-label", "Speak the number");
+  mic.title = "Speak";
+  mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/>' +
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
+  vr.appendChild(box);
+  vr.appendChild(mic);
+  lbl.appendChild(vr);
   var say = el("p", "ch-say");
   say.setAttribute("role", "status");
   var hits = el("div", "ch-hits");
@@ -83,6 +95,7 @@
     cam.hidden = !(window.BarcodeDetector && navigator.mediaDevices);
     if (cam.hidden) note("This browser cannot read a code from the camera. Scan with your phone's camera app and paste the link, or type the number.");
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    if (window.paListen && window.paListen.scan) window.paListen.scan();
     box.focus();
   });
   x.addEventListener("click", shut);

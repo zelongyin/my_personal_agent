@@ -1,0 +1,15 @@
+/* The pin inside a chip's box. It is laid over the corner the row already leaves clear, so the box keeps
+   exactly the size it had (owner, 2026-12-12: "Don't change the size of the box"). */
+.ch-list li{position:relative}
+.ch-pin{position:absolute;top:.3rem;right:.3rem;z-index:1;display:grid;place-items:center;
+  width:2.1rem;height:2.1rem;padding:0;cursor:pointer;color:var(--muted);
+  background:transparent;border:0;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.ch-pin svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.ch-pin.on svg{opacity:1;fill:color-mix(in oklab,var(--accent) 25%,transparent)}
+.ch-pin.on{color:var(--accent)}
+.ch-pin:active{background:color-mix(in oklab,var(--fg) 8%,transparent)}
+.ch-pin:disabled{opacity:.5;cursor:progress}
+/* the row's own text stops short of the pin, so a long name never runs under it */
+.ch-list li .ch-top{padding-right:1.9rem}
+.ch-pinned-h[hidden],.ch-pinned[hidden]{display:none}

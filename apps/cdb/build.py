@@ -22,7 +22,7 @@ from . import api
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("chips.css", "cdbadd.js", "cdbadd.css", "cdbscan.js", "cdbscan.css")
+ASSETS = ("chips.css", "cdbadd.js", "cdbadd.css", "cdbscan.js", "cdbscan.css", "cdbpin.js", "cdbpin.css")
 
 
 def snapshot(path: Path | None = None) -> dict:

@@ -284,3 +284,40 @@ def test_something_that_is_not_a_code_never_reaches_cdb(stickers):
     with pytest.raises(HTTPException) as e:
         R.cdb_sticker(code="drop table stickers", login="o")
     assert e.value.status_code == 400
+
+
+# --- pinning a run to the top --------------------------------------------------------------------------------
+
+def test_a_pin_is_kept_in_the_record_so_every_device_agrees():
+    c = db.connect(":memory:")
+    db.init(c)
+    assert R.cdb_pins(login="o", c=c) == {"pins": []}
+    R.cdb_pin("n-aaa111", R.Pin(on=True), login="o", c=c)
+    out = R.cdb_pin("n-bbb222", R.Pin(on=True), login="o", c=c)
+    assert out["pins"] == ["n-bbb222", "n-aaa111"]                 # newest pin first
+    assert R.cdb_pin("n-aaa111", R.Pin(on=False), login="o", c=c)["pins"] == ["n-bbb222"]
+    assert R.cdb_pins(login="o", c=c)["pins"] == ["n-bbb222"]
+
+
+def test_pinning_the_same_run_twice_does_not_list_it_twice():
+    c = db.connect(":memory:")
+    db.init(c)
+    R.cdb_pin("n-aaa111", R.Pin(on=True), login="o", c=c)
+    assert R.cdb_pin("n-aaa111", R.Pin(on=True), login="o", c=c)["pins"] == ["n-aaa111"]
+
+
+def test_something_that_is_not_a_node_id_cannot_be_pinned():
+    c = db.connect(":memory:")
+    db.init(c)
+    with pytest.raises(HTTPException):
+        R.cdb_pin("../../etc", R.Pin(on=True), login="o", c=c)
+    with pytest.raises(HTTPException):
+        R.cdb_pin("n-aaa111; drop", R.Pin(on=True), login="o", c=c)
+
+
+def test_rubbish_in_the_stored_pins_is_ignored_rather_than_served():
+    from core.db import kv_set
+    c = db.connect(":memory:")
+    db.init(c)
+    kv_set(c, R.PINS, '["n-aaa111", 7, "../x", null]')
+    assert R.cdb_pins(login="o", c=c)["pins"] == ["n-aaa111"]

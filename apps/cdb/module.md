@@ -19,6 +19,8 @@ routes:
   - GET /api/cdb/projects
   - POST /api/cdb/projects
   - GET /api/cdb/form
+  - GET /api/cdb/pins
+  - POST /api/cdb/pins/{node}
   - GET /api/cdb/sticker
   - GET /api/cdb/entries
   - POST /api/cdb/entry

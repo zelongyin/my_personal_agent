@@ -17,6 +17,31 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  /* A 🎤 beside a box, driven by the owl's own recogniser (apps/briefing listen.js), which already handles
+     this phone's quirks and runs the house's second pass over what it heard. We only mark the boxes; it
+     hides the button where the browser cannot listen (owner, 2026-12-12). */
+  var mics = 0;
+  function withMic(control, id) {
+    control.id = id;
+    var row = el("div", "ch-vr");
+    var b = el("button", "mic");
+    b.type = "button";
+    b.hidden = true;
+    b.dataset.listenFor = id;
+    b.setAttribute("aria-label", "Speak this");
+    b.setAttribute("aria-pressed", "false");
+    b.title = "Speak";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/>' +
+      '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
+    row.appendChild(control);
+    row.appendChild(b);
+    mics++;
+    return row;
+  }
+  function listenUp() {
+    if (window.paListen && window.paListen.scan) window.paListen.scan();
+  }
+
   function label(text, control) {
     var l = el("label", "ch-fl");
     l.appendChild(document.createTextNode(text));
@@ -92,14 +117,14 @@
   go.appendChild(save);
 
   [label("Chip", node), label("What", kind), label("Operation", type), label("Start from a past one", tpl),
-   label("Date", date), rows, cat, more, label("Notes", notes), planned, say, go,
+   label("Date", date), rows, cat, more, label("Notes", withMic(notes, "ch-notes")), planned, say, go,
    el("p", "ch-fine", "Saved entries wait in cdb's own review queue until you approve them there.")]
     .forEach(function (x) { form.appendChild(x); });
   dlg.appendChild(form);
   document.body.appendChild(btn);
   document.body.appendChild(dlg);
 
-  var vocab = {}, starts = [], key = "", nodesLoaded = false;
+  var vocab = {}, starts = [], key = "", nodesLoaded = false, fieldSeq = 0;
 
   function newKey() {
     var a = new Uint8Array(16);
@@ -123,7 +148,8 @@
     }
     v.placeholder = "value"; v.className = "v"; v.value = value == null ? "" : String(value);
     if (name === "location" || name === "tool") v.setAttribute("list", "ch-cat");
-    row.appendChild(n); row.appendChild(v);
+    row.appendChild(n);
+    row.appendChild(withMic(v, "ch-v" + (++fieldSeq)));
     if (!fixed) {
       x.type = "button"; x.className = "rm"; x.textContent = "\u00d7";
       x.setAttribute("aria-label", "Remove this field");
@@ -160,6 +186,7 @@
     });
     more.hidden = !(info && info.open);
     if (info && info.open && !rows.children.length) field("", "");
+    listenUp();
   }
 
   function fillType() {
@@ -260,12 +287,13 @@
     }
     if (!tpl.dataset.loaded) { tpl.dataset.loaded = "1"; loadVocab(); }
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    listenUp();
   });
   function shut() { if (dlg.open) dlg.close(); }
   xBtn.addEventListener("click", shut);
   cancel.addEventListener("click", shut);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) shut(); });
-  more.addEventListener("click", function () { field("", ""); });
+  more.addEventListener("click", function () { field("", ""); listenUp(); });
   tpl.addEventListener("change", function () { fillFrom(tpl.value === "" ? null : starts[Number(tpl.value)]); });
   kind.addEventListener("change", function () { fillType(); fillStarts(); });
   type.addEventListener("change", function () { layFields(null); fillStarts(); });

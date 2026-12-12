@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from core.config import ROOT
+from core.db import kv_get, kv_set
 from core.web.deps import conn, owner_login
 
 from . import api
@@ -198,6 +199,40 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
     c.commit()
     return {"ok": True, "entry": entry_id, "in_review": True,
             "warnings": (res or {}).get("warnings") or [], "again": False}
+
+
+PINS = "cdb.pinned_chips"     # kv: the node ids the owner pinned to the top of Chips, newest pin first
+
+
+def _pins(c) -> list[str]:
+    try:
+        v = json.loads(kv_get(c, PINS) or "[]")
+    except (ValueError, TypeError):
+        return []
+    return [str(x) for x in v if isinstance(x, str) and NODE.match(x)][:50]
+
+
+class Pin(BaseModel):
+    on: bool = True
+
+
+@router.get("/api/cdb/pins")
+def cdb_pins(login: str = Depends(owner_login), c=Depends(conn)):
+    """The chips the owner pinned to the top of the Chips page, newest pin first."""
+    return {"pins": _pins(c)}
+
+
+@router.post("/api/cdb/pins/{node}")
+def cdb_pin(node: str, p: Pin, login: str = Depends(owner_login), c=Depends(conn)):
+    """Pin a chip to the top, or unpin it. Kept in the record rather than on one device, so the phone and the
+    laptop agree; the page reorders itself, so nothing is rebuilt."""
+    if not NODE.match(node):
+        raise HTTPException(404, "that is not a cdb node id")
+    pins = [x for x in _pins(c) if x != node]
+    if p.on:
+        pins.insert(0, node)
+    kv_set(c, PINS, json.dumps(pins[:50]))
+    return {"pins": pins[:50]}
 
 
 @router.get("/api/cdb/sticker")
