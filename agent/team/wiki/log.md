@@ -107,3 +107,10 @@
 **Why:** the owner: "let the owl stop sending daily briefs and notifications to my chat and send instead to the tweet/post section… similar notifications should be aggregated together where the post just shows a summary and details shown as follow ups."
 **Open:** uncommitted "sites" tabs work in apps/wiki (app.yaml, build.py, content.py, module.md, tests, wiki_site.html, tests/conftest.py) belongs to no session that has claimed it; it breaks three tests (diary tab list, two wiki tab assertions). Verified on a clean worktree that main plus 0568741 passes. Old push lines already in the chat stay until the owner refreshes it.
 **Owner said:** the request above.
+
+## 2026-12-12 · wiki (Remote Control session pa-c7), in the resource role's apps/gdocs at the owner's ask
+**Read at start:** wiki/memory.md, the last handoffs, wiki/inbox.md (back end 12-08 on test_notices, now committed and passing; resource 12-11 on the run sheet's Recipes group and the cdb "+" on Lab Overview).
+**Did:** `33c8b80`: the Circuit Fab Process run sheet (`kind: runsheet` in config/gdocs.yaml) now renders like a tool recipe. `apps/gdocs/runsheet.py` parses the copied doc's tables into stages, numbered steps (settings from `label = value` / `label: value`, multi-setting tab lines split, ratios like 45:15 left alone, colon lines as sub-headings, the rest as lists), notes with authors, between-table dividers and a trailing card; `link_recipes()` hangs recipes whose `sop:` key starts a step's title (Ox-gen → both Ox-gen recipes). `pages/runsheet.html` reuses the `.rx-*` recipe classes, Steps/Outline toggle (`pa.runsheet.view`), Refresh via sop.js, back link to Recipes, tab Recipes highlighted. Old step subpages still built. Module file, wiki/notes/sop-pages.md and tests/test_runsheet.py updated.
+**Why:** the owner: "Can you display this run sheet like the Oxford recipe one?"
+**Open:** alternative tools inside one step ("Optical Write on Heidelberg (ZY calibrated …)") read as a list line, not a sub-heading; the owner can end such a line with a colon in the doc to make it one.
+**Owner said:** the request above.
