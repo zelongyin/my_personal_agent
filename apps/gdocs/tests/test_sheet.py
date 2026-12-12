@@ -24,8 +24,10 @@ def test_a_sheet_is_saved_with_its_formulas_and_checked(tmp_path, monkeypatch):
     assert out["tabs"] == ["Log"] and out["file"] == "data/sheets/ats-ebpg-beamwrites-2024-2025.json"
     assert "=B2*C2" in (tmp_path / out["file"]).read_text() and asked[0][1] == [sheet.SEARCH, sheet.GET]
     with pytest.raises(SystemExit):
-        sheet.read("Another sheet", reader=fake, conn=c)  # the title must match what was found
-    assert [r["kind"] for r in c.execute("SELECT kind FROM runs")] == ["sheet", "sheet"]  # both costs in the ledger
+        sheet.read("Another sheet", reader=fake, conn=c, asked_by="chat")  # the title must match what was found
+    assert [r["kind"] for r in c.execute("SELECT kind FROM runs")] == ["sheet-ssh", "sheet-chat"]  # who asked, in the ledger
+    with pytest.raises(SystemExit):
+        sheet.read("ATS EBPG Beamwrites 2024-2025", reader=fake, conn=c, asked_by="timer")
     assert sheet.kept()[0]["tabs"] == ["Log"]
 
 

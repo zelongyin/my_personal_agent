@@ -95,7 +95,7 @@ class SheetIn(BaseModel):
 
 def _read_sheet(title: str) -> None:
     try:
-        done = subprocess.run([sys.executable, "-m", "apps.gdocs.sheet", title],
+        done = subprocess.run([sys.executable, "-m", "apps.gdocs.sheet", "--asked-by", "tap", title],
                               cwd=ROOT, capture_output=True, text=True, timeout=600)
         err = "" if done.returncode == 0 else (done.stderr or done.stdout or "the read failed").strip()[-300:]
     except subprocess.TimeoutExpired:

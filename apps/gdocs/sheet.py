@@ -3,7 +3,11 @@ what the sheet does. Through the frame's connector read, with read tools only; t
 sessions do not read the owner's accounts themselves (CLAUDE.md): over SSH, or with the Read button on sheet.html
 (routes.py), a tap on the tailnet.
 
-    python -m apps.gdocs.sheet "ATS EBPG Beamwrites 2024-2025"
+    python -m apps.gdocs.sheet "ATS EBPG Beamwrites 2024-2025"                # the owner over SSH
+    python -m apps.gdocs.sheet --asked-by chat "ATS EBPG Beamwrites 2024-2025"  # a session, for a sheet the owner named in chat
+
+Who asked is the runs row's kind (sheet-ssh, sheet-tap, sheet-chat): a session may run it only for a sheet the owner
+named in chat (CLAUDE.md, owner's yes 2026-12-12).
 
 Saves data/sheets/<slug>.json: the spreadsheet's tabs, each cell's formula (userEnteredValue) and shown value. The
 title goes into the question only after a check, and the payload is taken from the tool's own result."""
@@ -64,10 +68,15 @@ def question(title: str) -> str:
             f"on it with includeGridData true and fields {json.dumps(FIELDS)}, with no other work, and reply with the single word done.")
 
 
-def read(title: str, reader=connector.read, conn=None) -> dict:
+ASKERS = ("ssh", "tap", "chat")
+
+
+def read(title: str, reader=connector.read, conn=None, asked_by: str = "ssh") -> dict:
+    if asked_by not in ASKERS:
+        raise SystemExit(f"--asked-by is one of {', '.join(ASKERS)}")
     q = question(title)
     conn = conn or db.connect()
-    run_id = runs.start(conn, "gdocs", "sheet")  # the cost ledger, through the frame's own functions
+    run_id = runs.start(conn, "gdocs", f"sheet-{asked_by}")  # the cost ledger, through the frame's own functions
     try:
         got = reader(q, [SEARCH, GET], budget_usd=0.25)
     except Exception as e:
@@ -95,5 +104,14 @@ def read(title: str, reader=connector.read, conn=None) -> dict:
     return {"file": str(out.relative_to(ROOT)), "tabs": tabs, "cost_usd": round(got.cost_usd, 4)}
 
 
+def main(argv: list[str]) -> None:
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m apps.gdocs.sheet")
+    ap.add_argument("--asked-by", default="ssh", choices=ASKERS)
+    ap.add_argument("title", nargs="+")
+    a = ap.parse_args(argv)
+    print(read(" ".join(a.title), asked_by=a.asked_by))
+
+
 if __name__ == "__main__":
-    print(read(" ".join(sys.argv[1:])))
+    main(sys.argv[1:])
