@@ -539,3 +539,14 @@ mate's shared database with its own review queue, so an agent write there has a 
 their own doc; doc-to-CDB is extraction and the lossy direction; and two-way sync needs a rule for when both
 sides moved. I recommended one way first, CDB to doc.
 **Owner said** "the google doc suggesting mode sounds good and i'd approve it."
+
+## 2026-12-11 — the plans split; CDB entry form next
+**Did** Split the CDB plan at the owner's word into `2026-12-11-cdb-add-entry.md`, to build first, and
+`2026-12-11-cdb-doc-sync.md`, later. Folded the architect's two updates into the Docs plan: rule 9 now allows
+a reviewed change, and the connector refused a headless write with an organization approval prompt, so the
+owner's move is to check their claude.ai connector settings. Routed the build question to the architect.
+**Why** The owner: "yes do it as you said, and we can try the add to CDB functions first."
+**Open** My judgement for the architect to contradict if wrong: the entry form needs no door, because CDB is a
+direct API with our own token rather than a connector, and the owner's tap on Save is the action, so rule 9 is
+already satisfied. Unknown and not mine: what CDB's review queue actually queues, and whether the owner's own
+entries go through it. By roles.yaml the build is the back end's, since `apps/cdb` matches their `apps/`.
