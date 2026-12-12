@@ -207,3 +207,29 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .cy-logo .run{fill:none;stroke:#f5ff3b;stroke-width:2;stroke-dasharray:5 120;animation:cy-run 2.2s linear infinite}
 @keyframes cy-run{to{stroke-dashoffset:-125}}
 .cy-logo .cursor{stroke:#3dff9a;stroke-width:2;animation:cy-pulse 1s steps(1) infinite}
+
+/* the strip under the title, by page (cyber.js strip()) */
+.cy-strip{position:relative;height:30px;margin:0 0 1rem;overflow:hidden;border:1px solid var(--line);background:rgba(5,9,18,.8)}
+.cy-wave svg{position:absolute;left:0;top:-5px;width:200%;height:40px;animation:cy-roll 7s linear infinite}
+.cy-wave path{fill:none;stroke:#3dff9a;stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(61,255,154,.8))}
+.cy-bars{display:flex;align-items:flex-end;gap:2px;padding:3px 4px}
+.cy-bars i{flex:1;height:var(--h);background:linear-gradient(to top,#ff2bd6,#19f0ff);opacity:.75;transform-origin:bottom;
+  animation:cy-eq 1.6s ease-in-out calc(var(--k) * -.11s) infinite alternate}
+@keyframes cy-eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.cy-stream span{position:absolute;white-space:nowrap;top:8px;left:0;color:rgba(245,255,59,.75);font:600 .7rem/1 var(--mono);letter-spacing:.12em;animation:cy-roll 30s linear infinite}
+.cy-hours{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;padding:3px}
+.cy-hours i{position:relative;background:rgba(25,240,255,.08);border:1px solid rgba(25,240,255,.18)}
+.cy-hours i.past{background:rgba(25,240,255,.28)}
+.cy-hours i.now{background:#ff2bd6;box-shadow:0 0 10px #ff2bd6;animation:cy-pulse 1.6s ease-in-out infinite}
+.cy-hours b{position:absolute;left:2px;top:2px;color:#d9f7ff;font:700 .5rem/1 var(--mono)}
+@media (prefers-reduced-motion:reduce){.cy-strip *{animation:none!important}}
+/* colour variety: cards, rows and tiles take turns at the four neons, edge and a faint tint (owner, 2026-12-11) */
+:is(.card,.post,.ch-row,.wk-item,.sg-tile,.cal-ev){--pc:#19f0ff}
+:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+2),:is(.ch-list,.fr-list)>li:nth-child(4n+2),:is(.ch-list)>li:nth-child(4n+2)>.ch-row{--pc:#ff2bd6}
+:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+3),:is(.ch-list,.fr-list)>li:nth-child(4n+3),:is(.ch-list)>li:nth-child(4n+3)>.ch-row{--pc:#f5ff3b}
+:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+4),:is(.ch-list,.fr-list)>li:nth-child(4n+4),:is(.ch-list)>li:nth-child(4n+4)>.ch-row{--pc:#3dff9a}
+:is(.card,.post,.ch-row,.wk-item,.sg-tile){background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 8%,transparent),transparent 45%),rgba(10,16,32,.86)!important;
+  box-shadow:inset 3px 0 0 var(--pc),0 0 0 1px color-mix(in srgb,var(--pc) 18%,transparent)!important}
+.sg-tile svg{stroke:var(--pc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pc) 60%,transparent))}
+.cal-ev,.fr-list>li{box-shadow:inset 3px 0 0 var(--pc,#19f0ff)}
+.card .outlet,.ch-ty{color:var(--pc)!important}
