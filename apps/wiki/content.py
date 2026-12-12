@@ -72,6 +72,7 @@ OVERVIEW_TAB = {"key": "overview", "label": "Overview", "section": "lab", "href"
 FRIDGES_TAB = {"key": "fridges", "label": "Fridges", "section": "lab", "href": "fridges.html"}  # apps/fridges: the lab's cryostats
 SOP_TAB = {"key": "sop", "label": "SOP", "section": "lab", "href": "sop.html"}  # apps/gdocs: the owner's nanofab SOP
 CHIPS_TAB = {"key": "chips", "label": "CDB", "section": "lab", "href": "chips.html"}  # apps/cdb: the lab's chip database, read only
+BEAM_TAB = {"key": "beamwrite", "label": "Beam writes", "section": "lab", "href": "beamwrite.html"}  # apps/beamwrite: the EBPG log
 
 
 
@@ -100,7 +101,7 @@ def runsheets(path: Path | None = None) -> list[dict]:
 
 def lab_row(tabs: list[dict]) -> list[dict]:
     """The Lab section's tab row: the cryostat fleet first (it is the live one), then the Lab kinds, then the SOP."""
-    return [OVERVIEW_TAB, FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB]
+    return [OVERVIEW_TAB, FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB, BEAM_TAB]
 
 
 def dev_row(tabs: list[dict]) -> list[dict]:

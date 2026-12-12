@@ -597,3 +597,16 @@ CREATE TABLE IF NOT EXISTS cdb_writes (               -- every entry the owner s
   error       TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS cdb_writes_recent ON cdb_writes (sent_at DESC);
+
+CREATE TABLE IF NOT EXISTS beam_writes (               -- the beam-write log (apps/beamwrite): one row per EBPG write
+  id          INTEGER PRIMARY KEY,
+  source_key  TEXT UNIQUE,                   -- sheet:<title>:<column> for a write brought in from the lab's sheet, else NULL
+  origin      TEXT NOT NULL DEFAULT 'owner', -- owner | sheet (rule 8)
+  day         TEXT NOT NULL DEFAULT '',      -- the write's date, YYYY-MM-DD, for the list's order
+  fields      TEXT NOT NULL DEFAULT '{}',    -- JSON: the fields in apps/beamwrite/fields.py, as typed
+  copied_from INTEGER,                       -- the write Copy last started from
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  updated_at  TEXT,
+  deleted_at  TEXT                           -- set by Delete, cleared by Undo; never removed
+);
+CREATE INDEX IF NOT EXISTS beam_writes_day ON beam_writes (day DESC, id DESC);

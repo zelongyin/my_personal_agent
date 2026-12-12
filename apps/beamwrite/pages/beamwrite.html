@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Beam writes · {{ agent_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}beamwrite.css">{% endblock %}
+{% block body %}
+<h1>Beam writes</h1>
+<div class="bw-bar" id="bw-bar">
+  <button type="button" class="bw-btn" id="bw-copy">Copy last</button>
+  <button type="button" class="bw-btn quiet" id="bw-new">New</button>
+</div>
+<p class="bw-said" id="bw-said" role="status" aria-live="polite"></p>
+<section id="bw-edit" class="bw-edit" hidden>
+  <nav class="bw-top"><a href="beamwrite.html" id="bw-back">‹ All writes</a><button type="button" class="bw-del" id="bw-del">Delete</button></nav>
+  <h2 id="bw-head"></h2>
+  <p class="bw-from" id="bw-from" hidden></p>
+  <div id="bw-steps"></div>
+</section>
+<ul class="bw-list" id="bw-list"><li class="empty">Loading…</li></ul>
+<script type="application/json" id="bw-schema">{{ schema|safe }}</script>
+<script src="{{ root }}beamwrite.js" defer></script>
+{% endblock %}

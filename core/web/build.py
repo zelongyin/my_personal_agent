@@ -263,6 +263,21 @@ FURNITURE_BUILDERS = ("apps.games.build", "apps.briefing.build", "apps.board.bui
                       "apps.mailbox.build", "apps.markets.build", "apps.todo.build", "apps.fridges.build", "apps.gdocs.build")  # every page that extends base.html, so a shell change reaches all of them
 
 
+def found_builders(apps_dir: Path = ROOT / "apps") -> list[str]:
+    """Pieces that bring their own pages without being named here (module standard, step 5; like the routes in
+    core/web/api.py): an `apps/<piece>/build.py` whose app.yaml says `site_build: true`."""
+    out = []
+    for d in sorted(apps_dir.iterdir()):
+        if not (d / "build.py").is_file() or f"apps.{d.name}.build" in FURNITURE_BUILDERS:
+            continue
+        try:
+            if (yaml.safe_load((d / "app.yaml").read_text(encoding="utf-8")) or {}).get("site_build") is True:
+                out.append(f"apps.{d.name}.build")
+        except (OSError, yaml.YAMLError):
+            continue
+    return out
+
+
 def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Path | None = None, log=print) -> list[Path]:
     """Render both sites. Root = newest day (index/arxiv/feeds.html); days/<date>/ = archive.
     `site_root` overrides data/site (dry runs use data/site-dry)."""
@@ -325,7 +340,7 @@ def build_all(conn: sqlite3.Connection, run_id: int | None = None, site_root: Pa
             dst.write_bytes(f.read_bytes())
             out.append(dst)
         out.append(write(root_dir / "build.json", json.dumps({"build_id": build_id, "day": all_days[0]["day"]})))
-    for mod in FURNITURE_BUILDERS:
+    for mod in [*FURNITURE_BUILDERS, *found_builders()]:
         made = importlib.import_module(mod).build(conn, site_root=site_root, log=log)
         out += made if isinstance(made, list) else [made]  # some builders return their one page
     return out

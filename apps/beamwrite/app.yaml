@@ -1,0 +1,10 @@
+name: beamwrite
+title: Beam writes
+site_build: true                         # core/web/build.py finds this piece's builder
+schedule: null                           # no clock: the owner fills it in at the tool
+pages:
+  - route: /beamwrite.html
+    template: pages/beamwrite.html
+    private_only: true
+budgets:
+  run_cost_cap_usd: 0                    # no model calls
