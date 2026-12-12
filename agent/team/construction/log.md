@@ -218,3 +218,9 @@
 **Why:** Owner: "Yes, phone push too."
 **Open:** none.
 **Owner said:** the line above.
+
+## 2026-12-12 · construction (Remote Control session) — tests blanked the live Calendar page
+**Did:** Cause of the owner's empty Calendar page (02:42 and 03:18): my `test_an_event_heard_from_mail_tells_the_owl_it_was_added` ran `on_event_found`, which ranks and runs `cbuild.build(conn)` into the live site from the test's database. Every `make test` replaced work-calendar.html with "0 events, 1 set aside". The test now stubs build and rank_new. `tests/conftest.py` points `settings().paths.site_private/site_public` at tmp in every test, so no test can write the live site again. The list's time column is wider (5.9rem, gap .85rem) so mono times don't touch titles. The week box's ResizeObserver runs fit once a frame.
+**Why:** Owner: "The calendar page stopped showing anything" (twice); "a little more space" between time and title.
+**Open:** none. Lesson: a handler that builds pages must be stubbed in tests; the conftest guard now catches it.
+**Owner said:** the lines above.

@@ -342,7 +342,13 @@ def test_an_event_heard_from_mail_tells_the_owl_it_was_added(conn, monkeypatch):
 
     from apps.calendar import signals as csig
     from core import signals
+    from apps.calendar import build as cbuild
+    from apps.calendar import policy
     monkeypatch.setattr(write, "writable", lambda client: {"From the agent": "fta-id"})
+    # the handler ranks and rebuilds the Work pages after a write: never from a test's database into the live site
+    # (2026-12-12: this test blanked the owner's Calendar page twice before these two lines)
+    monkeypatch.setattr(cbuild, "build", lambda *a, **k: None)
+    monkeypatch.setattr(policy, "rank_new", lambda *a, **k: None)
     day = (dt.datetime.now(LA).date() + dt.timedelta(days=5)).isoformat()
     ev = {"title": "Cleanroom winter closure", "date": day, "start": "18:00", "end": "19:00", "location": "Spilker", "description": ""}
     signals.send(conn, "event.found", ev, sender="mailbox", origin="outside", key="m1")

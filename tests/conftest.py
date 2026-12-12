@@ -38,6 +38,14 @@ def _protect_real_config(monkeypatch, tmp_path):
 
     monkeypatch.setattr(sessions, "TEAM", tmp_path / "team")
     monkeypatch.setattr(sessions, "LIVE", False)
+    # the live site is never written by a test: a page build from a test's database blanked the owner's Calendar page
+    # twice on 2026-12-12 (a signal handler that rebuilds its pages after a write)
+    from core.config import settings
+
+    paths = settings().paths
+    for attr in ("site_private", "site_public"):
+        if getattr(paths, attr, None):
+            monkeypatch.setattr(paths, attr, str(tmp_path / "site" / attr.split("_")[1]))
     from core import gitsave
     monkeypatch.setattr(gitsave, "ENABLED", False)  # a test never commits the owner's files on main
     monkeypatch.setattr(sessions, "live_command", lambda: "")
