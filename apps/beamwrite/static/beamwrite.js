@@ -9,6 +9,7 @@
   var steps = document.getElementById("bw-steps"), head = document.getElementById("bw-head"), said = document.getElementById("bw-said");
   var from = document.getElementById("bw-from"), crumb = document.getElementById("bw-crumb"), title = document.getElementById("bw-title");
   var cur = null, pending = {}, timer = 0, inputs = {}, outs = {};
+  var recal = false, recalBtn = null;  // Recalibrate: hints for the marks still to find come from the ones found
 
   function say(t, bad, undo) {
     said.textContent = t || ""; said.classList.toggle("bad", !!bad);
@@ -93,9 +94,10 @@
       }
       function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); into.append(g); return g; }
       // one line per point: its name, then x and y; a computed line shows the sums in the same columns
-      function pts(title, rows) {
-        var t = el("div", "bw-pts");
-        t.append(el("span", "bw-ph", title), el("span", "bw-ph", "x"), el("span", "bw-ph", "y"));
+      function pts(title, rows, extra) {
+        var t = el("div", "bw-pts"), y = el("span", "bw-ph" + (extra ? " bw-phx" : ""), "y");
+        if (extra) y.append(extra);  // a control on this line sits at its right end
+        t.append(el("span", "bw-ph", title), el("span", "bw-ph", "x"), y);
         rows.forEach(function (r) {
           t.append(el("span", "bw-pl" + (r.length === 2 ? " res" : ""), r[0]));
           if (r.length === 3) t.append(control(byKey[r[1]], w.fields[r[1]]), control(byKey[r[2]], w.fields[r[2]]));
@@ -115,7 +117,11 @@
         part("Aligned write", "corner in SEM → marks");  // everything from here on (owner, 2026-12-12)
         pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
         pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }));
-        pts("Found", marks("s"));
+        recalBtn = el("button", "bw-recal", "Recalibrate"); recalBtn.type = "button";
+        recalBtn.setAttribute("aria-pressed", String(recal));
+        recalBtn.title = "Estimate the marks still to find from the ones found, not from the corner";
+        recalBtn.onclick = function () { recal = !recal; recalBtn.setAttribute("aria-pressed", String(recal)); sums(); };
+        pts("Found", marks("s"), recalBtn);
       } else if (s.key === "write") {
         var g = put(["start", "end"]), dur = el("div", "bw-f");
         dur.append(el("span", "bw-l", "Duration"), outCell("duration")); g.append(dur); put(["notes"]);
@@ -144,9 +150,22 @@
         c["a" + k + "_" + a] = o != null && d != null ? o + d : null;
         var hint = cur.hints["m" + k + "_" + a];  // where to look, from the write this was copied from
         if (inputs["m" + k + "_" + a]) inputs["m" + k + "_" + a].placeholder = hint != null && co != null ? "≈ " + r3(co + hint) : "";
-        if (inputs["s" + k + "_" + a]) inputs["s" + k + "_" + a].placeholder = c["a" + k + "_" + a] != null ? "≈ " + r3(c["a" + k + "_" + a]) : "";
+      });
+      // Recalibrate (owner, 2026-12-12): once a mark is found in the SEM, the others are expected at their optical
+      // position plus that mark's offset (found - optical); with several found, their mean. Otherwise from the corner.
+      var offs = MARKS.map(function (m) { var k = m.toLowerCase(), f = n(val("s" + k + "_" + a)), o = n(val("m" + k + "_" + a));
+        return f != null && o != null ? f - o : null; }).filter(function (x) { return x != null; });
+      c["recal_" + a] = recal && offs.length ? offs.reduce(function (x, y) { return x + y; }, 0) / offs.length : null;
+      MARKS.forEach(function (m) {
+        var k = m.toLowerCase(), o = n(val("m" + k + "_" + a)), inp = inputs["s" + k + "_" + a], r = c["recal_" + a];
+        var est = r != null && o != null ? o + r : c["a" + k + "_" + a];
+        if (inp) inp.placeholder = est != null ? "≈ " + r3(est) : "";
       });
     });
+    if (recalBtn) {  // say what the hints are based on
+      var found = MARKS.filter(function (m) { var k = m.toLowerCase(); return n(val("s" + k + "_x")) != null && n(val("m" + k + "_x")) != null; });
+      recalBtn.textContent = recal ? (found.length ? "From " + found.join(", ") : "Recalibrate: find a mark") : "Recalibrate";
+    }
     Object.keys(outs).forEach(function (k) {
       outs[k].textContent = k === "duration" ? mins(val("start"), val("end")) : c[k] == null ? "—" : r3(c[k]);
     });

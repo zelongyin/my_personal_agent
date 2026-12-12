@@ -54,3 +54,6 @@
 .bw-part h3.bw-pt{margin:.3rem 0 .05rem;font:700 .72rem/1.2 var(--ui);letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
 .bw-part+.bw-part h3.bw-pt,.bw-step[data-step=sem] h3.bw-pt{color:var(--fg)}
 .bw-pa{margin:0 0 0 .4rem;font:400 .64rem var(--ui);color:var(--muted);letter-spacing:0;text-transform:none}
+.bw-recal{margin-left:auto;padding:.15rem .5rem;font:600 .66rem/1.2 var(--ui);color:var(--accent);background:none;border:1px solid var(--accent);border-radius:999px;vertical-align:middle;white-space:nowrap}
+.bw-recal[aria-pressed=true]{color:var(--bg);background:var(--accent)}
+.bw-phx{display:flex;align-items:center;justify-content:space-between}

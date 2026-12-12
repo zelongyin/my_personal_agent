@@ -14,6 +14,8 @@ Beamwrites 2024-2025", rebuilt as a phone form that does the sheet's sums as you
 - **Saves as you type**, 0.7 s after the last key. Delete sets `deleted_at` with an Undo; nothing is removed.
 - **Copy last** starts a write with the previous one's setup (pattern, people, EBPG, beam, holder, quadrant, mark
   type, corner) and shows, under each optical mark, the new corner plus that mark's old offset.
+- **Recalibrate** (on the Found line): once a mark is found in the SEM, the others' hints are their optical
+  positions plus that mark's offset (the mean, when several are found) instead of the corner's Δ.
 - **Tailnet only** for saves: the public entrance carries messages, not records. Reads are reviewed for it.
 
 <details><summary>The sheet's layout, for reference</summary>
