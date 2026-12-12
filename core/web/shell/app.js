@@ -663,8 +663,18 @@ window.paAppearance = (function () {
   // the model switch, New, History, the talk button, drafts, pictures, the microphone) comes as it is, with no copy to
   // keep in step. If that fails, the simple sheet below stays.
   let full = null;
+  let home = null;  // on Home: where its chat sits, so closing the sheet puts it back
   function borrow() {
     if (full) return full;
+    const own = document.getElementById("brief");
+    if (own) {  // Home already has the chat, bound and running: it moves into the sheet while the sheet is open
+      home = { parent: own.parentNode, next: own.nextSibling, hidden: own.hidden, cls: own.className };
+      const wrap = el("div", "pc-full"); wrap.appendChild(own);
+      own.hidden = false; own.classList.add("act"); own.classList.remove("act-hidden");
+      dlg.insertBefore(wrap, dlg.querySelector(".pc-log")); dlg.classList.add("borrowed");
+      dlg.addEventListener("close", () => { if (!home) return; home.parent.insertBefore(own, home.next); own.hidden = home.hidden; own.className = home.cls; full = null; wrap.remove(); dlg.classList.remove("borrowed"); delete dlg.dataset.tried; }, { once: true });
+      full = labLook().then(() => { const lg = own.querySelector(".bq-log"); if (lg) requestAnimationFrame(() => { lg.scrollTop = lg.scrollHeight; }); }); return full;
+    }
     full = fetch(root + "index.html", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((html) => {
       const doc = new DOMParser().parseFromString(html, "text/html"), sec = doc.getElementById("brief");
       if (!sec) throw new Error("no chat on Home");
