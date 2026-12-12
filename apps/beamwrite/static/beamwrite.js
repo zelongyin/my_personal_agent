@@ -70,6 +70,7 @@
     var coord = /_[xy]$/.test(f.key);  // a stage position, in mm: always shown as xxx.xxx (owner, 2026-12-12)
     inp.value = coord ? pos(val) : val || ""; inp.name = f.key; inp.setAttribute("aria-label", f.label);
     inp.addEventListener("input", function () { change(f.key, inp.value); });
+    if (f.eg) { inp.placeholder = f.eg; inp.classList.add("eg"); }  // an example of what goes here
     if (coord) inp.addEventListener("blur", function () { var v = pos(inp.value); if (v !== inp.value) { inp.value = v; change(f.key, v); } });
     inputs[f.key] = inp;
     return inp;

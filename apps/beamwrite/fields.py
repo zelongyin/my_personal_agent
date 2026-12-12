@@ -11,15 +11,16 @@ CORNERS = ["TL", "TR", "BL", "BR"]
 MARKS = ["TL", "TR", "BR", "BL"]
 
 
-def _f(key, label, kind="num", sheet=None, choices=None, unit=""):
-    return {"key": key, "label": label, "kind": kind, "sheet": sheet or label, "choices": choices or [], "unit": unit}
+def _f(key, label, kind="num", sheet=None, choices=None, unit="", eg=""):
+    return {"key": key, "label": label, "kind": kind, "sheet": sheet or label, "choices": choices or [], "unit": unit, "eg": eg}
 
 
 STEPS = [
     {"key": "setup", "title": "Setup", "fields": [
         _f("date", "Date", "date"), _f("people", "People", "text"), _f("pattern", "Pattern", "text"),
         _f("ebpg", "EBPG", "choice", "which EBPG", ["1", "2"]),
-        _f("bss_nm", "BSS", sheet="BSS [nm]", unit="nm"), _f("current_pa", "Current", sheet="current (pA)", unit="pA"),
+        _f("bss_nm", "BSS", sheet="BSS [nm]", unit="nm"), # the beam file, named by its current (owner, 2026-12-12); the key stays current_pa so saved writes keep their value
+        _f("current_pa", "Beam", "text", "current (pA)", unit="nA", eg="5na_200.beam_100"),
         _f("dose", "Dose", unit="µC/cm²", sheet="dose"),
         _f("grid_nm", "Write grid", sheet="write grid res [nm]", unit="nm"),
         _f("mainfield_nm", "Main field res", sheet="mainfield res [nm]", unit="nm"),
