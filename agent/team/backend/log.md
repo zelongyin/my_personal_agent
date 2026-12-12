@@ -583,3 +583,9 @@
 **Why:** Owner can't SSH from the phone and asked to hand the read to another agent. Every session here carries the same connector deny rules, so a hand-off would only route around the refusal; the owner's tap is the sanctioned trigger, like Docs' Refresh.
 **Open:** the owner taps Read (Board beam-sheet-read, link with the title filled in); then the Lab calculator.
 **Owner said:** "Can you send it to other agents like who can run the connector commands."
+
+## 2026-12-12 · back end ("261114 back end 2"): the beam-write sheet is in the house
+**Did:** 7de0f1f the owner's first tap failed on my check (the reply is wrapped in `content`); unwrapped, refused replies kept in data/sheets/last-refused.txt. 85508f8 runs kind says who asked (sheet-ssh/tap/chat). With the owner's yes via the architect (CLAUDE.md + settings allow rule), I ran `apps.gdocs.sheet --asked-by chat "ATS EBPG Beamwrites 2024-2025"`: $0.002, data/sheets/ats-ebpg-beamwrites-2024-2025.json. Board item removed.
+**Found:** Sheet1 is transposed, one column per write (104 since 2024-01), rows: date, people, pattern, EBPG 1/2, BSS/current/dose/grid, holder and quadrant, table coords, height (3 values), rotation, springs; optical TL/BR → center = mean, width = |difference|; chip corner optical x/y and four mark positions; chip corner in the SEM → delta = SEM − optical, each mark's approx SEM position = optical + delta; then measured mark SEM positions; write start/end. Tab "Approx time": minutes = dose[µC/cm²]·1e-6 · area[k µm²]·1e-5 / current[pA]·1e-12 / 60.
+**Open:** the Lab calculator: design with the owner, then a piece with a module file and design note.
+**Owner said:** yes to chat-requested reads (to the architect).
