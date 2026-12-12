@@ -1,6 +1,7 @@
 """One Google Sheet's layout and formulas, read once on the owner's own command (2026-12-12), so a Lab page can do
 what the sheet does. Through the frame's connector read, with read tools only; the owner starts it, since agent
-sessions do not read the owner's accounts themselves (CLAUDE.md).
+sessions do not read the owner's accounts themselves (CLAUDE.md): over SSH, or with the Read button on sheet.html
+(routes.py), a tap on the tailnet.
 
     python -m apps.gdocs.sheet "ATS EBPG Beamwrites 2024-2025"
 
@@ -12,13 +13,27 @@ import json
 import re
 import sys
 
-from core import connector
+from core import connector, db, runs
 from core.config import ROOT
 
 SEARCH = "mcp__claude_ai_Google_Drive__search_files"
 GET = "mcp__claude_ai_Google_Sheets__get_spreadsheet"
 FIELDS = ["properties.title", "sheets.properties.title", "sheets.data.rowData.values.userEnteredValue",
           "sheets.data.rowData.values.formattedValue"]
+
+
+def kept() -> list[dict]:
+    """The sheets read so far, newest first: title, file and when, for the page."""
+    d = ROOT / "data" / "sheets"
+    out = []
+    for f in sorted(d.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True) if d.is_dir() else []:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        out.append({"title": str((data.get("properties") or {}).get("title") or f.stem), "file": f.name,
+                    "tabs": [s.get("properties", {}).get("title") for s in data.get("sheets") or []]})
+    return out
 
 
 def slug(title: str) -> str:
@@ -33,8 +48,17 @@ def question(title: str) -> str:
             f"on it with includeGridData true and fields {json.dumps(FIELDS)}, with no other work, and reply with the single word done.")
 
 
-def read(title: str, reader=connector.read) -> dict:
-    got = reader(question(title), [SEARCH, GET], budget_usd=0.25)
+def read(title: str, reader=connector.read, conn=None) -> dict:
+    q = question(title)
+    conn = conn or db.connect()
+    run_id = runs.start(conn, "gdocs", "sheet")  # the cost ledger, through the frame's own functions
+    try:
+        got = reader(q, [SEARCH, GET], budget_usd=0.25)
+    except Exception as e:
+        runs.finish(conn, run_id, status="error", error=f"{type(e).__name__}: {e}"[:500])
+        raise
+    runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=got.tokens_in, tokens_out=got.tokens_out,
+                cost_usd=round(got.cost_usd, 6))
     body = next((p["text"] for p in got.payloads if p["tool"] == GET), "")
     try:
         data = json.loads(body)

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Read a sheet · {{ agent_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}sop.css">{% endblock %}
+{% block body %}
+<h1>Read a Google Sheet</h1>
+<p class="sub">Copies one sheet's tabs, formulas and values into the house, so an agent can build the same thing in Lab.
+  Your tap starts it: about a minute and a few cents, read-only.</p>
+<form id="sheet-form" class="sop-bar">
+  <label class="sop-find">
+    <span class="vh">The sheet's exact title</span>
+    <input type="text" id="sheet-title" name="title" placeholder="The sheet's exact title" autocomplete="off" required maxlength="200">
+  </label>
+  <button type="submit" class="sop-refresh">Read</button>
+</form>
+<p class="sop-said" id="sheet-said" role="status" hidden></p>
+<h2>Read so far</h2>
+<ul id="sheet-kept" class="sheet-kept"><li class="empty">None yet.</li></ul>
+<script src="{{ root }}sheet.js" defer></script>
+{% endblock %}

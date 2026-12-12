@@ -1,4 +1,5 @@
-"""The SOP piece's own routes (mounted by the frame, owner-only; module standard, step 5): the Refresh button.
+"""The SOP piece's own routes (mounted by the frame, owner-only; module standard, step 5): the Refresh button, and the
+Read button on sheet.html, which reads one Google Sheet's layout and formulas (sheet.py) on the owner's tap.
 
 A refresh is a connector run, which costs the owner's Claude login a fraction of a cent and takes about a
 minute, so only one runs at a time and only `refresh_per_day` run in a day, the timer's hourly copies counted.
@@ -13,6 +14,7 @@ import sys
 import threading
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from core.config import ROOT
 from core.web.deps import conn, owner_login
@@ -81,3 +83,43 @@ def refresh(slug: str, login: str = Depends(owner_login), c=Depends(conn)):
         _state[slug] = {"state": "running", "error": "", "at": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
     threading.Thread(target=_run, args=(slug,), daemon=True, name=f"gdocs-{slug}").start()
     return {"slug": slug, "state": "running"}
+
+
+# ---- one Google Sheet's layout and formulas, on the owner's tap (sheet.py; owner, 2026-12-12) ----
+_sheet: dict = {"state": "idle", "error": "", "at": ""}
+
+
+class SheetIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200, pattern=r"^[^\n\r]+$")
+
+
+def _read_sheet(title: str) -> None:
+    try:
+        done = subprocess.run([sys.executable, "-m", "apps.gdocs.sheet", title],
+                              cwd=ROOT, capture_output=True, text=True, timeout=600)
+        err = "" if done.returncode == 0 else (done.stderr or done.stdout or "the read failed").strip()[-300:]
+    except subprocess.TimeoutExpired:
+        err = "the read took over 10 minutes"
+    except Exception as e:  # noqa: BLE001
+        err = f"{type(e).__name__}: {e}"
+    with _lock:
+        _sheet.update(state="done", error=err, at=dt.datetime.now().astimezone().isoformat(timespec="seconds"))
+
+
+@router.get("/api/gdocs/sheet")
+def sheet_state(login: str = Depends(owner_login)):
+    """Whether the sheet read this process started is still going, what became of it, and the sheets kept."""
+    from .sheet import kept
+    with _lock:
+        return {**_sheet, "kept": kept()}
+
+
+@router.post("/api/gdocs/sheet")
+def read_sheet(body: SheetIn, login: str = Depends(owner_login)):
+    """Read one sheet's layout and formulas now, on the owner's tap. One at a time; about a minute and a few cents."""
+    with _lock:
+        if _sheet.get("state") == "running":
+            return {"state": "running"}
+        _sheet.update(state="running", error="", at=dt.datetime.now().astimezone().isoformat(timespec="seconds"))
+    threading.Thread(target=_read_sheet, args=(body.title.strip(),), daemon=True, name="gdocs-sheet").start()
+    return {"state": "running"}

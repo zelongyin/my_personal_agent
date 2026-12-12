@@ -25,7 +25,7 @@ from . import gdoc, icons
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("sop.css", "sop.js", "pdfview.js")
+ASSETS = ("sop.css", "sop.js", "pdfview.js", "sheet.js")
 VENDOR = STATIC_DIR / "vendor"  # PDF.js, pinned (vendor/pdfjs-*/README.md), for pdfview.js
 CFG = ROOT / "config" / "gdocs.yaml"
 RECIPES = ROOT / "wiki" / "recipes"
@@ -259,6 +259,10 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for stale in pics_dir.iterdir():
             if stale.is_file() and stale.name not in keep:
                 stale.unlink()
+    # the Read-a-sheet page (sheet.py, routes.py): the owner's tap starts one sheet read
+    out.append(web_build.write(priv / "sheet.html", e.get_template("sheet.html").render(
+        public=False, tab="sheet", section="lab", root="", archived=False, sections=None, day=None,
+        build_id=dt.datetime.now(tz).strftime("%Y%m%d%H%M%S"))))
     for name in ASSETS:
         out.append(web_build.write(priv / name, (STATIC_DIR / name).read_text(encoding="utf-8")))
     for f in VENDOR.rglob("*.mjs"):

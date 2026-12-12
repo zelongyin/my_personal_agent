@@ -32,6 +32,7 @@ READS = (
     "/api/cdb/form",      # reviewed 2026-12-11: reads cdb's types, tool names, templates and recent steps
     "/api/cdb/pins",      # reviewed 2026-12-12: reads the chips the owner pinned, ids only
     "/api/cdb/sticker",   # reviewed 2026-12-12: reads what one QR sticker is on, by code
+    "/api/gdocs/sheet",   # reviewed 2026-12-12: reads whether a sheet read runs, and the sheets' titles and tab names
     "/api/calendar/writable", "/api/construction", "/api/construction/rounds/{}/diff", "/api/conversation", "/api/costs",
     "/api/entrance", "/api/feedback", "/api/feedback/all", "/api/feedback/search", "/api/gdocs/{}/refresh", "/api/health",
     "/api/history", "/api/jobs", "/api/mail/rules", "/api/mail/state", "/api/markets/watchlist", "/api/me", "/api/pieces",

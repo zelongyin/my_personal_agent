@@ -9,11 +9,11 @@ trigger:
   listens: []
 sources:
   google docs: {origin: outside, access: "the owner's claude.ai connector, read-only, through core/connector.py"}
-  google sheets: {origin: outside, access: "one sheet's layout and formulas, read once on the owner's own command (sheet.py), through core/connector.py"}
+  google sheets: {origin: outside, access: "one sheet's layout and formulas, read on the owner's own command (sheet.py, over SSH or the Read button on sheet.html), through core/connector.py"}
 goal: none
 record:
   owns: []
-  reads: [config/gdocs.yaml, "data/gdocs/<slug>/", wiki/recipes]
+  reads: [config/gdocs.yaml, "data/gdocs/<slug>/", "data/sheets/", wiki/recipes]
   frame: [runs]
 acts: []
 emits: {}
@@ -21,6 +21,8 @@ listens: {}
 routes:
   - GET /api/gdocs/{slug}/refresh
   - POST /api/gdocs/{slug}/refresh
+  - GET /api/gdocs/sheet
+  - POST /api/gdocs/sheet
 shows: [Lab, SOP]
 notes: [wiki/notes/sop-pages.md, wiki/notes/connector-reads.md]
 budget: {run_cost_cap_usd: 0.05, day_cost_cap_usd: 0.25}
