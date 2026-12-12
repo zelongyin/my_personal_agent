@@ -57,14 +57,24 @@
     if (cur && cur.onend) { var f = cur.onend; cur = null; f(); }
     cur = null;
   }
-  function pieces(t) {  // sentences, small ones joined, long ones cut at a comma or a space, each under 500 characters
-    var out = [], buf = "";
-    clean(t).split(/(?<=[.!?…])\s+/).forEach(function (s) {
-      while (s.length > 500) { var cut = s.lastIndexOf(", ", 480); cut = cut > 200 ? cut + 1 : s.lastIndexOf(" ", 480); out.push(s.slice(0, cut)); s = s.slice(cut).trim(); }
-      if ((buf + " " + s).trim().length > 260 && buf) { out.push(buf); buf = s; } else buf = (buf + " " + s).trim();
-    });
-    if (buf) out.push(buf);
-    return out;
+  function pieces(t) {
+    // The house makes speech at about real time on its two cores (2026-12-11: a 260-character piece kept the owner
+    // waiting 20 s), so the first piece is only the opening phrase, up to about 60 characters (speech in ~3 s), and the
+    // rest come in pieces up to 100, each made while the one before plays (longer ones left gaps).
+    var out = [], rest = clean(t), first = true;
+    while (rest) {
+      var cap = first ? 60 : 100, cut = rest.length;
+      if (rest.length > cap) {
+        var win = rest.slice(0, cap + 1), m = win.search(/[.!?…](\s|$)(?![\s\S]*[.!?…](\s|$))/);
+        cut = m > 15 ? m + 1 : -1;
+        if (cut < 0) { var c = Math.max(win.lastIndexOf(", "), win.lastIndexOf("; "), win.lastIndexOf(": ")); cut = c > 15 ? c + 1 : win.lastIndexOf(" "); }
+        if (cut <= 0) cut = cap;
+      } else if (first) {
+        var s1 = rest.search(/[.!?…]\s/); if (s1 > 15) cut = s1 + 1;  // a short reply still starts with its first sentence
+      }
+      out.push(rest.slice(0, cut).trim()); rest = rest.slice(cut).trim(); first = false;
+    }
+    return out.filter(Boolean);
   }
   function kspeak(text, c, opts) {  // the house's Kokoro voice: one audio element, unlocked by this tap, fed sentence by sentence
     if (!au) au = new Audio();
