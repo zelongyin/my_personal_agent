@@ -10,4 +10,4 @@ logs:
     chips: ["KATS01*"]
   - label: KATS02 Fabrication
     href: kats02.html
-    chips: ["KATS01_v2*", "KATS02*"]
+    chips: ["KATS02*"]   # was also KATS01_v2*, until the owner renamed those nodes (2026-12-12)

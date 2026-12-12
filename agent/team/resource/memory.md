@@ -53,8 +53,7 @@
 - A new route does not exist for the page until `pa-api` restarts:
   `sudo -n /usr/bin/systemctl restart pa-api.service` is allowed without a password (the exact path and the
   `.service` suffix are required). Symptom: the button does nothing and the route 404s.
-- The owner's "KATS02 Fabrication" Google Doc is the wafer cdb calls `KATS01_v2` (n-0c1h99), whose own note
-  says so: "S128 wafer from Mihir (SLAC) ... KATS01 v2 (KATS02 Fabrication doc), diced into quadrants". A
-  search for KATS02 in cdb finds nothing; look for KATS01_v2 and its quadrants A to D.
+- cdb's chips read as the owner speaks since 2026-12-12: `KATS01`/`KATS01_A-D` and `KATS02`/`KATS02_A-D`
+  (the S128 wafer, runs V2 to V4). Older notes and my own may still say `KATS01_v2`; that is the same wafer.
 - A sort puzzle must be dealt by pouring backwards from the finished position, never by shuffling: a shuffle
   is often unsolvable. `apps/games/static/bottles.js` does it that way and the tests check forty deals.
