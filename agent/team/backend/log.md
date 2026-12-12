@@ -589,3 +589,9 @@
 **Found:** Sheet1 is transposed, one column per write (104 since 2024-01), rows: date, people, pattern, EBPG 1/2, BSS/current/dose/grid, holder and quadrant, table coords, height (3 values), rotation, springs; optical TL/BR → center = mean, width = |difference|; chip corner optical x/y and four mark positions; chip corner in the SEM → delta = SEM − optical, each mark's approx SEM position = optical + delta; then measured mark SEM positions; write start/end. Tab "Approx time": minutes = dose[µC/cm²]·1e-6 · area[k µm²]·1e-5 / current[pA]·1e-12 / 60.
 **Open:** the Lab calculator: design with the owner, then a piece with a module file and design note.
 **Owner said:** yes to chat-requested reads (to the architect).
+
+## 2026-12-12 · back end ("261114 back end 2"): Beam writes on Lab
+**Did:** 155f685 new piece `apps/beamwrite` (module file, design note wiki/notes/beam-writes.md): Lab tab "Beam writes", list newest first, Copy last / New, one write in four steps (setup, optical, find chip in SEM, write) with live sums (center/width, Δ = SEM − optical, expected mark SEM positions, duration), autosave 0.7 s, Delete with Undo. Table `beam_writes` (schema.sql). The sheet's 104 writes loaded (`python -m apps.beamwrite.load`, origin sheet). Tests hold the sums to the sheet's computed cells (>50 match). Frame: `found_builders()` in core/web/build.py (opt-in `site_build: true`), so no frame-names-piece debt. pyproject testpaths now include gdocs, cdb, fridges, beamwrite (they were never run by make test; all pass). pa-api restarted; screenshots checked (write #1 matches the sheet).
+**Why:** Owner's picks: Steps layout; sums for marks in SEM, center and width; Copy last.
+**Open:** saves are tailnet only (public entrance carries no records). Write-time estimate (sheet's Approx time tab) not built: the owner did not pick it.
+**Owner said:** "Steps", "Mark positions in SEM, Center and width, Copy last write".
