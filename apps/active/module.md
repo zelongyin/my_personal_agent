@@ -45,6 +45,8 @@ routes:
   - POST /api/active/feed
   - POST /api/active/posts
   - POST /api/active/voice/clean
+  - POST /api/active/speak
+  - GET /api/active/kokoro
   - GET /api/active/posts/{post_id}
   - POST /api/active/posts/{post_id}/comment
   - POST /api/active/posts/{post_id}/act

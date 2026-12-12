@@ -219,6 +219,51 @@ def post_new(m: PostIn, login: str = Depends(owner_login), via: str = Depends(en
     return feedview.dress(c, store.post(c, pid))
 
 
+class SpeakIn(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+    voice: str = Field(default="af_heart", max_length=20)
+    speed: float = Field(default=1.0, ge=0.7, le=1.4)
+
+
+@router.post("/api/active/speak")
+def speak(m: SpeakIn, login: str = Depends(owner_login)):
+    """One sentence in the owl's Kokoro voice (kokoro.py), as MP3: from the cache, or from the pa-voice service on this
+    machine. 503 when that service is not running, so the phone falls back to its own voice."""
+    import httpx
+    from fastapi.responses import Response
+
+    from . import kokoro
+
+    try:
+        text, voice, speed = kokoro.check(m.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    path, head = kokoro.cached(text, voice, speed), {"Cache-Control": "private, max-age=86400"}
+    if path.exists():
+        return Response(path.read_bytes(), media_type="audio/mpeg", headers=head)
+    try:
+        r = httpx.post(f"http://127.0.0.1:{kokoro.PORT}/speak", json={"text": text, "voice": voice, "speed": speed}, timeout=90)
+    except httpx.HTTPError as e:
+        raise HTTPException(503, "the Kokoro voice is not running") from e
+    if r.status_code != 200 or r.headers.get("content-type", "") != "audio/mpeg":
+        raise HTTPException(502, "the Kokoro voice could not say that")
+    return Response(r.content, media_type="audio/mpeg", headers=head)
+
+
+@router.get("/api/active/kokoro")
+def kokoro_state(login: str = Depends(owner_login)):
+    """Whether the Kokoro voice is running here, and its voices, for the picker in Settings. Reads only."""
+    import httpx
+
+    from . import kokoro
+
+    try:
+        on = httpx.get(f"http://127.0.0.1:{kokoro.PORT}/", timeout=2).status_code == 200
+    except httpx.HTTPError:
+        on = False
+    return {"on": on, "voices": [{"id": k, "label": v} for k, v in kokoro.VOICES.items()]}
+
+
 class SpokenIn(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
 

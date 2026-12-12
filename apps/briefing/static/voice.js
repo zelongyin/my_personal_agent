@@ -2,7 +2,10 @@
    One choice per device (localStorage pa.voice, pa.voice.rate, pa.voice.auto), used by the briefing's Listen, the Listen
    on each owl message, new owl messages read aloud while the app is open, and the picker in Settings, Agent.
    Natural voices first: Premium, then Enhanced (on iPhone they are a free download: Settings, Accessibility, Spoken
-   Content, Voices, English), then the better standard ones; the novelty and robot voices are left out. */
+   Content, Voices, English), then the better standard ones; the novelty and robot voices are left out.
+   Kokoro (owner, 2026-12-11): natural voices made on the house's own server (apps/active/kokoro.py, pa-voice) come first
+   when it runs; text goes to the house only, a sentence at a time, the next fetched while one plays, and the phone's own
+   voice takes over if the house cannot speak. */
 (function () {
   var ok = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   var ROBOT = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Princess|Deranged|Hysterical|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed)\b/i;
@@ -16,15 +19,22 @@
     return name + (q ? " · " + q : "") + " · " + (v.lang || "").replace("_", "-");
   }
   var last = [];
+  // the house's Kokoro voices, remembered so the list is ready at once; refreshed from api/active/kokoro on each load
+  var api = ((document.body && document.body.dataset.root) || "") + "api/", kv = [];
+  try { kv = JSON.parse(localStorage.getItem("pa.kokoro") || "[]"); } catch (e) { kv = []; }
+  fetch(api + "active/kokoro", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return; kv = j.on ? j.voices : []; try { localStorage.setItem("pa.kokoro", JSON.stringify(kv)); } catch (e) { /* private */ }
+  }).catch(function () {});
+  function kokoros() { return kv.map(function (v) { return { id: "kokoro:" + v.id, label: v.label + " · Kokoro", tier: -1, kokoro: v.id }; }); }
   function list() {
-    if (!ok) return [];
+    if (!ok) return kokoros();
     var seen = {}, vs = speechSynthesis.getVoices().filter(function (v) { return /^en([-_]|$)/i.test(v.lang) && !ROBOT.test(v.name); });
     vs.sort(function (a, b) { return tier(a) - tier(b) || good(a) - good(b) || a.name.localeCompare(b.name); });
     // iOS lists one voice under several ids (compact and full); one row per name and language, the best kept (sorted first)
     var out = vs.filter(function (v) { var k = label(v); if (seen[k]) return false; seen[k] = 1; return true; })
       .map(function (v) { return { id: v.voiceURI || v.name, label: label(v), tier: tier(v), voice: v }; });
     if (out.length) last = out; else if (last.length) out = last;  // iOS reports no voices for a moment while speaking
-    return out;
+    return kokoros().concat(out);
   }
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
@@ -38,13 +48,64 @@
     return String(t || "").replace(/\[react:[^\]]*\]/g, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/️/g, "")
       .replace(/\s+·\s+/g, ", ").replace(/\s+/g, " ").trim();
   }
-  var cur = null;
-  function stop() { if (ok) speechSynthesis.cancel(); if (cur && cur.onend) { var f = cur.onend; cur = null; f(); } cur = null; }
+  var cur = null, au = null;
+  var SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAACQAABCAARUVFRUVFRUVFRUVdXV1dXV1dXV1dXXR0dHR0dHR0dHR0i4uLi4uLi4uLi4uioqKioqKioqKiorq6urq6urq6urq60dHR0dHR0dHR0dHo6Ojo6Ojo6Ojo6P//////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQD8AAAAAAAAAQgDeb0IwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+  function stop() {
+    if (ok) speechSynthesis.cancel();
+    if (au) { au.onended = au.onerror = null; au.pause(); }
+    if (cur) cur.stopped = true;
+    if (cur && cur.onend) { var f = cur.onend; cur = null; f(); }
+    cur = null;
+  }
+  function pieces(t) {  // sentences, small ones joined, long ones cut at a comma or a space, each under 500 characters
+    var out = [], buf = "";
+    clean(t).split(/(?<=[.!?…])\s+/).forEach(function (s) {
+      while (s.length > 500) { var cut = s.lastIndexOf(", ", 480); cut = cut > 200 ? cut + 1 : s.lastIndexOf(" ", 480); out.push(s.slice(0, cut)); s = s.slice(cut).trim(); }
+      if ((buf + " " + s).trim().length > 260 && buf) { out.push(buf); buf = s; } else buf = (buf + " " + s).trim();
+    });
+    if (buf) out.push(buf);
+    return out;
+  }
+  function kspeak(text, c, opts) {  // the house's Kokoro voice: one audio element, unlocked by this tap, fed sentence by sentence
+    if (!au) au = new Audio();
+    au.src = SILENT; var p = au.play(); if (p && p.catch) p.catch(function () {});  // iPhone plays later only if it played now
+    var me = { onend: opts.onend || null, stopped: false }, parts = pieces(text), got = [], speed = opts.rate || rate();
+    cur = me;
+    function want(i) {
+      if (got[i] || i >= parts.length) return got[i];
+      got[i] = fetch(api + "active/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: parts[i], voice: c.kokoro, speed: speed }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); });
+      return got[i];
+    }
+    function done() { if (cur === me) { cur = null; if (me.onend) me.onend(); } }
+    function play(i) {
+      if (me.stopped) return;
+      if (i >= parts.length) return done();
+      want(i).then(function (blob) {
+        if (me.stopped) return;
+        want(i + 1);  // the next sentence is made while this one plays
+        var url = URL.createObjectURL(blob);
+        au.onended = function () { URL.revokeObjectURL(url); play(i + 1); };
+        au.onerror = au.onended;
+        au.src = url; var q = au.play(); if (q && q.catch) q.catch(function () { au.onended(); });
+      }).catch(function () {  // the house could not speak: the phone's own voice says the rest
+        if (me.stopped) return;
+        cur = null;
+        if (ok) speak(parts.slice(i).join(" "), { voice: list().find(function (x) { return !x.kokoro; }), onend: me.onend });
+        else done();
+      });
+    }
+    want(0); play(0);
+    return me;
+  }
   function speak(text, opts) {
     opts = opts || {};
+    var c0 = opts.voice || chosen();
+    if (c0 && c0.kokoro) { stop(); return kspeak(text, c0, opts); }
     if (!ok) { if (opts.onerror) opts.onerror("This browser cannot speak."); return null; }
     stop();
-    var u = new SpeechSynthesisUtterance(clean(text)), c = opts.voice || chosen();
+    var u = new SpeechSynthesisUtterance(clean(text)), c = c0 && !c0.kokoro ? c0 : null;
     if (c) { u.voice = c.voice; u.lang = c.voice.lang; }
     u.rate = opts.rate || rate(); u.pitch = 1;
     var me = { onend: opts.onend || null };
@@ -58,9 +119,10 @@
     var done = false; function go() { if (!done) { done = true; cb(); } }
     speechSynthesis.addEventListener("voiceschanged", go); setTimeout(go, 1500);
   }
-  window.paVoice = { ok: ok, list: list, chosen: chosen, rate: rate,
+  window.paVoice = { ok: ok || kv.length > 0, list: list, chosen: chosen, rate: rate,
     set: function (id) { put("pa.voice", id); var v = list().find(function (x) { return x.id === id; }); if (v) put("pa.voice.label", v.label); },
     setRate: function (r) { put("pa.voice.rate", String(r)); }, auto: function () { return get("pa.voice.auto", "0") === "1"; },
     setAuto: function (on) { put("pa.voice.auto", on ? "1" : "0"); }, speak: speak, stop: stop,
-    speaking: function () { return ok && speechSynthesis.speaking; }, ready: ready, clean: clean };
+    unlock: function () { if (!au) au = new Audio(); au.src = SILENT; var p = au.play(); if (p && p.catch) p.catch(function () {}); },
+    speaking: function () { return !!(cur && au && !au.paused) || (ok && speechSynthesis.speaking); }, ready: ready, clean: clean };
 })();

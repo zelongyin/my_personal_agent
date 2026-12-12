@@ -1,0 +1,16 @@
+[Unit]
+Description=pa Kokoro voice for the owl (127.0.0.1:8095 only; apps/active/kokoro.py; the owner's yes 2026-12-11)
+After=network-online.target
+
+[Service]
+User=zelong
+WorkingDirectory=/home/zelong/pa
+ExecStart=/home/zelong/.local/bin/uv run python -m apps.active.kokoro
+Restart=on-failure
+RestartSec=10
+Nice=10
+MemoryMax=800M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

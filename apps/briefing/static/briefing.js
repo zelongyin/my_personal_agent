@@ -686,8 +686,10 @@
       body: JSON.stringify({ text: q, image: img, appearance: window.paAppearance ? window.paAppearance.current() : null }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
-        if (!x.ok) { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img); return; }
+        if (!x.ok) { w.className = "ai err"; w.textContent = (x.j && typeof x.j.detail === "string" && x.j.detail) || "Something went wrong."; qEl.value = q; attach(img);
+          document.dispatchEvent(new CustomEvent("pa:reply", { detail: { text: "", error: w.textContent } })); return; }
         renderActive(x.j);
+        document.dispatchEvent(new CustomEvent("pa:reply", { detail: { text: x.j.reply || "" } }));  // the talk mode reads it aloud (listen.js)
         if (x.j.settings && window.paAppearance) window.paAppearance.change(x.j.settings);
         eventKinds(x.j).forEach(function (k) { if (x.j[k].error) eventCard(x.j[k]); });  // the kept drafts came with the messages
         if (x.j.mail_rule_draft && x.j.mail_rule_draft.error) mailRuleCard(x.j.mail_rule_draft);
@@ -696,7 +698,8 @@
         if (x.j.todo_draft && x.j.todo_draft.error) todoCard(x.j.todo_draft);
         scrollEnd();
       })
-      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img); })
+      .catch(function () { w.className = "ai err"; w.textContent = "No connection to the house."; qEl.value = q; attach(img);
+        document.dispatchEvent(new CustomEvent("pa:reply", { detail: { text: "", error: "No connection to the house." } })); })
       .then(function () { sendBtn.disabled = false; });
   }
   var refreshBtn = document.getElementById("act-refresh");

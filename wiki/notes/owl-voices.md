@@ -91,3 +91,16 @@
 ## How it works
 
 The voice is one line added to the owl's instructions for its unprompted messages (prompt think.v4) and for its answers. Every other rule stays: short, one point, an opinion, facts only from the data. The choice is kept in the house's key-value store (`active.voice`); the voices themselves are written in `apps/active/app.yaml`, so a new one is a few lines there.
+
+## The spoken voice: Kokoro, and talking to the owl
+
+*December 11, 2026. The owner asked for the natural Kokoro voices they use in another project, then for a talk mode.*
+
+```
+🗣 tap ─► you speak ─► polished ─► sent to the chat ─► owl's answer in the chat
+                                                         └─► read aloud, sentence by sentence (Kokoro)
+```
+
+- **Kokoro on this server.** The open Kokoro-82M model (int8, 92 MB) runs in its own process, `pa-voice` on 127.0.0.1:8095, capped at 800 MB and at low priority (`apps/active/kokoro.py`). It makes about 0.9 s of speech per second; each sentence is cached, so a repeat plays at once. No network and no cost.
+- **On the phone.** Kokoro's twelve voices head the list in Settings, Agent, Speaking voice (`voice.js`). Text goes in sentences of up to 260 characters, the next made while one plays. If the house cannot speak, the phone's own voice says the rest.
+- **Talk mode.** The 🗣 button beside the chat box listens, polishes, sends through the chat's own Send, and reads the answer aloud (`listen.js`, `pa:reply` from `briefing.js`). A tap while the owl speaks stops it and listens again. On an iPhone the tap also unlocks the audio, which a page may only start from a tap.

@@ -4,6 +4,10 @@
 // words back. Nothing is sent: you check the box and tap Send. Buttons carry data-listen-for="<textarea id>"; they show
 // only where the browser can listen. Each button keeps its own status line under its form.
 //
+// The talk mode (owner, 2026-12-11): a button with data-listen-send also sends what was said through the chat's own form,
+// so it shows in the chat as usual, and reads the owl's answer aloud in the voice picked in Settings (Kokoro when the
+// house runs it, voice.js). Tapping it while the owl speaks stops the voice and listens again.
+//
 // The owner's iPhone (2026-12-07): ■ did nothing. Safari's recognizer may never fire `end` after stop(), and the chat's
 // footer line, where the status used to go, is redrawn on every refresh. So a session now finishes on our side: ■ ends
 // it at once with what was heard (stop(), then abort() if the phone has not answered in a moment), an error ends it, and
@@ -24,6 +28,21 @@
     st.className = "mic-st"; st.setAttribute("role", "status"); st.setAttribute("aria-live", "polite");
     form.parentNode.insertBefore(st, form.nextSibling);
     var rec = null, base = "", words = "", mine = "", heardAny = false, done = true, quiet = 0, grace = 0, deaf = 0;
+    var talk = !!btn.dataset.listenSend, waiting = false;
+    function send() {  // the chat's own Send: the message shows in the chat, and the answer comes back as pa:reply
+      if (!box.value.trim()) { say(""); return; }
+      waiting = true; say("The owl is answering…");
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+    if (talk) document.addEventListener("pa:reply", function (e) {
+      if (!waiting) return;
+      waiting = false;
+      var d = e.detail || {}, V = window.paVoice;
+      if (d.error) { say("Not answered: " + d.error); return; }
+      if (!d.text || !V || !V.ok) { say(""); return; }
+      say("Speaking… tap to talk again.");
+      V.speak(d.text, { onend: function () { if (/Speaking/.test(st.textContent)) say(""); } });
+    });
     function say(text, raw) {
       st.textContent = text || "";
       if (raw == null) return;
@@ -38,7 +57,7 @@
       btn.setAttribute("aria-label", on ? "Stop and polish" : "Speak your message"); btn.title = on ? "Stop" : "Speak";
     }
     function polish(raw) {
-      if (raw.split(/\s+/).length < 2) { say(""); return; }
+      if (raw.split(/\s+/).length < 2) { if (talk) send(); else say(""); return; }
       btn.disabled = true; say("Polishing…");
       fetch(api + "active/voice/clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: raw }) })
         .then(function (r) { return r.ok ? r.json() : null; })
@@ -49,7 +68,7 @@
           if (j.changed) say("Polished.", raw); else say("");
         })
         .catch(function () { say("Kept as heard (the polish was not reachable)."); })
-        .then(function () { btn.disabled = false; box.focus(); });
+        .then(function () { btn.disabled = false; if (talk) send(); else box.focus(); });
     }
     function finish(why) {  // once per session, whatever the recognizer does or fails to do
       if (done) return;
@@ -68,6 +87,7 @@
     }
     btn.addEventListener("click", function () {
       if (!done) { end(); return; }
+      if (talk && window.paVoice) { if (paVoice.speaking()) paVoice.stop(); paVoice.unlock(); }  // this tap lets the answer be heard
       base = box.value ? box.value.replace(/\s*$/, " ") : ""; words = ""; heardAny = false; done = false;
       try {
         rec = new SR();

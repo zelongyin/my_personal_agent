@@ -24,7 +24,7 @@ REFUSED = "Not from the public entrance. Use the house on your tailnet, or Claud
 
 # The API's GET routes, each read to check it only reads (2026-12-07). A new GET route is refused here until added.
 READS = (
-    "/api/active", "/api/active/call/{}", "/api/active/compare", "/api/active/feed", "/api/active/history",
+    "/api/active", "/api/active/call/{}", "/api/active/compare", "/api/active/feed", "/api/active/history", "/api/active/kokoro",
     "/api/active/log", "/api/active/memory", "/api/active/posts/{}", "/api/active/reminders", "/api/active/voices",
     "/api/board", "/api/brief/chat", "/api/brief/chat/history", "/api/calendar/feedback", "/api/calendar/rules",
     "/api/cdb/projects",  # reviewed 2026-12-07: reads cdb's config and last snapshot only
@@ -38,7 +38,7 @@ READS = (
 # and the second pass on a spoken message (it writes only its cost).
 WRITES = (
     ("POST", "/api/active/say"), ("POST", "/api/active/posts"), ("POST", "/api/active/posts/{}/comment"),
-    ("POST", "/api/board/{}"), ("POST", "/api/tickets"), ("POST", "/api/active/voice/clean"),
+    ("POST", "/api/board/{}"), ("POST", "/api/tickets"), ("POST", "/api/active/voice/clean"), ("POST", "/api/active/speak"),
 )
 
 

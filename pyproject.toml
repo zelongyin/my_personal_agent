@@ -19,6 +19,7 @@ dependencies = [
     # still for years; 4.0 came out 2026-11-01 and is too new for a house that reads strangers' calendars.
     "python-dateutil>=2.9,<3",
     "pillow>=13.0.0",
+    "kokoro-onnx>=0.4",
 ]
 
 [dependency-groups]
