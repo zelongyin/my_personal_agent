@@ -155,6 +155,10 @@
     key = newKey();
     note("");
     save.disabled = false;
+    if (!date.value) {                              // today, in the owner's own day, not UTC
+      var n = new Date();
+      date.value = n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2);
+    }
     if (!tpl.dataset.loaded) { tpl.dataset.loaded = "1"; loadVocab(); }
     if (btn.dataset.node && node.value !== btn.dataset.node) node.value = btn.dataset.node;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");

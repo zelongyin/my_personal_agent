@@ -213,3 +213,24 @@ def test_a_lab_site_shows_in_place_in_the_wiki(tmp_path, monkeypatch):
     page = (tmp_path / "site" / "private" / "wiki" / "quantum-hardware" / "index.html").read_text()
     assert 'src="https://linqs.stanford.edu/qh/"' in page and "sandbox=" in page and "allow-top-navigation" not in page
     assert "Open in a new tab" in page
+
+
+def test_a_run_sheet_is_listed_apart_from_the_tool_recipes(tmp_path):
+    """The owner's run sheet is a Google Doc, not a tool recipe, so Recipes shows it under its own heading
+    (owner, 2026-12-11). Read from config/gdocs.yaml; none of the gdocs piece's code is imported."""
+    cfg = tmp_path / "gdocs.yaml"
+    cfg.write_text(
+        "docs:\n"
+        "  - slug: sop\n    title: SOP\n    label: SOP\n"
+        "  - slug: circuit-fab\n    kind: runsheet\n    heading: Circuit Fab Process\n"
+        "    blurb: Start to finish.\n")
+    out = content.runsheets(cfg)
+    assert out == [{"slug": "circuit-fab", "title": "Circuit Fab Process",
+                    "blurb": "Start to finish.", "href": "circuit-fab.html"}]
+
+
+def test_no_config_means_no_run_sheets_rather_than_a_broken_page(tmp_path):
+    assert content.runsheets(tmp_path / "nothing.yaml") == []
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("docs: [: :\n")
+    assert content.runsheets(bad) == []

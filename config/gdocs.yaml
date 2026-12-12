@@ -30,6 +30,15 @@ docs:
     label: KATS02
     heading: KATS02 Fabrication
     blurb: The KATS02 wafer's fabrication log, copied from the owner's Google Doc.
+  # a run sheet rather than a tool recipe: the whole order of a circuit fab, start to finish (owner, 2026-12-11).
+  # `kind: runsheet` puts it under its own heading on Lab, Recipes, apart from the tool recipes in wiki/recipes/.
+  - slug: circuit-fab
+    title: (Zelong) Circuit Fab Process
+    show: lab
+    kind: runsheet
+    label: Circuit fab
+    heading: Circuit Fab Process
+    blurb: The owner's run sheet for a circuit fab, start to finish, copied from their Google Doc.
 
 # A copy is refused rather than written when the document fails one of these.
 limits:

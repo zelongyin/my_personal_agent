@@ -649,3 +649,6 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .sty-use:disabled{background:var(--soft);color:var(--muted);cursor:default}
 .sty-phone{position:relative;width:12.5rem;height:23rem;overflow:hidden;border:6px solid #111;border-radius:1.6rem;background:#000;box-shadow:0 8px 28px rgba(0,0,0,.25)}
 .sty-phone iframe{position:absolute;left:0;top:0;width:393px;height:720px;border:0;transform:scale(.4835);transform-origin:0 0;pointer-events:none}
+/* a heading that splits one wiki list into named groups (Recipes: run sheets, then tool recipes) */
+.wk-h{margin:1.1rem 0 .1rem;font:700 .75rem/1.2 var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.wk-h:first-of-type{margin-top:.6rem}

@@ -68,7 +68,8 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     if recipes:
         base = {**base0, "section": sec["recipes"]}
         out.append(web_build.write(priv / sec["recipes"] / "recipes" / "index.html",
-                                   e.get_template("wiki_recipes.html").render(**base, tab="recipes", root="../../", recipes=recipes)))
+                                   e.get_template("wiki_recipes.html").render(**base, tab="recipes", root="../../",
+                                                                               recipes=recipes, runsheets=content.runsheets())))
         for r in recipes:
             out.append(web_build.write(priv / sec["recipes"] / "recipes" / f"{r['slug']}.html",
                                        e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))

@@ -75,6 +75,29 @@ CHIPS_TAB = {"key": "chips", "label": "CDB", "section": "lab", "href": "chips.ht
 
 
 
+def runsheets(path: Path | None = None) -> list[dict]:
+    """The run sheets on Lab, Recipes: Google Docs the owner marked `kind: runsheet` in `config/gdocs.yaml`.
+
+    A run sheet is the whole order of a fab, which is a different thing from a tool recipe, so Recipes shows
+    them under their own heading (owner, 2026-12-11). This reads that config file and nothing of the gdocs
+    piece's code; the pages themselves are the gdocs piece's and live at the site root.
+    """
+    f = path or (WIKI_DIR.parent / "config" / "gdocs.yaml")
+    try:
+        cfg = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return []
+    out = []
+    for d in cfg.get("docs") or []:
+        if str(d.get("kind") or "") != "runsheet":
+            continue
+        slug = str(d.get("slug") or "")
+        if slug:
+            out.append({"slug": slug, "title": str(d.get("heading") or d.get("label") or slug),
+                        "blurb": str(d.get("blurb") or ""), "href": f"{slug}.html"})
+    return out
+
+
 def lab_row(tabs: list[dict]) -> list[dict]:
     """The Lab section's tab row: the cryostat fleet first (it is the live one), then the Lab kinds, then the SOP."""
     return [OVERVIEW_TAB, FRIDGES_TAB, *[t for t in tabs if t["section"] == "lab"], SOP_TAB, CHIPS_TAB]

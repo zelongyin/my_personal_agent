@@ -2,6 +2,19 @@
 {% block title %}Recipes · Wiki · {{ agent_name }}{% endblock %}
 {% block body %}
 <h1>Recipes</h1>
+{% if runsheets %}
+<h2 class="wk-h">Run sheets</h2>
+<p class="sub">A whole fab in order, from the owner's Google Doc. Copied hourly.</p>
+<div class="wk-list">
+  {% for r in runsheets %}
+  <a class="wk-item" href="{{ root }}{{ r.href }}">
+    <b>{{ r.title }}</b>
+    {% if r.blurb %}<span class="small muted">{{ r.blurb }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+<h2 class="wk-h">Tool recipes</h2>
+{% endif %}
 <p class="sub">Process recipes, as saved on the tool. Check them at the machine.</p>
 <div class="wk-list">
   {% for r in recipes %}
@@ -13,4 +26,4 @@
   {% endfor %}
 </div>
 {% endblock %}
-{% block footer %}From wiki/recipes/ · built {{ built_at }}{% endblock %}
+{% block footer %}From wiki/recipes/{% if runsheets %}, and run sheets from config/gdocs.yaml{% endif %} · built {{ built_at }}{% endblock %}
