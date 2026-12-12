@@ -34,8 +34,6 @@
 - A Docs `contentUri` expires in about half an hour, so pictures are fetched in the same minute as the read or
   not at all. A picture is what its first bytes say it is, never what the URL or the server claims; SVG is never
   kept because it can carry script.
-- Heading ids are not unique across Google Docs (`h.gjdgxs` is the first heading of almost every one), so a link
-  is only rewritten to an internal page when it is a bare fragment or names this document.
 - JSON in a `<script>` tag needs every `</` escaped to `<\/`: the parser ends the element at the first `</script`.
 - Never quote the owner's document back into a committed file. A handoff about the SOP repeated an account line
   from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
