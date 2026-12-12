@@ -381,3 +381,4 @@
 - Did: header .chat-top (base.html, all pages but Home) opens .pa-chat sheet (app.js): last 30 messages from GET api/active, sends via POST api/active/say, polls every 20 s while open, drafts point to Home. CDB step drawings (apps/cdb/pages/_steps.html, step_icon macro by type, families litho/dep/etch/cut/meas coloured) landed in resource commit 1671c8e.
 - Why: owner asked for both.
 - Open: draft cards are not drawn in the sheet; confirm them on Home.
+- 2026-12-12: gdocs back: {label, href} per doc; KATS logs show ‹ CDB.
