@@ -349,3 +349,8 @@
 - Did: style-cyber.css (Triage layout + cyber layer, always dark), listed in filters.APPEARANCE, base.html regex/theme colour, app.js OWN, settings radio + tile; Settings Look: #sty-sel menu + #sty-page + iframe preview (base.html honours ?pa-look=<style> only inside a frame, never saved; app.js remember() skips frames) + Use this style. Lab overview: lx-on only when data-style=cyber; neon colours tokenised (--lx-*), glows off outside Cyber.
 - Why: owner asked for the overview look as a style, an easier style picker with previews, and the overview neon only in Cyber.
 - Open: none.
+
+## 2026-12-11 — Cyber page furniture
+- Did: cyber.js (base.html loads it only for style cyber; in ASSETS): HUD panel around main h1 + p.sub (emblem, clock, scan line), decorative scope trace; style-cyber.css: .cy-* rules, sections rotate --pc cyan/magenta/yellow/green, lit edges, coloured headings; card titles stay sans.
+- Why: owner asked whether the overview look can apply to all pages.
+- Open: pages opened while switching to Cyber get the furniture on the next load.
