@@ -39,14 +39,15 @@ items:
   since: 2026-11-10
   note: Plan in agent/PLAN_template_2026-11-10.md.
 - id: write-door
-  title: One write door, your answers
+  title: Connector writes need your approval switch
   text: 'The house can only read through your connectors. Slack''s send and Google Docs suggestions both need one write door:
     code builds the exact request, you tap, and a ledger keeps before and after.'
   who: owner
   role: architect
   since: 2026-12-11
-  note: 'Your answers: Slack check every 5 minutes, 8am to 8pm? Yes to the credential rule worded on Dec 8? Yes to rule
-    9 as reworded on Dec 11 (tap, review or tested undo)? Make a scratch Google Doc and say yes to one test suggestion?'
+  note: 'Rule 9 is reworded with your yes. Blocked: the connector refused to create the scratch doc without a person''s
+    approval, so check claude.ai, Settings, Connectors, Google Drive and Google Docs: can create_file and update_doc be
+    set to always allow? Also open: Slack cadence, and the rule 6 credential wording.'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups
