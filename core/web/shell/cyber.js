@@ -56,6 +56,7 @@
   function run() {
     var main = document.querySelector("main"), h1 = main && main.querySelector("h1");
     if (!h1 || h1.closest(".cy-hud")) return;
+    if (h1.hidden || getComputedStyle(h1).display === "none" || !h1.textContent.trim()) return;  // a view without a title gets no empty panel
     var hud = document.createElement("header"); hud.className = "cy-hud";
     hud.innerHTML = '<i class="cy-scan" aria-hidden="true"></i>' +
       logo() +
