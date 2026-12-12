@@ -22,6 +22,22 @@ FIELDS = ["properties.title", "sheets.properties.title", "sheets.data.rowData.va
           "sheets.data.rowData.values.formattedValue"]
 
 
+def unwrap(body):
+    """The spreadsheet inside the tool's reply: the connector wraps it as {"content": {...}}, like Docs' read_doc."""
+    for _ in range(3):
+        if isinstance(body, dict) and "sheets" not in body:
+            inner = body.get("content") or body.get("spreadsheet") or body.get("result")
+            if isinstance(inner, str):
+                try:
+                    inner = json.loads(inner)
+                except ValueError:
+                    return body
+            if inner is None:
+                return body
+            body = inner
+    return body
+
+
 def kept() -> list[dict]:
     """The sheets read so far, newest first: title, file and when, for the page."""
     d = ROOT / "data" / "sheets"
@@ -59,13 +75,17 @@ def read(title: str, reader=connector.read, conn=None) -> dict:
         raise
     runs.finish(conn, run_id, status="ok", n_items=1, tokens_in=got.tokens_in, tokens_out=got.tokens_out,
                 cost_usd=round(got.cost_usd, 6))
-    body = next((p["text"] for p in got.payloads if p["tool"] == GET), "")
+    body = next((p["text"] for p in reversed(got.payloads) if p["tool"] == GET), "")
     try:
-        data = json.loads(body)
-    except ValueError as e:
-        raise SystemExit("get_spreadsheet returned no JSON: " + (got.answer or "nothing")[:200]) from e
+        data = unwrap(json.loads(body))
+    except ValueError:
+        data = None
     if not isinstance(data, dict) or not isinstance(data.get("sheets"), list):
-        raise SystemExit("that was not a spreadsheet")
+        # kept, so the next fix reads the reply's real shape instead of guessing (the owner's first tap, 2026-12-12)
+        raw = ROOT / "data" / "sheets" / "last-refused.txt"
+        raw.parent.mkdir(parents=True, exist_ok=True)
+        raw.write_text(body or f"(no get_spreadsheet result; the run called {', '.join(got.calls) or 'nothing'})", encoding="utf-8")
+        raise SystemExit("that was not a spreadsheet; the reply is kept in data/sheets/last-refused.txt")
     if str((data.get("properties") or {}).get("title") or "").strip() != title.strip():
         raise SystemExit(f"found {data.get('properties', {}).get('title')!r}, not {title!r}")
     out = ROOT / "data" / "sheets" / f"{slug(title)}.json"

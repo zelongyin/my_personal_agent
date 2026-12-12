@@ -46,3 +46,10 @@ def test_the_read_button_starts_one_read_in_its_own_process(monkeypatch):
     assert started == [("ATS EBPG Beamwrites 2024-2025",)]
     assert cl.post("/api/gdocs/sheet", json={"title": "Other"}).json()["state"] == "running"  # one at a time
     assert len(started) == 1 and cl.get("/api/gdocs/sheet").json()["state"] == "running"
+
+
+def test_the_connector_wrapper_is_taken_off():
+    inner = {"properties": {"title": "T"}, "sheets": []}
+    assert sheet.unwrap({"content": inner}) == inner
+    assert sheet.unwrap({"content": __import__("json").dumps(inner)}) == inner
+    assert sheet.unwrap(inner) == inner
