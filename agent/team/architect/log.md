@@ -468,3 +468,9 @@
 **Why:** The owner asked whether the slim run works and whether the agent can now suggest in a new doc.
 **Open:** The live suggest test, which only the owner can run by approving two prompts in the `life` session. Whether unattended suggestions use the house's own Google sign-in, as debt under rule 6. The back end builds the slim option into `core/connector.py` and measures a real Slack pull.
 **Owner said:** "checked connector permission. can you still suggest changes now to a new google doc?" "can you try if this works?"
+
+## 2026-12-11 · architect — a procedure to try a Slack token
+**Did:** Gave the owner the steps for a Slack app of their own with a user token, on Board `slack-token-trial` with the two commands they run. Checked Slack's pages: user scopes for listing, history and `chat:write`; internal apps keep 50 or more requests a minute on `conversations.history`; a token never expires unless rotation is turned on, which cannot be undone. Told the back end the variable name, the scopes and the rule 6 debt entry; nothing is built until the token is in. My first commit of the Board item (3ab054c) had an unquoted command with a colon, so `make site` failed for about a minute until a8c1067: quote any `run:` that holds `: `.
+**Why:** The owner asked, after learning that the connector's pulls cost tokens and its sends need a live session.
+**Open:** Stanford's admins approving the install, the likely gate (the house's November note). If they decline: connector pulls each minute at about $1 a day, sends by the owner's tap in a live session.
+**Owner said:** "can you give me a procedure for trying the slack token?"
