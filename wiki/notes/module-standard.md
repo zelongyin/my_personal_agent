@@ -146,12 +146,13 @@ A piece starts another by sending a signal, never by calling its code.
 
 Every signal carries an origin. It is **owner** for what the owner typed or tapped, **house** for what plain code computed from the record, and **outside** for anything derived from fetched text, such as mail, feeds or other people's invitations. A signal takes the least trusted origin of what went into it, and whatever is written because of it keeps the label. Only the owner's tap turns outside content into the owner's. A line a piece writes into a chat by code is not the owner's words either, and it may carry text another model wrote, such as the morning briefing: a chat whose model holds tools hands such lines to its model fenced as data, never as its own earlier turns.
 
-Each arrow runs in one of two modes:
+Each arrow runs in one of three modes (rule 9, reworded 2026-12-11):
 
 - **Draft.** Every action the arrow leads to waits for the owner's tap. New arrows start here.
 - **Contained.** Actions happen at once, but only into a place the owner set aside for the house. Only the house writes there, every change goes into a ledger and can be undone, and nothing there reaches other people.
+- **Reviewed.** Actions happen at once, but only in a form the owner reviews before it takes effect, such as a suggestion in a Google Doc or a draft in a drafts folder. Code sets that form itself and checks the outside service's answer shows it was used: a write that cannot prove it is a failure, said loudly. The owner keeps the list of places it may write and a daily cap.
 
-The owner promotes an arrow from draft to contained when its record is good, and can send it back at any time. The Furniture tab shows each arrow's record: its signals in the last 30 days, how many were acted on or refused, and how many the owner undid. Where exactly each line sits is found by trial, one arrow at a time.
+What cannot be taken back, such as a sent message, stays a draft whatever its record. The owner promotes an arrow from draft to reviewed or contained when its record is good, and can send it back at any time. The Furniture tab shows each arrow's record: its signals in the last 30 days, how many were acted on or refused, and how many the owner undid. Where exactly each line sits is found by trial, one arrow at a time.
 
 The origin label is the idea behind Google DeepMind's CaMeL design, which tags every value with where it came from and checks the tag before any action ([Debenedetti and others, 2025](https://arxiv.org/abs/2503.18813)).
 
