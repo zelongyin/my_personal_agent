@@ -223,13 +223,15 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .cy-hours i.now{background:#ff2bd6;box-shadow:0 0 10px #ff2bd6;animation:cy-pulse 1.6s ease-in-out infinite}
 .cy-hours b{position:absolute;left:2px;top:2px;color:#d9f7ff;font:700 .5rem/1 var(--mono)}
 @media (prefers-reduced-motion:reduce){.cy-strip *{animation:none!important}}
-/* colour variety: cards, rows and tiles take turns at the four neons, edge and a faint tint (owner, 2026-12-11) */
-:is(.card,.post,.ch-row,.wk-item,.sg-tile,.cal-ev){--pc:#19f0ff}
-:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+2),:is(.ch-list,.fr-list)>li:nth-child(4n+2),:is(.ch-list)>li:nth-child(4n+2)>.ch-row{--pc:#ff2bd6}
-:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+3),:is(.ch-list,.fr-list)>li:nth-child(4n+3),:is(.ch-list)>li:nth-child(4n+3)>.ch-row{--pc:#f5ff3b}
-:is(.card,.post,.wk-item,.sg-tile,.cal-ev):nth-of-type(4n+4),:is(.ch-list,.fr-list)>li:nth-child(4n+4),:is(.ch-list)>li:nth-child(4n+4)>.ch-row{--pc:#3dff9a}
-:is(.card,.post,.ch-row,.wk-item,.sg-tile){background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 8%,transparent),transparent 45%),rgba(10,16,32,.86)!important;
-  box-shadow:inset 3px 0 0 var(--pc),0 0 0 1px color-mix(in srgb,var(--pc) 18%,transparent)!important}
+/* colour by meaning, not item by item (owner, 2026-12-11: "avoid alternating colors one by one"): a section or list
+   takes one colour, the next section the next colour; items inherit it. CDB colours rows by what they are. */
+:is(.card,.post,.ch-row,.wk-item,.sg-tile){background:linear-gradient(90deg,color-mix(in srgb,var(--pc,#19f0ff) 8%,transparent),transparent 45%),rgba(10,16,32,.86)!important;
+  box-shadow:inset 3px 0 0 var(--pc,#19f0ff),0 0 0 1px color-mix(in srgb,var(--pc,#19f0ff) 18%,transparent)!important}
+:is(.ch-list,.band-items,.ml-grp,.wk-list,ol.rows):nth-of-type(4n+2){--pc:#ff2bd6}
+:is(.ch-list,.band-items,.ml-grp,.wk-list,ol.rows):nth-of-type(4n+3){--pc:#f5ff3b}
+:is(.ch-list,.band-items,.ml-grp,.wk-list,ol.rows):nth-of-type(4n+4){--pc:#3dff9a}
+.ch-row[data-type=wafer]{--pc:#ff2bd6}.ch-row[data-type=wafer_piece]{--pc:#f5ff3b}.ch-row[data-type=chip]{--pc:#19f0ff}
+.ch-row[data-type=flipchip],.ch-row[data-type=packaged_chip]{--pc:#3dff9a}
 .sg-tile svg{stroke:var(--pc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pc) 60%,transparent))}
 .cal-ev,.fr-list>li{box-shadow:inset 3px 0 0 var(--pc,#19f0ff)}
 .card .outlet,.ch-ty{color:var(--pc)!important}

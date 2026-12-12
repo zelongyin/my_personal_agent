@@ -27,7 +27,7 @@
   {% if g.busy %}
   <h2 class="ch-h">In progress</h2>
   <ol class="ch-list">
-    {% for r in g.busy %}<li><a class="ch-row busy" href="{{ root }}chip-{{ r.id }}.html">
+    {% for r in g.busy %}<li><a class="ch-row busy" data-type="{{ r.type }}" href="{{ root }}chip-{{ r.id }}.html">
       <span class="ch-top"><b class="ch-nm">{{ r.name }}</b><span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
       <span class="ch-next"><i class="ch-dot{{ ' on' if r.next.status == 'started' }}"></i>{{ 'Doing' if r.next.status == 'started' else 'Next' }}: <b>{{ r.next.title }}</b></span>
       {{ last(r) }}
@@ -36,7 +36,7 @@
   {% endif %}
   <h2 class="ch-h">By last step · {{ g.n }}</h2>
   <ol class="ch-list">
-    {% for r in g.rows %}<li><a class="ch-row" href="{{ root }}chip-{{ r.id }}.html">
+    {% for r in g.rows %}<li><a class="ch-row" data-type="{{ r.type }}" href="{{ root }}chip-{{ r.id }}.html">
       <span class="ch-top"><b class="ch-nm">{{ r.name }}</b>{% if r.twins %}<span class="ch-tw">+{{ r.twins|length }}</span>{% endif %}<span class="ch-ty">{{ r.type|replace('_', ' ') }}</span></span>
       {% if r.twins %}<span class="ch-twn">with {{ r.twins|map(attribute='name')|join(', ') }}</span>{% endif %}
       <span class="ch-meta">{{ last(r) }}<span class="ch-n">{{ r.n_done }} step{{ '' if r.n_done == 1 else 's' }}</span></span>
