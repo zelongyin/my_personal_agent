@@ -276,3 +276,4 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
   background:color-mix(in srgb,var(--accent2) 4%,transparent)}
 .bw-step .bw-part+.bw-part h3.bw-pt,.bw-step .bw-part+.bw-part .bw-pl.res{color:var(--accent2)!important}
 main h2.cy-dup{display:none}
+.bw-step h3.bw-pt{color:var(--accent)!important}.bw-step .bw-part+.bw-part h3.bw-pt{color:var(--accent2)!important}
