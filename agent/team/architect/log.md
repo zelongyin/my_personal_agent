@@ -462,3 +462,9 @@
 **Why:** The owner's yes; they asked what `update_doc` does and whether a script could pull Slack cheaply.
 **Open:** The owner's connector setting for `create_file` and `update_doc`; Slack cadence; the back end's debt survey and startup measurement; CLAUDE.md's connector lines when a write door exists, which must refuse `acceptSuggestion` and `rejectSuggestion`.
 **Owner said:** "yes" to the rule 6 wording. "can the connector just pull all new messages via some script and we can run a claude model like haiku internally to summarize the message corpus?"
+
+## 2026-12-11 · architect — a slim connector run; connector writes stay the owner's tap
+**Did:** Measured a Slack read in three run shapes at the owner's request, printing timings, tokens and tool names only (five runs, about $0.015, in `~/life/connectors.jsonl`). Baseline 16 s and $0.0041; with a two-line system prompt, no built-in tools but ToolSearch and no slash commands, $0.0024 cold and $0.0008 warm in about 11 s; tools loaded upfront gained nothing. About 6 s is connector startup. A 1-minute pull is about $1.15 a day, so the owner's first wish stands. Sent the numbers to the back end's inbox. The owner's screenshot shows the Docs connector's write tools cannot be set to Always allow. My retry of the Drive create call was refused by the auto-mode check; not worked around.
+**Why:** The owner asked whether the slim run works and whether the agent can now suggest in a new doc.
+**Open:** The live suggest test, which only the owner can run by approving two prompts in the `life` session. Whether unattended suggestions use the house's own Google sign-in, as debt under rule 6. The back end builds the slim option into `core/connector.py` and measures a real Slack pull.
+**Owner said:** "checked connector permission. can you still suggest changes now to a new google doc?" "can you try if this works?"
