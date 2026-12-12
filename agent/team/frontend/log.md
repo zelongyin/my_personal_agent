@@ -405,3 +405,9 @@
 - Why: owner: header chat looks good; hide the old chat button; more transparent.
 - Open: briefing.js still holds Home-only chat code (eye, placement); can be pruned later. cards.js serves only the fallback.
 - 2026-12-12: Beamwrite sections rotate --accent under Cyber (#bw-steps>.bw-step); cyber.js skips the HUD when h1 is hidden or empty.
+
+## 2026-12-12 — Beamwrite Cyber title and block colours
+- Did: cyber.js watches h1; when a page hides it (Beamwrite write view) the panel shows the visible h2 and the page copy hides. Beamwrite's inner blocks (Aligned write etc.) take the section neon; the second block a lighter shade.
+- Why: owner saw an empty title panel and grey Aligned-write edges.
+- Open: owner to check on the phone.
+- Owner said: "figure out a better way to render the colors".
