@@ -16,23 +16,29 @@ Build this first. The doc sync is a separate plan, same date.
 - Past runs are in the snapshot, so templates need no new source.
 - The piece already has owner-only routes and its own API client.
 
-## Why this one is simpler than the doc writes
+## Simpler than the doc writes
 
 - No connector. CDB is a direct API, our own token.
-- So no wall, no door, no per-call approval prompt.
+- No wall, no door, no approval prompt per call.
 - I am the author. My tap on Save is the action.
-- Rule 9 is satisfied by that tap. Nothing new is needed.
+
+## But not nothing (architect, 2026-12-11)
+
+- A ledger table: what was sent, what CDB answered.
+- Module file gains the action, the route, the table, a note.
+- Owner-only route. Never on the public entrance. No model tool.
+- The form shows every field it sends. Nothing hidden.
+- One submission key, so a double tap makes one entry.
+- Code fills the template, not a model. Past runs are others' words.
 
 ## Care needed
 
 - CDB is my lab mate's shared database, not my notebook.
-- A wrong entry reaches colleagues. Higher bar than my own doc.
-- CDB has a review queue for writes. Learn what it queues.
-- Token is scoped to KESTREL and expires within 90 days.
+- It has a review queue for writes. Learn what it queues.
+- Can I delete my own entry? Learn that at the same time.
 
 ## Open questions
 
-- Which fields may the "+" form offer, and which never?
-- Does my own entry go through CDB's review queue too?
-- Which pages get the "+": every Lab page, or the chip ones?
-- What does the form do when CDB is down?
+- Which fields may the form offer, and which never?
+- Which pages get the "+": all of Lab, or the chip ones?
+- Does writing need a different token or scope than reading?
