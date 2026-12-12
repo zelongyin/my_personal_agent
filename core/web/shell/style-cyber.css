@@ -253,3 +253,4 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .fr-list .spk .end{fill:#ff2bd6!important}
 .fr-list li.bad .spk path{stroke:#ff3d5a!important;filter:drop-shadow(0 0 3px rgba(255,61,90,.7))}
 .fr-chart path{stroke:#19f0ff!important}
+.fr-list>li>details>summary,.fr-list>li .fr-more{padding-left:.75rem!important}  /* room between the lit edge and the fridge name */
