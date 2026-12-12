@@ -53,7 +53,9 @@
       if (method !== "GET" && method !== "HEAD") {
         const path = new URL(typeof input === "string" ? input : input.url, location.href).pathname;
         if (path.includes("/api/") && !writes.some(([m, re]) => m === method && re.test(path.slice(path.indexOf("/api/"))))) {
-          note();
+          // the note only answers a tap: a page's own background writes (use counts, seen marks) are refused quietly (owner, 2026-12-11)
+          const ua = navigator.userActivation;
+          if (ua ? ua.isActive : !(init && init.keepalive)) note();
           return Promise.resolve(new Response(JSON.stringify({ detail: "Not from the public entrance; use the house on your tailnet." }),
             { status: 403, headers: { "Content-Type": "application/json", "X-PA-Entrance": "public" } }));
         }

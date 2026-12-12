@@ -195,3 +195,9 @@
 **Why:** Owner, with a screenshot of "Priority mail: noreply · noreply": "This post title should reflect the content."
 **Open:** none.
 **Owner said:** the line above.
+
+## 2026-12-11 · construction (Remote Control session) — the public note only answers a tap
+**Did:** `core/web/shell/app.js`: on the public entrance, a refused write still gets a quiet 403, but the "Not from the public entrance" note shows only when the request follows a tap (`navigator.userActivation.isActive`; without that API, it shows unless the request is keepalive). Every page's use-count POST (`api/pieces/seen`) had been popping it up.
+**Why:** Owner: "this bar is always popping out when i visit from the public entrance".
+**Open:** none.
+**Owner said:** the line above.
