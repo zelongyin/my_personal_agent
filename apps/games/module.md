@@ -1,7 +1,7 @@
 ---
 name: games
 title: Games
-purpose: Offer a game of Minesweeper on the phone.
+purpose: Offer the owner a game on the phone.
 status: standard
 phase: workhorse
 trigger:
@@ -15,6 +15,7 @@ acts: []
 emits: {}
 listens: {}
 shows: [Games]
+notes: [wiki/notes/games.md]
 budget: {run_cost_cap_usd: 0}
 flow:
   - code: "On every site build, reads config/games.yaml for the defaults a device starts with"

@@ -5,3 +5,7 @@ minesweeper:
   style: classic            # classic | plain | blue
   mine: classic             # classic | bomb | star | skull | atom
   cells_across: 10          # fit | 5 | 6 | 8 | 10 | 12 | 16 | 20 | 30
+
+# Bottle sort: pour until every bottle holds one colour.
+bottles:
+  level: normal             # easy (3 colours) | normal (5) | hard (7) | fiendish (9, one spare bottle)

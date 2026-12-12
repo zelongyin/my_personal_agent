@@ -17,9 +17,10 @@ from core.web import build as web_build
 
 PAGES_DIR = Path(__file__).with_name("pages")
 STATIC_DIR = Path(__file__).with_name("static")
-ASSETS = ("minesweeper.js", "games.css")   # the piece brings its own script and styles
+ASSETS = ("minesweeper.js", "bottles.js", "gamepick.js", "games.css")   # the piece brings its own scripts and styles
 CFG = ROOT / "config" / "games.yaml"
 MINESWEEPER_DEFAULTS = {"level": "beginner", "style": "classic", "mine": "classic", "cells_across": "10"}
+BOTTLES_DEFAULTS = {"level": "normal"}
 
 
 def load_cfg(path: Path | None = None) -> dict:
@@ -34,6 +35,13 @@ def minesweeper_defaults(cfg: dict | None = None) -> dict:
     return out
 
 
+def bottles_defaults(cfg: dict | None = None) -> dict:
+    """Config values over built-in defaults, all as strings (they fill the <select>)."""
+    out = dict(BOTTLES_DEFAULTS)
+    out.update({k: str(v) for k, v in ((cfg if cfg is not None else load_cfg()).get("bottles") or {}).items()})
+    return out
+
+
 def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None, log=print) -> list[Path]:
     s = settings()
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
@@ -44,6 +52,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         "public": False, "tab": "games", "root": "", "archived": False, "sections": None, "day": None,
         "build_id": now.strftime("%Y%m%d%H%M%S"), "built_at": now.strftime("%H:%M"),
         "ms_defaults": json.dumps(minesweeper_defaults(), sort_keys=True),
+        "bo_defaults": json.dumps(bottles_defaults(), sort_keys=True),
     }
     out = [web_build.write(priv / "games.html", e.get_template("games.html").render(**ctx))]
     for name in ASSETS:

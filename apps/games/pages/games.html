@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Games · {{ agent_name }}{% endblock %}
 {% block body %}
-<h1>Minesweeper</h1>
+<h1 id="g-title">Minesweeper</h1>
+{# which game is showing: the choice is kept on this device, like every other choice here #}
+<nav class="g-pick" id="g-pick" aria-label="Game">
+  <button type="button" data-game="minesweeper" aria-pressed="true">Minesweeper</button>
+  <button type="button" data-game="bottles" aria-pressed="false">Bottle sort</button>
+</nav>
+<div class="g-one" data-game="minesweeper">
 <p class="sub">Tap to open, hold to flag.</p>
 <section class="ms" id="minesweeper" data-noswipe data-defaults='{{ ms_defaults }}'>
   <div class="ms-bar">
@@ -38,7 +44,31 @@
   <p class="small muted" id="ms-msg"></p>
 </section>
 <p class="stats">Tap a cell to open it; hold it (or right-click) to flag a mine. Tap a number to open its neighbours once its flags match. Drag to scroll a big board.</p>
+</div>
+
+<div class="g-one" data-game="bottles" hidden>
+<p class="sub">Pour until every bottle holds one colour.</p>
+<section class="bo" id="bottles" data-noswipe data-defaults='{{ bo_defaults }}'>
+  <div class="bo-bar">
+    <select id="bo-level" aria-label="Difficulty">
+      <option value="easy">Easy · 3 colours</option>
+      <option value="normal">Normal · 5</option>
+      <option value="hard">Hard · 7</option>
+      <option value="fiendish">Fiendish · 9, one spare</option>
+    </select>
+    <span class="bo-stat">pours <b id="bo-moves">0</b></span>
+    <button type="button" id="bo-undo" title="Undo the last pour">Undo</button>
+    <button type="button" id="bo-add" title="Add an empty bottle, twice at most">+ bottle</button>
+    <button type="button" id="bo-again">New</button>
+  </div>
+  <div class="bo-board" data-noswipe></div>
+  <p class="small muted bo-say" role="status"></p>
+</section>
+<p class="stats">Tap a bottle to pick it up, then tap another to pour. It pours onto the same colour, or into an empty bottle, as much as fits. Every deal can be solved: they are made by pouring a finished set backwards.</p>
+</div>
 {% endblock %}
-{% block footer %}Runs in your browser; best times are kept on this device · built {{ built_at }}{% endblock %}
+{% block footer %}Runs in your browser; your choices are kept on this device · built {{ built_at }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}games.css">{% endblock %}
-{% block scripts %}<script src="{{ root }}minesweeper.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ root }}minesweeper.js" defer></script>
+<script src="{{ root }}bottles.js" defer></script>
+<script src="{{ root }}gamepick.js" defer></script>{% endblock %}

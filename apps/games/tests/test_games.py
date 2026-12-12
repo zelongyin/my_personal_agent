@@ -63,7 +63,7 @@ console.log("ok");
 def test_build_writes_page_and_script(tmp_path):
     out = gbuild.build(None, site_root=tmp_path, log=lambda *_: None)
     names = {p.name for p in out}
-    assert names == {"games.html", "minesweeper.js", "games.css"}   # the piece brings its own script and styles
+    assert names == {"games.html", "minesweeper.js", "bottles.js", "gamepick.js", "games.css"}
     page = (tmp_path / "private" / "games.html").read_text()
     assert 'id="ms-grid"' in page and "minesweeper.js" in page and 'class="on">Games' in page
     assert 'href="games.css"' in page                                # linked, so it loads after the style sheet
@@ -96,3 +96,109 @@ def test_board_model_in_node():
     r = subprocess.run(["node", "-e", NODE_CHECKS, str(JS)], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "ok"
+
+
+BOTTLES_JS = Path(gbuild.STATIC_DIR) / "bottles.js"
+
+BOTTLE_CHECKS = r"""
+const { Game } = require(process.argv[1]);
+const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) { throw new Error(what + ": " + JSON.stringify(a) + " != " + JSON.stringify(b)); } };
+const ok = (c, what) => { if (!c) throw new Error(what); };
+
+// a seeded deal, so a failure can be reproduced
+let seed = 7;
+const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+
+const g = new Game({ colours: 4, spare: 2, rand });
+eq(g.bottles.length, 6, "four colours and two spares make six bottles");
+const counts = {};
+g.bottles.flat().forEach(c => counts[c] = (counts[c] || 0) + 1);
+eq(Object.keys(counts).length, 4, "four colours present");
+Object.values(counts).forEach(n => eq(n, 4, "each colour appears depth times"));
+ok(!g.won(), "a fresh deal is not already sorted");
+
+// pouring: only onto the same colour or into an empty bottle, and never a whole bottle into an empty one
+const t = new Game({ colours: 2, spare: 1, rand });
+t.bottles = [["a", "a", "b"], ["b", "b"], []];
+t.depth = 4;
+ok(t.canPour(0, 1), "b onto b is allowed");
+eq(t.pour(0, 1), 1, "one unit of b moves");
+eq(t.bottles[0], ["a", "a"], "the source loses it");
+eq(t.bottles[1], ["b", "b", "b"], "the target gains it");
+ok(!t.canPour(0, 1), "a onto b is refused");
+const mixed = new Game({ colours: 2, spare: 1, rand });
+mixed.depth = 4;
+mixed.bottles = [["a", "a", "b"], [], []];
+ok(mixed.canPour(0, 1), "a mixed bottle may pour into an empty one");
+eq(mixed.pour(0, 1), 1, "only the top run goes");
+
+const whole = new Game({ colours: 2, spare: 1, rand });
+whole.bottles = [["a", "a"], [], ["b"]];
+ok(!whole.canPour(0, 1), "moving a whole single-colour bottle into an empty one is pointless and refused");
+
+// the run moves together, as far as it fits
+const many = new Game({ colours: 2, spare: 1, rand });
+many.depth = 4;
+many.bottles = [["b", "a", "a", "a"], ["a"], []];
+eq(many.pour(0, 1), 3, "all three of the run move");
+eq(many.bottles[1], ["a", "a", "a", "a"], "the target fills");
+eq(many.pour(0, 1), 0, "a full bottle takes no more");
+
+const part = new Game({ colours: 2, spare: 1, rand });
+part.depth = 4;
+part.bottles = [["a", "a", "a"], ["b", "b", "a"], []];
+eq(part.pour(0, 1), 1, "only what fits moves");
+eq(part.bottles[0], ["a", "a"], "the rest stays");
+
+// undo puts everything back, including after an added bottle
+const u = new Game({ colours: 3, spare: 2, rand });
+const before = JSON.stringify(u.bottles);
+let moved = false;
+for (let a = 0; a < u.bottles.length && !moved; a++)
+  for (let b = 0; b < u.bottles.length && !moved; b++) if (u.pour(a, b)) moved = true;
+ok(moved, "some pour was legal on a fresh deal");
+ok(u.undo(), "undo works");
+eq(JSON.stringify(u.bottles), before, "undo restores the bottles exactly");
+eq(u.moves.length, 0, "and forgets the move");
+ok(!u.undo(), "undo at the start does nothing");
+
+const extra = new Game({ colours: 3, spare: 1, rand });
+const n = extra.bottles.length;
+extra.addBottle();
+eq(extra.bottles.length, n + 1, "an extra bottle appears");
+extra.undo();
+eq(extra.bottles.length, n, "and undo takes it away again");
+
+// won, and done per bottle
+const w = new Game({ colours: 2, spare: 1, rand });
+w.depth = 2;
+w.bottles = [["a", "a"], ["b", "b"], []];
+ok(w.won(), "every bottle one colour and full, or empty");
+ok(w.done(0) && !w.done(2), "a full single-colour bottle is done, an empty one is not");
+w.bottles = [["a", "a"], ["b"], ["b"]];
+ok(!w.won(), "a colour split across bottles is not won");
+
+// every deal can be solved, because it is poured backwards from a solved state
+for (let i = 0; i < 40; i++) {
+  const d = new Game({ colours: 5, spare: 2, rand });
+  ok(!d.won(), "deal " + i + " is not already solved");
+  ok(!d.stuck(), "deal " + i + " has a legal pour to start from");
+}
+console.log("ok");
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_bottle_model_in_node():
+    r = subprocess.run(["node", "-e", BOTTLE_CHECKS, str(BOTTLES_JS)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ok"
+
+
+def test_the_page_offers_both_games_and_remembers_which(tmp_path):
+    gbuild.build(None, site_root=tmp_path, log=lambda *_: None)
+    page = (tmp_path / "private" / "games.html").read_text()
+    assert 'data-game="minesweeper"' in page and 'data-game="bottles"' in page
+    assert 'id="bottles"' in page and "bottles.js" in page and "gamepick.js" in page
+    for name in ("bottles.js", "gamepick.js"):
+        assert (tmp_path / "private" / name).is_file()
