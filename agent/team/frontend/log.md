@@ -354,3 +354,8 @@
 - Did: cyber.js (base.html loads it only for style cyber; in ASSETS): HUD panel around main h1 + p.sub (emblem, clock, scan line), decorative scope trace; style-cyber.css: .cy-* rules, sections rotate --pc cyan/magenta/yellow/green, lit edges, coloured headings; card titles stay sans.
 - Why: owner asked whether the overview look can apply to all pages.
 - Open: pages opened while switching to Cyber get the furniture on the next load.
+
+## 2026-12-11 — Cyber scores and emblems
+- Did: style-cyber.css scores as outlined boxes by tier (magenta 8+, cyan 6-7, dim 4-5); cyber.js picks an emblem by body data-tab (radar, atom, candles, mail, calendar, gear, wafer, fridge, circuit, terminal, book, pad, transmon).
+- Why: owner: scores not displaying; vary the logos per page.
+- Open: none.
