@@ -661,3 +661,17 @@ role's; told them.
 **Open** They also asked for microphone access "by default, don't ask". No page can grant itself that, and I
 said so rather than pretending: the prompt is the browser's and theirs, and a site able to skip it could
 listen unannounced. Allowing it once for the site is what stops the asking.
+
+## 2026-12-12 — the pin was 404, and the real cause of the lost entry
+**Did** The pin button did nothing because `pa-api` had been running since before the route existed and
+answered 404. Restarted it with the allowed `sudo -n /usr/bin/systemctl restart pa-api.service`; the route
+answers now. Then, at the owner's explicit ask, re-sent their SEM note through the house's own route: it
+failed again, this time with cdb's real words, "no project selected". A create must carry `projects`. Added
+the chip's own projects, with the read list as the fallback, and the entry went in as
+`sem_microscopy-20261212-001`, 25 entries on KATS01_v2_B now.
+**Why** "The pin button doesn't work on my side" and "Can you send in that info again?"
+**Open** I told the owner the empty `location` was the cause. It was not; the missing project was. The empty
+-field fix is right on its own but I asserted a cause I had not proven, and only found the truth once the
+error body stopped being swallowed. Two standing lessons: a new route needs `pa-api` restarted before it
+exists for the page, and do not name a cause from a plausible-looking payload when the service's own message
+has been thrown away.

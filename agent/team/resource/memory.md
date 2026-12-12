@@ -58,3 +58,6 @@
 - Never let `raise_for_status` swallow a service's error body: cdb says what was wrong in `{"error": ...}`,
   and losing it left the owner with "400 Bad Request" and no way to tell that their entry was refused for an
   empty field. Never send "" for a field a service picks from a catalogue; leave it out.
+- A new route does not exist for the page until `pa-api` restarts:
+  `sudo -n /usr/bin/systemctl restart pa-api.service` is allowed without a password (the exact path and the
+  `.service` suffix are required). Symptom: the button does nothing and the route 404s.
