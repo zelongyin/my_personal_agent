@@ -547,3 +547,9 @@
 **Why:** construction's report, the frontend's 11-28 and 12-04 notes, the owner's ticket and "check in box".
 **Open:** Slack: waiting on the architect for the connector's real tool names and result shape, and on the timer and send decisions; config/slack.yaml is in (b1b9392, receive_default on). The wiki session's tests/test_notices.py is uncommitted and fails (told them).
 **Owner said:** "check in box"
+
+## 2026-12-11 · back end ("261114 back end 2"): Kokoro voice and talk mode
+**Did:** With the owner's yes (option A): added kokoro-onnx; model files in data/kokoro/ (int8 92 MB, voices 28 MB); measured 0.9x real time, ~430 MB. pa-voice service (apps/active/kokoro.py) on 127.0.0.1:8095, MemoryMax 800M, Nice 10, installed with pa-units; POST /api/active/speak (MP3 per sentence, cached) and GET /api/active/kokoro; voice.js lists Kokoro voices first, plays sentence by sentence, unlocks iPhone audio on a tap, falls back to the phone's voice. Talk button (🗣 .bq-talk) in the chat box: listen, polish, send via the form, speak the reply on pa:reply. Both routes allowed on the public entrance. Note in wiki/notes/owl-voices.md.
+**Why:** the owner: "try A first", then a voice mode beside the chat box that answers aloud with the Kokoro voice.
+**Open:** a real iPhone test of audio unlock and speed; Slack waits on the architect.
+**Owner said:** "yes try A first. if this works, try adding a voice mode next to the owl's chat box"
