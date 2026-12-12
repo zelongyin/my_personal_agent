@@ -346,3 +346,18 @@ def test_cdb_s_own_reason_reaches_the_page_and_the_ledger(cdb):
         R.cdb_entry(entry(), login="o", c=c)
     assert "unknown type" in e.value.detail                  # the fake cdb's own words
     assert "unknown type" in c.execute("SELECT error FROM cdb_writes").fetchone()["error"]
+
+
+def test_a_read_can_be_asked_for_now_and_only_one_at_a_time(monkeypatch):
+    """The timer sleeps 23:00 to 07:00, so an evening step was not on the page until morning."""
+    started = []
+    monkeypatch.setattr(R.threading, "Thread", lambda **kw: type("T", (), {"start": lambda s: started.append(kw["name"])})())
+    R._state.update(state="idle", error="", at="")
+    assert R.cdb_read(login="o") == {"state": "running"} and started == ["cdb-read"]
+    assert R.cdb_read(login="o") == {"state": "running"} and len(started) == 1   # the second tap does nothing
+    R._state.update(state="idle")
+
+
+def test_the_read_route_is_not_on_the_public_entrance():
+    from core.web import public
+    assert ("POST", "/api/cdb/read") not in public.WRITES

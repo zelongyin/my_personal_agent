@@ -23,6 +23,39 @@
     return e;
   }
 
+  /* Read cdb now. The timer sleeps 23:00 to 07:00, so a step recorded in the evening was not on the page
+     until morning, which is how the owner's SEM note looked lost (2026-12-12). */
+  var now = el("button", "ch-scan ch-now");
+  now.type = "button";
+  now.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+  now.appendChild(el("span", "vh", "Read cdb now"));
+  now.title = "Read cdb now";
+  bar.appendChild(now);
+  now.addEventListener("click", function () {
+    now.disabled = true;
+    now.classList.add("spin");
+    var msg = document.getElementById("ch-st");
+    function tell(t) { if (msg) { msg.textContent = t; msg.hidden = !t; } }
+    tell("Reading cdb\u2026 this takes a minute.");
+    fetch(root + "api/cdb/read", { method: "POST" }).then(function (r) {
+      if (!r.ok) throw new Error("no");
+      var tries = 0;
+      (function poll() {
+        setTimeout(function () {
+          fetch(root + "api/cdb/projects").then(function (x) { return x.json(); }).then(function (j) {
+            if (j.state === "running" && ++tries < 60) return poll();
+            if (j.error) { tell("The read failed: " + j.error); now.disabled = false; now.classList.remove("spin"); return; }
+            location.reload();
+          }).catch(function () { if (++tries < 60) poll(); });
+        }, 3000);
+      })();
+    }).catch(function () {
+      tell("Could not start a read.");
+      now.disabled = false;
+      now.classList.remove("spin");
+    });
+  });
+
   var open = el("button", "ch-scan");
   open.type = "button";
   open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +

@@ -19,3 +19,6 @@
 html[data-style=cyber] .ch-ic.f-litho{--fc:#ff2bd6}html[data-style=cyber] .ch-ic.f-dep{--fc:#3dff9a}html[data-style=cyber] .ch-ic.f-etch{--fc:#f5ff3b}
 html[data-style=cyber] .ch-ic.f-cut{--fc:#19f0ff}html[data-style=cyber] .ch-ic.f-meas{--fc:#7fd8e6}
 html[data-style=cyber] .ch-ic svg{filter:drop-shadow(0 0 3px var(--fc))}
+.ch-now.spin svg{animation:ch-turn 1.1s linear infinite}
+@keyframes ch-turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ch-now.spin svg{animation:none}}

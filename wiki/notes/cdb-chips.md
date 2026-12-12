@@ -27,6 +27,10 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
   (apps/briefing `listen.js`, `data-listen-for`), rather than a second recogniser: it already handles this
   phone's quirks and runs the house's second pass over what it heard. It hides itself where the browser cannot
   listen, which today means Safari.
+- **Read now.** The timer runs 07:00-23:00 only, so a step recorded in the evening was not on the page until
+  morning, which is how the owner's first entry looked lost. A button on Chips starts one read, the same work
+  the timer does, one at a time. It is owner-only and not on the public entrance: a read spends a lab mate's
+  server, so it is not something the entrance should carry.
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.

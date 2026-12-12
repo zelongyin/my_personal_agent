@@ -202,6 +202,19 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
             "warnings": (res or {}).get("warnings") or [], "again": False}
 
 
+@router.post("/api/cdb/read")
+def cdb_read(login: str = Depends(owner_login)):
+    """Read cdb now, rather than waiting for the timer. The timer runs 07:00-23:00, so a step recorded late
+    in the evening was not on the page until the morning (owner, 2026-12-12). One read, the same work the
+    timer does, and one at a time."""
+    with _lock:
+        if _state.get("state") == "running":
+            return {"state": "running"}
+        _state.update(state="running", error="", at=dt.datetime.now().astimezone().isoformat(timespec="seconds"))
+    threading.Thread(target=_run, daemon=True, name="cdb-read").start()
+    return {"state": "running"}
+
+
 PINS = "cdb.pinned_chips"     # kv: the node ids the owner pinned to the top of Chips, newest pin first
 
 
