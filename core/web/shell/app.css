@@ -729,3 +729,7 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pa-chat .pc-full .bq-log li.ai::before{display:none!important}
 .pa-chat .pc-full .bq-log li.me img{max-width:100%;border-radius:.6rem}
 .pa-chat .pc-full .bq-log li.note{align-self:center;color:var(--muted)!important;font-size:.75rem!important;background:none!important;border:0!important}
+/* the feedback row under an owl message, in the sheet: buttons on one line, the comment box on its own full line */
+.pa-chat .pc-full .bq-log li.fb-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:.35rem;max-width:100%!important;align-self:stretch;padding:.2rem 0!important;background:none!important;border:0!important}
+.pa-chat .pc-full .bq-log li.fb-row :is(input,textarea){order:9;flex:1 1 100%;min-width:0;min-height:2.3rem;padding:0 .7rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);color:var(--fg);font-family:var(--font,inherit)}
+.pa-chat .pc-full .bq-log li.fb-row button{flex:none}
