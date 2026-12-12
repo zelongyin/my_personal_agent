@@ -364,3 +364,8 @@
 - Did: cyber.js strip(tab): bars / hours / stream / wave / none per page (STRIP map); style-cyber.css .cy-strip kinds; cards, rows, tiles rotate --pc by nth-of-type with edge + tint.
 - Why: owner: no signal panel on every page; too many blue panels.
 - Open: calendar rows follow their highlight colours more than the rotation.
+
+## 2026-12-11 — Cyber colour by meaning
+- Did: removed per-item --pc rotation; lists/sections rotate (.ch-list, .band-items, .ml-grp, .wk-list, ol.rows by nth-of-type); CDB .ch-row data-type colours (wafer magenta, piece yellow, chip cyan, flip/packaged green).
+- Why: owner: avoid alternating colours one by one.
+- Open: none.
