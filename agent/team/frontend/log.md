@@ -389,3 +389,8 @@
 - Open: step 3 (model switch, New, History in the sheet; one shared chat; remove the cards copy from briefing.js); keep cards.js in step with briefing.js until then.
 - Owner said: keep a backup to roll back; keep the current header-button look; deprecate Home chat if this works.
 - 2026-12-12: chat sheet: photos in bubbles (sent and history uploads/), mic listening style global in app.css; listen.js keeps getUserMedia open per session (second-tap fix).
+
+## 2026-12-12 — header chat = Home chat (borrowed)
+- Did: app.js borrow(): fetch index.html, adopt section#brief + its <style>s into the sheet (.pc-full), set html.pa-active + .act, load voice.js, briefing.js, listen.js (scan). All features (reactions, model pick, New, History, talk, pictures, mic, drafts, cost) verified present. Fallback: the simple sheet (cards.js). Sheet bubble CSS in app.css.
+- Why: owner: reactions missing; "check all the functions chat used to have"; "couldn't we just use the code we have".
+- Open: Home chat deprecation is the next step (owner's call); cards.js only serves the fallback now.
