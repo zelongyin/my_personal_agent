@@ -58,3 +58,6 @@
 - When several things write into one shared folder, gather what to keep across all of them and prune once,
   after the loop. Pruning inside it made each gdocs document delete the others' pictures, and the site served
   39 broken links until I noticed.
+- Before rewriting a shared file, check `git status` for another session's staged work in it. Mine cut the
+  front end's staged CSS out of `chips.css`; `git checkout -- <file>` restored it from the index. Better still,
+  a widget's styles go in its own file so there is nothing to share.

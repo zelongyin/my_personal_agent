@@ -623,3 +623,18 @@ document shares one `img` folder, so each one deleted the others' pictures. The 
 and 39 broken links on the SOP pages before I caught it. The prune now gathers across all documents and runs
 once, and does nothing when no document was read. Test added. I should have seen it when I wrote the prune:
 the loop variable was per-document and the folder was not.
+
+## 2026-12-12 — QR stickers, voice, pinning, and the run sheet split
+**Did** Four owner asks. The Circuit Fab run sheet now reads like the SOP: it is one table with no headings,
+so each row is a step page and the bare rows are the stages, three sections and fifteen steps. A scan control
+on Chips finds a chip from its QR sticker, through `get_sticker`, by camera where the browser can read one
+and by the printed number or the scanned link everywhere else. Every box in the "+" form and the sticker box
+carry the owl's own microphone rather than a second recogniser. And a pin in each row's corner moves a run to
+a Pinned group, kept in kv so devices agree, laid over space the row already leaves clear so the box keeps
+its size.
+**Why** The owner's four messages of 2026-12-12.
+**Open** Their sticker 098146 is printed and stuck on but attached to nothing in cdb, so a scan of it finds
+no chip; the page says so and offers to open it in cdb. Also worth knowing: the front end was staging work in
+`apps/cdb` at the same time and their three files landed inside my commit 1671c8e, which they have said is
+fine. I nearly deleted their staged CSS while moving mine out of `chips.css`; `git checkout --` from the
+index put it back. Check `git status` for another session's staged work before rewriting a shared file.
