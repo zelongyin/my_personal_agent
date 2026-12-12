@@ -726,7 +726,10 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 .pa-chat .pc-full .bq-log li.me{align-self:flex-end;max-width:85%!important;background:var(--accent)!important;color:var(--on-acc)!important;border:0!important;border-bottom-right-radius:.3rem!important}
 .pa-chat .pc-full .bq-log li.me :is(.bq-t,.small,.muted){color:color-mix(in srgb,var(--on-acc) 72%,transparent)!important}
 .pa-chat .pc-full .bq-log li.ai :is(.bq-t,.small,.muted){color:var(--muted)!important}
-.pa-chat .pc-full .bq-log li.ai::before{display:none!important}
+.pa-chat .pc-full .bq-log li.ai{position:relative;margin-left:2.3rem!important;max-width:calc(90% - 2.3rem)!important}
+.pa-chat .pc-full .bq-log li.ai::before{display:block!important;content:"";position:absolute;left:-2.3rem;top:auto;bottom:0;width:1.8rem;height:1.8rem;border-radius:50%;
+  background:var(--owl) center/cover no-repeat,#011a1b;box-shadow:0 0 0 1px var(--line)}
+.pa-chat .pc-full .bq-log li.ai:has(+ li.ai)::before{visibility:hidden}  /* once per run, on the last, like a messaging app */
 .pa-chat .pc-full .bq-log li.me img{max-width:100%;border-radius:.6rem}
 .pa-chat .pc-full .bq-log li.note{align-self:center;color:var(--muted)!important;font-size:.75rem!important;background:none!important;border:0!important}
 /* the row of icons under an owl message (briefing.js rateRow), on Home and in the header chat; a comment or the model's

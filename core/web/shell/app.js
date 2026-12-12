@@ -671,6 +671,8 @@ window.paAppearance = (function () {
       doc.querySelectorAll("style").forEach((s) => { if (/\.brief|#brief|\.bq-|\.mic\b/.test(s.textContent)) { const c = el("style"); c.textContent = s.textContent; c.dataset.borrowed = "chat"; document.head.appendChild(c); } });
       const wrap = el("div", "pc-full"); wrap.appendChild(document.adoptNode(sec));
       sec.hidden = false; sec.classList.add("act"); document.documentElement.classList.add("pa-active");
+      // the owl's picture: Home's address for it is relative to Home, so it is made whole for this page
+      sec.style.setProperty("--owl", "url('" + new URL(root + "logos/agent/owl-avatar.webp?v=2", location.href).href + "')");
       dlg.insertBefore(wrap, dlg.querySelector(".pc-log")); dlg.classList.add("borrowed");
       return script(root + "voice.js").then(() => script(root + "briefing.js")).then(() => script(root + "listen.js"))
         .then(() => { if (window.paListen && window.paListen.scan) window.paListen.scan(); });

@@ -94,7 +94,8 @@
       if (i >= parts.length) return done();
       want(i).then(function (blob) {
         if (me.stopped) return;
-        want(i + 1);  // the next sentence is made while this one plays
+        want(i + 1); want(i + 2);  // the next two are made while this one plays: the house has two cores, and one piece
+                                   // made at about real time left a pause before each piece (owner, 2026-12-12)
         var url = URL.createObjectURL(blob);
         au.onended = function () { URL.revokeObjectURL(url); play(i + 1); };
         au.onerror = au.onended;
@@ -106,7 +107,7 @@
         else done();
       });
     }
-    want(0); play(0);
+    want(0); want(1); play(0);
     return me;
   }
   function speak(text, opts) {
