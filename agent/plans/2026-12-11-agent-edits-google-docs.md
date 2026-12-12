@@ -16,25 +16,25 @@ Started 2026-12-11. Max 40 lines, 12 words a bullet. Add bullets anywhere.
 - The agent writes in that mode, so its changes arrive as suggestions.
 - I review in Google Docs itself, where I already work.
 
-## What is missing
+## Where it stands
 
-- The house blocks every write tool today. Reads only, by default.
-- Unknown: can the Claude Google Docs connector write at all?
-- Needs a second door through the wall, like the Slack send door.
+- The connector can write, suggest mode included. Not proven live yet.
+- The house still blocks it. Needs one write door, shared with Slack.
 
 ## The risk
 
-- If the write mode is left off, Google edits the doc directly.
+- Leave the mode off and Google edits the doc directly. Confirmed.
 - Google returns created suggestion ids. Code must check they exist.
 - Empty list means it wrote directly. Treat as a failure, loudly.
 
 ## Who does what
 
-- Architect: decides the door, checks what the connector can write.
-- Back end: builds it. Resource: keeps the list of writable docs.
+- Architect: designs the door. Back end: builds it.
+- Resource: keeps the list of docs it may touch.
 
 ## Open questions
 
 - Which docs may it touch? Only the SOP, or others?
 - May it suggest on its own, or only when I ask?
 - Where do I see a waiting suggestion: the app, or Docs?
+- The live test needs a scratch doc. Will you make one?
