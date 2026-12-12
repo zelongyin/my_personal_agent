@@ -47,7 +47,7 @@
 .bw-step:last-child{margin-bottom:1.5rem}
 /* the optical step's two parts: unaligned write, aligned write (owner, 2026-12-12) */
 .bw-part{margin:.2rem 0 .35rem;padding:0 .4rem .1rem;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:.45rem}
-.bw-part+.bw-part{border-left-color:var(--muted)}
+.bw-part+.bw-part,.bw-step[data-step=sem] .bw-part{border-left-color:var(--muted)}
 .bw-part h3.bw-pt{margin:.3rem 0 .05rem;font:700 .72rem/1.2 var(--ui);letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
-.bw-part+.bw-part h3.bw-pt{color:var(--fg)}
+.bw-part+.bw-part h3.bw-pt,.bw-step[data-step=sem] h3.bw-pt{color:var(--fg)}
 .bw-pa{margin:0 0 0 .4rem;font:400 .64rem var(--ui);color:var(--muted);letter-spacing:0;text-transform:none}

@@ -109,6 +109,7 @@
         pts("Optical", [["Corner", "corner_x", "corner_y"]].concat(marks("m")));
       } else if (s.key === "sem") {
         put(["pumping", "transferred"]);
+        part("Aligned write", "corner in SEM → marks");  // everything from here on (owner, 2026-12-12)
         pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
         pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }));
         pts("Found", marks("s"));
