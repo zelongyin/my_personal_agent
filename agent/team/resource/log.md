@@ -561,3 +561,18 @@ running, so it went to `agent/team/backend/inbox.md` and Board `cdb-add-entry` r
 **Open** Two unknowns for whoever builds it: what CDB's review queue holds, and whether the owner can delete
 their own entry. One for the owner: `CDB_TOKEN` is read-only today and writing may need a different scope.
 **Owner said** "we can try the add to CDB functions first. i can give it a try after we have this built."
+
+## 2026-12-11 — built the CDB "+" entry form (another role's piece, with the owner's yes)
+**Did** Built it in `apps/cdb`, e691975: a "+" on every CDB page opening a form (chip, step or measurement,
+optional template, fields, notes), posting one `create_edge` or `create_char`. New `cdb_writes` ledger the
+piece owns and declares, module file updated with the action, table and three routes, 11 tests.
+**Why** The owner found the button missing, no back-end session was reachable, and they chose "I build it now"
+from four options rather than wait.
+**Open** Two findings that change the plan, both from reading cdb's skill manifest. Our token answers
+`skips_review: false`, so every entry already waits in cdb's review queue: the owner's approval step existed
+all along. And cdb has `list_process_templates` and `create_process_template`, so "fill it in from a past run"
+is cdb's own feature rather than anything to invent from the snapshot. Also: `apps/cdb` is not in
+`FURNITURE_BUILDERS`, so a shell change does not reach its pages until its hourly run; that is the piece's
+gap, not mine, and worth the back end's eye. My mistake: I removed Board `cdb-add-entry` before answering its
+thread, so that reply was lost; the owner was told in chat instead.
+**Owner said** "i don't see the + button to add fab entries", then chose that I build it.

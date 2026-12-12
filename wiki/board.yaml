@@ -105,15 +105,3 @@ items:
     'on': '2026-12-07'
     by: resource
     at: '22:54'
-- id: cdb-add-entry
-  title: Adding CDB entries from Lab
-  text: >-
-    The "+" form that adds a chip-database entry from the Lab page is planned and waiting for a back-end
-    session to build it; you asked to try it once it exists.
-  who: agent
-  role: backend
-  since: '2026-12-11'
-  note: >-
-    Plan at agent/plans/2026-12-11-cdb-add-entry.md. Needs no new door, since CDB is a direct API and your Save
-    is the action. Two things to learn from cdb first: what its review queue holds, and whether you can delete
-    your own entry. Your CDB token is read-only today and writing may need a different scope.
