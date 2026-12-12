@@ -394,3 +394,4 @@
 - Did: app.js borrow(): fetch index.html, adopt section#brief + its <style>s into the sheet (.pc-full), set html.pa-active + .act, load voice.js, briefing.js, listen.js (scan). All features (reactions, model pick, New, History, talk, pictures, mic, drafts, cost) verified present. Fallback: the simple sheet (cards.js). Sheet bubble CSS in app.css.
 - Why: owner: reactions missing; "check all the functions chat used to have"; "couldn't we just use the code we have".
 - Open: Home chat deprecation is the next step (owner's call); cards.js only serves the fallback now.
+- 2026-12-12: rateRow icons + .fb-dlg pop-outs for comment and model note (Home and header chat).
