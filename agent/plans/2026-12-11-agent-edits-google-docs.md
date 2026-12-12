@@ -31,8 +31,7 @@ Started 2026-12-11. Max 40 lines, 12 words a bullet. Add bullets anywhere.
 ## Who does what
 
 - Architect: decides the door, checks what the connector can write.
-- Back end: builds it.
-- Resource: keeps the config of which docs are writable.
+- Back end: builds it. Resource: keeps the list of writable docs.
 
 ## Open questions
 
