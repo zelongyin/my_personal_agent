@@ -253,7 +253,7 @@ def write(path: Path, text: str) -> Path:
 
 PAGES = [("index.html", "home.html", "home"), ("research.html", "list.html", "research"), ("news.html", "list.html", "news")]
 REDIRECTS = {"arxiv.html": "research.html", "feeds.html": "news.html"}  # old tab names
-ASSETS = ("app.css", "app.js", "construction.js", "feedback.js", "manifest.json", "sw.js") + tuple(f"style-{s}.css" for s in filters.APPEARANCE["style"])
+ASSETS = ("app.css", "app.js", "construction.js", "feedback.js", "manifest.json", "sw.js", "cyber.js") + tuple(f"style-{s}.css" for s in filters.APPEARANCE["style"])
 FONTS = SHELL_DIR / "fonts"  # self-hosted (no CDN): Literata, Atkinson Hyperlegible Next, SIL OFL
 ICONS = SHELL_DIR / "icons"  # app icon: home screen, manifest, browser tab
 LOGOS = SHELL_DIR / "logos"  # per-style page logos: logos/<style>/<name>.webp

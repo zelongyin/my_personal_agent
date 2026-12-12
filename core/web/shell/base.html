@@ -13,7 +13,7 @@ try{a=JSON.parse(localStorage.getItem("pa.appearance"))||{}}catch(e){}
 try{var pv=location.search.match(/[?&]pa-look=([a-z-]+)/);if(pv&&window.top!==window.self&&ok.style.test(pv[1]))a=Object.assign({},a,{style:pv[1],scene:"off"})}catch(e){}
 for(var k in ok)if(typeof a[k]=="string"&&ok[k].test(a[k])){if(a[k]===off[k])delete d.dataset[k];else d.dataset[k]=a[k]}
 var s=d.dataset.style,t=d.dataset.theme,c=bg[s]||bg.triage,m='<meta name="theme-color" content="',p=(d.dataset.icon||(s=="pixel-tech"?"pixel":"xmon"))=="pixel"?"-pixel":"";
-document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">')+'<link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon'+p+'.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon'+p+'.png">')})();</script>
+document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+'.css">'+(s=="cyber"?'<script src="{{ root }}cyber.js" defer><\/script>':'')+(t?m+c[t=="dark"?1:0]+'">':m+c[0]+'" media="(prefers-color-scheme: light)">'+m+c[1]+'" media="(prefers-color-scheme: dark)">')+'<link rel="icon" type="image/svg+xml" href="{{ root }}icons/icon'+p+'.svg"><link rel="apple-touch-icon" href="{{ root }}icons/apple-touch-icon'+p+'.png">')})();</script>
 <script>/* Resume (owner, 2026-12-05: "I often get refreshed to the home page"): iOS closes a home-screen app in the background
    and reopens it at Home. A launch starts a fresh session, so the first Home of a session goes back to the page left last,
    if that was under 2 hours ago, or under 12 for a page that asks to be kept (meta pa-keep, such as an SOP). */

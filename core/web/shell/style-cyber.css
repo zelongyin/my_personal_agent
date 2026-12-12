@@ -140,4 +140,42 @@ nav.sections,.sections{background:rgba(5,7,13,.92)!important;border-top:1px soli
 nav.sections a[aria-current=page]{color:var(--accent)!important;text-shadow:0 0 8px rgba(25,240,255,.7)}
 ::selection{background:rgba(255,43,214,.45);color:#fff}
 @media (prefers-reduced-motion:reduce){body::after{display:none}}
-.card .title,.card .reason,.post-h,.pd-body h2{font-family:var(--font)}
+.card .title,.card .reason,.post-h,.pd-body h2{font-family:var(--font)!important}
+
+/* ---- page furniture (cyber.js): a HUD title panel, a decorative trace, sections in four neon colours ---------- */
+.cy-hud{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.85rem;align-items:center;margin:.8rem 0 .7rem;padding:1.6rem .95rem .75rem;
+  border:1px solid rgba(25,240,255,.35);background:linear-gradient(135deg,rgba(25,240,255,.10),rgba(255,43,214,.06) 60%,transparent);overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.cy-hud h1{margin:0}
+.cy-hud .sub{margin-top:.35rem;font-size:.875rem}
+.cy-tt{min-width:0}
+.cy-clock{position:absolute;top:.55rem;right:.9rem;color:#f5ff3b;font:700 .8rem/1 var(--mono);letter-spacing:.06em;text-shadow:0 0 8px rgba(245,255,59,.55)}
+.cy-scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#19f0ff,transparent);opacity:.7;animation:cy-scan 4.5s linear infinite}
+@keyframes cy-scan{to{top:100%}}
+.cy-logo{width:50px;height:50px;overflow:visible;filter:drop-shadow(0 0 6px rgba(25,240,255,.7))}
+.cy-logo .hex{fill:rgba(25,240,255,.06);stroke:#19f0ff;stroke-width:1.4}
+.cy-logo .ring{fill:none;stroke:#ff2bd6;stroke-width:1;stroke-dasharray:3 5;transform-origin:32px 32px;animation:cy-spin 14s linear infinite}
+.cy-logo .orb{transform-origin:32px 32px;animation:cy-spin 5s linear infinite}
+.cy-logo .orb ellipse{fill:none;stroke:rgba(25,240,255,.55);stroke-width:.9}
+.cy-logo .orb circle{fill:#f5ff3b}
+.cy-logo .pad{fill:rgba(25,240,255,.18);stroke:#19f0ff;stroke-width:1.2}
+.cy-logo .jj{stroke:#f5ff3b;stroke-width:1.6;stroke-linecap:round}
+.cy-logo .core{fill:#fff;animation:cy-pulse 1.6s ease-in-out infinite}
+@keyframes cy-spin{to{transform:rotate(360deg)}}
+@keyframes cy-pulse{50%{opacity:.25}}
+.cy-scope{position:relative;height:34px;margin:0 0 1rem;overflow:hidden;border:1px solid var(--line);background:
+  linear-gradient(rgba(25,240,255,.07) 1px,transparent 1px) 0 0/100% 9px,linear-gradient(90deg,rgba(25,240,255,.07) 1px,transparent 1px) 0 0/22px 100%,rgba(5,9,18,.8)}
+.cy-scope svg{position:absolute;left:0;top:-3px;width:200%;height:40px;animation:cy-roll 7s linear infinite}
+.cy-scope path{fill:none;stroke:#3dff9a;stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(61,255,154,.8))}
+.cy-scope b{position:absolute;right:.45rem;top:.25rem;z-index:1;color:#3dff9a;font:700 .58rem/1 var(--mono);letter-spacing:.14em}
+@keyframes cy-roll{to{transform:translateX(-50%)}}
+/* sections take turns at the four colours: a lit edge and a coloured heading, like the overview's panels */
+main{--pc:#19f0ff}
+main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+2),.band-sec:nth-of-type(4n+2){--pc:#ff2bd6}
+main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+3),.band-sec:nth-of-type(4n+3){--pc:#f5ff3b}
+main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-sec:nth-of-type(4n+4){--pc:#3dff9a}
+.band,h2.ch-h,.set-h,.cal-h,main h2{color:var(--pc,#19f0ff);text-shadow:0 0 8px color-mix(in srgb,var(--pc,#19f0ff) 60%,transparent)}
+.band::before,main h2.ch-h::before{content:"▸ ";color:var(--pc,#19f0ff)}
+.card,.post,.set-card,.wk-item,.ch-row{box-shadow:inset 3px 0 0 var(--pc,#19f0ff),inset 0 0 0 1px rgba(25,240,255,.05)}
+.band-sec{border-top:1px solid color-mix(in srgb,var(--pc) 45%,transparent)!important}
+@media (prefers-reduced-motion:reduce){.cy-scan,.cy-logo *,.cy-scope svg{animation:none!important}}
