@@ -652,3 +652,5 @@ html.pa-public button[data-r="now"]::after{content:"Post on the Board";font-size
 /* a heading that splits one wiki list into named groups (Recipes: run sheets, then tool recipes) */
 .wk-h{margin:1.1rem 0 .1rem;font:700 .75rem/1.2 var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .wk-h:first-of-type{margin-top:.6rem}
+.sty-motion{display:grid;grid-template-columns:auto 1fr;gap:.1rem .5rem;align-items:start;font:600 .875rem/1.35 var(--ui)}
+.sty-motion small{grid-column:2;color:var(--muted);font-weight:500;font-size:.75rem}

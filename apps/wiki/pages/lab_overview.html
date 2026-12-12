@@ -74,7 +74,7 @@
   .lx-chips a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.1rem;padding:0 .75rem;border:1px solid var(--pc,var(--lx-c));color:var(--fg);
     font:700 .76rem/1 var(--mono);letter-spacing:.04em;text-decoration:none;background:color-mix(in srgb,var(--lx-m) 6%,transparent)}
   .lx-chips a::before{content:"▸";color:var(--pc,var(--lx-c))}
-  @media (prefers-reduced-motion:reduce){.lx-scan,.lx-wait::after{animation:none}}
+  @media (prefers-reduced-motion:reduce){:root:not(.motion-on) :is(.lx-scan,.lx-wait::after){animation:none}}
   /* drawings (owner, 2026-12-07: "fancy logos or lab images, animated, style experiments"): inline SVG, CSS motion */
   .lx-hud{display:grid;grid-template-columns:auto 1fr;column-gap:.9rem;align-items:center}
   .lx-hud .lx-sub{grid-column:1 / -1}
@@ -122,7 +122,7 @@
   /* outside Cyber: no glow, no chromatic shadow; the drawings keep their motion in the style's accent */
   html:not(.lx-on) .lx :is(*,*::before){text-shadow:none!important;filter:none!important}
   html:not(.lx-on) .lx-p::before{box-shadow:none}
-  @media (prefers-reduced-motion:reduce){.lx-logo *,.lx-scope svg,.lx-dr *,.lx-wf *,.lx-ct *{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){:root:not(.motion-on) :is(.lx-logo *,.lx-scope svg,.lx-dr *,.lx-wf *,.lx-ct *){animation:none!important}}
 
 </style>
 {% endblock %}

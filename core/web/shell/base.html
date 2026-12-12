@@ -20,6 +20,7 @@ document.write('<link rel="stylesheet" id="style-css" href="{{ root }}style-'+s+
 try{if(!sessionStorage.getItem("pa.live")){sessionStorage.setItem("pa.live","1");var pl=JSON.parse(localStorage.getItem("pa.last")||"null");
 if(pl&&pl.p&&/(^|\/)(index\.html)?$/.test(location.pathname)&&!location.search&&pl.p!==location.pathname&&Date.now()-pl.at<(pl.keep?12:2)*36e5){
 sessionStorage.setItem("pa.back",pl.p);location.replace(pl.p+(pl.h||""))}}}catch(e){}</script>
+<script>try{if(localStorage.getItem("pa.motion")==="on")document.documentElement.classList.add("motion-on")}catch(e){}  /* Settings: animations on even when the system asks for less motion */</script>
 <script>/* the public entrance, known from this tab's last answer, so its refused controls never flash (app.js asks again) */
 try{if((JSON.parse(sessionStorage.getItem("pa.entrance")||"{}")||{}).entrance==="public")document.documentElement.classList.add("pa-public")}catch(e){}</script>
 <script>try{var s=sessionStorage.getItem("pa.swipe");if(s){sessionStorage.removeItem("pa.swipe");document.documentElement.classList.add("sw-in-"+s)}}catch(e){}</script>

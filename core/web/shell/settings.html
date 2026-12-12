@@ -28,6 +28,7 @@
         </select></label>
         <p class="sty-pdesc" id="sty-pdesc"></p>
         <button type="button" class="sty-use" id="sty-use">Use this style</button>
+        <label class="sty-motion"><input type="checkbox" id="sty-motion"> Keep animations on <small>even when this device asks for less motion (Windows' Animation effects off, iPhone's Reduce Motion)</small></label>
       </div>
       <div class="sty-phone"><iframe id="sty-frame" title="Style preview" loading="lazy" tabindex="-1"></iframe></div>
     </div>
@@ -789,5 +790,14 @@
     r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); show();
   });
   document.addEventListener("change", function (e) { if (e.target.name === "style") { sel.value = cur(); show(); } });
+})();
+
+(function () {  // animations on, whatever the system's reduce-motion setting (owner, 2026-12-11)
+  var cb = document.getElementById("sty-motion"); if (!cb) return;
+  try { cb.checked = localStorage.getItem("pa.motion") === "on"; } catch (e) {}
+  cb.addEventListener("change", function () {
+    try { if (cb.checked) localStorage.setItem("pa.motion", "on"); else localStorage.removeItem("pa.motion"); } catch (e) {}
+    document.documentElement.classList.toggle("motion-on", cb.checked);
+  });
 })();
 </script>{% endblock %}

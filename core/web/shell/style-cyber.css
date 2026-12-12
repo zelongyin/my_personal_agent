@@ -129,7 +129,7 @@ h2,.band{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .sub,.stats,.muted,small{color:var(--muted)}
 a{color:var(--accent)}
 .card,.set-card,.ch-row,.post,.cal-ev,.wk-item,details.fr,.fr-list>li{border-color:var(--line)!important}
-.card,.post,.set-card,.wk-item,.ch-row{background:rgba(10,16,32,.86);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+.card,.post:not(.c1 .post),.set-card,.wk-item,.ch-row{background:rgba(10,16,32,.86);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
   box-shadow:inset 3px 0 0 rgba(25,240,255,.55)}
 .card>.score,.row .score{font-family:var(--mono)}
 
@@ -139,7 +139,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--accent);box-shad
 nav.sections,.sections{background:rgba(5,7,13,.92)!important;border-top:1px solid rgba(25,240,255,.25)!important}
 nav.sections a[aria-current=page]{color:var(--accent)!important;text-shadow:0 0 8px rgba(25,240,255,.7)}
 ::selection{background:rgba(255,43,214,.45);color:#fff}
-@media (prefers-reduced-motion:reduce){body::after{display:none}}
+@media (prefers-reduced-motion:reduce){:root:not(.motion-on) body::after{display:none}}
 .card .title,.card .reason,.post-h,.pd-body h2{font-family:var(--font)!important}
 
 /* ---- page furniture (cyber.js): a HUD title panel, a decorative trace, sections in four neon colours ---------- */
@@ -178,7 +178,7 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .band::before,main h2.ch-h::before{content:"▸ ";color:var(--pc,#19f0ff)}
 .card,.post,.set-card,.wk-item,.ch-row{box-shadow:inset 3px 0 0 var(--pc,#19f0ff),inset 0 0 0 1px rgba(25,240,255,.05)}
 .band-sec{border-top:1px solid color-mix(in srgb,var(--pc) 45%,transparent)!important}
-@media (prefers-reduced-motion:reduce){.cy-scan,.cy-logo *,.cy-scope svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not(.motion-on) :is(.cy-scan,.cy-logo *,.cy-scope svg){animation:none!important}}
 
 /* scores: outlined neon boxes, the number in its tier's colour (magenta must-read, cyan relevant, dim the rest) */
 .card>.score,.row .score{background:rgba(5,9,18,.6)!important;border:1px solid var(--line);border-radius:0!important;color:var(--muted)!important;font-family:var(--mono)!important}
@@ -222,10 +222,10 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .cy-hours i.past{background:rgba(25,240,255,.28)}
 .cy-hours i.now{background:#ff2bd6;box-shadow:0 0 10px #ff2bd6;animation:cy-pulse 1.6s ease-in-out infinite}
 .cy-hours b{position:absolute;left:2px;top:2px;color:#d9f7ff;font:700 .5rem/1 var(--mono)}
-@media (prefers-reduced-motion:reduce){.cy-strip *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not(.motion-on) .cy-strip *{animation:none!important}}
 /* colour by meaning, not item by item (owner, 2026-12-11: "avoid alternating colors one by one"): a section or list
    takes one colour, the next section the next colour; items inherit it. CDB colours rows by what they are. */
-:is(.card,.post,.ch-row,.wk-item,.sg-tile){background:linear-gradient(90deg,color-mix(in srgb,var(--pc,#19f0ff) 8%,transparent),transparent 45%),rgba(10,16,32,.86)!important;
+:is(.card,.post:not(.c1 .post),.ch-row,.wk-item,.sg-tile){background:linear-gradient(90deg,color-mix(in srgb,var(--pc,#19f0ff) 8%,transparent),transparent 45%),rgba(10,16,32,.86)!important;
   box-shadow:inset 3px 0 0 var(--pc,#19f0ff),0 0 0 1px color-mix(in srgb,var(--pc,#19f0ff) 18%,transparent)!important}
 :is(.ch-list,.band-items,.ml-grp,.wk-list,ol.rows):nth-of-type(4n+2){--pc:#ff2bd6}
 :is(.ch-list,.band-items,.ml-grp,.wk-list,ol.rows):nth-of-type(4n+3){--pc:#f5ff3b}
@@ -235,3 +235,16 @@ main>:is(section,.band-sec,details,.ag,.cv,.set-card):nth-of-type(4n+4),.band-se
 .sg-tile svg{stroke:var(--pc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pc) 60%,transparent))}
 .cal-ev,.fr-list>li{box-shadow:inset 3px 0 0 var(--pc,#19f0ff)}
 .card .outlet,.ch-ty{color:var(--pc)!important}
+
+/* the strip joins the title panel along its foot */
+.cy-hud .cy-strip{grid-column:1 / -1;margin:.7rem -.95rem -.75rem;border:0;border-top:1px solid rgba(25,240,255,.22);background:rgba(5,9,18,.55)}
+.cy-ids span{position:absolute;white-space:nowrap;top:8px;left:0;color:rgba(255,43,214,.8);font:600 .7rem/1 var(--mono);letter-spacing:.1em;animation:cy-roll 40s linear infinite}
+/* paper and news cards: room between the edge and the score, a quiet edge, the source in muted cyan; the score alone
+   carries the tier colour, so a band of must-reads is not a wall of pink */
+.band-items>.card,.card.has-thumb,main .card{padding-left:.75rem!important;box-shadow:inset 2px 0 0 rgba(25,240,255,.3),0 0 0 1px rgba(25,240,255,.08)!important;
+  background:rgba(10,16,32,.86)!important}
+.card .outlet{color:#7fd8e6!important}
+.card + .card{margin-top:.5rem}
+.cv,.ag,#cal-low{--pc:#19f0ff}
+/* the owl's posts on the lab keep the owner's bubble colour (Paper is light with dark text), so they stay readable */
+.c1 .post{clip-path:none}
