@@ -595,3 +595,9 @@
 **Why:** Owner's picks: Steps layout; sums for marks in SEM, center and width; Copy last.
 **Open:** saves are tailnet only (public entrance carries no records). Write-time estimate (sheet's Approx time tab) not built: the owner did not pick it.
 **Owner said:** "Steps", "Mark positions in SEM, Center and width, Copy last write".
+
+## 2026-12-12 · back end ("261114 back end 2"): Beamwrite moved and compacted
+**Did:** 190b8c5 the name is "Beamwrite"; off the Lab tab row, opened from a Beamwrite pill first in the CDB page's fab-log row (apps/cdb/pages/chips.html), page keeps the CDB tab lit with a "‹ CDB" crumb. Compact: 3-column field grid, points as one line each (name, x, y) with computed rows (center, width, Δ, go-to) in the same columns; 16px inputs (no iOS zoom), date overflow fixed. CDB pages are built by cdb's own run, not `make site`: rebuilt by hand with `apps.cdb.build.build`.
+**Why:** The owner's screenshot: "it should appear as Beamwrite… Move this to cdb page… make the information more compact".
+**Open:** none.
+**Owner said:** the line above.
