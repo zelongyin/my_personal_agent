@@ -13,6 +13,8 @@
       "Bash(uv run python -m core.web.build*)",
       "Bash(uv run python -m apps.board.say *)",
       "Bash(.venv/bin/python -m apps.board.say *)",
+      "Bash(.venv/bin/python -m apps.gdocs.sheet *)",
+      "Bash(.venv/bin/python -m apps.gdocs.run --only *)",
       "Bash(git status *)",
       "Bash(git log *)",
       "Bash(git show *)",

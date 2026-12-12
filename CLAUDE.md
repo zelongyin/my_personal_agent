@@ -75,7 +75,8 @@ rules when tested: the ask rules name `ops/`'s folders one by one, and a new fol
 file only with the owner's yes (2026-12-04). Sessions here never call the private-data connectors. The one sanctioned path
 is the frame's connector read, `core/connector.py`: a headless run in `~/life` holding only read tools that a piece
 names, whose payload code takes from the tool's own result. The owner chose it for hourly copies of their Google Docs
-(2026-12-04).
+(2026-12-04). A session may run the frame's connector read itself for a document or channel the owner names in chat; it
+is logged in `runs` like any other read (owner, 2026-12-12). The read commands are allow rules in the settings file.
 
 ## Commands
 `make doctor` (what is set up, what is missing), `make setup`, `make run` / `make run DRY=1`, `make site`,

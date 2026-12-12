@@ -486,3 +486,9 @@
 **Why:** The owner: "I thought read access is granted by default. If the house still block agents automatically then there's a problem there."
 **Open:** The owner's yes or no; then the wording, and from the back end the exact read commands for the allow rule.
 **Owner said (to the back end):** "Can you just do it? I thought read access is granted by default."
+
+## 2026-12-12 · architect — a session may run the connector read when the owner asks in chat
+**Did:** With the owner's yes in the architect's chat: CLAUDE.md's Claude Code settings section gained the sentence, and `.claude/settings.json` two allow rules, `.venv/bin/python -m apps.gdocs.sheet *` and `.venv/bin/python -m apps.gdocs.run --only *`. Sessions still hold no connector tools and the deny rules on them are untouched. Shared memory says it; Board `session-reads` removed; the back end told to add `asked_by` to the runs row and retry the owner's Sheet read.
+**Why:** The owner expected reads they ask for to work: "I thought read access is granted by default."
+**Open:** Whether auto mode now lets the back end's read through; if it is still refused, that is the owner's to see, not to route around. A Slack read command, when the piece exists, needs its own allow rule and the owner's yes.
+**Owner said:** "Yes"
