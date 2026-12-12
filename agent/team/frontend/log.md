@@ -369,3 +369,8 @@
 - Did: removed per-item --pc rotation; lists/sections rotate (.ch-list, .band-items, .ml-grp, .wk-list, ol.rows by nth-of-type); CDB .ch-row data-type colours (wafer magenta, piece yellow, chip cyan, flip/packaged green).
 - Why: owner: avoid alternating colours one by one.
 - Open: none.
+
+## 2026-12-11 — Cyber integrated strip; motion switch
+- Did: strip appended inside .cy-hud; research strip = id ticker; .card calmer (padding, quiet edge, muted outlet); agenda --pc cyan; html.motion-on (localStorage pa.motion, Settings Look checkbox) overrides reduced-motion rules in style-cyber.css and lab_overview.
+- Why: owner: scores touching the bar, too much pink, integrate strip with title, animations not playing on their computer (likely reduced motion).
+- Open: owner to confirm the switch fixes the computer.
