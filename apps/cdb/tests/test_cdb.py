@@ -227,3 +227,60 @@ def test_the_form_route_also_says_which_chips_can_be_picked(cdb, monkeypatch):
         {"id": "n-bbb222", "name": "PIECE.1"}, {"id": "n-aaa111", "name": "MERLIN07"}, {"name": "no id"}]})
     out = R.cdb_form(login="o")
     assert [n["name"] for n in out["nodes"]] == ["MERLIN07", "PIECE.1"]   # by name, and the id-less one dropped
+
+
+# --- finding a chip from its QR sticker ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw,want", [
+    ("098146", "098146"),
+    ("AUTHENTIC/098146", "AUTHENTIC/098146"),
+    ("https://linqs-cdb.dev/q/AUTHENTIC/098146", "AUTHENTIC/098146"),
+    ("  https://linqs-cdb.dev/q/AUTHENTIC/098146?from=qr  ", "AUTHENTIC/098146"),
+    ("a/b/c/d", ""), ("", ""), ("drop table stickers", ""), ("x" * 300, ""),
+])
+def test_a_sticker_code_is_read_from_a_number_or_the_scanned_link(raw, want):
+    assert api.sticker_code(raw) == want
+
+
+def sticker_transport(nodes):
+    def handle(req):
+        if req.url.path == "/api/v1/ops/get_sticker":
+            code = json.loads(req.content)["code"]
+            return httpx.Response(200, json={"result": {"code": code, "display": code, "nodes": nodes}})
+        return httpx.Response(404, json={"detail": "no"})
+    return httpx.MockTransport(handle)
+
+
+@pytest.fixture
+def stickers(monkeypatch):
+    state = {"nodes": []}
+
+    def fake():
+        return httpx.Client(base_url="https://cdb.test", transport=sticker_transport(state["nodes"])), "https://cdb.test"
+    monkeypatch.setattr(R, "_cdb", fake)
+    monkeypatch.setattr(R, "snapshot", lambda *a, **k: {"nodes": [{"id": "n-aaa111", "name": "MERLIN07"}]})
+    return state
+
+
+def test_a_sticker_on_a_chip_we_read_points_at_its_page_here(stickers):
+    stickers["nodes"] = [{"id": "n-aaa111", "name": "MERLIN07", "type": "chip"}]
+    out = R.cdb_sticker(code="https://linqs-cdb.dev/q/AUTHENTIC/098146", login="o")
+    assert out["nodes"][0]["page"] == "chip-n-aaa111.html"
+
+
+def test_a_sticker_on_a_chip_outside_our_projects_points_at_cdb(stickers):
+    stickers["nodes"] = [{"id": "n-zzz999", "name": "SOMEONE_ELSE", "type": "chip"}]
+    out = R.cdb_sticker(code="098146", login="o")
+    assert out["nodes"][0]["page"] == "" and out["cdb"].endswith("/q/098146")
+
+
+def test_a_sticker_on_nothing_says_so_rather_than_failing(stickers):
+    """098146, the one in the owner's photo, is printed and stuck on but not yet attached in cdb."""
+    out = R.cdb_sticker(code="098146", login="o")
+    assert out["nodes"] == [] and out["display"] == "098146"
+
+
+def test_something_that_is_not_a_code_never_reaches_cdb(stickers):
+    with pytest.raises(HTTPException) as e:
+        R.cdb_sticker(code="drop table stickers", login="o")
+    assert e.value.status_code == 400

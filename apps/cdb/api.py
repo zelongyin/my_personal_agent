@@ -223,3 +223,29 @@ def form_vocab(http: httpx.Client, base: str, project: str = "") -> dict:
                        "node": str((s.get("node") or (s.get("outputs") or [""])[0]) or "")})
     recent.reverse()                                   # cdb sends oldest last; newest first reads better
     return {"types": types, "catalog": names, "templates": templates(http, base, project), "recent": recent[:40]}
+
+
+STICKER = re.compile(r"(?:^|/)([A-Za-z0-9][A-Za-z0-9-]{3,40})\s*$")   # the tail of a code or of its /q/ link
+
+
+def sticker_code(raw: str) -> str:
+    """The code out of what a scanner or a person gives: "098146", "AUTHENTIC/098146", or the whole
+    `https://…/q/AUTHENTIC/098146` link a sticker's QR carries. Empty when it is not one."""
+    raw = (raw or "").strip().strip("/")
+    if not raw or len(raw) > 200 or " " in raw.split("/")[-1]:
+        return ""
+    tail = raw.split("/q/")[-1] if "/q/" in raw else raw
+    tail = tail.split("?")[0].split("#")[0].strip("/")
+    parts = [p for p in tail.split("/") if p]
+    if not parts or len(parts) > 2:
+        return ""
+    code = "/".join(parts[-2:]) if len(parts) == 2 else parts[0]
+    return code if STICKER.search(code) else ""
+
+
+def sticker(http: httpx.Client, base: str, code: str) -> dict:
+    """What a sticker is on. cdb answers an unused one with no nodes rather than an error."""
+    got = op(http, base, "get_sticker", {"code": code})
+    return {"code": code, "display": str(got.get("display") or code),
+            "nodes": [{"id": str(n.get("id") or ""), "name": str(n.get("name") or ""),
+                       "type": str(n.get("type") or "")} for n in got.get("nodes") or [] if n.get("id")]}

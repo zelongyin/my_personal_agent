@@ -16,6 +16,10 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
   answered. No model is involved: code fills the boxes from cdb's own process templates. Our token answers
   `skips_review: false`, so every entry also waits in cdb's review queue, where the owner approves it.
   The route is owner-only and is not among the public entrance's writes. Nothing else here writes.
+- **Find a chip by its sticker.** The Chips page has a scan control: the camera where the browser can read a
+  QR itself (not Safari), and a box for the printed number or the whole link the sticker carries, which an
+  iPhone's own camera app gives you. `GET /api/cdb/sticker` asks cdb what the sticker is on and the page jumps
+  to that chip here, or out to cdb when the chip is in no project we read.
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.

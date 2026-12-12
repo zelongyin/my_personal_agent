@@ -30,6 +30,7 @@ READS = (
     "/api/cdb/projects",  # reviewed 2026-12-07: reads cdb's config and last snapshot only
     "/api/cdb/entries",   # reviewed 2026-12-11: reads our own ledger of saved entries, nothing of cdb's
     "/api/cdb/form",      # reviewed 2026-12-11: reads cdb's types, tool names, templates and recent steps
+    "/api/cdb/sticker",   # reviewed 2026-12-12: reads what one QR sticker is on, by code
     "/api/calendar/writable", "/api/construction", "/api/construction/rounds/{}/diff", "/api/conversation", "/api/costs",
     "/api/entrance", "/api/feedback", "/api/feedback/all", "/api/feedback/search", "/api/gdocs/{}/refresh", "/api/health",
     "/api/history", "/api/jobs", "/api/mail/rules", "/api/mail/state", "/api/markets/watchlist", "/api/me", "/api/pieces",

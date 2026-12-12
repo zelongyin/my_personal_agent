@@ -200,6 +200,28 @@ def cdb_entry(e: Entry, login: str = Depends(owner_login), c=Depends(conn)):
             "warnings": (res or {}).get("warnings") or [], "again": False}
 
 
+@router.get("/api/cdb/sticker")
+def cdb_sticker(code: str = "", login: str = Depends(owner_login)):
+    """What a QR sticker is on, and where to go for it. `code` may be the printed number, the full code, or
+    the whole link the sticker's QR carries. `page` is this house's own chip page when the chip is one we
+    read; otherwise there is only `cdb`, since a chip outside the read projects has no page here."""
+    want = api.sticker_code(code)
+    if not want:
+        raise HTTPException(400, "that does not look like a sticker code")
+    http, base = _cdb()
+    try:
+        got = api.sticker(http, base, want)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"cdb did not answer: {type(e).__name__}") from e
+    finally:
+        http.close()
+    known = {str(n.get("id")) for n in (snapshot().get("nodes") or []) if n.get("id")}
+    for n in got["nodes"]:
+        n["page"] = f"chip-{n['id']}.html" if n["id"] in known else ""
+    got["cdb"] = f"{base}/q/{want}"
+    return got
+
+
 @router.get("/api/cdb/entries")
 def cdb_entries(limit: int = 20, login: str = Depends(owner_login), c=Depends(conn)):
     """The ledger: what was saved from here, newest first, with what cdb answered."""

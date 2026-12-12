@@ -291,6 +291,62 @@ def split(body: list) -> list[dict]:
     return [s for s in sections if s["title"].strip().lower() not in DROP_SECTIONS]
 
 
+# A run sheet written as one big table, which is how the owner's Circuit Fab Process is written: no headings
+# anywhere, each row a step, and a few bare rows acting as the stage names. Splitting it gives the same shape
+# as a document with real headings, one page per step. The rule for "this row is a stage name" is a guess from
+# how the document is written, so it is kept narrow: one line, nothing in the second column, and no digit,
+# which is what separates "Optical Litho" from "Rinse using SRD (Recipe 1) at SNF". Real Heading 2 styles in
+# the document are exact and always win; this only runs when there are none.
+_DIGIT = re.compile(r"\d")
+
+
+def cell_paras(cell: dict) -> list:
+    return [e for e in (cell.get("content") or []) if "paragraph" in e]
+
+
+def cell_text(cell: dict) -> str:
+    return "\n".join(plain(e["paragraph"]) for e in cell_paras(cell)).strip()
+
+
+def looks_like_a_stage(first: str, second: str) -> bool:
+    return bool(first) and not second and "\n" not in first and len(first) <= 60 and not _DIGIT.search(first)
+
+
+def split_table_rows(body: list) -> list[dict]:
+    """A heading-less document of tables as sections and parts, one part per row. [] when it does not fit."""
+    tables = [el["table"] for el in body or [] if "table" in el]
+    if not tables or not any((t.get("columns") or 0) >= 2 for t in tables):
+        return []
+    sections: list[dict] = []
+    seen_header = False
+    for t in tables:
+        for row in t.get("tableRows") or []:
+            cells = row.get("tableCells") or []
+            if len(cells) < 2:
+                continue
+            first, second = cell_text(cells[0]), cell_text(cells[1])
+            if not seen_header and first.lower() in ("recipe", "step", "process"):
+                seen_header = True                      # the table's own column headings
+                continue
+            if looks_like_a_stage(first, second):
+                sections.append({"title": first, "heading_id": "", "intro": [], "parts": []})
+                continue
+            if not first and not second:
+                continue
+            if not sections:
+                sections.append({"title": "Steps", "heading_id": "", "intro": [], "parts": []})
+            title = first.splitlines()[0].strip() if first else "Step"
+            rest = cell_paras(cells[0])[1:] if first.count("\n") else []
+            note = cell_paras(cells[1])
+            sections[-1]["parts"].append({"title": title[:80], "heading_id": "",
+                                          "content": rest + ([NOTES_HEAD] + note if note else [])})
+    return [s for s in sections if s["parts"]]
+
+
+NOTES_HEAD = {"paragraph": {"elements": [{"textRun": {"content": "Notes", "textStyle": {"bold": True}}}],
+                            "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}
+
+
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
@@ -315,7 +371,7 @@ def convert(doc: dict, images: dict[str, str] | None = None, was: dict | None = 
     old = {k: v for k, v in (was or {}).items() if isinstance(v, dict)}
 
     doc_id = str(doc.get("documentId") or "")
-    raw = split(body)
+    raw = split(body) or split_table_rows(body)
     if not raw and body:
         # A document with no headings at all: one run sheet in a couple of tables, say. Its text is still
         # worth reading, so it becomes a single part under the document's own name rather than nothing

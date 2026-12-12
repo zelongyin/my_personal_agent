@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ r.name }} · CDB · {{ agent_name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}chips.css"><meta name="pa-keep" content="{{ sig }}">{% endblock %}
+{% from "_steps.html" import step_icon %}
 {% block body %}
 <nav class="ch-crumb"><a class="up" href="{{ root }}chips.html">‹ CDB</a>{% if cdb %}<a class="ch-open" href="{{ cdb }}/entry/{{ r.id }}" target="_blank" rel="noopener">Open in cdb ↗</a>{% endif %}</nav>
 <h1 class="ch-title">{{ r.name }}</h1>
@@ -16,7 +17,7 @@
   <li class="ch-st {{ s.kind }} {{ s.status }}">
     <details{% if loop.index <= 3 or s.status in ('planned', 'started') %} open{% endif %}>
       <summary>
-        <i class="ch-ic" aria-hidden="true">{% if s.kind == 'char' %}<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>{% else %}<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>{% endif %}</i>
+        {{ step_icon(s.type, s.kind) }}
         <span class="ch-sh"><b>{{ s.title }}{% if s.status == 'started' %}<em class="ch-badge on">in progress</em>{% elif s.status == 'planned' %}<em class="ch-badge">planned</em>{% endif %}</b>
           <small>{{ 'Measurement' if s.kind == 'char' else 'Process' }}{% if s.time %} · {{ s.time }}{% endif %}{% for f in s.fields if f[0] == 'tool' %} · {{ f[1] }}{% endfor %}</small></span>
       </summary>
