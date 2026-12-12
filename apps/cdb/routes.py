@@ -131,7 +131,12 @@ def cdb_form(project: str = "", login: str = Depends(owner_login)):
     fields, the tool and location names, its saved templates, and recent steps to start from."""
     http, base = _cdb()
     try:
-        return api.form_vocab(http, base, project)
+        out = api.form_vocab(http, base, project)
+        snap = snapshot()                           # the chips to pick from, from the last read, not a new one
+        out["nodes"] = sorted(({"id": str(n.get("id")), "name": str(n.get("name") or n.get("id"))}
+                               for n in snap.get("nodes") or [] if n.get("id")),
+                              key=lambda n: n["name"].lower())
+        return out
     except Exception as e:  # noqa: BLE001 - a lab mate's service being down is not a house error
         raise HTTPException(502, f"cdb did not answer: {type(e).__name__}") from e
     finally:

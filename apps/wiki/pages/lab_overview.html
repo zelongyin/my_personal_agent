@@ -255,5 +255,8 @@
   }).catch(function () { fail("lx-sop"); });
 })();
 </script>
+{# the chip database's own "+" widget, which builds itself from /api/cdb/form (owner, 2026-12-11).
+   One script tag: this page imports none of that piece's code. #}
+<script src="{{ root }}cdbadd.js" defer></script>
 {% endblock %}
 {% block footer %}Lab overview · read from the Lab's own pages · built {{ built_at }}{% endblock %}

@@ -5,15 +5,101 @@
 (function () {
   "use strict";
   var root = document.body.dataset.root || "";
-  var btn = document.getElementById("ch-add"), dlg = document.getElementById("ch-form");
-  if (!btn || !dlg) return;
-  var node = document.getElementById("ch-node"), kind = document.getElementById("ch-kind"),
-      tpl = document.getElementById("ch-tpl"), type = document.getElementById("ch-type"),
-      date = document.getElementById("ch-date"), rows = document.getElementById("ch-fields"),
-      notes = document.getElementById("ch-notes"), planned = document.getElementById("ch-planned"),
-      say = document.getElementById("ch-say"), save = document.getElementById("ch-save"),
-      more = document.getElementById("ch-more"), cat = document.getElementById("ch-cat");
-  var vocab = {}, starts = [], key = "";
+  var me = document.currentScript || document.querySelector('script[src$="cdbadd.js"]');
+  var here = { id: (me && me.dataset.node) || "", name: (me && me.dataset.name) || "" };
+
+  /* The button and the form are built here rather than rendered into a page, so any Lab page can offer the
+     "+" by loading this one file (owner, 2026-12-11: "can you make '+' available in overview too?"). The
+     form needs script to work at all, so there is nothing to lose by not rendering it server-side. */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function label(text, control) {
+    var l = el("label", "ch-fl");
+    l.appendChild(document.createTextNode(text));
+    l.appendChild(control);
+    return l;
+  }
+  function sel(id, options) {
+    var s = el("select");
+    s.id = id;
+    (options || []).forEach(function (o) {
+      var x = el("option", null, o[1]);
+      x.value = o[0];
+      s.appendChild(x);
+    });
+    return s;
+  }
+
+  if (!document.querySelector('link[data-cdbadd]')) {     // the widget brings its own styles
+    var css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = root + "cdbadd.css";
+    css.setAttribute("data-cdbadd", "1");
+    document.head.appendChild(css);
+  }
+
+  var btn = el("button", "ch-add");
+  btn.type = "button";
+  btn.setAttribute("aria-haspopup", "dialog");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  btn.appendChild(el("span", "vh", "Add a fab entry"));
+
+  var dlg = el("dialog", "ch-dlg");
+  dlg.setAttribute("aria-label", "Add a fab entry");
+  var form = el("form");
+  form.method = "dialog";
+  var top = el("div", "ch-dlg-top");
+  top.appendChild(el("b", null, "Add an entry"));
+  var xBtn = el("button", null, "\u00d7");
+  xBtn.type = "button";
+  xBtn.setAttribute("aria-label", "Close");
+  top.appendChild(xBtn);
+  form.appendChild(top);
+
+  var node = sel("ch-node", []);
+  node.required = true;
+  var kind = sel("ch-kind", [["edge", "A process step"], ["char", "A measurement"]]);
+  var type = sel("ch-type", [["", "Loading cdb's list\u2026"]]);
+  type.required = true;
+  var tpl = sel("ch-tpl", [["", "Blank"]]);
+  var date = el("input");
+  date.type = "date";
+  var rows = el("div", "ch-fields");
+  var cat = el("datalist");
+  cat.id = "ch-cat";
+  var more = el("button", "ch-more", "+ another field");
+  more.type = "button";
+  more.hidden = true;
+  var notes = el("textarea");
+  notes.rows = 2;
+  var plannedBox = el("input");
+  plannedBox.type = "checkbox";
+  var planned = el("label", "ch-ck");
+  planned.appendChild(plannedBox);
+  planned.appendChild(document.createTextNode(" Planned, not done yet"));
+  var say = el("p", "ch-say");
+  say.setAttribute("role", "status");
+  var go = el("div", "ch-dlg-go");
+  var cancel = el("button", null, "Cancel");
+  cancel.type = "button";
+  var save = el("button", "go", "Save to cdb");
+  save.type = "button";
+  go.appendChild(cancel);
+  go.appendChild(save);
+
+  [label("Chip", node), label("What", kind), label("Operation", type), label("Start from a past one", tpl),
+   label("Date", date), rows, cat, more, label("Notes", notes), planned, say, go,
+   el("p", "ch-fine", "Saved entries wait in cdb's own review queue until you approve them there.")]
+    .forEach(function (x) { form.appendChild(x); });
+  dlg.appendChild(form);
+  document.body.appendChild(btn);
+  document.body.appendChild(dlg);
+
+  var vocab = {}, starts = [], key = "", nodesLoaded = false;
 
   function newKey() {
     var a = new Uint8Array(16);
@@ -139,6 +225,19 @@
           o.value = n;
           cat.appendChild(o);
         });
+        if (!nodesLoaded) {
+          nodesLoaded = true;
+          node.textContent = "";
+          (j.nodes || []).forEach(function (n) {
+            var o = document.createElement("option");
+            o.value = n.id;
+            o.textContent = n.name;
+            o.dataset.name = n.name;
+            if (n.id === here.id) o.selected = true;
+            node.appendChild(o);
+          });
+          if (!node.options.length) note("cdb listed no chips.", true);
+        }
         fillType();
         fillStarts();
       })
@@ -160,14 +259,13 @@
       date.value = n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2);
     }
     if (!tpl.dataset.loaded) { tpl.dataset.loaded = "1"; loadVocab(); }
-    if (btn.dataset.node && node.value !== btn.dataset.node) node.value = btn.dataset.node;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
   });
   function shut() { if (dlg.open) dlg.close(); }
-  document.getElementById("ch-x").addEventListener("click", shut);
-  document.getElementById("ch-cancel").addEventListener("click", shut);
+  xBtn.addEventListener("click", shut);
+  cancel.addEventListener("click", shut);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) shut(); });
-  document.getElementById("ch-more").addEventListener("click", function () { field("", ""); });
+  more.addEventListener("click", function () { field("", ""); });
   tpl.addEventListener("change", function () { fillFrom(tpl.value === "" ? null : starts[Number(tpl.value)]); });
   kind.addEventListener("change", function () { fillType(); fillStarts(); });
   type.addEventListener("change", function () { layFields(null); fillStarts(); });
@@ -192,7 +290,7 @@
         key: key, kind: kind.value, node: node.value, node_name: (opt && opt.dataset.name) || "",
         type: type.value, date: date.value || "", fields: fields, notes: notes.value || "",
         template: (function (p) { return p && p.what === "tpl" ? p.t.id || "" : ""; })(tpl.value === "" ? null : starts[Number(tpl.value)]),
-        planned: !!planned.checked
+        planned: !!plannedBox.checked
       })
     }).then(function (r) {
       return r.json().then(function (j) { return { ok: r.ok, j: j }; });

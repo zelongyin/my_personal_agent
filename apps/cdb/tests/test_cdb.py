@@ -218,3 +218,12 @@ def test_the_form_offers_cdb_s_own_lists_and_invents_none(cdb):
 def test_the_save_route_is_not_on_the_public_entrance():
     from core.web import public
     assert ("POST", "/api/cdb/entry") not in public.WRITES
+
+
+def test_the_form_route_also_says_which_chips_can_be_picked(cdb, monkeypatch):
+    """From our own last read, so opening the form costs a lab mate's server nothing extra."""
+    c, _, _ = cdb
+    monkeypatch.setattr(R, "snapshot", lambda *a, **k: {"nodes": [
+        {"id": "n-bbb222", "name": "PIECE.1"}, {"id": "n-aaa111", "name": "MERLIN07"}, {"name": "no id"}]})
+    out = R.cdb_form(login="o")
+    assert [n["name"] for n in out["nodes"]] == ["MERLIN07", "PIECE.1"]   # by name, and the id-less one dropped

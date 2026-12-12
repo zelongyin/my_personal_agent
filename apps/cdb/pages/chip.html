@@ -28,7 +28,7 @@
   </li>
 {% endfor %}
 </ol>
-{% include "_add.html" %}
+<script src="{{ root }}cdbadd.js" data-node="{{ r.id }}" data-name="{{ r.name }}" defer></script>
 {% endblock %}
 {% block footer %}Private. Read from the lab's chip database; change it in cdb itself.
 {% endblock %}
