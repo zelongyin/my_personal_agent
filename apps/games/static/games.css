@@ -97,36 +97,70 @@ html.g-open,html.g-open body{overflow:hidden}
 .bo-bottle{flex:0 0 auto;width:var(--bo-w,2.9rem);height:var(--bo-h,8rem);padding:0;border:0;cursor:pointer;
   background:none;-webkit-tap-highlight-color:transparent;position:relative;
   transition:transform .16s ease}
-/* the glass */
+/* The glass, drawn as a cylinder: the light runs down the left, the shade down the right, the mouth is an
+   open ellipse and the base is a dish. Everything here is one element and two pseudo-elements, so a board
+   of fourteen bottles still redraws in a frame. */
 .bo-glass{position:relative;display:block;width:100%;height:100%;overflow:hidden;
-  border-radius:.42em .42em 1.15em 1.15em / .3em .3em .9em .9em;
-  background:linear-gradient(100deg,
-    color-mix(in oklab,var(--fg) 10%,transparent) 0 6%,
-    color-mix(in oklab,var(--fg) 3%,transparent) 14% 86%,
-    color-mix(in oklab,var(--fg) 9%,transparent) 94% 100%);
-  box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--fg) 26%,transparent),
-             inset 0 -.5rem .9rem -.5rem color-mix(in oklab,var(--fg) 22%,transparent),
-             0 .35rem .5rem -.3rem color-mix(in oklab,var(--fg) 28%,transparent)}
-/* the rim, and the glint down the left */
-.bo-glass::before{content:"";position:absolute;left:0;right:0;top:0;height:.34rem;z-index:3;pointer-events:none;
-  border-radius:.4em .4em 0 0;background:color-mix(in oklab,var(--fg) 16%,transparent)}
-.bo-glass::after{content:"";position:absolute;top:.5rem;bottom:.9rem;left:14%;width:11%;z-index:3;
-  pointer-events:none;border-radius:999px;
-  background:linear-gradient(180deg,color-mix(in oklab,#fff 70%,transparent),transparent 70%)}
-/* one unit of liquid */
-.bo-unit{position:absolute;left:0;right:0;display:block;
+  border-radius:46% 46% 44% 44% / 7% 7% 17% 17%;
+  background:linear-gradient(90deg,
+    color-mix(in oklab,var(--fg) 15%,transparent) 0 3%,
+    color-mix(in oklab,var(--fg) 5%,transparent) 13%,
+    color-mix(in oklab,#fff 42%,transparent) 30%,
+    color-mix(in oklab,var(--fg) 2%,transparent) 50%,
+    color-mix(in oklab,var(--fg) 6%,transparent) 74%,
+    color-mix(in oklab,var(--fg) 18%,transparent) 100%);
+  box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--fg) 20%,transparent),
+             inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
+             inset 0 -.55rem .8rem -.45rem color-mix(in oklab,var(--fg) 30%,transparent)}
+/* the mouth: an ellipse you look into, dark inside, bright on its near edge */
+.bo-glass::before{content:"";position:absolute;left:4%;right:4%;top:1px;height:calc(var(--bo-w,2.9rem)*.28);z-index:4;
+  pointer-events:none;border-radius:50%;
+  background:linear-gradient(180deg,color-mix(in oklab,var(--fg) 30%,transparent),
+                                    color-mix(in oklab,var(--fg) 8%,transparent));
+  box-shadow:0 .055rem 0 color-mix(in oklab,#fff 60%,transparent)}
+/* the length of light down the glass, over whatever is behind it */
+.bo-glass::after{content:"";position:absolute;top:7%;bottom:11%;left:13%;width:14%;z-index:3;
+  pointer-events:none;border-radius:50%;
+  background:linear-gradient(180deg,color-mix(in oklab,#fff 60%,transparent),
+                                    color-mix(in oklab,#fff 12%,transparent) 50%,transparent);
+  filter:blur(1px)}
+/* One unit of liquid. Its colour is `color`, so each part can be mixed from it: the band itself, the lighter
+   surface on top of the topmost one, and the line where two colours meet. */
+.bo-unit{position:absolute;left:0;right:0;display:block;background-color:currentColor;
   background-image:linear-gradient(90deg,
-    color-mix(in oklab,#fff 26%,transparent) 0 14%, transparent 30% 72%,
-    color-mix(in oklab,#000 24%,transparent) 88% 100%)}
-.bo-unit.top{border-top-left-radius:50% 22%;border-top-right-radius:50% 22%;
-  box-shadow:inset 0 .22rem .3rem -.18rem color-mix(in oklab,#fff 45%,transparent)}
-.bo-unit.foot{border-bottom-left-radius:45% 30%;border-bottom-right-radius:45% 30%}
+    color-mix(in oklab,#000 34%,transparent) 0 2%,
+    color-mix(in oklab,#000 15%,transparent) 12%,
+    color-mix(in oklab,#fff 34%,transparent) 30%,
+    color-mix(in oklab,#fff 8%,transparent) 46%,
+    color-mix(in oklab,#000 6%,transparent) 64%,
+    color-mix(in oklab,#000 24%,transparent) 90%,
+    color-mix(in oklab,#000 38%,transparent) 100%)}
+/* where this band meets the one under it */
+.bo-unit::before{content:"";position:absolute;left:0;right:0;top:0;height:.18rem;
+  background:linear-gradient(180deg,color-mix(in oklab,#000 26%,transparent),transparent)}
+/* the surface of the liquid, seen as an ellipse from above: it straddles the line, so the near edge rises
+   above it and the far edge sits below, which is what tells the eye the bottle is round */
+.bo-unit.top::after{content:"";position:absolute;left:0;right:0;height:calc(var(--bo-w,2.9rem)*.3);
+  top:calc(var(--bo-w,2.9rem)*-.15);border-radius:50%;
+  background:radial-gradient(60% 150% at 34% 30%,
+      color-mix(in oklab,currentColor 56%,#fff),
+      color-mix(in oklab,currentColor 86%,#fff) 60%,
+      color-mix(in oklab,currentColor 80%,#000) 100%);
+  box-shadow:0 .06rem .14rem color-mix(in oklab,#000 26%,transparent)}
+.bo-unit.top::before{display:none}
+.bo-unit.foot{border-radius:0 0 44% 44% / 0 0 20% 20%}
+/* what the bottle stands on. ::before, so it is painted under the glass rather than over it. */
+.bo-bottle::before{content:"";position:absolute;left:7%;right:7%;bottom:-.26rem;height:.4rem;
+  border-radius:50%;background:color-mix(in oklab,var(--fg) 28%,transparent);filter:blur(2.5px)}
 /* picked up */
-.bo-bottle.held{transform:translateY(-.85rem) rotate(-7deg)}
+.bo-bottle.held{transform:translateY(-.9rem) rotate(-6deg)}
 .bo-bottle.held .bo-glass{box-shadow:inset 0 0 0 1.5px var(--accent),
-  0 .6rem .7rem -.3rem color-mix(in oklab,var(--fg) 34%,transparent)}
+  inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
+  0 .7rem .8rem -.35rem color-mix(in oklab,var(--fg) 34%,transparent)}
+.bo-bottle.held::before{filter:blur(4px);opacity:.6}
 .bo-bottle.done .bo-glass{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ok,#1a7f4b) 70%,transparent),
-  0 .35rem .5rem -.3rem color-mix(in oklab,var(--fg) 28%,transparent)}
+  inset -.22rem 0 .5rem -.26rem color-mix(in oklab,#fff 55%,transparent),
+  inset 0 -.55rem .8rem -.45rem color-mix(in oklab,var(--fg) 30%,transparent)}
 .bo-bottle:disabled{cursor:default}
 .bo-say{min-height:1.2rem;margin:.2rem 0 0}
 .bo-won .bo-bottle{animation:bo-cheer .6s ease}
@@ -135,11 +169,11 @@ html.g-open,html.g-open body{overflow:hidden}
   .bo-won .bo-bottle{animation:none}
   .bo-bottle{transition:none}
 }
-.c-amber{background:#c24a18}.c-rose{background:#c0537a}.c-teal{background:#0f8a5f}.c-violet{background:#6250d6}
-.c-lime{background:#55611a}.c-sky{background:#2a78d6}.c-coral{background:#cf3433}.c-plum{background:#7a452c}
-.c-moss{background:#008300}.c-slate{background:#3f4a57}
+.c-amber{color:#c24a18}.c-rose{color:#c0537a}.c-teal{color:#0f8a5f}.c-violet{color:#6250d6}
+.c-lime{color:#55611a}.c-sky{color:#2a78d6}.c-coral{color:#cf3433}.c-plum{color:#7a452c}
+.c-moss{color:#008300}.c-slate{color:#3f4a57}
 @media (prefers-color-scheme: dark){
-  .c-amber{background:#d95926}.c-rose{background:#d55181}.c-teal{background:#199e70}.c-violet{background:#9085e9}
-  .c-lime{background:#b4c267}.c-sky{background:#3987e5}.c-coral{background:#e66767}.c-plum{background:#d79c7e}
-  .c-moss{background:#36b036}.c-slate{background:#a9b6c6}
+  .c-amber{color:#d95926}.c-rose{color:#d55181}.c-teal{color:#199e70}.c-violet{color:#9085e9}
+  .c-lime{color:#b4c267}.c-sky{color:#3987e5}.c-coral{color:#e66767}.c-plum{color:#d79c7e}
+  .c-moss{color:#36b036}.c-slate{color:#a9b6c6}
 }

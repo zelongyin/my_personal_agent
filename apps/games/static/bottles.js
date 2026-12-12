@@ -3,8 +3,8 @@
 //
 // A bottle is an array of colour names, bottom first, at most `depth` long. Pouring moves the whole run of
 // one colour from the top of one bottle onto an empty bottle or onto the same colour, as far as it fits.
-// Every deal is solvable, because it is made by filling the bottles from a solved state and then pouring
-// backwards: a shuffle of the colours would often not be.
+// Every deal is solvable, and known to be: the bottles are filled at random and then a search finds a way
+// through before the deal is handed over. A deal it cannot solve is thrown away and dealt again.
 (function (global) {
   "use strict";
 
@@ -20,32 +20,107 @@
   }
 
   Game.prototype.deal = function () {
-    var solved = [];
-    for (var i = 0; i < this.colours; i++) {
-      var one = [];
-      for (var j = 0; j < this.depth; j++) one.push(COLOURS[i]);
-      solved.push(one);
+    this.plan = null;
+    for (var attempt = 0; attempt < 40 && !this.plan; attempt++) {
+      this.bottles = this.shuffled();
+      this.plan = this.search(40000);
     }
-    for (var s = 0; s < this.spare; s++) solved.push([]);
-    this.bottles = solved;
-    this.scramble();
     this.moves = [];
     this.past = [];
     return this;
   };
 
-  /* Pour at random from the solved state. Every position reached this way can be poured back, so the deal
-     always has a way out; dealing random colours does not. */
-  Game.prototype.scramble = function () {
-    var tries = this.colours * this.depth * 12;
-    for (var n = 0; n < tries; n++) {
-      var from = Math.floor(this.rand() * this.bottles.length);
-      var to = Math.floor(this.rand() * this.bottles.length);
-      if (from === to) continue;
-      if (!this.bottles[from].length || this.bottles[to].length >= this.depth) continue;
-      this.bottles[to].push(this.bottles[from].pop());    // one unit at a time: it mixes far better
+  /* The shape every bottle-sort deal has: each colour's bottle filled to the brim, the colours jumbled
+     between them, and the spares left empty. */
+  Game.prototype.shuffled = function () {
+    var pool = [], out = [], i, j, swap;
+    for (i = 0; i < this.colours; i++) for (j = 0; j < this.depth; j++) pool.push(COLOURS[i]);
+    for (i = pool.length - 1; i > 0; i--) {
+      j = Math.floor(this.rand() * (i + 1));
+      swap = pool[i]; pool[i] = pool[j]; pool[j] = swap;
     }
-    if (this.won()) this.scramble();                      // a scramble that undid itself is no puzzle
+    for (i = 0; i < this.colours; i++) out.push(pool.slice(i * this.depth, (i + 1) * this.depth));
+    for (i = 0; i < this.spare; i++) out.push([]);
+    return out;
+  };
+
+  /* Find a way through, or say there is none to be found.
+
+     A jumble of colours is not always solvable — a few deals in every hundred are dead on arrival, which is
+     why the deal is checked rather than trusted. This walks the pours depth first, remembering every
+     position it has already stood in (bottles sorted, so two boards that differ only in which bottle is
+     which count as one), and runs from a stack of its own rather than by recursion, because a path can run
+     hundreds of pours deep. It gives up after `cap` positions and the dealer deals again: a puzzle whose
+     way out nobody has seen is not handed over.
+
+     Returns the pours that solve `this.bottles`, in order, or null. */
+  Game.prototype.search = function (cap) {
+    var depth = this.depth, seen = Object.create(null), nodes = 0, i;
+
+    function key(bs) {
+      var k = [];
+      for (var a = 0; a < bs.length; a++) k.push(bs[a].join(","));
+      k.sort();
+      return k.join("|");
+    }
+    function won(bs) {
+      for (var a = 0; a < bs.length; a++) {
+        var b = bs[a];
+        if (!b.length) continue;
+        if (b.length !== depth) return false;
+        for (var c = 1; c < b.length; c++) if (b[c] !== b[0]) return false;
+      }
+      return true;
+    }
+    /* the same rules as canPour, on a plain board */
+    function legal(bs) {
+      var out = [];
+      for (var a = 0; a < bs.length; a++) {
+        var one = bs[a];
+        if (!one.length) continue;
+        var colour = one[one.length - 1], run = 0;
+        for (var r = one.length - 1; r >= 0 && one[r] === colour; r--) run++;
+        for (var b = 0; b < bs.length; b++) {
+          if (b === a || bs[b].length >= depth) continue;
+          if (bs[b].length ? bs[b][bs[b].length - 1] !== colour : run === one.length) continue;
+          out.push([a, b]);
+        }
+      }
+      return out;
+    }
+    function after(bs, mv) {
+      var next = [], a;
+      for (a = 0; a < bs.length; a++) next.push(bs[a].slice());
+      var from = next[mv[0]], to = next[mv[1]], colour = from[from.length - 1];
+      while (from.length && from[from.length - 1] === colour && to.length < depth) { from.pop(); to.push(colour); }
+      return next;
+    }
+
+    var first = [];
+    for (i = 0; i < this.bottles.length; i++) first.push(this.bottles[i].slice());
+    var stack = [{ bs: first, mv: null, list: legal(first), at: 0 }];
+    seen[key(first)] = 1;
+    while (stack.length) {
+      var head = stack[stack.length - 1];
+      if (won(head.bs)) {
+        var path = [];
+        for (i = 1; i < stack.length; i++) path.push({ from: stack[i].mv[0], to: stack[i].mv[1] });
+        return path;
+      }
+      if (head.at >= head.list.length) { stack.pop(); continue; }
+      var step = head.list[head.at++];
+      var board = after(head.bs, step), mark = key(board);
+      if (seen[mark]) continue;
+      if (++nodes > cap) return null;
+      seen[mark] = 1;
+      stack.push({ bs: board, mv: step, list: legal(board), at: 0 });
+    }
+    return null;
+  };
+
+  /* The pours that solve the deal as it was dealt, in order. The game does not use it; the tests do. */
+  Game.prototype.solution = function () {
+    return (this.plan || []).map(function (m) { return { from: m.from, to: m.to }; });
   };
 
   Game.prototype.top = function (i) {

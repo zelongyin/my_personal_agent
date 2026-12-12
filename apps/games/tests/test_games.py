@@ -178,12 +178,31 @@ ok(w.done(0) && !w.done(2), "a full single-colour bottle is done, an empty one i
 w.bottles = [["a", "a"], ["b"], ["b"]];
 ok(!w.won(), "a colour split across bottles is not won");
 
-// every deal can be solved, because it is poured backwards from a solved state
-for (let i = 0; i < 40; i++) {
-  const d = new Game({ colours: 5, spare: 2, rand });
-  ok(!d.won(), "deal " + i + " is not already solved");
-  ok(!d.stuck(), "deal " + i + " has a legal pour to start from");
-}
+// every deal can be solved, and the dealer knows the way: it keeps the pours it found
+[[3, 2], [5, 2], [8, 2], [10, 2]].forEach(lv => {
+  for (let i = 0; i < 6; i++) {
+    const d = new Game({ colours: lv[0], spare: lv[1], rand });
+    ok(!d.won(), lv[0] + " colours, deal " + i + ": not already solved");
+    ok(!d.stuck(), lv[0] + " colours, deal " + i + ": has a legal pour to start from");
+    const plan = d.solution();
+    ok(plan.length > 0, lv[0] + " colours, deal " + i + ": came with the pours that solve it");
+    plan.forEach((m, k) => ok(d.pour(m.from, m.to) > 0, "pour " + k + " of the solution is legal"));
+    ok(d.won(), lv[0] + " colours, deal " + i + ": the solution sorts it");
+  }
+});
+
+// the search is what makes that true: a jumble with no way out is reported rather than dealt
+const dead = new Game({ colours: 2, spare: 1, rand });
+dead.depth = 2;
+dead.bottles = [["a", "b"], ["b", "a"]];
+eq(dead.search(5000), null, "a board with no way out comes back empty-handed");
+const alive = new Game({ colours: 2, spare: 1, rand });
+alive.depth = 2;
+alive.bottles = [["a", "b"], ["b", "a"], []];
+const way = alive.search(5000);
+ok(way && way.length, "the same board with a spare bottle comes back with the pours");
+way.forEach(m => ok(alive.pour(m.from, m.to) > 0, "and each of them is legal"));
+ok(alive.won(), "and they sort it");
 console.log("ok");
 """
 

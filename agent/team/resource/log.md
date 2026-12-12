@@ -715,3 +715,19 @@ later on has up to 3 rows of bottles."
 **Open** Nothing. Worth keeping: shaping the board by how many bottles there are, not by how much room is
 left, is what makes a phone and a laptop show the same puzzle; a width-only fit put Fiendish in two long
 rows on both.
+
+## 2026-12-12 — the deal was not always solvable; now it is searched before it is dealt
+**Did** The owner hit a Fiendish board with no way out, and they were right: the dealer poured backwards
+from the finished position one unit at a time, which is not the inverse of a pour, so it reached positions
+no pour could have made. Measured with a solver: 2 deals in 60 of Hard and of Fiendish were unsolvable. The
+dealer now fills the bottles the classic way (each colour's bottle full, colours jumbled, spares empty) and
+`search()` finds a way through before the board is handed over; a board it cannot solve in 40,000 positions
+is thrown away. 2 ms a deal, worst of 300 was 49 ms. The pours it found are kept and the tests replay them.
+Also redrew the bottles as lit cylinders — mouth ellipse, rim light, blurred highlight, shaded bands,
+elliptical liquid surface, base dish and a cast shadow; the colour is now `color`, so each part mixes its
+own shade.
+**Why** The owner: "This level seemed like there's no solution at all. Do you know of a better algorithm
+that ensures there's a solution? Can you make it like real 3D bottles… The current preview still looks 2D."
+**Open** Nothing. Worth keeping, and worth not repeating: "every position reached backwards can be poured
+back" sounded like a proof and was not one. A guarantee about a game is cheap to check — a solver over a few
+hundred deals would have caught it the day it was written, which is what the tests now do on every run.

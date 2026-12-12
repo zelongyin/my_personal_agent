@@ -28,22 +28,50 @@ Bottles hold four units of colour. Tap one to pick it up, tap another to pour. A
 one colour from the top, as much as fits, onto the same colour or into an empty bottle. Pouring a bottle that
 is already one colour into an empty one is refused: it changes nothing and only wastes a move.
 
-**Every deal can be solved.** The deal is not a shuffle of the colours, which would often be impossible.
-It starts from the finished position and pours at random, one unit at a time, backwards; every position
-reached that way can be poured back the way it came. A scramble that happens to undo itself is thrown away
-and done again.
+**Every deal can be solved, and the game has seen the way through.** This took two goes to get right, and
+the first was wrong in a way worth writing down.
 
-The model is a plain object with no DOM in it, loadable from Node, so `apps/games/tests` exercises the rules
-directly: the pour rules, the run moving together, undo restoring the bottles exactly, and forty deals each
-checked to be unsolved and to have a legal opening pour.
+The first dealer started from the finished position and poured at random, one unit at a time, backwards, on
+the reasoning that anything reached that way can be poured back. It cannot: a pour moves a whole run of one
+colour onto its own colour or into an empty bottle, and moving single units ignores both halves of that
+rule, so the positions it reached were not ones any pour could have produced. Measured against a solver
+afterwards, **two deals in every sixty of Hard and Fiendish had no solution at all** — which is what the
+owner hit on 12 December.
+
+The dealer now fills the bottles the way the puzzle is meant to look — every colour's bottle full, the
+colours jumbled between them, the spares empty — and then *searches* for a way through before handing it
+over. `search()` walks the pours depth first, remembers every position it has stood in (the bottles sorted,
+so two boards that differ only in which bottle is which count as one), and runs from a stack of its own
+rather than by recursion, because a path can run hundreds of pours deep. A board it cannot solve within
+40,000 positions is thrown away and another dealt. On this machine a Fiendish deal takes 2 ms and the worst
+of three hundred took 49 ms.
+
+The pours it found are kept on the game as `plan`. Nothing in the game uses them; the tests do, and they are
+the real check: six deals at each of the four levels are solved by replaying their own plan, every pour
+having to be legal and the board having to come out sorted. There is also a board with no way out, to see
+the search say so rather than guess.
+
+The model is a plain object with no DOM in it, loadable from Node, so `apps/games/tests` exercises all of
+this directly, along with the pour rules, the run moving together and undo restoring the bottles exactly.
 
 ## The drawing
 
-The bottles are CSS, not canvas: a glass cylinder is one gradient across the width for the light on its left
-and the shade on its right, an inset ring for the thickness of the wall, a `::before` rim and a `::after`
-glint down one side. Each unit of liquid carries the same left-to-right shading, the topmost one a curved
-surface and the bottom one a rounded base, so a column of colour reads as liquid in a tube rather than as
-stacked rectangles. A held bottle lifts and tilts.
+The bottles are CSS, not canvas, and they are drawn as cylinders rather than as coloured boxes (owner, 12
+December: "make it like real 3D bottles"). What does the work is that every part is lit from the same place,
+up and to the left:
+
+- the glass is one gradient across its width — dark edge, bright band at a third across, soft shade to the
+  right — with an inset ring for the thickness of the wall and a second inset for the rim light on the right;
+- the mouth is an open ellipse, dark inside, with a bright near edge;
+- a soft blurred highlight runs the length of the glass, over the liquid;
+- each unit of liquid repeats the same across-the-width shading, so a band curves instead of lying flat,
+  and carries a thin shadow where it meets the band below;
+- the topmost band gets an elliptical surface that straddles the line, rising above it at the front and
+  sitting below at the back, which is what tells the eye the bottle is round;
+- the lowest band is rounded into the dish of the base, and each bottle casts a blurred ellipse of a shadow.
+
+The liquid colour is set as `color`, not `background`, so each of those parts mixes its own shade from it
+with `color-mix`. A held bottle lifts and tilts, and its shadow spreads.
 
 The board's shape comes from how many bottles there are, not from how much room is left: up to six is one
 row, up to ten is two, and more is three, which is what the hardest level looks like. `fit()` sets the bottle
