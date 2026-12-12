@@ -59,3 +59,5 @@
 - The owner's "KATS02 Fabrication" Google Doc is the wafer cdb calls `KATS01_v2` (n-0c1h99), whose own note
   says so: "S128 wafer from Mihir (SLAC) ... KATS01 v2 (KATS02 Fabrication doc), diced into quadrants". A
   search for KATS02 in cdb finds nothing; look for KATS01_v2 and its quadrants A to D.
+- A sort puzzle must be dealt by pouring backwards from the finished position, never by shuffling: a shuffle
+  is often unsolvable. `apps/games/static/bottles.js` does it that way and the tests check forty deals.

@@ -687,3 +687,15 @@ while (into cdb)".
 in December for the wafer, quad C or quad D, whose newest entries are 24 November. Quad B is current to Dec 5
 and quad A to Dec 3. I did not write any of it into cdb: doc-to-cdb is the lossy direction and the deferred
 half of the plan, and it is their lab mate's database.
+
+## 2026-12-12 — bottle sort, and a chooser on the Games page
+**Did** Wrote the bottle-sort puzzle the owner asked for and put a chooser above it, so Games now offers it
+or Minesweeper and remembers which on the device. Both games are on the one page, so switching needs no
+rebuild and no network. Four sizes, undo, and an extra bottle twice at most. Design note at
+`wiki/notes/games.md`, declared in the module file, which also clears the piece's only standard warning.
+**Why** The owner sent a screenshot of a bottle-sort game: "can you write this little game for me? Put in
+game section and let me choose from."
+**Open** Nothing. Worth keeping: the deal is poured backwards from the finished position rather than
+shuffled, because a shuffle of the colours is often unsolvable. The liquids use the house's chart hues, so
+they are already measured in both schemes; but colour is the whole puzzle here and nothing stands in for it,
+which the note says plainly.
