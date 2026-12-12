@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Games · {{ agent_name }}{% endblock %}
 {% block body %}
-<h1 id="g-title">Minesweeper</h1>
-{# which game is showing: the choice is kept on this device, like every other choice here #}
-<nav class="g-pick" id="g-pick" aria-label="Game">
-  <button type="button" data-game="minesweeper" aria-pressed="true">Minesweeper</button>
-  <button type="button" data-game="bottles" aria-pressed="false">Bottle sort</button>
+<h1>Games</h1>
+<p class="sub">Pick one. It opens over the page; close it with the × to come back.</p>
+<nav class="g-cards" id="g-cards" aria-label="Games">
+  <button type="button" data-game="minesweeper"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="6"/><path d="M12 7.5V4M12 4h3"/><path d="m7.2 8.7-2-2M18.4 9.1l1.8-1.8"/><path d="M9.6 11.4a3.4 3.4 0 0 1 2.4-1"/></svg><span>Minesweeper</span></button>
+  <button type="button" data-game="bottles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h3v3.5l1.6 2.6a3 3 0 0 1 .4 1.5V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-8.4a3 3 0 0 1 .4-1.5L8.5 6.5z"/><path d="M6.5 14h7"/><path d="M17 8h4v11a2 2 0 0 1-2 2 2 2 0 0 1-2-2z"/><path d="M17 15h4"/></svg><span>Bottle sort</span></button>
 </nav>
-<div class="g-one" data-game="minesweeper">
+
+<dialog class="g-box" id="g-box" aria-label="Game">
+  <button type="button" class="g-close" id="g-close" aria-label="Close the game">&#215;</button>
+  <div class="g-in">
+<div class="g-one" data-game="minesweeper" hidden>
+<h2 class="g-h">Minesweeper</h2>
 <p class="sub">Tap to open, hold to flag.</p>
 <section class="ms" id="minesweeper" data-noswipe data-defaults='{{ ms_defaults }}'>
   <div class="ms-bar">
@@ -47,14 +52,15 @@
 </div>
 
 <div class="g-one" data-game="bottles" hidden>
+<h2 class="g-h">Bottle sort</h2>
 <p class="sub">Pour until every bottle holds one colour.</p>
 <section class="bo" id="bottles" data-noswipe data-defaults='{{ bo_defaults }}'>
   <div class="bo-bar">
     <select id="bo-level" aria-label="Difficulty">
       <option value="easy">Easy · 3 colours</option>
       <option value="normal">Normal · 5</option>
-      <option value="hard">Hard · 7</option>
-      <option value="fiendish">Fiendish · 9, one spare</option>
+      <option value="hard">Hard · 8</option>
+      <option value="fiendish">Fiendish · 10</option>
     </select>
     <span class="bo-stat">pours <b id="bo-moves">0</b></span>
     <button type="button" id="bo-undo" title="Undo the last pour">Undo</button>
@@ -66,6 +72,8 @@
 </section>
 <p class="stats">Tap a bottle to pick it up, then tap another to pour. It pours onto the same colour, or into an empty bottle, as much as fits. Every deal can be solved: they are made by pouring a finished set backwards.</p>
 </div>
+  </div>
+</dialog>
 {% endblock %}
 {% block footer %}Runs in your browser; your choices are kept on this device · built {{ built_at }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ root }}games.css">{% endblock %}

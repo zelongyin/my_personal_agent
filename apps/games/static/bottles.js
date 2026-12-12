@@ -145,7 +145,7 @@
     var game = null, held = null, added = 0;
 
     var LEVELS = { easy: { colours: 3, spare: 2 }, normal: { colours: 5, spare: 2 },
-                   hard: { colours: 7, spare: 2 }, fiendish: { colours: 9, spare: 1 } };
+                   hard: { colours: 8, spare: 2 }, fiendish: { colours: 10, spare: 2 } };
 
     function start() {
       var l = LEVELS[level.value] || LEVELS.normal;
@@ -157,7 +157,32 @@
 
     function tell(t) { say.textContent = t || ""; }
 
+    /* How the board is laid out: an easy level is one row, and the harder ones stack up to three, which is
+       what the owner asked for (2026-12-12). The rows are chosen by how many bottles there are, not by how
+       much room is left, so a wide screen gets the same shape as a phone instead of one long line. If the
+       bottles would come out too thin to tap at that shape, another row is taken, three at most. */
+    function fit(n) {
+      var wide = board.clientWidth || 340;
+      var want = n <= 6 ? 1 : n <= 10 ? 2 : 3;
+      for (var rows = want; rows <= 3; rows++) {
+        var per = Math.ceil(n / rows);
+        var gap = rows === 1 ? 8.8 : 7.2;                 // px between bottles, tighter once it wraps
+        var w = (wide - (per - 1) * gap) / per;
+        if (w >= 24 || rows === 3) {
+          w = Math.max(18, Math.min(46, Math.floor(w)));
+          board.style.setProperty("--bo-w", w + "px");
+          board.style.setProperty("--bo-gap", gap + "px");
+          board.style.setProperty("--bo-h", (rows === 1 ? 128 : rows === 2 ? 112 : 96) + "px");
+          // the board is held to one row's width, so the bottles wrap where they are meant to and every
+          // row, the short last one included, stays centred
+          board.style.setProperty("--bo-max", Math.ceil(per * w + (per - 1) * gap + 8) + "px");
+          return;
+        }
+      }
+    }
+
     function draw() {
+      fit(game.bottles.length);
       board.textContent = "";
       el.classList.toggle("bo-won", game.won());
       game.bottles.forEach(function (b, i) {
@@ -169,7 +194,8 @@
         glass.className = "bo-glass";
         b.forEach(function (c, k) {
           var unit = document.createElement("span");
-          unit.className = "bo-unit c-" + c;
+          // the topmost slice gets the curved surface, the bottom one the rounded base
+          unit.className = "bo-unit c-" + c + (k === b.length - 1 ? " top" : "") + (k === 0 ? " foot" : "");
           unit.style.height = (100 / game.depth) + "%";
           unit.style.bottom = (k * 100 / game.depth) + "%";
           glass.appendChild(unit);
@@ -212,6 +238,7 @@
       }
     }
 
+    window.addEventListener("resize", function () { if (game) draw(); });
     level.value = pick("level", "normal");
     level.addEventListener("change", function () { keep("level", level.value); start(); });
     undoB.addEventListener("click", function () { if (game.undo()) { held = null; tell(""); draw(); } });

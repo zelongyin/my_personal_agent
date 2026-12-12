@@ -699,3 +699,19 @@ game section and let me choose from."
 shuffled, because a shuffle of the colours is often unsolvable. The liquids use the house's chart hues, so
 they are already measured in both schemes; but colour is the whole puzzle here and nothing stands in for it,
 which the note says plainly.
+
+## 2026-12-12 — the games open in a box, and the bottles are drawn in glass
+**Did** Games is now a shelf: a row of icon cards, and the chosen game opens in a `<dialog>` over the page
+through `showModal()`, which the browser holds so a drag across a board cannot scroll or swipe the page.
+Small × top right, well above the board; Escape and the backdrop close it too. Opening the box fires a
+`resize`, because a board inside a shut dialog measures no width. Redrew the bottles in CSS glass: a
+gradient across the cylinder, an inset wall, a rim, a glint, shaded liquid with a curved surface and a
+rounded base, and a tilt when held. The board's shape now comes from the count — six is one row, ten is two,
+more is three — and the board is held to one row's width so every row stays centred.
+**Why** The owner: "different buttons with icons that I can choose a game… an immersive pop out box…
+prevents sliding or switching pages… close button on the top right (don't make the button too big, and make
+it further from the game region)… make the bottle sort game 3D and more arts & polished? The harder levels
+later on has up to 3 rows of bottles."
+**Open** Nothing. Worth keeping: shaping the board by how many bottles there are, not by how much room is
+left, is what makes a phone and a laptop show the same puzzle; a width-only fit put Fiendish in two long
+rows on both.

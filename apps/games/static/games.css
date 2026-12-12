@@ -57,43 +57,84 @@
 .ms[data-mine=star] .ms-cell.mine,.ms[data-mine=skull] .ms-cell.mine,.ms[data-mine=atom] .ms-cell.mine{font-size:calc(var(--cell)*.95);line-height:1;font-weight:400}
 
 /* ---- choosing a game ---- */
-.g-pick{display:flex;gap:.4rem;margin:.1rem 0 .6rem}
-.g-pick button{min-height:var(--tap);padding:.4rem .8rem;font:600 .875rem/1 var(--ui);color:var(--fg);
-  background:var(--card);border:1px solid var(--line);border-radius:.7rem;cursor:pointer}
-.g-pick button.on{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.g-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem;margin:.6rem 0}
+.g-cards button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;
+  min-height:7rem;padding:1rem .6rem;cursor:pointer;font:600 .9375rem/1.2 var(--ui);color:var(--fg);
+  background:var(--card);border:1px solid var(--line);border-radius:1rem}
+.g-cards button:active{transform:scale(.985);background:color-mix(in oklab,var(--fg) 5%,var(--card))}
+.g-cards svg{width:2.4rem;height:2.4rem;fill:none;stroke:var(--accent);stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* the game, over the page. The house stops a page swipe while any dialog is open, so a drag on the board
+   never turns the tab. The × is small and set apart from the board, so it is not tapped by mistake. */
+.g-box{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;
+  color:var(--fg);background:var(--bg)}
+.g-box::backdrop{background:var(--bg)}
+.g-in{height:100dvh;overflow-y:auto;padding:3.4rem 1rem calc(1.5rem + env(safe-area-inset-bottom,0px));
+  -webkit-overflow-scrolling:touch}
+.g-close{position:fixed;top:calc(.5rem + env(safe-area-inset-top,0px));right:.6rem;z-index:2;
+  width:2.1rem;height:2.1rem;padding:0;font:400 1.3rem/1 var(--ui);cursor:pointer;
+  color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:50%}
+.g-close:active{color:var(--fg);background:color-mix(in oklab,var(--fg) 8%,var(--card))}
+.g-h{margin:.2rem 0 .1rem;font:700 1.35rem/1.2 var(--font)}
 .g-one[hidden]{display:none}
+html.g-open,html.g-open body{overflow:hidden}
 
 /* ---- bottle sort ----
-   A bottle is a glass with the liquid stacked inside it; each unit is a slice positioned from the bottom, so
-   pouring is just a redraw. The colours are the house's own chart hues, which are already checked against
-   every style in both schemes. */
+   The glass is drawn rather than photographed: a rounded tube with a lighter rim, a highlight down the left
+   and a soft shadow under it. Each liquid unit is a slice with a curved meniscus on the topmost one, a
+   lighter band down its left and a darker one down its right, which is what reads as round. Up to three rows
+   on the hardest levels, so the bottles shrink to fit rather than running off the page. */
 .bo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.2rem 0 .5rem}
 .bo-bar select,.bo-bar button{min-height:var(--tap);padding:.35rem .7rem;font:600 .8125rem/1 var(--ui);
   color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:.6rem;cursor:pointer}
 .bo-bar button:disabled{opacity:.45;cursor:default}
 .bo-stat{font:500 .8125rem/1 var(--ui);color:var(--muted)}
 .bo-stat b{color:var(--fg);font-variant-numeric:tabular-nums}
-/* the bottles share the width they have, so a normal game is one row on a phone and only a fiendish one
-   with extra bottles wraps */
-.bo-board{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:.4rem;
-  min-height:9rem;padding:.6rem .1rem}
-.bo-bottle{flex:0 1 auto;width:clamp(1.7rem, 10vw, 2.9rem);height:8rem;padding:0;background:none;border:0;
-  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bo-board{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;
+  gap:var(--bo-gap,1.1rem) var(--bo-gap,.55rem);min-height:9rem;padding:1rem .2rem .4rem;
+  max-width:var(--bo-max,none);margin-inline:auto;perspective:900px}
+.bo-bottle{flex:0 0 auto;width:var(--bo-w,2.9rem);height:var(--bo-h,8rem);padding:0;border:0;cursor:pointer;
+  background:none;-webkit-tap-highlight-color:transparent;position:relative;
+  transition:transform .16s ease}
+/* the glass */
 .bo-glass{position:relative;display:block;width:100%;height:100%;overflow:hidden;
-  border:2px solid color-mix(in oklab,var(--fg) 30%,transparent);
-  border-top-left-radius:.5rem;border-top-right-radius:.5rem;
-  border-bottom-left-radius:1.2rem;border-bottom-right-radius:1.2rem;
-  background:color-mix(in oklab,var(--fg) 4%,transparent)}
-.bo-unit{position:absolute;left:0;right:0;display:block}
-.bo-bottle.held{transform:translateY(-.5rem)}
-.bo-bottle.held .bo-glass{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--accent) 35%,transparent)}
-.bo-bottle.done .bo-glass{border-color:color-mix(in oklab,var(--ok,#1a7f4b) 60%,transparent)}
+  border-radius:.42em .42em 1.15em 1.15em / .3em .3em .9em .9em;
+  background:linear-gradient(100deg,
+    color-mix(in oklab,var(--fg) 10%,transparent) 0 6%,
+    color-mix(in oklab,var(--fg) 3%,transparent) 14% 86%,
+    color-mix(in oklab,var(--fg) 9%,transparent) 94% 100%);
+  box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--fg) 26%,transparent),
+             inset 0 -.5rem .9rem -.5rem color-mix(in oklab,var(--fg) 22%,transparent),
+             0 .35rem .5rem -.3rem color-mix(in oklab,var(--fg) 28%,transparent)}
+/* the rim, and the glint down the left */
+.bo-glass::before{content:"";position:absolute;left:0;right:0;top:0;height:.34rem;z-index:3;pointer-events:none;
+  border-radius:.4em .4em 0 0;background:color-mix(in oklab,var(--fg) 16%,transparent)}
+.bo-glass::after{content:"";position:absolute;top:.5rem;bottom:.9rem;left:14%;width:11%;z-index:3;
+  pointer-events:none;border-radius:999px;
+  background:linear-gradient(180deg,color-mix(in oklab,#fff 70%,transparent),transparent 70%)}
+/* one unit of liquid */
+.bo-unit{position:absolute;left:0;right:0;display:block;
+  background-image:linear-gradient(90deg,
+    color-mix(in oklab,#fff 26%,transparent) 0 14%, transparent 30% 72%,
+    color-mix(in oklab,#000 24%,transparent) 88% 100%)}
+.bo-unit.top{border-top-left-radius:50% 22%;border-top-right-radius:50% 22%;
+  box-shadow:inset 0 .22rem .3rem -.18rem color-mix(in oklab,#fff 45%,transparent)}
+.bo-unit.foot{border-bottom-left-radius:45% 30%;border-bottom-right-radius:45% 30%}
+/* picked up */
+.bo-bottle.held{transform:translateY(-.85rem) rotate(-7deg)}
+.bo-bottle.held .bo-glass{box-shadow:inset 0 0 0 1.5px var(--accent),
+  0 .6rem .7rem -.3rem color-mix(in oklab,var(--fg) 34%,transparent)}
+.bo-bottle.done .bo-glass{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ok,#1a7f4b) 70%,transparent),
+  0 .35rem .5rem -.3rem color-mix(in oklab,var(--fg) 28%,transparent)}
 .bo-bottle:disabled{cursor:default}
 .bo-say{min-height:1.2rem;margin:.2rem 0 0}
-.bo-won .bo-board{animation:bo-cheer .5s ease}
-@keyframes bo-cheer{50%{transform:translateY(-.35rem)}}
-@media (prefers-reduced-motion:reduce){.bo-won .bo-board{animation:none}}
-/* the chart hues, light then dark, so a bottle reads the same way a series does elsewhere */
+.bo-won .bo-bottle{animation:bo-cheer .6s ease}
+@keyframes bo-cheer{40%{transform:translateY(-.5rem)}}
+@media (prefers-reduced-motion:reduce){
+  .bo-won .bo-bottle{animation:none}
+  .bo-bottle{transition:none}
+}
 .c-amber{background:#c24a18}.c-rose{background:#c0537a}.c-teal{background:#0f8a5f}.c-violet{background:#6250d6}
 .c-lime{background:#55611a}.c-sky{background:#2a78d6}.c-coral{background:#cf3433}.c-plum{background:#7a452c}
 .c-moss{background:#008300}.c-slate{background:#3f4a57}
