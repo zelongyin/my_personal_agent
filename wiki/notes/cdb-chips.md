@@ -34,6 +34,11 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
 - **A create needs a project.** cdb refuses one without: "no project selected". The entry carries the chip's
   own projects, with the read list as the fallback. This is what lost the owner's first entry, and the reason
   it took two tries to find is that `raise_for_status` was hiding cdb's explanation behind "400 Bad Request".
+- **Two vocabularies.** The owner says KATS02 for the run series on the S128 wafer, covering runs V2 to V4,
+  one quadrant each (V4 is quadrant D). cdb calls the wafer `KATS01_v2` and its pieces `KATS01_v2_A` to `_D`,
+  and records nothing about which run a quadrant belongs to. So searching cdb for KATS02 finds nothing, which
+  once looked like missing data rather than a different name. The wafer's own note is the only place the two
+  are tied together: "KATS01 v2 (KATS02 Fabrication doc), diced into quadrants".
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.
