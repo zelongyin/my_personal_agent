@@ -397,3 +397,4 @@
 - 2026-12-12: rateRow icons + .fb-dlg pop-outs for comment and model note (Home and header chat).
 - 2026-12-12: sheet owl avatar (absolute --owl, ::before on last of run); voice.js prefetch 2 ahead.
 - 2026-12-12: week box screen-tall; all-day one line.
+- 2026-12-12: sheet labLook() retargets scene.css .c1>section.brief.act rules (+ owl-mode .c1 vars) at .pa-chat .pc-full; roll() and pickLabel() copied from scene.js; dark shade; 92dvh.
