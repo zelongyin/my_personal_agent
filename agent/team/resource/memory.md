@@ -4,7 +4,7 @@
   tests) and a DOM view; defaults from `config/games.yaml` via `data-defaults`, per-device choices under
   `pa.minesweeper.*`, reset once when the defaults change. The owner chose Classic style and classic mine
   first, 10 cells across, glyph mines at ~0.95 of the cell (`6f984fd`, `d72f618`).
-- Minesweeper CSS sits at the end of `core/web/shell/app.css` (`.ms*`, themes and mines by data attribute, the section marked `data-noswipe`); tell the front end after touching it.
+- Minesweeper CSS is at the end of `core/web/shell/app.css` (`.ms*`, `data-noswipe`); tell the front end.
 - Screenshots: one-shot only, `chrome-headless-shell --headless --no-sandbox --hide-scrollbars --window-size=390,844 --virtual-time-budget=2000 --screenshot=<png> <url>`, which starts, shoots and exits. The binary is under `~/.cache/ms-playwright/chromium_headless_shell-*/`. Never leave one on a debugging port: mine leaked 163 processes and 1.3 GB over three weeks. If a port is unavoidable, `timeout 600 … &` then `kill -- -$!`, since timeout leads its own process group. Never check or kill by command-string pattern: `pgrep -f` and `ps | grep` match the shell running your own check, which is why the old cleanup looked like it worked; count with `ps -eo comm | grep -c chrome`. The host has no emoji font. A page served over file:// will not load its images; use the local server.
 - The fridge piece (`apps/fridges/`) reads only `https://fleet.circuitqed.com`'s own API: `/api/fleet` for the
   current readings and `/api/fleet/sparks` for 24 h of history (96 points per stage, `base` and `4k`). `run.py`
@@ -36,8 +36,7 @@
   kept because it can carry script.
 - Heading ids are not unique across Google Docs (`h.gjdgxs` is the first heading of almost every one), so a link
   is only rewritten to an internal page when it is a bare fragment or names this document.
-- JSON in a `<script>` tag needs every `</` escaped to `<\/`: an HTML parser ends the element at the first
-  `</script` even inside a string.
+- JSON in a `<script>` tag needs every `</` escaped to `<\/`: the parser ends the element at the first `</script`.
 - Never quote the owner's document back into a committed file. A handoff about the SOP repeated an account line
   from it before being rewritten; the page itself is private and outside git, the handoff was not. Describe what
   a document contains, never what it says.
