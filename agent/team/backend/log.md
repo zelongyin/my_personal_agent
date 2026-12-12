@@ -571,3 +571,9 @@
 **Why:** the owner's screenshot of "the model could not be reached: BadRequestError".
 **Open:** the owner restarts pa-public (same code) and pa-voice (priority).
 **Owner said:** (a screenshot)
+
+## 2026-12-12 · back end ("261114 back end 2"): the beam-write sheet
+**Did:** 1e25483 `python -m apps.gdocs.sheet "<title>"`: one connector read (Drive search plus Sheets get_spreadsheet, read tools only) saves a sheet's tabs, formulas and shown values to data/sheets/<slug>.json, after checking the title. gdocs module.md declares the Sheets source. Test fakes the connector.
+**Why:** Owner wants a Lab page that logs a beam write and computes what "ATS EBPG Beamwrites 2024-2025" computes. My own `core.connector.read` was refused twice by auto mode (CLAUDE.md: sessions never read the owner's accounts), even after "Can you just do it?".
+**Open:** the owner runs it over SSH (Board beam-sheet-read); then I read the JSON and build the Lab calculator. If the owner wants agents to read on request, that is a CLAUDE.md and settings change with the architect. Lint fails on apps/calendar/signals.py import order: a peer's uncommitted work, not mine.
+**Owner said:** "Can you just do it? I thought read access is granted by default."
