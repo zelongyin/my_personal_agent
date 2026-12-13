@@ -605,3 +605,9 @@
 ## 2026-12-12 · back end ("261114 back end 2"): Fab notes button, Beamwrite open and two columns
 **Did:** 564f238 the CDB page's separate fab-log pills became one "Fab notes" button (a <details> menu listing config `logs`) beside Beamwrite; Beamwrite opens all steps and lays fields two to a row. Screenshots taken from a /tmp copy of the site (the owner stopped a check that put a test page in the live site folder: don't).
 **Owner said:** "replace the two fab notes KATS01-02 which is not combined", "default to everything expanded", "two columns".
+
+## 2026-12-12 · back end ("261114 back end 2"): Beamwrite rounds; the app's battery drain
+**Did:** Beamwrite, many owner-directed rounds (7699a5b…2f8cf46): unaligned/aligned parts, boxless fields, grey derived values, xxx.xxx positions, Recalibrate (default on, labelled), per-write Copy (all fields, today's date), Beam (nA), DAC freq, Advanced fold (tilt, grids, fill), a Pattern config step 3 from the owner's notes (marks "x,y" numbered, beam settings moved from Setup, Mark type → Global marker; write 112's old cview keys joined). 2a5e80e power: html.pa-still pauses the Cyber panel's and Home scene's endless animations 8 s after a page opens; Cyber clock to minutes while still; front end told.
+**Why:** The owner's screenshots; their battery page showed the web app at ~49% of the day's battery in 3h35m on screen.
+**Open:** whether the drain falls; next suspect is the fixed bottom bar's backdrop blur while scrolling (app.css:259), and the 20 s/40 s polls.
+**Owner said:** "web app starting to cost a lot of power on mobile devices, screen on".
