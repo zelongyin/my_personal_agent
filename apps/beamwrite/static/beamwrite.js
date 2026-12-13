@@ -121,7 +121,7 @@
         // the pattern's settings, laid out like the owner's own notes (2026-12-12)
         var top = put(["config", "file"]); top.lastChild.style.gridColumn = "1 / -1";
         var mh = el("p", "bw-sub", "Marks in pattern file (µm)");
-        mh.append(el("span", "bw-src", " in order")); d.append(mh);
+ d.append(mh);
         put(["cvtl", "cvtr", "cvbl", "cvbr"]);  // laid out as on the chip: TL | TR over BL | BR (owner, 2026-12-12)
         put(["current_pa", "bss_nm", "dose", "dac_mhz"]);
         var cj = put(["cjob"]); cj.firstChild.style.gridColumn = "1 / -1";
