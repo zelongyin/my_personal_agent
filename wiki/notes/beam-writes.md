@@ -14,8 +14,9 @@ Beamwrites 2024-2025", rebuilt as a phone form that does the sheet's sums as you
 - **Saves as you type**, 0.7 s after the last key. Delete sets `deleted_at` with an Undo; nothing is removed.
 - **Copy**, on every past write and on an open one, starts a new write with all of that write's fields, dated today
   (owner, 2026-12-12); a mark left empty shows the new corner plus that mark's old offset.
-- **Recalibrate** (on the Found line): once a mark is found in the SEM, the others' hints are their optical
-  positions plus that mark's offset (the mean, when several are found) instead of the corner's Δ.
+- **Go to** is always from the corner's Δ. The yellow hints under **Found** follow the marks already found (each
+  unfound mark: its optical position plus the found marks' mean offset), on by default; the button on that line says
+  which ("≈ from TL", or "≈ from corner"), and a tap switches them back to the corner.
 - **Tailnet only** for saves: the public entrance carries messages, not records. Reads are reviewed for it.
 
 <details><summary>The sheet's layout, for reference</summary>

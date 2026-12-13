@@ -61,3 +61,4 @@
 .bw-cp{flex:0 0 auto;height:1.9rem;padding:0 .7rem;font:600 .75rem var(--ui);color:var(--accent);background:none;border:1px solid var(--line);border-radius:999px}
 #bw-dup{margin-right:.6rem;color:var(--accent)}
 .bw-step input.eg::placeholder{color:var(--muted);opacity:.6}
+.bw-src{margin-left:auto;font:italic 500 .64rem var(--ui);color:var(--muted)}

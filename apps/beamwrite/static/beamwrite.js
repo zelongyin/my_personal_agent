@@ -9,7 +9,7 @@
   var steps = document.getElementById("bw-steps"), head = document.getElementById("bw-head"), said = document.getElementById("bw-said");
   var from = document.getElementById("bw-from"), crumb = document.getElementById("bw-crumb"), title = document.getElementById("bw-title");
   var cur = null, pending = {}, timer = 0, inputs = {}, outs = {};
-  var recal = false, recalBtn = null;  // Recalibrate: hints for the marks still to find come from the ones found
+  var recal = true, recalBtn = null;  // on by default (owner, 2026-12-12): the yellow hints follow the marks found  // Recalibrate: hints for the marks still to find come from the ones found
 
   function say(t, bad, undo) {
     said.textContent = t || ""; said.classList.toggle("bad", !!bad);
@@ -120,10 +120,10 @@
         put(["pumping", "transferred"]);
         part("Aligned write", "corner in SEM → marks");  // everything from here on (owner, 2026-12-12)
         pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
-        pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }));
+        pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }), el("span", "bw-src", "from corner Δ"));
         recalBtn = el("button", "bw-recal", "Recalibrate"); recalBtn.type = "button";
         recalBtn.setAttribute("aria-pressed", String(recal));
-        recalBtn.title = "Estimate the marks still to find from the ones found, not from the corner";
+        recalBtn.title = "Yellow hints: from the marks found (on) or from the corner (off)";
         recalBtn.onclick = function () { recal = !recal; recalBtn.setAttribute("aria-pressed", String(recal)); sums(); };
         pts("Found", marks("s"), recalBtn);
       } else if (s.key === "write") {
@@ -168,7 +168,7 @@
     });
     if (recalBtn) {  // say what the hints are based on
       var found = MARKS.filter(function (m) { var k = m.toLowerCase(); return n(val("s" + k + "_x")) != null && n(val("m" + k + "_x")) != null; });
-      recalBtn.textContent = recal ? (found.length ? "From " + found.join(", ") : "Recalibrate: find a mark") : "Recalibrate";
+      recalBtn.textContent = recal && found.length ? "≈ from " + found.join(", ") : "≈ from corner";
     }
     Object.keys(outs).forEach(function (k) {
       outs[k].textContent = k === "duration" ? mins(val("start"), val("end")) : c[k] == null ? "—" : r3(c[k]);
