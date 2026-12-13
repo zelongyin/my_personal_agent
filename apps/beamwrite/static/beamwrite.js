@@ -47,7 +47,7 @@
 
   /* ---- one write ---- */
   // how many of the two columns a field takes
-  var SPAN = { pattern: 2, notes: 2 };  // two columns (owner, 2026-12-12)
+  var SPAN = { notes: 2 };  // two columns (owner, 2026-12-12)
   function control(f, val) {
     if (f.kind === "choice" || f.kind === "yesno") {
       var opts = f.kind === "yesno" ? ["Yes", "No"] : f.choices, seg = el("span", "bw-seg");
