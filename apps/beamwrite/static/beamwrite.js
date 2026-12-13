@@ -122,7 +122,7 @@
         var top = put(["config", "file"]); top.lastChild.style.gridColumn = "1 / -1";
         var mh = el("p", "bw-sub", "Marks in pattern file (µm)");
         mh.append(el("span", "bw-src", " in order")); d.append(mh);
-        put(MARKS.map(function (m) { return "cv" + m.toLowerCase(); }));  // TL | TR, BR | BL: the order to go in
+        put(["cvtl", "cvtr", "cvbl", "cvbr"]);  // laid out as on the chip: TL | TR over BL | BR (owner, 2026-12-12)
         put(["current_pa", "bss_nm", "dose", "dac_mhz"]);
         var cj = put(["cjob"]); cj.firstChild.style.gridColumn = "1 / -1";
         d.append(el("p", "bw-sub", "Job"));
