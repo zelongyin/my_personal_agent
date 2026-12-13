@@ -68,3 +68,10 @@
 .bw-adv>summary::before{content:"▸";font-size:.7rem}
 .bw-adv[open]>summary::before{content:"▾"}
 .bw-sub{margin:.35rem 0 .05rem;font:600 .74rem var(--ui);color:var(--fg)}
+/* only what was entered is bright; every label, heading and unpicked choice is grey (owner, 2026-12-12) */
+.bw-pl,.bw-ph,.bw-ph:first-child,.bw-sub,.bw-l{color:var(--muted)}
+.bw-pl{font-weight:400}
+.bw-ph:first-child,.bw-sub{font-weight:600}
+.bw-o:not([aria-pressed=true]){color:var(--muted);font-weight:500}
+.bw-step input{color:var(--fg);font-weight:600}
+.bw-part+.bw-part h3.bw-pt,.bw-step[data-step=sem] h3.bw-pt{color:var(--muted)}
