@@ -15,6 +15,9 @@ record:
   frame: [runs]
 acts:
   - "save the entry the owner filled in to cdb": {gate: tap, ledger: cdb_writes}
+  # contained: a proposal is staged, not applied. Nothing is in cdb until a person approves each step in
+  # its pending queue, no one else sees it meanwhile, and the owner can withdraw the whole thing.
+  - "propose the steps read out of a fab document to cdb": {gate: contained, ledger: cdb_writes}
 routes:
   - GET /api/cdb/projects
   - POST /api/cdb/projects
@@ -36,6 +39,9 @@ flow:
   - show: "Lays the chips out on the Lab tab: work in progress first, then by last step, and a page per chip"
   - wait: "The owner's tap on Save in the + form, which is the only thing that writes to cdb"
   - act: "Sends that one entry to cdb, which holds it in its own review queue"
+  - act: "On the owner's ask, sends a batch read out of a fab document as one cdb proposal: the document's
+         text travels with it and each step carries the line it came from, and a person approves, edits or
+         rejects each one in cdb's pending queue (python -m apps.cdb.propose)"
 ---
 
 ## What it is for

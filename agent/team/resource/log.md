@@ -788,3 +788,20 @@ still slide up and down. It should not allow any sliding."
 purpose: an interpreter can do anything the deny rules forbid, so allowing one would hollow them out. The
 rules added are `git add *` (the sweeping forms stay denied), `core.furniture`, the read-only shell
 (ls, cat, head, tail, wc, grep, rg, sed -n, diff) and the headless Chromium the agents screenshot with.
+
+## 2026-12-13 — the fab doc goes into cdb, as one proposal a person reviews
+**Did** Read the KATS02 doc afresh through the connector and diffed it against cdb: quad C had nothing
+after 24 November and quad D nothing either, while the doc held quad C's whole M2 run (6-10 Dec) and quad
+D's so far (11-12 Dec). Built the other direction into `apps/cdb`: `api.propose()` and
+`python -m apps.cdb.propose <file>.json` send a batch as one **cdb proposal** — the document's whole text
+travels as the `transcript`, each step carries the line it came from as its `excerpt`, the door passes only
+`create_edge` and `create_char`, the run refuses if the token turns out to skip review, and every step goes
+in `cdb_writes` with the proposal id. Sent 27 steps as `p-20261213-013606`, all open in cdb's pending
+queue. Board item `cdb-kats02-review` asks the owner to approve them.
+**Why** The owner: "can you check the kats02 fabrication doc and update new entries to cdb".
+**Open** The owner approves or edits the 27 in cdb. Two things I would not guess at: the Plassys run at
+23:38 on quad D is left out because the doc records no parameters for it, and four quad-C steps (the
+deposition, the liftoff and the two checks after it) carry a DAY UNCERTAIN note — the doc gives only clock
+times between its "Dec 06" and "Dec 9" headings, so I placed them on the 7th and 8th for the reviewer to
+correct. Composing prose into steps stays a session's job; the file it writes is checked before anything
+is sent.

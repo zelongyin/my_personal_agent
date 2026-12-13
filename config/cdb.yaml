@@ -1,4 +1,6 @@
-# cdb, the lab's chip-fabrication database (a lab mate's service; owner, 2026-12-07). apps/cdb reads it, never writes.
+# cdb, the lab's chip-fabrication database (a lab mate's service; owner, 2026-12-07). apps/cdb reads it hourly;
+# it writes only what the owner taps Save on in the + form, and batches they ask for, both of which wait in cdb's
+# own review queue (our token never skips it).
 # The Chips page's project menu adds and removes projects here (each one read adds about one request per chip an hour).
 base_url: https://linqs-cdb.dev
 default: KESTREL            # the project the Chips page opens on

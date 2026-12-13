@@ -1,8 +1,3 @@
-# The house's bulletin board: open items, kept by the agents, shown on Home beside the briefing.
-# Agents: at the end of a task add, update or remove items here (see CLAUDE.md), then `make site`. The owner opens an item
-# on Home and replies; replies land under `replies:` (text, on, work: true if also sent to the build inbox). Read them.
-# Fields: id (stable slug), title (a few words; derived from text if left out), text (one sentence), who (owner | agent: whose move it is), since (YYYY-MM-DD), note (optional, one line),
-#   commands (optional list of {run, why, optional}: shell lines only the owner can run. Home shows them as copyable code with the why above each. Put every such command here, never buried in the text).
 items:
 - id: owner-commands
   title: Commands to run
@@ -60,9 +55,9 @@ items:
     chat:write. Install or Request to Install. Then put the User OAuth Token in .env and run the check below.'
   commands:
   - run: nano ~/pa/.env
-    why: 'Add one line, SLACK_USER_TOKEN= followed by the xoxp token. Never paste the token into a chat.'
+    why: Add one line, SLACK_USER_TOKEN= followed by the xoxp token. Never paste the token into a chat.
   - run: 'cd ~/pa && set -a && . ./.env && set +a && curl -s -H "Authorization: Bearer $SLACK_USER_TOKEN" https://slack.com/api/auth.test'
-    why: 'Asks Slack who the token belongs to. A good answer starts with "ok":true and names you and the workspace.'
+    why: Asks Slack who the token belongs to. A good answer starts with "ok":true and names you and the workspace.
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups
@@ -105,3 +100,12 @@ items:
     'on': '2026-12-07'
     by: resource
     at: '22:54'
+- id: cdb-kats02-review
+  title: Approve 27 cdb steps
+  text: '27 fabrication steps read out of your KATS02 doc are waiting in cdb''s pending queue (proposal p-20261213-013606):
+    quad C''s whole M2 run, 6-10 December, and quad D''s so far, 11-12.'
+  who: owner
+  role: resource
+  since: '2026-12-13'
+  note: 'Approve, edit or reject each one in cdb; each carries the line of the doc it came from. The 23:38 Plassys run on
+    quad D is not in there: the doc records no parameters for it yet.'

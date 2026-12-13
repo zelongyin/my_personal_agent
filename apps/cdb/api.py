@@ -213,6 +213,22 @@ def write_entry(http: httpx.Client, base: str, name: str, args: dict) -> dict:
     return r if isinstance(r, dict) else {"result": r}
 
 
+def propose(http: httpx.Client, base: str, body: dict) -> dict:
+    """Stage a batch of writes for a person to review, rather than writing them one by one.
+
+    cdb's own proposals endpoint: the whole source text travels with the steps (`transcript`), each step
+    carries the line it came from (`excerpt`), and the reviewer approves, edits or rejects each one in
+    cdb's pending queue. That is the right shape for steps read out of a fab document, because the
+    reviewer can check every one against the words it came from (rule 8, and rule 9's reviewed form).
+
+    Raises ValueError for an op this piece does not send, so nothing but a step or a measurement goes."""
+    for i, s in enumerate(body.get("steps") or []):
+        if str(s.get("op") or "") not in WRITE_OPS:
+            raise ValueError(f"step {i}: not an op this piece sends: {s.get('op')}")
+    r = _call(http, "POST", f"{base}/api/v1/proposals", json=body)
+    return r if isinstance(r, dict) else {"result": r}
+
+
 def form_vocab(http: httpx.Client, base: str, project: str = "") -> dict:
     """Everything the "+" form offers, all of it cdb's own: the process and measurement types with the fields
     each one declares (`GET /api/v1/schema`), the names `location` and `tool` are picked from

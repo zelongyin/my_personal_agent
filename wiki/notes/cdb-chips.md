@@ -38,6 +38,18 @@ cdb API ──(hourly, code only, read)──▶ data/cdb/snapshot.json ──(s
   wafer and `KATS01_A` to `_D`, and the S128 wafer as `KATS02` with `KATS02_A` to `_D`, the runs V2 to V4.
   Before that cdb called the second wafer `KATS01_v2`, a search for KATS02 found nothing, and that once
   looked like missing data rather than a different name.
+- **The other direction: a document into cdb.** The "+" form is one step the owner types. A fab log is
+  dozens of them, written in prose over weeks, and typing those in again is what stops cdb being current.
+  `python -m apps.cdb.propose <file>.json` sends them as **one cdb proposal**: the document's whole text
+  travels with it as the `transcript`, each step carries the line it came from as its `excerpt`, and a
+  person approves, edits or rejects each one in cdb's pending queue. Nothing is in cdb until they do, no one
+  else sees it meanwhile, and the owner can withdraw the lot — which is why the module file calls the gate
+  contained rather than a tap. The door only passes `create_edge` and `create_char`, the same two ops as the
+  form, so a batch cannot reach `cleave` or `create_node`; every step goes in `cdb_writes` with the proposal
+  id, so the house can say later exactly what it sent. The composing — reading prose and deciding which step
+  type each line is — is a session's job, not code's: the file it writes is checked (`propose.check`) before
+  anything is sent, and the run refuses outright if the token turns out to skip review.
+  First use: 27 steps of KATS02 quads C and D, 2026-12-13.
 - **Load.** About thirty requests an hour in lab hours (the project's nodes, then each one's history), 0.2 s
   apart, and the API's 429 is honoured by waiting.
 - **Token.** `CDB_TOKEN` in `.env`; it expires within 90 days and a 401 shows on the page.
