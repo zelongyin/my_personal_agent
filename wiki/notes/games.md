@@ -22,6 +22,12 @@ board. Escape and a tap on the backdrop close it too.
 A board measures the width it is given, and inside a shut dialog it has none, so opening the box dispatches a
 `resize` event and each game redraws at its real size.
 
+Both games fit themselves to the box rather than to the window. For Minesweeper that is what the "Cells"
+control means: **fit** sizes a cell to the smaller of what the box's width and its height allow, so all
+thirty columns of an expert board are on the screen at once (about 11px a cell on a phone), and picking a
+number instead zooms in and lets the board scroll. Fit is the default a new device gets (owner, 12
+December: an expert board was showing ten of its thirty columns).
+
 ## Bottle sort
 
 Bottles hold four units of colour. Tap one to pick it up, tap another to pour. A pour moves the whole run of

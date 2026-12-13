@@ -127,17 +127,28 @@
       rootEl.dataset.theme = t; store.set("theme", t);
       if (board) { showMines(); showTime(seconds); }
     }
-    // Cell size from the "cells across" choice (or fit to width); the board scrolls inside its own
-    // area when it is bigger than the screen.
+    // Cell size from the "cells across" choice. "fit" means the whole board, however wide: the cell is the
+    // smaller of what the width and the height allow, so an expert board shows all thirty columns instead
+    // of a tenth of them with the rest off the side (owner, 2026-12-12). Pick a number instead to zoom in,
+    // and the board scrolls inside its own area.
     function layout() {
       if (!board) return;
       const gap = rootEl.dataset.theme === "plain" ? 2 : 0;
-      const avail = (wrap.clientWidth || 360) - (board.w - 1) * gap;
+      const wide = wrap.clientWidth || 360;
+      const top = Math.max(0, wrap.getBoundingClientRect().top);
+      const high = Math.max(200, (window.innerHeight || 700) - top - 72);
       const z = zoomSel.value; store.set("zoom", z);
-      const cell = z === "fit" ? Math.max(22, Math.min(36, Math.floor(avail / board.w)))
-        : Math.max(14, Math.min(64, Math.floor(((wrap.clientWidth || 360) - (Number(z) - 1) * gap) / Number(z))));
+      let cell;
+      if (z === "fit") {
+        cell = Math.min(Math.floor((wide - (board.w - 1) * gap) / board.w),
+                        Math.floor((high - (board.h - 1) * gap) / board.h));
+        cell = Math.max(10, Math.min(38, cell));
+      } else {
+        const n = Number(z);
+        cell = Math.max(14, Math.min(64, Math.floor((wide - (n - 1) * gap) / n)));
+      }
       grid.style.setProperty("--w", board.w); grid.style.setProperty("--cell", cell + "px");
-      wrap.style.maxHeight = Math.max(240, window.innerHeight - wrap.getBoundingClientRect().top - 72) + "px";
+      wrap.style.maxHeight = high + "px";
     }
 
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }

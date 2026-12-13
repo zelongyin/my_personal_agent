@@ -28,8 +28,9 @@ flow:
 
 A small shelf of games, as one static page: Minesweeper and Bottle sort. The page is a row of icon cards;
 tapping one opens that game in a box over the page, which the browser holds open so a drag across a board
-cannot scroll or swipe the page away. Minesweeper has three looks, five mine drawings and a board that
-scrolls when it is wider than the screen, so a full expert grid works on a phone. Bottle sort deals a puzzle
+cannot scroll or swipe the page away. Minesweeper has three looks, five mine drawings and a board
+that fits itself to the box, so a full expert grid is all there on a phone; pick a number of cells across
+to zoom in and scroll instead. Bottle sort deals a puzzle
 it has already solved itself, in four levels up to ten colours, and fits its bottles into at most three rows.
 
 ## How it decides

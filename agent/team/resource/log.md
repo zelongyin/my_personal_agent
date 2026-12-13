@@ -746,3 +746,15 @@ next to each other appear continuously."
 any two bottles can end up side by side; its default only checks neighbours in the list and passed a
 palette with two near-identical reds. Colour blindness it still fails, and cannot not: with ten colours,
 red and green are 2 apart for a deuteranope however they are chosen.
+
+## 2026-12-12 — Minesweeper fits the box now
+**Did** "Cells: fit" was never a fit: it clamped a cell to at least 22px, so an expert board showed ten of
+its thirty columns and ran off the side and the bottom of the new box. Fit now takes the smaller of what
+the box's width and its height allow, floor 10px, so all 30x16 are on a phone at once; a number still zooms
+in and scrolls. Fit is also the default a new device gets (`config/games.yaml`), which resets the stored
+choice once.
+**Why** The owner sent a screenshot of an expert board spilling out of the box and chose "make it fit the
+box" over restyling it.
+**Open** Nothing. Read and cleared an inbox note: the wiki role reshaped `apps/gdocs` so a `kind: runsheet`
+document renders in the tool-recipe layout (33c8b80), which answers the owner's ask from this morning. No
+action was wanted from me.

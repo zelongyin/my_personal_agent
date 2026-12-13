@@ -4,7 +4,7 @@ minesweeper:
   level: beginner           # beginner | intermediate | expert
   style: classic            # classic | plain | blue
   mine: classic             # classic | bomb | star | skull | atom
-  cells_across: 10          # fit | 5 | 6 | 8 | 10 | 12 | 16 | 20 | 30
+  cells_across: fit         # fit (the whole board) | 5 | 6 | 8 | 10 | 12 | 16 | 20 | 30
 
 # Bottle sort: pour until every bottle holds one colour.
 bottles:
