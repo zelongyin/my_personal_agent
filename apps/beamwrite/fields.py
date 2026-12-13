@@ -43,7 +43,8 @@ STEPS = [
     {"key": "pattern", "title": "Pattern config", "fields": [
         _f("config", "Config", "text", eg="M2 small beam"),
         _f("file", "File", "text", eg="261212_kats01_M2_BSS7nm_D.gpf"),
-        *[_f(f"cv{m.lower()}_{a}", f"{m} mark {a} (cview)", unit="µm") for m in MARKS for a in "xy"],
+        # references, one "x,y" per mark as the owner writes them (2026-12-12), in the order to go in
+        *[_f(f"cv{m.lower()}", f"{m} mark", "text", eg="x,y") for m in MARKS],
         # the beam file, named by its current; the key stays current_pa so saved writes keep their value
         _f("current_pa", "Beam", "text", "current (pA)", eg="5na_200.beam_100"),
         _f("bss_nm", "BSS", "text", "BSS [nm]", unit="nm", eg="7 (min 5.2)"),
