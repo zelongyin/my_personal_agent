@@ -62,3 +62,8 @@
 #bw-dup{margin-right:.6rem;color:var(--accent)}
 .bw-step input.eg::placeholder{color:var(--muted);opacity:.6}
 .bw-src{margin-left:auto;font:italic 500 .64rem var(--ui);color:var(--muted)}
+.bw-adv{margin:.1rem 0 .3rem;border-top:1px dashed var(--line)}
+.bw-adv>summary{display:flex;align-items:center;gap:.4rem;min-height:1.9rem;font:600 .74rem var(--ui);color:var(--muted);cursor:pointer;list-style:none}
+.bw-adv>summary::-webkit-details-marker{display:none}
+.bw-adv>summary::before{content:"▸";font-size:.7rem}
+.bw-adv[open]>summary::before{content:"▾"}
