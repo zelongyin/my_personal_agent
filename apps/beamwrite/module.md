@@ -28,7 +28,7 @@ shows: [Lab, CDB, Beamwrite]
 notes: [wiki/notes/beam-writes.md]
 budget: {run_cost_cap_usd: 0}
 flow:
-  - wait: "The owner fills in a write at the tool, step by step: setup, optical alignment, find chip in SEM, write"
+  - wait: "The owner fills in a write at the tool, step by step: setup, optical alignment, pattern config, find chip in SEM, write"
   - code: "Works out the chip center and width, the corner's offset from optical to SEM, and where each mark should be in the SEM"
   - save: "Keeps each field a moment after it is typed, in the house's own log"
   - show: "Lists the writes newest first, opened from the CDB page, with Copy on each to start a new write from it"

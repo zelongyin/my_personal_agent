@@ -67,7 +67,7 @@
     var inp = el("input");
     inp.type = f.kind === "date" ? "date" : f.kind === "time" ? "time" : "text";
     if (f.kind === "num") { inp.inputMode = "decimal"; inp.autocomplete = "off"; }
-    var coord = /_[xy]$/.test(f.key);  // a stage position, in mm: always shown as xxx.xxx (owner, 2026-12-12)
+    var coord = !!f.pos;  // a stage position, in mm: always shown as xxx.xxx (owner, 2026-12-12); cview marks are not
     inp.value = coord ? pos(val) : val || ""; inp.name = f.key; inp.setAttribute("aria-label", f.label);
     inp.addEventListener("input", function () { change(f.key, inp.value); });
     if (f.eg) { inp.placeholder = f.eg; inp.classList.add("eg"); }  // an example of what goes here
@@ -114,10 +114,18 @@
         part("Unaligned write", "chip corners → center, size");
         pts("Chip", [["TL", "tl_x", "tl_y"], ["BR", "br_x", "br_y"], ["Center", "center"], ["Width", "width"]]);
         part("Aligned write", "chip corner + marks");
-        put(["mark_type", "corner"]);
+        put(["corner"]);
         pts("Optical", [["Corner", "corner_x", "corner_y"]].concat(marks("m")));
+        into = d; put(["pumping", "transferred"]);  // the chip goes in now (owner, 2026-12-12)
+      } else if (s.key === "pattern") {
+        // the pattern's settings, laid out like the owner's own notes (2026-12-12)
+        var top = put(["config", "file"]); top.lastChild.style.gridColumn = "1 / -1";
+        pts("Marks µm", marks("cv"), el("span", "bw-src", "cview · go in this order"));
+        put(["current_pa", "bss_nm", "dose", "dac_mhz"]);
+        var cj = put(["cjob"]); cj.firstChild.style.gridColumn = "1 / -1";
+        d.append(el("p", "bw-sub", "Job"));
+        put(["chip_size", "layout", "mark_type"]);
       } else if (s.key === "sem") {
-        put(["pumping", "transferred"]);
         part("Aligned write", "corner in SEM → marks");  // everything from here on (owner, 2026-12-12)
         pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
         pts("Go to", MARKS.map(function (m) { return [m + " mark", "a" + m.toLowerCase()]; }), el("span", "bw-src", "from corner Δ"));

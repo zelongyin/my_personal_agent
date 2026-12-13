@@ -4,10 +4,13 @@ The EBPG beam-write log, opened from the Beamwrite button on the CDB page (owner
 Beamwrites 2024-2025", rebuilt as a phone form that does the sheet's sums as you type.
 
 ```
- Setup ──▶ Optical alignment ──────────▶ Find chip in SEM ─────────────▶ Write
-           TL, BR  → center, width        corner SEM → Δ = SEM − optical   start, end → duration
-           corner, 4 marks (optical)      marks: expected = optical + Δ
+ Setup ─▶ Optical alignment ────────▶ Pattern config ──────▶ Find chip in SEM ─────────────▶ Write
+          TL, BR → center, width       file, cview marks,      corner SEM → Δ = SEM − optical   start, end
+          corner, 4 marks (optical)    beam, BSS, dose, freq,  marks: go to = optical + Δ        → duration
+          pumping, transferred         Cjob, chip size, marker found → hints for the rest
 ```
+Pattern config (owner, 2026-12-12) follows the owner's own notes; the beam settings moved there from Setup, and the
+optical "Mark type" became the job's Global marker (same key, `mark_type`).
 
 - **One table**, `beam_writes`, owned here: one row per write, fields as JSON (the list is `fields.py`). Origin
   `owner` for writes typed here, `sheet` for the 104 brought in by `load.py` from the Docs piece's copy of the sheet.

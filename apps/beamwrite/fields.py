@@ -19,31 +19,42 @@ STEPS = [
     {"key": "setup", "title": "Setup", "fields": [
         _f("date", "Date", "date"), _f("people", "People", "text"), _f("pattern", "Pattern", "text"),
         _f("ebpg", "EBPG", "choice", "which EBPG", ["1", "2"]),
-        _f("bss_nm", "BSS", sheet="BSS [nm]", unit="nm"), # the beam file, named by its current (owner, 2026-12-12); the key stays current_pa so saved writes keep their value
-        _f("current_pa", "Beam", "text", "current (pA)", unit="nA", eg="5na_200.beam_100"),
-        _f("dose", "Dose", unit="µC/cm²", sheet="dose"),
-        _f("dac_mhz", "DAC frequency", unit="MHz"),  # owner, 2026-12-12; not in the lab sheet
-        _f("grid_nm", "Write grid", sheet="write grid res [nm]", unit="nm"),
-        _f("mainfield_nm", "Main field res", sheet="mainfield res [nm]", unit="nm"),
-        _f("subfield_nm", "Subfield res", sheet="subfield res [nm]", unit="nm"),
-        _f("fill", "Shape filling", "text", "shape filling"),
         _f("holder", "Holder", "text", "Holder name"), _f("quadrant", "Quadrant", "choice", "Holder quadrant", QUADS),
         _f("table_coords", "Adjust table coords", "yesno", "adjust table coords?"),
         _f("height_um", "Height", "text", "height [um]", unit="µm"), _f("tilt", "Tilt", "text", "tilt [um/mm]", unit="µm/mm"),
         _f("rotation_deg", "Rotation", sheet="rotation [deg]", unit="°"),
         _f("springs", "Release springs", "yesno", "release springs?"),
+        _f("grid_nm", "Write grid", sheet="write grid res [nm]", unit="nm"),          # these four fold into Advanced
+        _f("mainfield_nm", "Main field res", sheet="mainfield res [nm]", unit="nm"),
+        _f("subfield_nm", "Subfield res", sheet="subfield res [nm]", unit="nm"),
+        _f("fill", "Shape filling", "text", "shape filling"),
     ]},
     {"key": "optical", "title": "Optical alignment", "fields": [
         _f("tl_x", "Chip TL x", sheet="TL optical x"), _f("tl_y", "Chip TL y", sheet="TL optical y"),
         _f("br_x", "Chip BR x", sheet="BR optical x"), _f("br_y", "Chip BR y", sheet="BR optical y"),
-        _f("mark_type", "Mark type", "text", "mark type"),
         _f("corner", "Chip corner", "choice", "chip corner type", CORNERS),
         _f("corner_x", "Corner x", sheet="chip corner x"), _f("corner_y", "Corner y", sheet="chip corner y"),
         *[_f(f"m{m.lower()}_{a}", f"{m} mark {a}", sheet=f"{m} mark optical {a}") for m in MARKS for a in "xy"],
-    ]},
-    {"key": "sem", "title": "Find chip in SEM", "fields": [
         _f("pumping", "Started pumping", "time", "time started pumping"),
         _f("transferred", "Transferred", "time", "time transfered"),
+    ]},
+    # the pattern's own settings, as the owner writes them in their notes (2026-12-12); the beam settings moved here
+    # from Setup, and Mark type became the job's Global marker (same value, key kept)
+    {"key": "pattern", "title": "Pattern config", "fields": [
+        _f("config", "Config", "text", eg="M2 small beam"),
+        _f("file", "File", "text", eg="261212_kats01_M2_BSS7nm_D.gpf"),
+        *[_f(f"cv{m.lower()}_{a}", f"{m} mark {a} (cview)", unit="µm") for m in MARKS for a in "xy"],
+        # the beam file, named by its current; the key stays current_pa so saved writes keep their value
+        _f("current_pa", "Beam", "text", "current (pA)", eg="5na_200.beam_100"),
+        _f("bss_nm", "BSS", "text", "BSS [nm]", unit="nm", eg="7 (min 5.2)"),
+        _f("dose", "Dose", "text", "dose", unit="µC/cm²", eg="1500 (ghost = ¼)"),
+        _f("dac_mhz", "Freq", "text", unit="MHz", eg="67.75 (v3: 67.75)"),
+        _f("cjob", "Cjob estimate", "text", eg="5 min + 6 min overhead"),
+        _f("chip_size", "Chip size", "text", eg="50mmx50mm"),
+        _f("mark_type", "Global marker", "text", "mark type", eg="cross_neg_100_12p5"),
+        _f("layout", "Layout", "text", eg="1x1"),
+    ]},
+    {"key": "sem", "title": "Find chip in SEM", "fields": [
         _f("corner_sem_x", "Corner SEM x", sheet="chip corner SEM x"), _f("corner_sem_y", "Corner SEM y", sheet="chip corner SEM y"),
         *[_f(f"s{m.lower()}_{a}", f"{m} mark SEM {a}", sheet=f"{m} mark SEM {a}") for m in MARKS for a in "xy"],
     ]},
@@ -53,6 +64,8 @@ STEPS = [
     ]},
 ]
 FIELDS = {f["key"]: f for s in STEPS for f in s["fields"]}
+for _k, _fd in FIELDS.items():  # a stage position in mm, shown as xxx.xxx; the cview marks are design µm, kept as typed
+    _fd["pos"] = bool(re.search(r"_[xy]$", _k)) and not _k.startswith("cv")
 # what Copy does not carry into the new write: everything else comes along (owner, 2026-12-12); the date is today's
 NOT_COPIED = {"date"}
 

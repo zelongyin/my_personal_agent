@@ -67,3 +67,4 @@
 .bw-adv>summary::-webkit-details-marker{display:none}
 .bw-adv>summary::before{content:"▸";font-size:.7rem}
 .bw-adv[open]>summary::before{content:"▾"}
+.bw-sub{margin:.35rem 0 .05rem;font:600 .74rem var(--ui);color:var(--fg)}
