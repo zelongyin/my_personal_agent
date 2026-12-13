@@ -772,15 +772,19 @@ window.paAppearance = (function () {
 })();
 
 // Power (owner, 2026-12-12: the app drew about half the phone's battery in 3.5 h on screen). The look's looping
-// animations (the Cyber title panel, the Home scene) redraw the screen every frame, so they play for a few seconds
-// when a page opens or comes back, then hold still: <html class="pa-still">, read by app.css and cyber.js. A phone set
+// animations (the Cyber title panel, the Home scene) redraw the screen every frame, so they play for 5 minutes on a
+// page in the phone app (owner, 2026-12-13: 8 s was too short; websites never hold still) and again when it comes
+// back, then hold still: <html class="pa-still">, read by app.css and cyber.js. A phone set
 // to reduce motion starts still. What shows a state, such as the owl talking or a spinner, keeps moving.
 (function () {
-  const root = document.documentElement, PLAY = 8000;
+  const root = document.documentElement, PLAY = 5 * 60 * 1000;
+  // only the phone app (opened from the home screen, on a touch screen); a web page keeps its animations (owner, 2026-12-13)
+  const app = (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && matchMedia("(pointer: coarse)").matches;
+  if (!app) return;
   let t = 0;
   const settle = () => { clearTimeout(t); t = setTimeout(() => root.classList.add("pa-still"), PLAY); };
   const wake = () => { root.classList.remove("pa-still"); settle(); };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches && !root.classList.contains("motion-on")) { root.classList.add("pa-still"); return; }  // Settings' "Keep animations on" still gets the 8 s
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches && !root.classList.contains("motion-on")) { root.classList.add("pa-still"); return; }  // Settings' "Keep animations on" still gets the 5 min
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
   settle();
 })();

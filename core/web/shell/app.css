@@ -737,7 +737,7 @@ li.fb-row button[aria-pressed=true]{border-color:var(--accent);background:color-
 .fb-go button{min-height:2.3rem;padding:0 1rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--fg);font:600 .875rem/1 var(--ui);cursor:pointer}
 .fb-go button[data-x=save]{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
 
-/* Power (owner, 2026-12-12): the looping ambient animations hold still a few seconds after a page opens (app.js
+/* Power (owner, 2026-12-12): in the phone app only, the looping ambient animations hold still 5 minutes after a page opens (app.js
    sets html.pa-still); state animations (the owl talking, spinners) are not in these selectors and keep running. */
 html.pa-still [class*="cy-"],html.pa-still [class*="cy-"] *,html.pa-still [class*="cy-"]::before,html.pa-still [class*="cy-"]::after,
 html.pa-still .c1-mote,html.pa-still .c1-img,html.pa-still [class*="g1-"],html.pa-still [class*="g1-"]::before,html.pa-still [class*="g1-"]::after{animation-play-state:paused!important}
