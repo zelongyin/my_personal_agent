@@ -120,7 +120,8 @@
       } else if (s.key === "pattern") {
         // the pattern's settings, laid out like the owner's own notes (2026-12-12)
         var top = put(["config", "file"]); top.lastChild.style.gridColumn = "1 / -1";
-        var mh = el("p", "bw-sub", "Alignment marks (cview, µm)"); mh.append(el("span", "bw-src", " go in this order")); d.append(mh);
+        var mh = el("p", "bw-sub", "Alignment marks in the pattern file (cview, µm)");
+        mh.append(el("span", "bw-src", " not stage positions · go in this order")); d.append(mh);
         put(MARKS.map(function (m) { return "cv" + m.toLowerCase(); }));  // TL | TR, BR | BL: the order to go in
         put(["current_pa", "bss_nm", "dose", "dac_mhz"]);
         var cj = put(["cjob"]); cj.firstChild.style.gridColumn = "1 / -1";
