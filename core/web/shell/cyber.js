@@ -80,7 +80,16 @@
     var sc = strip(document.body.dataset.tab || "", h1);
     if (sc) hud.appendChild(sc);  // inside the title panel, along its foot (owner, 2026-12-11: "joined ... to look integrated")
     var clock = hud.querySelector(".cy-clock");
-    (function tick() { try { clock.textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch (e) {} setTimeout(tick, 1000); })();
+    // seconds while the panel moves; once the page holds still (app.js, pa-still) minutes, redrawn once a minute (power)
+    var ct = 0;
+    function tick() {
+      clearTimeout(ct);
+      var still = document.documentElement.classList.contains("pa-still"), now = new Date();
+      try { clock.textContent = now.toLocaleTimeString("en-GB", still ? { hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch (e) {}
+      ct = setTimeout(tick, still ? (60 - now.getSeconds()) * 1000 : 1000);
+    }
+    tick();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(tick, 50); });  // seconds again on return
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
 })();

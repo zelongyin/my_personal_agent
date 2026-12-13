@@ -770,3 +770,17 @@ window.paAppearance = (function () {
     if (!timer) timer = setInterval(() => pull(true), 20000);
   }
 })();
+
+// Power (owner, 2026-12-12: the app drew about half the phone's battery in 3.5 h on screen). The look's looping
+// animations (the Cyber title panel, the Home scene) redraw the screen every frame, so they play for a few seconds
+// when a page opens or comes back, then hold still: <html class="pa-still">, read by app.css and cyber.js. A phone set
+// to reduce motion starts still. What shows a state, such as the owl talking or a spinner, keeps moving.
+(function () {
+  const root = document.documentElement, PLAY = 8000;
+  let t = 0;
+  const settle = () => { clearTimeout(t); t = setTimeout(() => root.classList.add("pa-still"), PLAY); };
+  const wake = () => { root.classList.remove("pa-still"); settle(); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { root.classList.add("pa-still"); return; }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  settle();
+})();
