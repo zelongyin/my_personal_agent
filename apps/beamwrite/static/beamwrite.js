@@ -141,7 +141,7 @@
         dur.append(el("span", "bw-l", "Duration"), outCell("duration")); g.append(dur); put(["notes"]);
       } else {
         // the rarely set ones fold into Advanced at the end of Setup, closed (owner, 2026-12-12)
-        var ADV = ["grid_nm", "mainfield_nm", "subfield_nm", "fill"];
+        var ADV = ["tilt", "grid_nm", "mainfield_nm", "subfield_nm", "fill"];
         put(s.fields.map(function (f) { return f.key; }).filter(function (k) { return ADV.indexOf(k) < 0; }));
         if (s.key === "setup") {
           var adv = el("details", "bw-adv"), as = el("summary", "", "Advanced");
