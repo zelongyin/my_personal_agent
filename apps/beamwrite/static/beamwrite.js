@@ -120,13 +120,15 @@
       } else if (s.key === "pattern") {
         // the pattern's settings, laid out like the owner's own notes (2026-12-12)
         var top = put(["config", "file"]); top.lastChild.style.gridColumn = "1 / -1";
-        var mh = el("p", "bw-sub", "Marks in pattern file (µm)");
- d.append(mh);
+        // the marks and the global marker belong to the aligned write (owner, 2026-12-12)
+        part("Aligned write", "marks in pattern file (µm)");
         put(["cvtl", "cvtr", "cvbl", "cvbr"]);  // laid out as on the chip: TL | TR over BL | BR (owner, 2026-12-12)
+        put(["mark_type"]).firstChild.style.gridColumn = "1 / -1";  // a long name: the full row
+        into = d;
         put(["current_pa", "bss_nm", "dose", "dac_mhz"]);
         var cj = put(["cjob"]); cj.firstChild.style.gridColumn = "1 / -1";
         d.append(el("p", "bw-sub", "Job"));
-        put(["chip_size", "layout", "mark_type"]);
+        put(["chip_size", "layout"]);
       } else if (s.key === "sem") {
         part("Aligned write", "corner in SEM → marks");  // everything from here on (owner, 2026-12-12)
         pts("SEM", [["Corner", "corner_sem_x", "corner_sem_y"], ["Δ", "delta"]]);
