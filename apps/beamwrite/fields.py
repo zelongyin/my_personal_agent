@@ -22,6 +22,7 @@ STEPS = [
         _f("bss_nm", "BSS", sheet="BSS [nm]", unit="nm"), # the beam file, named by its current (owner, 2026-12-12); the key stays current_pa so saved writes keep their value
         _f("current_pa", "Beam", "text", "current (pA)", unit="nA", eg="5na_200.beam_100"),
         _f("dose", "Dose", unit="µC/cm²", sheet="dose"),
+        _f("dac_mhz", "DAC frequency", unit="MHz"),  # owner, 2026-12-12; not in the lab sheet
         _f("grid_nm", "Write grid", sheet="write grid res [nm]", unit="nm"),
         _f("mainfield_nm", "Main field res", sheet="mainfield res [nm]", unit="nm"),
         _f("subfield_nm", "Subfield res", sheet="subfield res [nm]", unit="nm"),
