@@ -1,0 +1,44 @@
+# The owner's original recipe (run 261119_ZY_Nb), transcribed from their screenshot of the fab notes on 2026-12-13.
+title: Lesker 03 Nb (original)
+summary: Nb, 250 W DC at 1.3 mTorr Ar; 120 s burn-in with the shutter closed, then 600 s of deposition (≈ 100 nm).
+sop: Lesker 03       # the tool page in the SOP this recipe belongs to (apps/gdocs)
+tool: Lesker 03 sputter
+facility: Stanford SNF
+recipe: Lesker 3 recipe run
+duration: 12 min       # burn-in plus deposition, not counting the ignition and pump-down
+parameters:
+  - {key: recipe_type, name: Recipe type}
+  - {key: interval,    name: Recording interval (do not change)}
+  - {key: run_name,    name: Run name}
+  - {key: ignition,    name: Ignition pressure (do not change)}
+  - {key: rotation,    name: Rotation (do not change)}
+  - {key: recover,     name: Recover process (do not change)}
+  - {key: pressure,    name: Deposition pressure}
+  - {key: power,       name: Power}
+  - {key: shutter,     name: Substrate shutter}
+steps:
+  - name: Recipe setup
+    set:
+      recipe_type: src 1 pws 2 DC, no reactive
+      interval: "1"
+      run_name: 261119_ZY_Nb
+      ignition: 15 mTorr
+      rotation: "20"
+      recover: "No"
+  - name: Burn-in
+    time: 120 s
+    set:
+      pressure: 1.3 mTorr
+      power: 250 W DC
+      shutter: Closed
+  - name: Deposition
+    time: 600 s
+    set:
+      shutter: Open
+notes: |
+  - **Deposition pressure 1.3 mTorr** is below the tool sheet's 2–15 mTorr range but proven by Wendy; confirm the
+    plasma holds on the V/I check during burn-in.
+  - **Burn-in** runs with the shutter closed: it cleans the target, stabilises, and getters. Use 180–300 s only after
+    a vent or a target change.
+  - **Deposition** 600 s ≈ 100 nm. The rate was calibrated at 1.5 mTorr, so re-measure the thickness at 1.3. Use 1200 s
+    for ≈ 200 nm.
