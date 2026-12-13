@@ -131,12 +131,14 @@
     // smaller of what the width and the height allow, so an expert board shows all thirty columns instead
     // of a tenth of them with the rest off the side (owner, 2026-12-12). Pick a number instead to zoom in,
     // and the board scrolls inside its own area.
-    function layout() {
+    function layout(trim, pass) {
       if (!board) return;
+      trim = typeof trim === "number" ? trim : 0;      // it is also the resize and change handler
+      pass = pass || 0;
       const gap = rootEl.dataset.theme === "plain" ? 2 : 0;
       const wide = wrap.clientWidth || 360;
       const top = Math.max(0, wrap.getBoundingClientRect().top);
-      const high = Math.max(200, (window.innerHeight || 700) - top - 28);
+      const high = Math.max(140, (window.innerHeight || 700) - top - 28 - trim);
       const z = zoomSel.value; store.set("zoom", z);
       let cell;
       if (z === "fit") {
@@ -152,6 +154,14 @@
       // nothing to pan once the whole board is on screen, so the cells stop taking drags (see games.css)
       const across = board.w * cell + (board.w - 1) * gap, down = board.h * cell + (board.h - 1) * gap;
       grid.classList.toggle("fits", across <= wide + 1 && down <= high + 1);
+      // If the game as a whole is still taller than the box it sits in, take that overflow off the board
+      // and lay out once more. Nothing in the game then needs scrolling to reach, which is what lets the
+      // box lock itself still (owner, 2026-12-12: "it should not allow any sliding").
+      if (pass < 3) {
+        const pane = rootEl.closest(".g-in");
+        const over = pane ? pane.scrollHeight - pane.clientHeight : 0;
+        if (over > 2) layout(trim + over, pass + 1);
+      }
     }
 
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }

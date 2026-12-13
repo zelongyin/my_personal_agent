@@ -32,7 +32,20 @@
       "Bash(sudo /usr/local/sbin/pa-units)",
       "Bash(sudo -n /usr/local/sbin/pa-units)",
       "Bash(pa-units --check)",
-      "Bash(/usr/local/sbin/pa-units --check)"
+      "Bash(/usr/local/sbin/pa-units --check)",
+      "Bash(git add *)",
+      "Bash(uv run python -m core.furniture*)",
+      "Bash(.venv/bin/python -m core.furniture*)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Bash(grep *)",
+      "Bash(rg *)",
+      "Bash(sed -n *)",
+      "Bash(diff *)",
+      "Bash(/home/zelong/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell *)"
     ],
     "ask": [
       "Edit(/core/doors/**)",

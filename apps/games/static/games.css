@@ -78,7 +78,7 @@
 .g-box{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;
   color:var(--fg);background:var(--bg)}
 .g-box::backdrop{background:var(--bg)}
-.g-in{height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+.g-in{height:100dvh;overflow-y:auto;overscroll-behavior:none;
   padding:3.4rem 1rem calc(1.5rem + env(safe-area-inset-bottom,0px));
   -webkit-overflow-scrolling:touch}
 .g-close{position:fixed;top:calc(.5rem + env(safe-area-inset-top,0px));right:.6rem;z-index:2;
@@ -87,7 +87,16 @@
 .g-close:active{color:var(--fg);background:color-mix(in oklab,var(--fg) 8%,var(--card))}
 .g-h{margin:.2rem 0 .1rem;font:700 1.35rem/1.2 var(--font)}
 .g-one[hidden]{display:none}
-html.g-open,html.g-open body{overflow:hidden}
+/* the page underneath is pinned, not merely hidden: an iPhone rubber-bands through overflow:hidden */
+html.g-open{overflow:hidden}
+html.g-open body{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+/* and the box itself takes no drags at all once the game inside it fits */
+.g-box.still .g-in{overflow:hidden;touch-action:none}
+/* Everything in the box that is not the game is made small, because the board is sized from what is left
+   over and a short phone was spending eighty points of it on a heading and a paragraph of help. */
+.g-box .g-h{margin:.1rem 0 .15rem;font-size:1.2rem}
+.g-box .g-one>.sub{margin:0 0 .5rem;font-size:.8125rem}
+.g-box .stats{margin:.5rem 0 0;font-size:.75rem;line-height:1.35}
 /* on a phone the box keeps almost no margin, because every pixel of width is a bigger board
    (owner, 2026-12-12: "board bigger") */
 @media (max-width:460px){.g-in{padding-left:.35rem;padding-right:.35rem}}

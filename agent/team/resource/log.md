@@ -772,3 +772,19 @@ rolling in minesweeper."
 **Open** Nothing. Worth keeping: on a phone, thirty columns is about 12 points a cell and every point of
 chrome comes off that, so chrome is the whole fight on the expert board — there is no more to win without
 dropping a row of controls.
+
+## 2026-12-13 — nothing in the game box slides, and thirteen repeated commands stopped asking
+**Did** Three separate leaks were letting the Minesweeper page slide. The grid now drops touch-action once
+the board fits; the page underneath is pinned (body fixed at its scroll position, put back on close),
+because an iPhone rubber-bands straight through `overflow:hidden`; and the box itself sets `still` when its
+content height matches its own, which turns its scrolling and touch-action off. For that to hold the game
+has to really fit, so `layout()` measures the box after sizing the board and, if the pane overruns, takes
+the overflow off the board and lays out again, up to three passes — and the heading, sub-line and help
+paragraph inside the box are set small, which bought a short phone back about eighty points of board.
+Also added thirteen allow rules to `.claude/settings.json`, all commands this session kept stopping on.
+**Why** The owner: "Can you make these permission automatic? Also: the minesweeper page on mobile app can
+still slide up and down. It should not allow any sliding."
+**Open** The owner should say whether `python3` and `node` should be automatic too — I left them out on
+purpose: an interpreter can do anything the deny rules forbid, so allowing one would hollow them out. The
+rules added are `git add *` (the sweeping forms stay denied), `core.furniture`, the read-only shell
+(ls, cat, head, tail, wc, grep, rg, sed -n, diff) and the headless Chromium the agents screenshot with.

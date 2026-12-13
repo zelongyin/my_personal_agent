@@ -33,10 +33,21 @@ point of chrome comes straight off that — so the box keeps almost no side marg
 classic panel's padding is down to 3. The mines left, the face and the clock sit on their own row, laid out
 as three columns with equal outer ones, so the face is in the middle where this game has always put it.
 
-**The page does not roll under your finger.** The grid takes `pan-x pan-y` only while the board is bigger
-than its box; once the whole board is on screen there is nothing to pan, so `layout()` marks the grid
-`fits` and the CSS turns touch-action off. A drag across the cells then does nothing but what the cells
-do.
+**Nothing slides.** Three things had to be true at once, and each was a separate leak.
+
+- The grid takes `pan-x pan-y` only while the board is bigger than its box; once the whole board is on
+  screen `layout()` marks it `fits` and the CSS turns touch-action off.
+- The page underneath is pinned, not merely hidden: an iPhone rubber-bands straight through
+  `overflow:hidden`, so opening the box fixes the body where it stood and closing it puts the page back.
+- The box itself stops taking drags. `settle()` compares the content's height with the box's and sets
+  `still` when they match, which turns the box's own scrolling and touch-action off, so a finger on the
+  board cannot nudge the view a few points and let it spring back.
+
+That last one only works if the game really does fit, so Minesweeper makes itself fit: after sizing the
+board, `layout()` measures the box and, if the whole pane overruns it, takes the overflow off the board and
+lays out again, up to three passes. Everything in the box that is not the game — the heading, the line
+under it, the paragraph of help — is set small, because the board is sized from what is left over and a
+short phone was spending eighty points of its board on them.
 
 ## Bottle sort
 
