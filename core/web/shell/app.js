@@ -780,7 +780,7 @@ window.paAppearance = (function () {
   let t = 0;
   const settle = () => { clearTimeout(t); t = setTimeout(() => root.classList.add("pa-still"), PLAY); };
   const wake = () => { root.classList.remove("pa-still"); settle(); };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { root.classList.add("pa-still"); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches && !root.classList.contains("motion-on")) { root.classList.add("pa-still"); return; }  // Settings' "Keep animations on" still gets the 8 s
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
   settle();
 })();
