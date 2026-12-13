@@ -50,13 +50,14 @@ def test_the_sums_match_every_write_in_the_houses_copy_of_the_sheet():
     assert checked > 50
 
 
-def test_copy_last_carries_the_setup_and_the_mark_offsets(c):
+def test_a_copy_carries_every_field_but_the_date_and_the_mark_offsets(c):
     a = store.create(c, "2026-12-01")
     store.patch(c, a, {"pattern": "KATS01 M2", "ebpg": "1", "holder": "182", "quadrant": "TR", "corner_x": "187.0",
                        "corner_y": "119.0", "mtl_x": "156.0", "mtl_y": "165.5", "height_um": "1.2,1.5"})
     b = store.create(c, "2026-12-12", copy_from=store.last_id(c))
     w = store.one(c, b)
-    assert w["fields"] == {"date": "2026-12-12", "pattern": "KATS01 M2", "ebpg": "1", "holder": "182", "quadrant": "TR"}
+    assert w["fields"] == {"date": "2026-12-12", "pattern": "KATS01 M2", "ebpg": "1", "holder": "182", "quadrant": "TR",
+                           "corner_x": "187.0", "corner_y": "119.0", "mtl_x": "156.0", "mtl_y": "165.5", "height_um": "1.2,1.5"}  # all but the date
     assert w["hints"] == {"mtl_x": -31.0, "mtl_y": 46.5} and w["copied_label"] == "KATS01 M2 · 2026-12-01"
     assert [x["id"] for x in store.listing(c)] == [b, a]  # newest first
     with pytest.raises(ValueError):

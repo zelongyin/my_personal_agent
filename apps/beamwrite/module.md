@@ -31,14 +31,14 @@ flow:
   - wait: "The owner fills in a write at the tool, step by step: setup, optical alignment, find chip in SEM, write"
   - code: "Works out the chip center and width, the corner's offset from optical to SEM, and where each mark should be in the SEM"
   - save: "Keeps each field a moment after it is typed, in the house's own log"
-  - show: "Lists the writes newest first, opened from the CDB page, with Copy last to start from the previous setup"
+  - show: "Lists the writes newest first, opened from the CDB page, with Copy on each to start a new write from it"
 ---
 
 ## What it is for
 
 The lab logged every EBPG write in a Google Sheet, "ATS EBPG Beamwrites 2024-2025", one column per write, with
 formulas that turn the optical alignment into SEM coordinates. The owner wanted the same on Lab, on the phone, at the
-tool (2026-12-12), not a copy that follows the sheet. The sheet's 104 writes were brought in once so Copy last works
+tool (2026-12-12), not a copy that follows the sheet. The sheet's 104 writes were brought in once so Copy works
 from the first day; the sheet itself is not watched.
 
 ## How it decides

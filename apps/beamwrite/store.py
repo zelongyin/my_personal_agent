@@ -57,7 +57,7 @@ def create(conn: sqlite3.Connection, today: str, copy_from: int | None = None) -
         src = get(conn, copy_from)
         if not src:
             raise LookupError("no such write to copy")
-        f.update({k: src["fields"][k] for k in F.COPY if src["fields"].get(k)})
+        f.update({k: v for k, v in src["fields"].items() if k not in F.NOT_COPIED and k in F.FIELDS and v})
     cur = conn.execute("INSERT INTO beam_writes(origin, day, fields, copied_from) VALUES ('owner', ?, ?, ?)",
                        (today, json.dumps(f, ensure_ascii=False), copy_from))
     conn.commit()

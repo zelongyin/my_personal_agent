@@ -12,8 +12,8 @@ Beamwrites 2024-2025", rebuilt as a phone form that does the sheet's sums as you
 - **One table**, `beam_writes`, owned here: one row per write, fields as JSON (the list is `fields.py`). Origin
   `owner` for writes typed here, `sheet` for the 104 brought in by `load.py` from the Docs piece's copy of the sheet.
 - **Saves as you type**, 0.7 s after the last key. Delete sets `deleted_at` with an Undo; nothing is removed.
-- **Copy last** starts a write with the previous one's setup (pattern, people, EBPG, beam, holder, quadrant, mark
-  type, corner) and shows, under each optical mark, the new corner plus that mark's old offset.
+- **Copy**, on every past write and on an open one, starts a new write with all of that write's fields, dated today
+  (owner, 2026-12-12); a mark left empty shows the new corner plus that mark's old offset.
 - **Recalibrate** (on the Found line): once a mark is found in the SEM, the others' hints are their optical
   positions plus that mark's offset (the mean, when several are found) instead of the corner's Δ.
 - **Tailnet only** for saves: the public entrance carries messages, not records. Reads are reviewed for it.

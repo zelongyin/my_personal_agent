@@ -52,9 +52,8 @@ STEPS = [
     ]},
 ]
 FIELDS = {f["key"]: f for s in STEPS for f in s["fields"]}
-# what Copy last carries into a new write: the setup that repeats, not the day's measurements
-COPY = ["people", "pattern", "ebpg", "bss_nm", "current_pa", "dose", "grid_nm", "mainfield_nm", "subfield_nm", "fill",
-        "holder", "quadrant", "table_coords", "springs", "mark_type", "corner"]
+# what Copy does not carry into the new write: everything else comes along (owner, 2026-12-12); the date is today's
+NOT_COPIED = {"date"}
 
 
 def num(v) -> float | None:
