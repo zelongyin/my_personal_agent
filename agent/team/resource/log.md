@@ -758,3 +758,17 @@ box" over restyling it.
 **Open** Nothing. Read and cleared an inbox note: the wiki role reshaped `apps/gdocs` so a `kind: runsheet`
 document renders in the tool-recipe layout (33c8b80), which answers the owner's ask from this morning. No
 action was wanted from me.
+
+## 2026-12-12 — the minesweeper board takes the room, and the face is in the middle
+**Did** Three small things the owner asked for. The mines, the face and the clock moved to their own row,
+laid out as three columns with equal outer ones so the face is truly centred, with the classic sunken
+chrome on that row. The board got the room: fit's cap went from 38 to 56, the slack under the board from
+72 to 28, the box keeps almost no side margin under 460px and the classic panel's padding is 3 — an expert
+board went from 11 to 12 points a cell, and a beginner one now fills the width. And the grid only takes
+`pan-x pan-y` while the board is bigger than its box; `layout()` marks it `fits` otherwise and touch-action
+goes to none, so a drag across the cells cannot roll the page.
+**Why** The owner: "Minesweeper page board bigger and make the smiley face in the middle. Disable page
+rolling in minesweeper."
+**Open** Nothing. Worth keeping: on a phone, thirty columns is about 12 points a cell and every point of
+chrome comes off that, so chrome is the whole fight on the expert board — there is no more to win without
+dropping a row of controls.

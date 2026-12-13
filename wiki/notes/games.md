@@ -24,9 +24,19 @@ A board measures the width it is given, and inside a shut dialog it has none, so
 
 Both games fit themselves to the box rather than to the window. For Minesweeper that is what the "Cells"
 control means: **fit** sizes a cell to the smaller of what the box's width and its height allow, so all
-thirty columns of an expert board are on the screen at once (about 11px a cell on a phone), and picking a
-number instead zooms in and lets the board scroll. Fit is the default a new device gets (owner, 12
-December: an expert board was showing ten of its thirty columns).
+thirty columns of an expert board are on the screen at once, and picking a number instead zooms in and lets
+the board scroll. Fit is the default a new device gets (owner, 12 December: an expert board was showing ten
+of its thirty columns).
+
+Width is the whole game on a phone — thirty columns across 390 points is about 12 points a cell, and every
+point of chrome comes straight off that — so the box keeps almost no side margin on a narrow screen and the
+classic panel's padding is down to 3. The mines left, the face and the clock sit on their own row, laid out
+as three columns with equal outer ones, so the face is in the middle where this game has always put it.
+
+**The page does not roll under your finger.** The grid takes `pan-x pan-y` only while the board is bigger
+than its box; once the whole board is on screen there is nothing to pan, so `layout()` marks the grid
+`fits` and the CSS turns touch-action off. A drag across the cells then does nothing but what the cells
+do.
 
 ## Bottle sort
 

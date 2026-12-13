@@ -136,19 +136,22 @@
       const gap = rootEl.dataset.theme === "plain" ? 2 : 0;
       const wide = wrap.clientWidth || 360;
       const top = Math.max(0, wrap.getBoundingClientRect().top);
-      const high = Math.max(200, (window.innerHeight || 700) - top - 72);
+      const high = Math.max(200, (window.innerHeight || 700) - top - 28);
       const z = zoomSel.value; store.set("zoom", z);
       let cell;
       if (z === "fit") {
         cell = Math.min(Math.floor((wide - (board.w - 1) * gap) / board.w),
                         Math.floor((high - (board.h - 1) * gap) / board.h));
-        cell = Math.max(10, Math.min(38, cell));
+        cell = Math.max(10, Math.min(56, cell));          // as big as the room allows, not a timid 38
       } else {
         const n = Number(z);
         cell = Math.max(14, Math.min(64, Math.floor((wide - (n - 1) * gap) / n)));
       }
       grid.style.setProperty("--w", board.w); grid.style.setProperty("--cell", cell + "px");
       wrap.style.maxHeight = high + "px";
+      // nothing to pan once the whole board is on screen, so the cells stop taking drags (see games.css)
+      const across = board.w * cell + (board.w - 1) * gap, down = board.h * cell + (board.h - 1) * gap;
+      grid.classList.toggle("fits", across <= wide + 1 && down <= high + 1);
     }
 
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }

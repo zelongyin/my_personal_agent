@@ -2,31 +2,39 @@
    Linked from pages/games.html, so it loads after app.css and the chosen style sheet. Tokens only
    (--bg --fg --muted --line --card --soft --accent --bad), so the three board looks follow the site style. */
 /* games: minesweeper */
-.ms-bar{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.ms-bar{display:flex;gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
 .ms-bar select{flex:1;min-width:0;max-width:11em}
-.ms-bar select,.ms-bar button{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;background:transparent;color:var(--fg)}
+.ms-bar select,.ms-bar button,.ms-panel button{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;background:transparent;color:var(--fg)}
 .ms-bar button.on{border-color:var(--accent);color:var(--accent);background:var(--soft)}
-.ms-bar #ms-new{margin-left:auto;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+/* mines left, the face, the clock: the face sits in the middle of its own row, as it always has in this
+   game (owner, 2026-12-12). The two outer columns are equal, so the middle one is truly centred. */
+.ms-panel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 0 10px}
+.ms-panel #ms-mines{justify-self:start}
+.ms-panel #ms-time{justify-self:end}
+.ms-panel #ms-new{justify-self:center;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
 .ms-stat{font-variant-numeric:tabular-nums;font-weight:700;font-size:17px;min-width:2.6em;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .ms-opts{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 12px;font-size:12px;color:var(--muted)}
 .ms-opts label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}
 .ms-opts select{flex:1;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 2px 5px 5px;font:inherit;font-size:13px;background:transparent;color:var(--fg)}
 #ms-new .face{display:none;font-size:20px;line-height:1}
 .ms-wrap{overflow:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* touch-action is pan-x pan-y only while the board is bigger than its box; once it all fits there is
+   nothing to pan, and `fits` turns it off so a drag across the cells cannot roll the page (owner, 2026-12-12) */
 .ms-grid{--w:9;--cell:32px;display:grid;grid-template-columns:repeat(var(--w),var(--cell));gap:2px;width:max-content;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ms-cell{width:var(--cell);height:var(--cell);border:1px solid var(--line);border-radius:5px;background:var(--card);display:flex;align-items:center;justify-content:center;font:700 calc(var(--cell)*.5)/1 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--fg);padding:0;margin:0;cursor:pointer;box-shadow:inset 0 -2px 0 var(--line)}
 .ms-cell:active{filter:brightness(.92)}
 .ms-cell.open{background:var(--bg);border-color:transparent;box-shadow:none;cursor:default}
 .ms-cell.mine{background:var(--line);color:var(--fg)}.ms-cell.boom{background:var(--bad);color:#fff}
 .ms-cell.wrong{background:var(--bad);color:#fff;opacity:.7;text-decoration:line-through}
+.ms-grid.fits{touch-action:none}
 .ms-grid.done .ms-cell{cursor:pointer}
 .n1{color:#2563eb}.n2{color:#15803d}.n3{color:#dc2626}.n4{color:#1e3a8a}.n5{color:#7f1d1d}.n6{color:#0e7490}.n7{color:#111827}.n8{color:#6b7280}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .n1{color:#93c5fd}:root:not([data-theme=light]) .n2{color:#86efac}:root:not([data-theme=light]) .n3{color:#fca5a5}:root:not([data-theme=light]) .n4{color:#a5b4fc}:root:not([data-theme=light]) .n5{color:#fdba74}:root:not([data-theme=light]) .n6{color:#67e8f9}:root:not([data-theme=light]) .n7{color:#e5e7eb}:root:not([data-theme=light]) .n8{color:#9ca3af}}
 :root[data-theme=dark] .n1{color:#93c5fd}:root[data-theme=dark] .n2{color:#86efac}:root[data-theme=dark] .n3{color:#fca5a5}:root[data-theme=dark] .n4{color:#a5b4fc}:root[data-theme=dark] .n5{color:#fdba74}:root[data-theme=dark] .n6{color:#67e8f9}:root[data-theme=dark] .n7{color:#e5e7eb}:root[data-theme=dark] .n8{color:#9ca3af}
 /* minesweeper: classic (Windows 3.1/95) */
-.ms[data-theme=classic]{background:#c0c0c0;color:#000;padding:8px;border:3px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
-.ms[data-theme=classic] .ms-bar{background:#c0c0c0;border:3px solid;border-color:#808080 #fff #fff #808080;padding:6px;margin-bottom:8px}
-.ms[data-theme=classic] .ms-bar select,.ms[data-theme=classic] .ms-bar button,.ms[data-theme=classic] .ms-opts select{background:#c0c0c0;color:#000;border:2px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
+.ms[data-theme=classic]{background:#c0c0c0;color:#000;padding:3px;border:3px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
+.ms[data-theme=classic] :is(.ms-bar,.ms-panel){background:#c0c0c0;border:3px solid;border-color:#808080 #fff #fff #808080;padding:6px;margin-bottom:8px}
+.ms[data-theme=classic] :is(.ms-bar,.ms-panel) :is(select,button),.ms[data-theme=classic] .ms-opts select{background:#c0c0c0;color:#000;border:2px solid;border-color:#fff #808080 #808080 #fff;border-radius:0}
 .ms[data-theme=classic] .ms-bar button.on{border-color:#808080 #fff #fff #808080;background:#b0b0b0}
 .ms[data-theme=classic] .ms-opts{color:#000}
 .ms[data-theme=classic] .ms-wrap{border:3px solid;border-color:#808080 #fff #fff #808080}
@@ -39,7 +47,7 @@
 .ms[data-theme=classic] .n5{color:#800000}.ms[data-theme=classic] .n6{color:#008080}.ms[data-theme=classic] .n7{color:#000}.ms[data-theme=classic] .n8{color:#808080}
 /* LED counters + smiley (classic and blue) */
 .ms[data-theme=classic] .ms-stat,.ms[data-theme=blue] .ms-stat{background:#000;color:#f00;font:700 18px/1 "Courier New",monospace;letter-spacing:1px;border:2px solid;border-color:#808080 #fff #fff #808080;border-radius:0;padding:6px 3px;min-width:2.9em}
-.ms[data-theme=classic] #ms-new,.ms[data-theme=blue] #ms-new{background:#c0c0c0;border:3px solid;border-color:#fff #808080 #808080 #fff;padding:3px 6px;margin-left:auto}
+.ms[data-theme=classic] #ms-new,.ms[data-theme=blue] #ms-new{background:#c0c0c0;border:3px solid;border-color:#fff #808080 #808080 #fff;padding:3px 6px}
 .ms[data-theme=classic] #ms-new .lbl,.ms[data-theme=blue] #ms-new .lbl{display:none}
 .ms[data-theme=classic] #ms-new .face,.ms[data-theme=blue] #ms-new .face{display:inline}
 /* minesweeper: blue (tiles on black) */
@@ -70,7 +78,8 @@
 .g-box{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;
   color:var(--fg);background:var(--bg)}
 .g-box::backdrop{background:var(--bg)}
-.g-in{height:100dvh;overflow-y:auto;padding:3.4rem 1rem calc(1.5rem + env(safe-area-inset-bottom,0px));
+.g-in{height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:3.4rem 1rem calc(1.5rem + env(safe-area-inset-bottom,0px));
   -webkit-overflow-scrolling:touch}
 .g-close{position:fixed;top:calc(.5rem + env(safe-area-inset-top,0px));right:.6rem;z-index:2;
   width:2.1rem;height:2.1rem;padding:0;font:400 1.3rem/1 var(--ui);cursor:pointer;
@@ -79,6 +88,9 @@
 .g-h{margin:.2rem 0 .1rem;font:700 1.35rem/1.2 var(--font)}
 .g-one[hidden]{display:none}
 html.g-open,html.g-open body{overflow:hidden}
+/* on a phone the box keeps almost no margin, because every pixel of width is a bigger board
+   (owner, 2026-12-12: "board bigger") */
+@media (max-width:460px){.g-in{padding-left:.35rem;padding-right:.35rem}}
 
 /* ---- bottle sort ----
    The glass is drawn rather than photographed: a rounded tube with a lighter rim, a highlight down the left
