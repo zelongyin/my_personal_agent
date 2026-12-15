@@ -58,6 +58,18 @@ items:
     why: Add one line, SLACK_USER_TOKEN= followed by the xoxp token. Never paste the token into a chat.
   - run: 'cd ~/pa && set -a && . ./.env && set +a && curl -s -H "Authorization: Bearer $SLACK_USER_TOKEN" https://slack.com/api/auth.test'
     why: Asks Slack who the token belongs to. A good answer starts with "ok":true and names you and the workspace.
+- id: repo-public
+  title: The repo is public, and it publishes itself
+  text: 'Since you made the GitHub repo public, every commit the house or an agent makes is published within seconds: the
+    diary, the Board with your replies, team memory, config and your taste file, and all 900 commits of history.'
+  who: owner
+  role: architect
+  since: 2026-12-15
+  note: 'No secret-shaped value was found in any commit. Decide: keep it all public, or go back to private and publish a
+    clean export with fresh history. The command below is the one check only you can run.'
+  commands:
+  - run: 'cd ~/pa && git log --all -p > /tmp/h.txt; grep -v "^#" .env | while IFS="=" read -r k v; do v=${v%\"}; v=${v#\"}; [ ${#v} -ge 12 ] && grep -qF -- "$v" /tmp/h.txt && echo "IN HISTORY: $k"; done; rm /tmp/h.txt; echo checked'
+    why: 'Looks for each value of your .env in everything ever committed and prints only the names it finds. Your address and site names may show; a key or token must not.'
 - id: backup-house
   title: Back up the database
   text: The code now goes to your private GitHub repo after every commit; the database still has one copy, so switch on Backups

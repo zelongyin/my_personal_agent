@@ -2,9 +2,10 @@
 
 - Owner: Zelong, experimental physicist (superconducting qubits), reads mostly on a phone through Claude Code Remote Control in tmux. Replies end with their template in `~/.claude/CLAUDE.md`: Done, Waiting for you, Next (2026-12-04); for visual choices show concrete options. See [[user-mobile-visual-choices]].
 - Work on `main`, which is the live tree: pa-static and pa-api serve from it; several sessions commit in parallel. Commit promptly, by explicit path, never `git add -A`. The index is shared too: stage only what you commit at once, and commit with `git commit -- <paths>` so another session's staged change cannot ride along (2026-11-24, 4a249ab carried the wiki's staged deletion). See [[pa-live-tree-parallel-sessions]].
-- `main` is backed up to the owner's private GitHub repo (`origin`, zelongyin/my_personal_agent): `.git/hooks/post-commit` and
-  `post-merge` push it in the background after each commit on main, and failures land in `data/git-push.log`. Never
-  force-push, never push another branch, never make the repo public: its history holds the owner's private files (2026-11-25).
+- `main` goes to the owner's GitHub repo (`origin`, zelongyin/my_personal_agent) after every commit (`.git/hooks/post-commit`,
+  `post-merge`; failures in `data/git-push.log`). **The owner made that repo public (seen 2026-12-15): every commit is published
+  within seconds**, team memory, the Board, the diary and config included. Write nothing there you would not publish: no other
+  people's names or mail, no private details. Never force-push or push another branch; history changes are the owner's call.
 - `.claude/settings.json` (2026-12-04, owner's go) writes the ask-first list below as Claude Code rules. Ask rules: `core/doors/`,
   `core/jobs/worker.py`, `ops/` but not `ops/systemd/`, `.env`, `config/calendar-policy.md`, `profile.md`, `data/` and deleting in it, `git clean`,
   `git reset --hard`, `git rebase`, dependency upgrades, tailscale, ufw, iptables. Deny rules: reading `.env`,
