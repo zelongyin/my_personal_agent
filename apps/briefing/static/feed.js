@@ -252,8 +252,9 @@
   }
   // ---- the thread ----------------------------------------------------------------------------------------------
   function bubble(m) {
-    var li = document.createElement("li"), who = m.role === "owner" ? "me" : m.role === "house" ? "note" : "ai";
-    li.className = who; linked(li, m.text);
+    var li = document.createElement("li"), who = m.role === "owner" ? "me" : "ai";  // the house's own lines are chat too (owner, 2026-12-15)
+    li.className = who + (m.role === "house" ? " house" : ""); linked(li, m.text);
+    if (m.role === "house") { var hb = document.createElement("span"); hb.className = "by"; hb.textContent = "🏠 house" + (m.created_at ? " · " + ago(m.created_at) : ""); li.appendChild(hb); return li; }
     if (who === "ai") {
       var by = document.createElement("span"); by.className = "by";
       by.textContent = m.role === "agent" ? "🦉 news on this · " + ago(m.created_at) : "🦉 " + (/opus/.test(m.model || "") ? "Opus" : /sonnet/.test(m.model || "") ? "Sonnet" : "owl") + " · " + ago(m.created_at);
