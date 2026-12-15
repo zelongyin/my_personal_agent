@@ -505,3 +505,9 @@
 **Why:** "i made my repo public, just double check again real quick if it contains any secret."
 **Open:** The owner's call on what is now public without being a secret: the taste file, 19 diary pages, team memory and logs, the Board with their replies, config with the tailnet host and their addresses, one Google file id, 900 commits of history. Either accept it, or return to private and publish a clean export (Board `template-next`). The diary piece and the app's own saves keep committing and so publishing.
 **Owner said:** "i made my repo public".
+
+## 2026-12-15 · architect — compared an outside agent dashboard at the owner's request
+**Did:** Read a repository the owner shared and compared it with the house, in chat only. The repository is not public, so nothing about its contents is written here: this repo is. The copy read for the comparison was deleted from the scratchpad. Nothing in the house changed.
+**Why:** The owner asked whether there is anything new to learn from it.
+**Open:** The owner's pick among the ideas given in chat; any that they want go on the Ideas card in the house's own words.
+**Owner said:** "can you check this repo, compare, and see if there's anything new to learn about?"
