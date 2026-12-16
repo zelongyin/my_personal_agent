@@ -68,7 +68,7 @@ try{if((JSON.parse(sessionStorage.getItem("pa.entrance")||"{}")||{}).entrance===
   <a href="{{ root }}{{ dev_tabs[0].href if dev_tabs else 'dev/index.html' }}" data-section="dev"{% if section == 'dev' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 4-4 16"/></svg>Dev</a>
   <a href="{{ root }}{{ wiki_tabs[0].href if wiki_tabs else 'wiki/index.html' }}" data-section="wiki"{% if section == 'wiki' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.6-1.4-3.8-2-7-2v13c3.2 0 5.4.6 7 2 1.6-1.4 3.8-2 7-2v-13c-3.2 0-5.4.6-7 2Z"/><path d="M12 6.5v13"/></svg>Wiki</a>
 </nav>
-<script src="{{ root }}app.js" defer></script>{% endif %}
+<script src="{{ root }}app.js" defer></script><script src="{{ root }}mic.js" defer></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

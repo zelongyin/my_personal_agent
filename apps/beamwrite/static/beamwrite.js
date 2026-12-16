@@ -64,7 +64,9 @@
       inputs[f.key] = { seg: seg, get value() { var p = seg.querySelector("[aria-pressed=true]"); return p ? p.textContent : ""; } };
       return seg;
     }
-    var inp = el("input");
+    var inp = el(f.key === "notes" ? "textarea" : "input");  // notes wrap and grow as you type (owner, 2026-12-16)
+    if (f.key === "notes") { inp.rows = 2; var grow = function () { inp.style.height = "auto"; inp.style.height = inp.scrollHeight + 2 + "px"; };
+      inp.addEventListener("input", grow); requestAnimationFrame(grow); } else
     inp.type = f.kind === "date" ? "date" : f.kind === "time" ? "time" : "text";
     if (f.kind === "num") { inp.inputMode = "decimal"; inp.autocomplete = "off"; }
     var coord = !!f.pos;  // a stage position, in mm: always shown as xxx.xxx (owner, 2026-12-12); cview marks are not
@@ -84,7 +86,6 @@
   // Holder and Quadrant as one pick from the tool's holder list (owner, 2026-12-16); both are still kept as before
   function holderPick(w) {
     var wrap = el("label", "bw-f bw-holder"), sel = el("select", "bw-sel"), H = S.holders || [];
-    wrap.style.gridColumn = "1 / -1";
     var h0 = w.fields.holder || "", q0 = w.fields.quadrant || "", hit = -1;
     sel.append(new Option("—", ""));
     var groups = {};

@@ -85,3 +85,4 @@
 .bw-now:active{background:var(--accent);color:var(--bg)}
 .bw-sel{display:block;width:100%;height:2.2rem;margin:0;padding:0 .4rem;border:1px solid var(--line);border-radius:.45rem;
   background:var(--card);color:var(--fg);font:500 .95rem var(--ui)}
+.bw-step textarea{display:block;width:100%;box-sizing:border-box;min-height:3.2rem;margin:0;padding:.35rem .3rem;resize:none;overflow:hidden;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--fg);font:500 .95rem/1.4 var(--ui)}
