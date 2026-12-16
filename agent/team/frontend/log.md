@@ -416,3 +416,8 @@
 - Did: fields.HOLDERS from the owner's photo of the EBPG holder list; one select sets Holder+Quadrant (kept as before, e.g. "182"+"TR"). Now button beside each time. CDB's Beamwrite/Fab notes are 5.2rem square tiles.
 - Why: owner asked for easier taps and fewer entries.
 - Open: CDB pages rebuild on pa-cdb's timer (or `python -m apps.cdb.run --dry`), not `make site`.
+
+## 2026-12-16 — Mic everywhere; Beamwrite notes/holder
+- Did: core/web/shell/mic.js: round mic at lower right of every private page (above CDB's + via :has(.ch-add), above the keyboard via visualViewport, hidden on Games). Dictates into the focused box at the caret with input events, so pages save as typed. No polish pass (the frame must not call a piece's route). Beamwrite notes are an auto-growing textarea; holder half row.
+- Why: owner wants one voice entrance for every text box.
+- Open: owner to try on iPhone; standalone app may refuse speech recognition (then Safari or keyboard mic).
