@@ -411,3 +411,8 @@
 - Why: owner saw an empty title panel and grey Aligned-write edges.
 - Open: owner to check on the phone.
 - Owner said: "figure out a better way to render the colors".
+
+## 2026-12-16 — Beamwrite holder pick, Now buttons, CDB tiles
+- Did: fields.HOLDERS from the owner's photo of the EBPG holder list; one select sets Holder+Quadrant (kept as before, e.g. "182"+"TR"). Now button beside each time. CDB's Beamwrite/Fab notes are 5.2rem square tiles.
+- Why: owner asked for easier taps and fewer entries.
+- Open: CDB pages rebuild on pa-cdb's timer (or `python -m apps.cdb.run --dry`), not `make site`.
