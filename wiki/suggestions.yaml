@@ -3,4 +3,21 @@
 # Agents: add an item when you have an idea worth the owner's eyes; read the answers for your role at task start,
 # fold them into your memory, then remove the item. Things that need action now go on the Board instead.
 # Fields: id, title (a few words; derived from the text when absent), text (one or two sentences), who (role), since (YYYY-MM-DD), note (optional), status (open|yes|no), reply, replied.
-items: []
+items:
+- id: desk
+  title: 'The Desk: one page for you and the agents'
+  text: 'One page to post a comment, a picture or a task; the house picks the role and hands it to that session. Agents
+    answer there with Done, Waiting for you and Next, ask questions you answer with taps, and link reports.'
+  who: architect
+  since: '2026-12-15'
+  note: 'It replaces the Board, your tickets and this Ideas card, and keeps your words out of the public repository. Plan
+    in Dev, Notes, The Desk. A yes files step 1 for a build round.'
+  status: open
+- id: layouts-viewer
+  title: View CAD files on the phone
+  text: 'A read-only viewer for GDS and OASIS layouts, opened from a file an agent attaches: layers, cells and a ruler.
+    It reads and never writes, and starts as a trial piece.'
+  who: architect
+  since: '2026-12-15'
+  note: 'You said this is useful on Dec 15. It is step 4 of the Desk plan and can be built on its own.'
+  status: open

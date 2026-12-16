@@ -511,3 +511,9 @@
 **Why:** The owner asked whether there is anything new to learn from it.
 **Open:** The owner's pick among the ideas given in chat; any that they want go on the Ideas card in the house's own words.
 **Owner said:** "can you check this repo, compare, and see if there's anything new to learn about?"
+
+## 2026-12-15 · architect — the Desk: a plan for one page between the owner and the agents
+**Did:** Wrote `wiki/notes/desk.md` (Dev, Notes, House): threads in the database with Waiting for you on top, a composer with a picture, routing of the owner's own text to a role by a small tool-less model with a chip to correct it, delivery by Claude Code hooks instead of the socket, answers in the owner's three lists, questions with options, reports, and a read-only layout viewer. Three pieces: desk, reports, layouts. It replaces the Board, the owner's tickets and Ideas, and takes the owner's replies out of git, which is public. Posted Ideas `desk` and `layouts-viewer` for the owner's tap. Nothing is built.
+**Why:** The owner wants a unified portal and said a major construction is fine; they also want CAD files viewable read-only.
+**Open:** The owner's tap on the two Ideas and their three picks (routing, what happens when no session is on, whether the Board goes). The hooks touch `.claude/settings.json`, the owner's to approve. Then the back end and the front end build step 1.
+**Owner said:** "i'd love to have a unified portal ... so that i can just post comments or screenshots and tasks are just automatically distributed to agent sessions. then agents just write reports and the short summaries to the same portal"; "the board page now i'm not using it that often so i think doing a major construction is fine."
