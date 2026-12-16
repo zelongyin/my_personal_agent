@@ -47,4 +47,4 @@ No model. The sums are the sheet's own: center = (TL + BR) / 2 and width = |TL �
 Δ = chip corner in the SEM − chip corner optical; each mark's expected SEM position = its optical position + Δ. A
 copied write also shows where to look for each optical mark (the new corner plus the old mark's offset from its
 corner). `fields.py` holds the fields and the sums; `beamwrite.js` does the same sums live, and the tests hold
-`fields.calc` to the values the sheet itself computed.
+`fields.calc` to the values the sheet itself computed. Holder and Quadrant are entered as one pick from the tool's posted holder list (`fields.HOLDERS`), and each time has a Now button; both are kept as the sheet keeps them.

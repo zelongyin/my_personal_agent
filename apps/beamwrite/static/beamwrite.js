@@ -73,7 +73,36 @@
     if (f.eg) { inp.placeholder = f.eg; inp.classList.add("eg"); }  // an example of what goes here
     if (coord) inp.addEventListener("blur", function () { var v = pos(inp.value); if (v !== inp.value) { inp.value = v; change(f.key, v); } });
     inputs[f.key] = inp;
+    if (f.kind === "time") {  // a Now button beside each time (owner, 2026-12-16)
+      var tw = el("span", "bw-tw"), now = el("button", "bw-now", "Now"); now.type = "button";
+      now.setAttribute("aria-label", f.label + ": now");
+      now.onclick = function () { var d = new Date(); inp.value = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); change(f.key, inp.value); };
+      tw.append(inp, now); return tw;
+    }
     return inp;
+  }
+  // Holder and Quadrant as one pick from the tool's holder list (owner, 2026-12-16); both are still kept as before
+  function holderPick(w) {
+    var wrap = el("label", "bw-f bw-holder"), sel = el("select", "bw-sel"), H = S.holders || [];
+    wrap.style.gridColumn = "1 / -1";
+    var h0 = w.fields.holder || "", q0 = w.fields.quadrant || "", hit = -1;
+    sel.append(new Option("—", ""));
+    var groups = {};
+    H.forEach(function (r, i) {
+      var g = r[2] === '3"' ? '3" chip holders' : "Wafer, mask and stage";
+      if (!groups[g]) { groups[g] = el("optgroup"); groups[g].label = g; }
+      groups[g].append(new Option(r[0] + " · " + r[1], String(i)));
+      if (r[3] === h0 && r[4] === q0) hit = i;
+    });
+    sel.append(groups['3" chip holders'], groups["Wafer, mask and stage"]);
+    if (hit < 0 && (h0 || q0)) sel.append(new Option([h0, q0].filter(Boolean).join(" ") + " (as typed)", "x"));
+    sel.value = hit >= 0 ? String(hit) : (h0 || q0) ? "x" : "";
+    sel.addEventListener("change", function () {
+      if (sel.value === "x") return;
+      var r = H[+sel.value] || [0, "", "", "", ""]; change("holder", r[3]); change("quadrant", r[4]);
+    });
+    wrap.append(el("span", "bw-l", "Holder"), sel);
+    return wrap;
   }
   function field(f, val) {
     var wrap = el(f.kind === "choice" || f.kind === "yesno" ? "div" : "label", "bw-f bw-" + f.kind);
@@ -96,7 +125,11 @@
       function part(title, about) {  // a labelled box inside a step (owner, 2026-12-12: unaligned vs aligned write)
         var b = el("section", "bw-part"), h = el("h3", "bw-pt", title); h.append(el("span", "bw-pa", about)); b.append(h); d.append(b); into = b;
       }
-      function put(keys) { var g = el("div", "bw-grid"); keys.forEach(function (k) { g.append(field(byKey[k], w.fields[k])); }); into.append(g); return g; }
+      function put(keys) {
+        var g = el("div", "bw-grid");
+        keys.forEach(function (k) { if (k === "quadrant") return; g.append(k === "holder" ? holderPick(w) : field(byKey[k], w.fields[k])); });
+        into.append(g); return g;
+      }
       // one line per point: its name, then x and y; a computed line shows the sums in the same columns
       function pts(title, rows, extra) {
         var t = el("div", "bw-pts"), y = el("span", "bw-ph" + (extra ? " bw-phx" : ""), "y");

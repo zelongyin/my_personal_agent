@@ -106,3 +106,11 @@ def test_the_routes(c, monkeypatch):
     assert len(cl.get("/api/beamwrite/writes").json()["writes"]) == 2
     assert cl.get("/api/beamwrite/writes/999").status_code == 404
     assert cl.post(f"/api/beamwrite/writes/{w['id']}/delete").json()["deleted"]
+
+
+def test_holder_list_matches_the_posted_sheet():
+    from apps.beamwrite.fields import HOLDERS, QUADS
+    ids = [r[0] for r in HOLDERS]
+    assert len(ids) == len(set(ids)) == 25 and {0, 4, 5, 6, 8, 60, 61, 411, 412} <= set(ids)
+    assert [r[3:] for r in HOLDERS if r[0] == 18] == [["182", "TR"]]  # what the sheet's writes already keep
+    assert all(r[4] in QUADS + [""] for r in HOLDERS)

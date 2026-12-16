@@ -80,3 +80,8 @@
 html[data-style=cyber] .ch-ic.f-litho{--fc:#ff2bd6}html[data-style=cyber] .ch-ic.f-dep{--fc:#3dff9a}html[data-style=cyber] .ch-ic.f-etch{--fc:#f5ff3b}
 html[data-style=cyber] .ch-ic.f-cut{--fc:#19f0ff}html[data-style=cyber] .ch-ic.f-meas{--fc:#7fd8e6}
 html[data-style=cyber] .ch-ic svg{filter:drop-shadow(0 0 3px var(--fc))}
+/* Beamwrite and Fab notes as square tiles (owner, 2026-12-16): easier to press, the drawing big above its name */
+.ch-logs>a,.ch-notes>summary{flex-direction:column;justify-content:center;gap:.35rem;width:5.2rem;height:5.2rem;min-height:0;padding:.3rem;
+  border-radius:.9rem;text-align:center;font:600 .75rem/1.1 var(--ui);position:relative}
+.ch-logs>a svg,.ch-notes>summary svg{width:2rem;height:2rem;stroke-width:1.5}
+.ch-notes>summary .ch-nn{position:absolute;top:.3rem;right:.3rem}

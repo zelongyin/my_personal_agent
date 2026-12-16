@@ -10,6 +10,22 @@ QUADS = ["TL", "TR", "BL", "BR"]
 CORNERS = ["TL", "TR", "BL", "BR"]
 MARKS = ["TL", "TR", "BR", "BL"]
 
+# The EBPG holders, from the list posted at the tool (owner's photo, 2026-12-16; highlighted ones new as of March 2026).
+# One pick on the page sets both Holder and Quadrant, kept as before: a chip holder as its number ("182") and its corner.
+# [id, what the list calls it, size, Holder as kept, Quadrant as kept]
+HOLDERS = [
+    [0, "Stage", '8"', "Stage", ""],
+    [4, '4" TL 100 mm wafer · BA0224', '4"', '4" wafer BA0224', "TL"],
+    [5, '4" BR 100 mm wafer · BA0224', '4"', '4" wafer BA0224', "BR"],
+    [411, '4" TL 100 mm wafer · BA0436', '4"', '4" wafer BA0436', "TL"],
+    [412, '4" BR 100 mm wafer · BA0436', '4"', '4" wafer BA0436', "BR"],
+    [6, '6" wafer TopRef · BA0233', '6"', '6" wafer BA0233', ""],
+    [8, '8" wafer TopRef · BA0232', '8"', '8" wafer BA0232', ""],
+    [60, '6" mask holder · B729006', '6"', '6" mask B729006', ""],
+    [61, '6" mask holder · B729006-wdc', '6"', '6" mask B729006-wdc', ""],
+] + [[base + i, f"P{p} {q}", '3"', p, q] for p, base in (("180", 11), ("182", 15), ("465", 19), ("281", 23))
+     for i, q in enumerate(["BL", "TL", "BR", "TR"])]
+
 
 def _f(key, label, kind="num", sheet=None, choices=None, unit="", eg=""):
     return {"key": key, "label": label, "kind": kind, "sheet": sheet or label, "choices": choices or [], "unit": unit, "eg": eg}

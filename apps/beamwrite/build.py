@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from core.config import settings
 from core.web import build as web_build
 
-from .fields import MARKS, STEPS
+from .fields import HOLDERS, MARKS, STEPS
 
 HERE = Path(__file__).parent
 ASSETS = ("beamwrite.js", "beamwrite.css")
@@ -22,7 +22,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     priv = (site_root / "private") if site_root else Path(s.paths.site_private)
     e = web_build.env()
     e.loader.searchpath.insert(0, str(HERE / "pages"))
-    schema = json.dumps({"steps": STEPS, "marks": MARKS}, ensure_ascii=False).replace("</", "<\\/")
+    schema = json.dumps({"steps": STEPS, "marks": MARKS, "holders": HOLDERS}, ensure_ascii=False).replace("</", "<\\/")
     out = [web_build.write(priv / "beamwrite.html", e.get_template("beamwrite.html").render(
         public=False, tab="chips", section="lab", root="", archived=False, sections=None, day=None,
         build_id=dt.datetime.now(ZoneInfo(s.tz)).strftime("%Y%m%d%H%M%S"), schema=schema))]

@@ -77,3 +77,11 @@
 .bw-part+.bw-part h3.bw-pt,.bw-step[data-step=sem] h3.bw-pt{color:var(--muted)}
 .bw-step[data-step=pattern] .bw-part{border-left-color:var(--muted)}
 .bw-step[data-step=pattern] h3.bw-pt{color:var(--muted)}
+/* the Now button beside a time, and the one holder pick (owner, 2026-12-16) */
+.bw-tw{display:flex;align-items:center;gap:.35rem}
+.bw-tw input{flex:1}
+.bw-now{flex:none;min-width:2.9rem;height:1.95rem;padding:0 .55rem;border:1px solid var(--accent);border-radius:.45rem;background:none;
+  color:var(--accent);font:600 .78rem var(--ui);cursor:pointer}
+.bw-now:active{background:var(--accent);color:var(--bg)}
+.bw-sel{display:block;width:100%;height:2.2rem;margin:0;padding:0 .4rem;border:1px solid var(--line);border-radius:.45rem;
+  background:var(--card);color:var(--fg);font:500 .95rem var(--ui)}
