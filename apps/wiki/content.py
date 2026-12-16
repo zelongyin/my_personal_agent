@@ -30,6 +30,26 @@ def site_tabs(path: Path | None = None) -> list[dict]:
     return [{"key": s["key"], "label": s["label"], "section": "wiki", "href": f"wiki/{s['key']}/index.html"} for s in sites(path)]
 
 
+RESOURCES = WIKI_DIR / "resources.yaml"
+RESOURCES_TAB = {"key": "resources", "label": "Resources", "section": "wiki", "href": "wiki/resources/index.html"}
+
+
+def resources(path: Path | None = None) -> list[dict]:
+    """The owner's resource links (Wiki, Resources; owner, 2026-12-15): title, url, about, added. Only https
+    addresses; each opens at its home, the house fetches and copies nothing."""
+    try:
+        raw = (yaml.safe_load((path or RESOURCES).read_text(encoding="utf-8")) or {}).get("links") or []
+    except (OSError, yaml.YAMLError):
+        return []
+    return [{"title": str(x.get("title") or x["url"]), "url": str(x["url"]), "about": str(x.get("about") or ""),
+             "added": str(x.get("added") or "")}
+            for x in raw if isinstance(x, dict) and str(x.get("url") or "").startswith("https://")]
+
+
+def resource_tabs(path: Path | None = None) -> list[dict]:
+    return [RESOURCES_TAB] if resources(path) else []
+
+
 def sites(path: Path | None = None) -> list[dict]:
     """The owner's lab's own sites shown in place in the Wiki section (apps/wiki/app.yaml `sites`): key, label, title,
     about, url. Only https addresses; the browser loads them, the house fetches nothing."""

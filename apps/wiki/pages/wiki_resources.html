@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Resources · Wiki · {{ agent_name }}{% endblock %}
+{% block head %}<style>
+  .wk-links{list-style:none;margin:.4rem 0;padding:0}
+  .wk-links li{border:1px solid var(--line);border-radius:.7rem;background:var(--card);margin:0 0 .5rem}
+  .wk-links a{display:block;padding:.7rem .85rem;color:var(--fg);text-decoration:none}
+  .wk-links b{display:block;font:600 1rem/1.3 var(--ui)}
+  .wk-links .u{display:block;margin:.1rem 0 0;font:500 .75rem/1.3 var(--ui);color:var(--accent);word-break:break-all}
+  .wk-links .ab{display:block;margin:.3rem 0 0;font:400 .85rem/1.4 var(--ui);color:var(--muted)}
+</style>{% endblock %}
+{% block body %}
+<h1>Resources</h1>
+<ul class="wk-links">
+  {% for l in links %}<li><a href="{{ l.url }}" target="_blank" rel="noopener noreferrer"><b>{{ l.title }} ↗</b><span class="u">{{ l.url }}</span>
+    {% if l.about %}<span class="ab">{{ l.about }}</span>{% endif %}</a></li>{% endfor %}
+</ul>
+{% endblock %}
+{% block footer %}wiki/resources.yaml · each link opens at its home; the house keeps no copy{% endblock %}

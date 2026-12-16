@@ -1,0 +1,7 @@
+# Links the owner keeps, shown on Wiki, Resources (owner, 2026-12-15). Each opens at its home in a new tab; the house
+# fetches and copies nothing. Add one as: title, url (https only), about, added.
+links:
+  - title: Teaching (zphy.github.io)
+    url: https://zphy.github.io/teaching.html
+    about: Lecture notes (PDFs) and a quantum error correction course syllabus (working draft).
+    added: 2026-12-15

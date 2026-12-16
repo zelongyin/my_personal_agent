@@ -54,7 +54,7 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
     e.filters["mdate"] = lambda d: dt.date.fromisoformat(d).strftime("%b %-d")  # 2026-11-11 -> Nov 11
     e.filters["ldate"] = lambda d: dt.date.fromisoformat(d).strftime("%B %-d, %Y")  # 2026-11-11 -> November 11, 2026
     tabs = content.tabs(wiki_dir, team_dir)
-    e.globals["wiki_tabs"] = [t for t in tabs if t["section"] == "wiki"] + content.site_tabs()
+    e.globals["wiki_tabs"] = [t for t in tabs if t["section"] == "wiki"] + content.resource_tabs(wiki_dir / "resources.yaml") + content.site_tabs()
     e.globals["lab_tabs"] = content.lab_row(tabs)  # Lab: the fleet, then the Lab kinds
     e.globals["dev_tabs"] = content.dev_row(tabs)  # Feedback first, as on every other page
     now = dt.datetime.now(ZoneInfo(s.tz))
@@ -73,6 +73,11 @@ def build(conn: sqlite3.Connection | None = None, site_root: Path | None = None,
         for r in recipes:
             out.append(web_build.write(priv / sec["recipes"] / "recipes" / f"{r['slug']}.html",
                                        e.get_template("wiki_recipe.html").render(**base, tab="recipes", root="../../", r=r)))
+    links = content.resources(wiki_dir / "resources.yaml")  # Wiki, Resources: the owner's links, each opened at its home (owner, 2026-12-15)
+    if links:
+        base = {**base0, "section": "wiki"}
+        out.append(web_build.write(priv / "wiki" / "resources" / "index.html",
+                                   e.get_template("wiki_resources.html").render(**base, tab="resources", root="../../", links=links)))
     for site in content.sites():  # Wiki, <site>: the lab's own site shown in place, loaded by the browser from its home
         base = {**base0, "section": "wiki"}
         out.append(web_build.write(priv / "wiki" / site["key"] / "index.html",
