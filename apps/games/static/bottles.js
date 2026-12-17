@@ -32,8 +32,15 @@
     return this;
   };
 
-  /* The shape every bottle-sort deal has: each colour's bottle filled to the brim, the colours jumbled
-     between them, and the spares left empty. */
+  /* How a deal is laid out. The classic shape is every colour's bottle filled to the brim and the spares
+     left empty, which is one shape and always the same one. The room is dealt out too (owner,
+     2026-12-17): there is as much of it as ever, `spare * depth` units, but between one and `spare`
+     bottles start completely empty and whatever room is left over is scattered a unit at a time over the
+     others, so a board may open with two empty bottles, or with one empty and a few bottles part-full.
+     The bottles are then shuffled, so the empty ones are not always the last two.
+
+     Only the look and the difficulty change: the search still has to find a way through before the deal is
+     handed over, and a shape it cannot solve is thrown away like any other. */
   Game.prototype.shuffled = function () {
     var pool = [], out = [], i, j, swap;
     for (i = 0; i < this.colours; i++) for (j = 0; j < this.depth; j++) pool.push(COLOURS[i]);
@@ -41,8 +48,25 @@
       j = Math.floor(this.rand() * (i + 1));
       swap = pool[i]; pool[i] = pool[j]; pool[j] = swap;
     }
-    for (i = 0; i < this.colours; i++) out.push(pool.slice(i * this.depth, (i + 1) * this.depth));
-    for (i = 0; i < this.spare; i++) out.push([]);
+
+    var count = this.colours + this.spare;                  // bottles on the board, as before
+    var empty = 1 + Math.floor(this.rand() * this.spare);   // how many of them start with nothing in
+    var room = [], left = this.spare * this.depth - empty * this.depth;
+    for (i = 0; i < count; i++) room.push(i < empty ? this.depth : 0);
+    for (var tries = 0; left > 0 && tries < 400; tries++) { // the rest of the room, a unit at a time
+      j = empty + Math.floor(this.rand() * (count - empty));
+      if (room[j] >= this.depth - 1) continue;              // never empties a bottle this way
+      room[j]++;
+      left--;
+    }
+    if (left > 0) {                                         // no room for the scatter: the classic shape
+      for (i = 0; i < count; i++) room[i] = i < this.spare ? this.depth : 0;
+    }
+    for (i = 0; i < count; i++) out.push(pool.splice(0, this.depth - room[i]));
+    for (i = out.length - 1; i > 0; i--) {                  // the empty ones are not always at the end
+      j = Math.floor(this.rand() * (i + 1));
+      swap = out[i]; out[i] = out[j]; out[j] = swap;
+    }
     return out;
   };
 

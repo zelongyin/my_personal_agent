@@ -65,13 +65,20 @@ rule, so the positions it reached were not ones any pour could have produced. Me
 afterwards, **two deals in every sixty of Hard and Fiendish had no solution at all** — which is what the
 owner hit on 12 December.
 
-The dealer now fills the bottles the way the puzzle is meant to look — every colour's bottle full, the
-colours jumbled between them, the spares empty — and then *searches* for a way through before handing it
-over. `search()` walks the pours depth first, remembers every position it has stood in (the bottles sorted,
+The dealer now fills the bottles and then *searches* for a way through before handing the deal over. `search()` walks the pours depth first, remembers every position it has stood in (the bottles sorted,
 so two boards that differ only in which bottle is which count as one), and runs from a stack of its own
 rather than by recursion, because a path can run hundreds of pours deep. A board it cannot solve within
 40,000 positions is thrown away and another dealt. On this machine a Fiendish deal takes 2 ms and the worst
 of three hundred took 49 ms.
+
+**The room is dealt out as well as the colour** (owner, 17 December: not always two empty bottles). There
+is as much room as ever, `spare x depth` units of it, but between one and `spare` bottles start completely
+empty and whatever is left over is scattered a unit at a time over the others, never enough to empty one;
+then the bottles are shuffled, so the empty ones are not always last. About half of all deals come out as
+the classic two-empty shape and the rest open with one empty bottle and two to four part-full ones. Only
+the look and the difficulty move: the search still has to solve the shape before it is handed over, and a
+shape it cannot solve is thrown away like any other. If the scatter cannot fit (it always can at the
+present sizes), the dealer falls back to the classic shape rather than deal a board with a colour missing.
 
 The pours it found are kept on the game as `plan`. Nothing in the game uses them; the tests do, and they are
 the real check: six deals at each of the four levels are solved by replaying their own plan, every pour

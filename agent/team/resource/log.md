@@ -805,3 +805,16 @@ deposition, the liftoff and the two checks after it) carry a DAY UNCERTAIN note 
 times between its "Dec 06" and "Dec 9" headings, so I placed them on the 7th and 8th for the reviewer to
 correct. Composing prose into steps stays a session's job; the file it writes is checked before anything
 is sent.
+
+## 2026-12-17 — bottle sort deals its room out too
+**Did** A deal no longer always opens with two empty bottles. There is as much room as before,
+`spare * depth` units, but between one and `spare` bottles start empty and the rest of the room is
+scattered a unit at a time over the others, never enough to empty one; the bottles are then shuffled so
+the empty ones are not always last. Measured over 300 deals a level: about half come out the classic
+two-empty shape and the rest open with one empty and two to four part-full bottles, no deal unsolvable,
+worst single deal 120 ms at Fiendish. A guard falls back to the classic shape if the scatter cannot fit,
+so a board can never be dealt with a colour missing.
+**Why** The owner: "can you make bottle sort not always starting with 2 empty bottles".
+**Open** Nothing. Worth keeping: this was safe to do only because the dealer already searches each deal
+before handing it over — changing the opening shape changes how many deals are unsolvable, and nothing
+had to be reasoned about, the search just throws those away.

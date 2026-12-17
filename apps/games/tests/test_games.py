@@ -178,6 +178,21 @@ ok(w.done(0) && !w.done(2), "a full single-colour bottle is done, an empty one i
 w.bottles = [["a", "a"], ["b"], ["b"]];
 ok(!w.won(), "a colour split across bottles is not won");
 
+// the room is dealt out as well as the colour, so a board does not always open the same way
+const shapes = new Set();
+for (let i = 0; i < 60; i++) {
+  const g = new Game({ colours: 5, spare: 2, rand });
+  eq(g.bottles.length, 7, "the bottle count does not change with the shape");
+  const counts = {};
+  g.bottles.flat().forEach(c => counts[c] = (counts[c] || 0) + 1);
+  eq(Object.keys(counts).length, 5, "every colour is still dealt");
+  Object.values(counts).forEach(n => eq(n, 4, "and still four of each, whatever the shape"));
+  const empty = g.bottles.filter(b => !b.length).length;
+  ok(empty >= 1 && empty <= 2, "between one and `spare` bottles start empty, not always two");
+  shapes.add(empty + "/" + g.bottles.filter(b => b.length && b.length < 4).length);
+}
+ok(shapes.size > 1, "sixty deals do not all have the same shape");
+
 // every deal can be solved, and the dealer knows the way: it keeps the pours it found
 [[3, 2], [5, 2], [8, 2], [10, 2]].forEach(lv => {
   for (let i = 0; i < 6; i++) {
