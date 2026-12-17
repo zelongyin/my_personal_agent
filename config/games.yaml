@@ -8,4 +8,4 @@ minesweeper:
 
 # Bottle sort: pour until every bottle holds one colour.
 bottles:
-  level: normal             # easy (3 colours) | normal (5) | hard (8) | fiendish (10)
+  level: normal             # easy (5 colours) | normal (8) | hard (10) | fiendish (10, five to a bottle)

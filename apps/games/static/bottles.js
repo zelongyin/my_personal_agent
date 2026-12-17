@@ -222,7 +222,18 @@
     return true;
   };
 
-  var api = { Game: Game, COLOURS: COLOURS };
+  /* The four levels. The owner found the old bottom step too easy and asked for the ladder to move up one
+     (2026-12-17): what was Normal is now Easy. The top step cannot add an eleventh colour — there are ten,
+     chosen for how far apart they are — so it goes deeper instead, five units to a bottle rather than four,
+     which takes a Fiendish deal from about 43 pours to about 57. */
+  var LEVELS = {
+    easy: { colours: 5, spare: 2 },
+    normal: { colours: 8, spare: 2 },
+    hard: { colours: 10, spare: 2 },
+    fiendish: { colours: 10, spare: 2, depth: 5 }
+  };
+
+  var api = { Game: Game, COLOURS: COLOURS, LEVELS: LEVELS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   // ---- the board on the page ------------------------------------------------------------------------------
@@ -245,12 +256,9 @@
     var movesN = el.querySelector("#bo-moves");
     var game = null, held = null, added = 0;
 
-    var LEVELS = { easy: { colours: 3, spare: 2 }, normal: { colours: 5, spare: 2 },
-                   hard: { colours: 8, spare: 2 }, fiendish: { colours: 10, spare: 2 } };
-
     function start() {
       var l = LEVELS[level.value] || LEVELS.normal;
-      game = new Game({ colours: l.colours, spare: l.spare });
+      game = new Game({ colours: l.colours, spare: l.spare, depth: l.depth });
       held = null;
       added = 0;
       draw();

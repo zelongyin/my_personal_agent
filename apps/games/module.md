@@ -31,7 +31,8 @@ tapping one opens that game in a box over the page, which the browser holds open
 cannot scroll or swipe the page away. Minesweeper has three looks, five mine drawings and a board
 that fits itself to the box, so a full expert grid is all there on a phone; pick a number of cells across
 to zoom in and scroll instead. While the board fits, a drag across it cannot roll the page. Bottle sort deals a puzzle
-it has already solved itself, in four levels up to ten colours, and fits its bottles into at most three rows.
+it has already solved itself, in four levels from five colours to ten in deeper bottles, and fits its
+bottles into at most three rows.
 
 ## How it decides
 

@@ -51,7 +51,13 @@ short phone was spending eighty points of its board on them.
 
 ## Bottle sort
 
-Bottles hold four units of colour. Tap one to pick it up, tap another to pour. A pour moves the whole run of
+**The four levels.** Easy 5 colours, Normal 8, Hard 10, Fiendish 10 with five units to a bottle rather than
+four. The ladder moved up a step on 17 December because the owner had outgrown the bottom of it; the old
+three-colour level is gone. The top step cannot take an eleventh colour — there are ten, and they are
+chosen for how far apart they are — so it goes deeper instead, which takes a Fiendish deal from about 43
+pours to about 57 and costs 3 ms to deal.
+
+Bottles hold four units of colour (five on Fiendish). Tap one to pick it up, tap another to pour. A pour moves the whole run of
 one colour from the top, as much as fits, onto the same colour or into an empty bottle. Pouring a bottle that
 is already one colour into an empty one is refused: it changes nothing and only wastes a move.
 

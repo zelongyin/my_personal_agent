@@ -818,3 +818,16 @@ so a board can never be dealt with a colour missing.
 **Open** Nothing. Worth keeping: this was safe to do only because the dealer already searches each deal
 before handing it over — changing the opening shape changes how many deals are unsolvable, and nothing
 had to be reasoned about, the search just throws those away.
+
+## 2026-12-17 — the bottle-sort ladder moved up a step
+**Did** Easy is 5 colours, Normal 8, Hard 10, Fiendish 10 in deeper bottles — five units rather than four.
+The old three-colour level is gone. The top step could not take an eleventh colour (there are ten, chosen
+for how far apart they are), so it goes deeper instead: measured over 120 deals, that takes a Fiendish
+solution from about 43 pours to about 57, at 3 ms a deal and 29 ms for the worst. The levels moved out of
+`mount()` into the module's exports so the tests can walk the ladder and check each step is more work than
+the one before.
+**Why** The owner: "Also consider making more difficult levels. Easy is too easy, so probably shift one
+upward (easy staring 5)."
+**Open** Nothing. Worth keeping: one spare bottle instead of two was the other way to make Fiendish
+harder, and it is not usable — 109 of 120 such deals had no solution at all, so the dealer would spend its
+forty attempts and hand back nothing.

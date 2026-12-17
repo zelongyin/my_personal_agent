@@ -193,16 +193,27 @@ for (let i = 0; i < 60; i++) {
 }
 ok(shapes.size > 1, "sixty deals do not all have the same shape");
 
+// the four levels really do get harder, and none of them is the three-colour one the owner outgrew
+const { LEVELS } = require(process.argv[1]);
+const ladder = ["easy", "normal", "hard", "fiendish"].map(n => LEVELS[n]);
+eq(ladder[0].colours, 5, "easy starts at five colours");
+let effort = 0;
+ladder.forEach((lv, i) => {
+  const work = lv.colours * (lv.depth || 4);
+  ok(work > effort, "level " + i + " is more work than the one before it");
+  effort = work;
+});
+
 // every deal can be solved, and the dealer knows the way: it keeps the pours it found
-[[3, 2], [5, 2], [8, 2], [10, 2]].forEach(lv => {
+ladder.forEach(lv => {
   for (let i = 0; i < 6; i++) {
-    const d = new Game({ colours: lv[0], spare: lv[1], rand });
-    ok(!d.won(), lv[0] + " colours, deal " + i + ": not already solved");
-    ok(!d.stuck(), lv[0] + " colours, deal " + i + ": has a legal pour to start from");
+    const d = new Game({ colours: lv.colours, spare: lv.spare, depth: lv.depth, rand });
+    ok(!d.won(), lv.colours + " colours, deal " + i + ": not already solved");
+    ok(!d.stuck(), lv.colours + " colours, deal " + i + ": has a legal pour to start from");
     const plan = d.solution();
-    ok(plan.length > 0, lv[0] + " colours, deal " + i + ": came with the pours that solve it");
+    ok(plan.length > 0, lv.colours + " colours, deal " + i + ": came with the pours that solve it");
     plan.forEach((m, k) => ok(d.pour(m.from, m.to) > 0, "pour " + k + " of the solution is legal"));
-    ok(d.won(), lv[0] + " colours, deal " + i + ": the solution sorts it");
+    ok(d.won(), lv.colours + " colours, deal " + i + ": the solution sorts it");
   }
 });
 
