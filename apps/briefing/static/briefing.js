@@ -525,13 +525,12 @@
     if (m.role === "owner") {
       li = bubbleAt("me", m.image && m.text === "(a picture)" ? "" : m.text, m.image ? root + m.image : null, m.created_at);
       if (m.reaction) li.dataset.react = m.reaction;
-    } else if (m.role === "house" && m.model === "push") {   // a copy of a push sent to the phone (request #35): marked, with its time
-      li = bubbleAt("note", m.text, null, m.created_at);
-      li.classList.add("push");
-      var tag = document.createElement("span"); tag.className = "bq-push"; tag.textContent = "🔔 Notification · ";
-      li.insertBefore(tag, li.firstChild); stamp(li, m.created_at);
-    } else if (m.role === "house") {   // a system line (memory noted, trial notices): small text, no bubble
-      li = bubbleAt("note", m.text, null, m.created_at);
+    } else if (m.role === "house") {   // the house's lines (a push's copy, a booked reminder, memory noted) are chat bubbles too,
+      // on the owl's side with the house's own mark (owner, 2026-12-17: "appear like messages but look different")
+      li = bubbleAt("ai", m.text, null, m.created_at);
+      li.classList.add("house"); if (m.model === "push") li.classList.add("push");
+      var hb = document.createElement("span"); hb.className = "bq-by"; hb.textContent = m.model === "push" ? "🔔 Notification" : "🏠 House";
+      li.appendChild(hb);
     } else {
       li = bubbleAt("ai", m.text, null, m.created_at);
       if ((m.role === "agent" || m.role === "reply") && !past) { li.classList.add("rate"); li.dataset.mid = m.id; }

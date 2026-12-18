@@ -190,7 +190,13 @@
   .brief.act .bq-hist .act-past{display:block;width:100%;margin:0 0 .35rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:.7rem;background:var(--bg);
     color:var(--fg);font:400 .875rem/1.35 var(--ui);text-align:left;cursor:pointer}
   .brief.act .bq-hist .act-past b{display:block;font:600 .75rem/1.3 var(--ui);color:var(--muted)}
-  </style>
+    /* the house's lines as bubbles beside the owl's (owner, 2026-12-17), told apart by a dashed edge, a cooler tint and a 🏠 mark */
+  .brief .bq-log li.ai.house{border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent)!important;
+    background:color-mix(in srgb,var(--accent) 9%,var(--card,#0d1620))!important;color:var(--fg)!important}
+  .brief .bq-log li.ai.house::before{content:"🏠"!important;display:grid!important;place-items:center;font-size:.9rem;line-height:1;
+    background:#0d1a22!important}
+  .brief .bq-log li.ai.push::before{content:"🔔"!important}
+</style>
   <div class="bh"><div class="bq-who"><b>{{ agent_name }}</b><span class="bd" id="brief-day">Agent</span></div><button type="button" class="toggle bq-new" id="brief-new" title="Start a new conversation; this one is kept in History">New</button></div>
   <div class="bq" id="brief-chat">
     <ol class="bq-log" id="brief-log" aria-live="polite" aria-label="Conversation with the agent">
