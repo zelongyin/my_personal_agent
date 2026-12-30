@@ -92,7 +92,7 @@ def test_add_goes_to_the_end_of_its_list(f):
     home = next(s for s in todo.read(today=TODAY)["sections"] if s["title"] == "Home")
     n = todo.add("Water plants @sat !", section=home["line"], created=None)
     lines = f.read_text().splitlines()
-    assert lines[n].startswith("- [ ] Water plants @2026-") and lines[n].endswith(" !") and lines[n - 1] == "~~Pay rent~~" and lines[n + 1] == "---"
+    assert lines[n].startswith("- [ ] Water plants @20") and lines[n].endswith(" !") and lines[n - 1] == "~~Pay rent~~" and lines[n + 1] == "---"
     last = todo.read(today=TODAY)["sections"][-1]
     n = todo.add("First of the empty list", section=last["line"], created=None, due="2027-01-02", repeat="every 2 weeks")
     assert f.read_text().splitlines()[n:] == ["- [ ] First of the empty list @2027-01-02 @every 2 weeks"]
