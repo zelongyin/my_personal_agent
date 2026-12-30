@@ -121,3 +121,11 @@ items:
   since: '2026-12-13'
   note: 'Approve, edit or reject each one in cdb; each carries the line of the doc it came from. The 23:38 Plassys run on
     quad D is not in there: the doc records no parameters for it yet.'
+- id: api-credit
+  title: Top up the Anthropic API credit
+  text: The API account ran out of credit on Dec 29 around 07:20, so the digest, mail rating, the briefing and the owl are all stopped.
+    Add credit at console.anthropic.com, under Plans & Billing.
+  who: owner
+  role: backend
+  since: '2026-12-30'
+  note: The house uses about $0.32 a day. Mail catches up within minutes of the top-up; reply here and I rerun the digest.

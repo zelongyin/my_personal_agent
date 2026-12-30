@@ -611,3 +611,9 @@
 **Why:** The owner's screenshots; their battery page showed the web app at ~49% of the day's battery in 3h35m on screen.
 **Open:** whether the drain falls; next suspect is the fixed bottom bar's backdrop blur while scrolling (app.css:259), and the 20 s/40 s polls.
 **Owner said:** "web app starting to cost a lot of power on mobile devices, screen on".
+
+## 2026-12-30 · back end ("261114 back end 2"): the API account is out of credit
+**Did:** Diagnosed the failing digest: HTTP 400 "credit balance is too low" on every API-key call since 2026-12-29 15:20 UTC (digest 11 runs, mailbox 335, briefing 1, owl thinking 96). No code fault. Board item api-credit.
+**Why:** Owner: "the digest run keeps failing".
+**Open:** the owner tops up; then `sudo systemctl start digest.service` (allowed) and check mail's 34 unrated and the digest's ~480 unscored items clear, plus today's briefing. No low-credit push exists: offered. Also nature.com feeds answer 503 and CNBC 403 (partial runs before the outage).
+**Owner said:** the line above.
