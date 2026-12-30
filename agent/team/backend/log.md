@@ -617,3 +617,9 @@
 **Why:** Owner: "the digest run keeps failing".
 **Open:** the owner tops up; then `sudo systemctl start digest.service` (allowed) and check mail's 34 unrated and the digest's ~480 unscored items clear, plus today's briefing. No low-credit push exists: offered. Also nature.com feeds answer 503 and CNBC 403 (partial runs before the outage).
 **Owner said:** the line above.
+
+## 2026-12-30 · back end ("261114 back end 2"): one failure email per cause
+**Did:** `core/notify/email.send_failure` emails a digest failure once per cause (kv `digest.failure_told`; request ids and numbers ignored) and stays quiet until a run works (`failure_over`); a different cause still emails. The credit failure was marked as told; a real retry (run 24149) logged "skipped". Also a to-do test that had 2026 written in.
+**Why:** the empty API account emailed the owner on every hourly retry.
+**Open:** the top-up (Board api-credit).
+**Owner said:** "Can you stop repeating email alerts in this case?"

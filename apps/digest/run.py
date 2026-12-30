@@ -204,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
             status, error = "partial", " | ".join(errors)
         finish_run(conn, run_id, status=status, n_items=n_fetched, n_new=len(new_ids),
                    tokens_in=res.tokens_in, tokens_out=res.tokens_out, cost_usd=res.cost_usd, error=error)
+        if not args.dry:
+            notify_email.failure_over(conn)
         log(f"run {run_id} {status}: {len(new_ids)} new items, {len(res.scores)} scored, ${res.cost_usd:.3f}"
             + (f" — {error}" if error else ""))
         return 0
@@ -212,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         finish_run(conn, run_id, status="failed", error=f"{type(e).__name__}: {e}")
         log(f"run {run_id} FAILED: {e}\n{tb}")
         try:
-            notify_email.send_failure(run_id, f"{type(e).__name__}: {e}\n{tb}", dry=args.dry, log=log)
+            log(f"  failure email: {notify_email.send_failure(conn, run_id, f'{type(e).__name__}: {e}', tb, dry=args.dry, log=log)}")
         except Exception as e2:  # noqa: BLE001
             log(f"  (failure notice not sent: {e2})")
         return 1

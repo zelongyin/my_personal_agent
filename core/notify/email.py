@@ -7,6 +7,7 @@ write the message to data/outbox/ instead of sending; so does a delivery failure
 from __future__ import annotations
 
 import datetime as dt
+import re
 import smtplib
 import sqlite3
 import ssl
@@ -14,6 +15,7 @@ from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
+from core import db
 from core.config import ROOT, secret, settings
 from core.notify import gmail_api
 from core.web import build as web_build
@@ -123,9 +125,35 @@ def send_digest(conn: sqlite3.Connection, run_id: int, dry: bool = False, force:
     return out
 
 
-def send_failure(run_id: int, error: str, dry: bool = False, log=print) -> str:
-    text = f"The digest run {run_id} failed.\n\n{error}\n\nLogs: journalctl -u digest.service -n 100"
-    return _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)
+TOLD = "digest.failure_told"  # kv: the cause the owner was last emailed about, cleared when a run works again
+
+
+def failure_cause(error: str) -> str:
+    """The error without what changes from run to run (request ids, numbers), so an hourly retry reads as the same one."""
+    line = re.sub(r"['\"]?request_id['\"]?\s*:\s*['\"][^'\"]*['\"]|\breq_\w+", "", str(error).strip().split("\nTraceback", 1)[0])
+    return re.sub(r"\d+", "#", line)[:300]
+
+
+def send_failure(conn: sqlite3.Connection, run_id: int, error: str, detail: str = "", dry: bool = False, log=print) -> str:
+    """Email a failed run once per cause (owner, 2026-12-30: an empty API account emailed on every hourly retry): the
+    same cause stays quiet until a run works again (failure_over); another cause is emailed."""
+    cause = failure_cause(error)
+    if not dry and db.kv_get(conn, TOLD) == cause:
+        return "same failure as the last one emailed; skipped"
+    text = (f"The digest run {run_id} failed.\n\n{error}\n{detail}\n\nLogs: journalctl -u digest.service -n 100\n\n"
+            "The digest keeps retrying. You will not be emailed about this cause again until a run has worked.")
+    out = _send(f"⚠️ digest run {run_id} failed", None, text, dry, name=f"failure-{run_id}", log=log)
+    if out.startswith("sent"):
+        db.kv_set(conn, TOLD, cause)
+        conn.commit()
+    return out
+
+
+def failure_over(conn: sqlite3.Connection) -> None:
+    """A run worked: the next failure is news again, whatever its cause."""
+    if db.kv_get(conn, TOLD):
+        db.kv_set(conn, TOLD, "")
+        conn.commit()
 
 
 def send_alert(subject: str, text: str, name: str = "alert", log=print) -> str:
