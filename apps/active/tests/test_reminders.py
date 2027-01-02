@@ -104,3 +104,19 @@ def test_routes(client):
     c = db.connect()
     lines = [m["text"] for m in store.thread(c) if m["role"] == "house"]
     assert lines[0].startswith("Booked a reminder for ") and lines[-1].startswith("Took off the reminder for ")
+
+
+def test_the_owl_is_told_the_date_even_with_no_briefing(conn):
+    """Owner, 2027-01-01: "reminder Jan 3" was drafted for 2026, because no briefing meant no date in the prompt."""
+    from apps.active import reply
+    from apps.briefing import chat
+    now = dt.datetime(2027, 1, 2, 5, 55, tzinfo=dt.UTC)
+    assert reply.now_line(now).startswith("<now>Friday 1 January 2027, 21:55 (")
+    system, messages = reply.context_for(conn, "reminder Jan 3 all day buy gift", store.cfg())
+    last = messages[-1]["content"]
+    assert [b["text"] for b in last][-1] == "reminder Jan 3 all day buy gift" and last[-2]["text"].startswith("<now>")
+    assert not any("<now>" in b["text"] for b in system)  # the cached blocks stay the same from one question to the next
+    here = now.astimezone(store.tz())
+    add = {"action": "add", "in_minutes": 0, "text": "buy gift"}
+    assert chat.reminder_draft({**add, "at": "2027-01-03 09:00"}, None, here)["when"] == "Sun Jan 3, 09:00"
+    assert chat.reminder_draft({**add, "at": "2026-01-03 09:00"}, None, here)["error"] == "Sat Jan 3 2026, 09:00 has already passed"

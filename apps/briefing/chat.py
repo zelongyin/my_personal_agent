@@ -855,8 +855,10 @@ def reminders_ready(conn: sqlite3.Connection | None) -> bool:
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'active_reminders'").fetchone() is not None
 
 
-def _local_when(t) -> str:
-    return f"{t.strftime('%a %b')} {t.day}, {t.strftime('%H:%M')}"
+def _local_when(t, now=None) -> str:
+    """'Sun Jan 3, 09:00', with the year when it is not this one, so a wrong year shows before the tap."""
+    year = f" {t.year}" if t.year != (now or _today()).year else ""
+    return f"{t.strftime('%a %b')} {t.day}{year}, {t.strftime('%H:%M')}"
 
 
 def _waiting_reminders(conn: sqlite3.Connection) -> list:
@@ -897,7 +899,7 @@ def reminder_draft(d: dict | None, conn: sqlite3.Connection | None = None, now=N
         if row is None:
             return {"error": "no waiting reminder has that number"}
         t = _dt.datetime.fromisoformat(row["at"].replace("Z", "+00:00")).astimezone(tz)
-        return {"action": "remove", "ref": ref, "when": _local_when(t), "text": row["text"]}
+        return {"action": "remove", "ref": ref, "when": _local_when(t, now), "text": row["text"]}
     text = " ".join(clean(str(d.get("text") or "")).split())[:200]
     if not text:
         return {"error": "say what to remind you of"}
@@ -916,10 +918,10 @@ def reminder_draft(d: dict | None, conn: sqlite3.Connection | None = None, now=N
     else:
         return {"error": "say when"}
     if t <= now:
-        return {"error": f"{_local_when(t)} has already passed"}
+        return {"error": f"{_local_when(t, now)} has already passed"}
     if t > now + _dt.timedelta(days=REMINDER_MAX_DAYS):
         return {"error": "a reminder can be at most a year ahead"}
-    return {"action": "add", "at": t.strftime("%Y-%m-%dT%H:%M"), "when": _local_when(t), "text": text}
+    return {"action": "add", "at": t.strftime("%Y-%m-%dT%H:%M"), "when": _local_when(t, now), "text": text}
 
 
 _TODO_HEAD = re.compile(r"^#{1,6}\s")

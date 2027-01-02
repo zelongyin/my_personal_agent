@@ -3,6 +3,7 @@ old way, by the Agent chat's own model, tools and drafts (apps/briefing/chat.py)
 and what the owl's pieces rested on as data. Nothing is written to briefing_chat."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sqlite3
@@ -204,6 +205,15 @@ def _conversation(msgs: list[dict], tz) -> list[dict]:
     return turns_mod.merged(out)
 
 
+def now_line(now: dt.datetime | None = None) -> str:
+    """Today's date and the time, said with every question. Until 2027-01-01 the owl only saw the date on the morning
+    briefing; with no briefing it had none, and drafted "Jan 3" in the year before."""
+    from core.config import settings
+    t = (now or dt.datetime.now(dt.UTC)).astimezone(store.tz())
+    return (f"<now>{t.strftime('%A %-d %B %Y, %H:%M')} ({settings().tz})</now>\n"
+            "(From the house, not the owner: work out every date from this. A date said without a year is the next one to come.)")
+
+
 def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | None = None,
                 image: tuple[str, bytes] | None = None, before_id: int | None = None,
                 thread_of: int | None = None) -> tuple[list[dict], list[dict]]:
@@ -232,6 +242,7 @@ def context_for(conn: sqlite3.Connection, q: str, c: dict, appearance: dict | No
     found = house.found_block(conn, q)  # the best hits for their own words, so the answer starts with the right context (#36)
     if found:
         messages.append(turns_mod.data_turn(found, "house"))
+    messages.append({"role": "user", "content": now_line()})  # beside the question, after the cached blocks: it changes each time
     if image:
         import base64
         messages.append({"role": "user", "content": [

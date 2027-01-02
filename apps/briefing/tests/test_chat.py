@@ -638,11 +638,11 @@ def test_reminders_are_drafted_checked_and_noted(tmp_path):
     conn.execute("INSERT INTO active_reminders(id, at, text, source, sent_at) VALUES (8, '2020-01-01T17:00:00Z', 'old', 'owl', 'x')")
     conn.commit()
     listed = chat.run_read(conn, "list", {"what": "reminders", "days": 0})
-    assert listed.startswith("Now: ") and "#7: Thu Jan 1, 09:00 — renew the badge" in listed and "old" not in listed
-    assert chat.reminder_draft({"action": "remove", "ref": 7}, conn) == {"action": "remove", "ref": 7, "when": "Thu Jan 1, 09:00", "text": "renew the badge"}
+    assert listed.startswith("Now: ") and "#7: Thu Jan 1 2099, 09:00 — renew the badge" in listed and "old" not in listed
+    assert chat.reminder_draft({"action": "remove", "ref": 7}, conn) == {"action": "remove", "ref": 7, "when": "Thu Jan 1 2099, 09:00", "text": "renew the badge"}
     assert "no waiting reminder" in chat.reminder_draft({"action": "remove", "ref": 8}, conn)["error"]
     line = chat.note_reminder(conn, day, 7)
-    assert line == "Booked a reminder for Thu Jan 1, 09:00: “renew the badge” (reminder #7)."
+    assert line == "Booked a reminder for Thu Jan 1 2099, 09:00: “renew the badge” (reminder #7)."
     assert chat.turns(conn, day)[-1]["text"] == line and chat.turns(conn, day)[-1]["model"] == "house"
     assert chat.note_reminder(conn, day, 999) is None
 
@@ -665,7 +665,7 @@ def test_reminder_noted_route(tmp_path, monkeypatch):
     c = TestClient(api.app)
     assert c.post("/api/brief/chat/reminder-noted", json={"id": 3}).status_code == 403
     r = c.post("/api/brief/chat/reminder-noted", json={"id": 3, "removed": True}, headers={"Tailscale-User-Login": "owner@example.com"})
-    assert r.status_code == 200 and r.json()["line"].startswith("Took off the reminder for Thu Jan 1, 09:00")
+    assert r.status_code == 200 and r.json()["line"].startswith("Took off the reminder for Thu Jan 1 2099, 09:00")
     assert c.post("/api/brief/chat/reminder-noted", json={"id": 99}, headers={"Tailscale-User-Login": "owner@example.com"}).status_code == 404
 
 
