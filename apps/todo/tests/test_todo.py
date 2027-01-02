@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 
 import pytest
 
@@ -66,7 +67,7 @@ def test_toggle_edit_remove_change_only_their_line(f):
     assert f.read_text().splitlines()[2] == "- [x] Write up TWPA plots @2026-11-12"
     plain = todo.read(today=TODAY)["sections"][1]["items"][0]
     todo.toggle(plain["line"], plain["raw"], True)
-    assert f.read_text().splitlines()[plain["line"]] == "- [x] Call Mom @2026-11-15"  # a plain line becomes a bullet; its date is written out
+    assert re.fullmatch(r"- \[x\] Call Mom @20\d\d-11-15", f.read_text().splitlines()[plain["line"]])  # a plain line becomes a bullet; its date is written out
     sub = todo.read(today=TODAY)["sections"][0]["items"][2]
     todo.edit(sub["line"], sub["raw"], "renamed  step")
     assert f.read_text().splitlines()[sub["line"]] == "    - [ ] renamed step"

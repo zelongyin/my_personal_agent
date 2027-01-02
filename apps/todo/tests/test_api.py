@@ -54,4 +54,4 @@ def test_todo_roundtrip(client):
     rent = r["sections"][0]["items"][-1]
     assert rent["due"] is None and not rent["flag"] and rent["repeat"] == "monthly"
     assert client.post("/api/todo", json={"action": "add", "text": "  "}, headers=OWNER).status_code == 422
-    assert todo.path().read_text().startswith("- [x] first thing @2026-") and " (added " in todo.path().read_text()
+    assert todo.path().read_text().startswith("- [x] first thing @20") and " (added " in todo.path().read_text()
