@@ -623,3 +623,9 @@
 **Why:** the empty API account emailed the owner on every hourly retry.
 **Open:** the top-up (Board api-credit).
 **Owner said:** "Can you stop repeating email alerts in this case?"
+
+## 2027-01-01 · back end ("261114 back end 2"): the owl had no date; the API credit is back
+**Did:** 3dce9b9 the owl's prompt carried no date except the briefing's; with no briefing since 12-29 it drafted "Jan 3" for 2026 and the check said "already passed". `reply.now_line` puts `<now>` beside every question (after the cached blocks), and `_local_when` shows the year when it is not this one. Checked with a real Sonnet call (Sun Jan 3 2027, $0.046, kind test). Three to-do tests had 2026 written in. Credit came back ~21:55: mail caught up by itself, digest rerun by hand (run 25646, 1,352 scored, $0.087, emailed). Board api-credit removed.
+**Why:** the owner's screenshot of "Couldn't draft that reminder: Sat Jan 3, 09:00 has already passed".
+**Open:** no all-day reminders (a time is required; 09:00 picked): offered. A failed draft still follows a reply that says "drafted". CNBC feeds answer 403.
+**Owner said:** "Why do I have this error? How to fix this?"
